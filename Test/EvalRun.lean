@@ -130,7 +130,9 @@ def withEvalFlags (fl : List String) (o : EncodeOptions) : EncodeOptions :=
 `iffEq` in `SOLVE_BY_SAT_EVAL_FLAGS` turns `CompileOptions.iffEq` on. Unset or absent: every
 compiler option off, the harness's own default, so earlier runs rebuild their forests. -/
 def evalCompileOptions (fl : List String) : CompileOptions :=
-  { iffEq := fl.contains "iffEq", rewrite := fl.contains "rewrite", eqTrans := !fl.contains "noEqTrans" }
+  { iffEq := fl.contains "iffEq", rewrite := fl.contains "rewrite", eqTrans := !fl.contains "noEqTrans",
+    -- 9a-4: the harness's own default is off, whatever the tactic's
+    rewriteTrim := fl.contains "rewriteTrim", rewriteLiberal := false }
 
 /-- 9a-2 (M9_PLAN 3.1): counts by kind and row, `{kind: {row: n}}`, kinds and rows with none left out. -/
 def ruleCounts (keys : Array Rules.Key) : Json :=
@@ -148,7 +150,16 @@ def rulesJson (C : Compiled) : List (String × Json) :=
    ("liberal_extra", ruleCounts C.ruleStats.liberalExtra), ("liberal_extra_total", toJson C.ruleStats.liberalExtra.size),
    ("rules_dropped", toJson (C.ruleStats.dropped.map fun (n, m) => Json.arr #[Json.str n, Json.str (m.take 300).toString])),
    ("rewrite_sources", toJson C.ruleStats.sources), ("rewrite_symbols", toJson C.ruleStats.symbols.size),
-   ("spines_broken", toJson C.ruleStats.broken), ("spine_nodes_no_row", toJson C.ruleStats.noRow)]
+   ("spines_broken", toJson C.ruleStats.broken), ("spine_nodes_no_row", toJson C.ruleStats.noRow)] ++
+  -- 9a-4 (M9_PLAN 6.3): with rewriteTrim, `rules` counts the rules kept; the rules left out by reason,
+  -- kind and row, each with its covering clause, and the shape matches that were kept (first failing condition)
+  (if !C.opts.rewriteTrim then [] else
+    let tr := C.ruleStats.trimmed
+    let by_ := fun (r : Rules.TrimReason) => ruleCounts ((tr.filter (·.2.2.1 == r)).map (·.2.1))
+    [("rules_made_total", toJson (C.rules.size + tr.size)), ("rules_removed_total", toJson tr.size),
+     ("rules_removed", Json.mkObj [("duplicate", by_ .duplicate), ("covered", by_ .covered)]),
+     ("rules_removed_list", Json.arr (tr.map fun (n, _, r, b) => Json.arr #[Json.str n, Json.str r.name, Json.str b])),
+     ("trim_skipped", Json.arr (C.ruleStats.trimSkipped.map fun (a, b, e) => Json.arr #[Json.str a, Json.str b, Json.str e]))])
 
 /-- 9a-2: the rules a decoded proof uses (by name, in node order, with repeats), and their counts. -/
 def rulesUsedJson (C : Compiled) (sk : Array SkelNode) : List (String × Json) :=
@@ -760,7 +771,7 @@ unsafe def runRules9a (specsPath results : System.FilePath) : IO UInt32 := do
   for s in specs.filter (!done.contains ·.key) do
     let t0 ← IO.monoMsNow
     let r ← runMeta env do
-      let (_, C) ← specForest s { iffEq := true, rewrite := true }
+      let (_, C) ← specForest s { iffEq := true, rewrite := true, rewriteTrim := false }
       let st := C.ruleStats
       let row := fun (k : Rules.Key) => Json.arr #[Json.str k.kind.name, Json.str k.symbol,
         toJson (k.pos8a st.sigs), Json.str k.row.name]
@@ -825,8 +836,10 @@ settings. `none` is the forest of 8c-1 (no rules: for a probe point, with 8a's r
 and R2 on. -/
 def settings9a : String → Option CompileOptions
   | "none" => some {}
-  | "rw" => some { iffEq := true, rewrite := true }
-  | "rwnt" => some { iffEq := true, rewrite := true, eqTrans := false }
+  | "rw" => some { iffEq := true, rewrite := true, rewriteTrim := false }
+  | "rwnt" => some { iffEq := true, rewrite := true, eqTrans := false, rewriteTrim := false }
+  -- 9a-4 (M9_PLAN 6.3): 9a-3's setting with rewriteTrim
+  | "rwtrim" => some { iffEq := true, rewrite := true, rewriteTrim := true }
   | _ => none
 
 /-- 9a-2 (M9_PLAN 3.3): `countOnly` sizes per family at node bound `N`, R1 and R2 on, in each of
@@ -1004,6 +1017,22 @@ unsafe def runDimacs (specsPath outdir : System.FilePath) (mode : String) : IO U
       writeDimacs E.cnf (outdir / s!"{i}.cnf")
   return 0
 
+/-- 9a-4 (M9_PLAN 6.3, the off-switch): the DIMACS of each spec at node bound `N` in a setting of
+`settings9a`, with R1 and R2 on (9a-3's encoder settings, `countOnly` off), one file `<i>.cnf` per spec
+(`<i>.rejected` if the forest cannot be built). -/
+unsafe def runDimacs9a (specsPath outdir : System.FilePath) (N : Nat) (setting : String) : IO UInt32 := do
+  let (env, specs) ← specsEnv specsPath
+  let some copts := settings9a setting | IO.eprintln s!"unknown setting {setting}"; return 2
+  IO.FS.createDirAll outdir
+  for h : i in [0:specs.size] do
+    let s := specs[i]
+    match ← (runMeta env (specForest s copts)).toBaseIO with
+    | .error e => IO.FS.writeFile (outdir / s!"{i}.rejected") s!"{e}\n"
+    | .ok (P, _) =>
+      let o : EncodeOptions := { nodeBounds := true, exclusivePairs := true }
+      writeDimacs (encode P N o).cnf (outdir / s!"{i}.cnf")
+  return 0
+
 unsafe def main (args : List String) : IO UInt32 := do
   match args with
   | ["diag", specs, results, started, n] => runDiag specs results started n.toNat!
@@ -1016,6 +1045,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   | ["diag-models", specs, results] => runDiagModels specs results
   | ["r3-models", specs, results] => runR3Models specs results
   | ["dimacs", specs, outdir, mode] => runDimacs specs outdir mode
+  | ["dimacs9a", specs, outdir, n, setting] => runDimacs9a specs outdir n.toNat! setting
   | ["iffeq-count", specs, results] => runIffEqCount specs results
   | ["probe-rules", specs, results] => runProbeRules specs results
   | ["run", specs, results, started, warmup] => runShard specs results started warmup

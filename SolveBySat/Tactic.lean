@@ -108,9 +108,17 @@ register_option solve_by_sat.rewriteContextMutant : Bool := {
 }
 
 register_option solve_by_sat.rewriteLiberal : Bool := {
-  defValue := false
-  descr := "solve_by_sat (testing only): the mutation check of M9_PLAN 3.2, selection dropped (every \
-    liberal candidate gets a rule)"
+  defValue := ({} : CompileOptions).rewriteLiberal
+  descr := "solve_by_sat: with solve_by_sat.rewrite, the liberal variant of selection (M9_DESIGN 6.5, \
+    M9_PLAN 6.3): every term position of every node of every atom gets a rule, so an equation whose \
+    matching side is a variable can be used; more rules, a larger CNF; also `(rewriteLiberal := true)` \
+    in the tactic call"
+}
+
+register_option solve_by_sat.rewriteTrim : Bool := {
+  defValue := ({} : CompileOptions).rewriteTrim
+  descr := "solve_by_sat: with solve_by_sat.rewrite, generated rules that another kept clause \
+    duplicates or covers are left out (M9_PLAN 6.3); every proof stays, at the same N"
 }
 
 register_option solve_by_sat.checkBounds : Bool := {
@@ -118,6 +126,24 @@ register_option solve_by_sat.checkBounds : Bool := {
   descr := "solve_by_sat (testing only): check that every node of a decoded proof satisfies R1's \
     node–clause bounds (M8_PLAN 3.4.5, the model check), whether or not R1 is on"
 }
+
+register_option solve_by_sat.outcomeLog : String := {
+  defValue := ""
+  descr := "solve_by_sat (testing only, 9a-4): append one line per call to this file: the call's position \
+    and its outcome, with the least proof size (each smaller N solved until no proof) when proved"
+}
+
+/-- 9a-4 (testing only, `solve_by_sat.outcomeLog`): append the outcome of this call. -/
+def logOutcome (what : String) : MetaM Unit := do
+  let path := solve_by_sat.outcomeLog.get (← getOptions)
+  if path.isEmpty then return
+  let pos := (← getFileMap).toPosition ((← getRef).getPos?.getD 0)
+  -- a call under a testing mutation is marked: its decoder errors are the mutation check's, not bugs
+  let o ← getOptions
+  let mutant := solve_by_sat.iffEqMutant.get o || solve_by_sat.rewriteContextMutant.get o ||
+    solve_by_sat.rewriteIneligibleMutant.get o
+  let h ← IO.FS.Handle.mk path .append
+  h.putStrLn s!"{← getFileName}:{pos.line}:{pos.column} {if mutant then "mutant " else ""}{what}"
 
 /-- Default node bound when `(nodes := N)` is omitted. -/
 def defaultNodes : Nat := 8
@@ -131,7 +157,8 @@ def compileOptionsOf (opts : Options) : CompileOptions :=
       some ((syms.splitOn ",").toArray.map fun s => s.trimAscii.toString.toName),
     rewriteIneligibleMutant := solve_by_sat.rewriteIneligibleMutant.get opts,
     rewriteContextMutant := solve_by_sat.rewriteContextMutant.get opts,
-    rewriteLiberal := solve_by_sat.rewriteLiberal.get opts }
+    rewriteLiberal := solve_by_sat.rewriteLiberal.get opts,
+    rewriteTrim := solve_by_sat.rewriteTrim.get opts }
 
 /-- 9a-2: the rules by kind and row, `kind: row n, …` (kinds and rows with none left out). -/
 def Compiled.ruleSummary (C : Compiled) : String :=
@@ -154,6 +181,8 @@ def Compiled.ruleLine (C : Compiled) (R : RuleInfo) : String :=
 def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
   let C ← compile goal H (compileOptionsOf (← getOptions))
   let C := if solve_by_sat.forgetTypes.get (← getOptions) then { C with forest := C.forest.forgetTypes } else C
+  -- 9a-4 (testing only): the rules made and left out at this call (not part of the outcome)
+  if C.opts.rewrite then logOutcome s!"# rules {C.rules.size} left out {C.ruleStats.trimmed.size}"
   if solve_by_sat.verbose.get (← getOptions) then
     for note in C.notes do logInfo note
     -- only when some were added, so that `verbose` says nothing new for a goal without `↔` heads
@@ -163,6 +192,12 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
     -- 9a-2: likewise only when some rules were made
     if C.opts.rewrite && !C.rules.isEmpty then
       logInfo m!"solve_by_sat: rewrite: {C.rules.size} rules ({C.ruleSummary})\n{"\n".intercalate (C.rules.toList.map C.ruleLine)}"
+    -- 9a-4: the rules left out by rewriteTrim, by reason (only when some were)
+    let tr := C.ruleStats.trimmed
+    if C.opts.rewrite && C.opts.rewriteTrim && !tr.isEmpty then
+      let nd := (tr.filter (·.2.2.1 == .duplicate)).size
+      let lines := tr.toList.map fun (n, _, r, b) => s!"{n}: {r.name}, by {b}"
+      logInfo m!"solve_by_sat: rewrite: {tr.size} rules left out (duplicate {nd}, covered {tr.size - nd})\n{"\n".intercalate lines}"
   if N == 0 then
     throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
   let opts ← getOptions
@@ -196,6 +231,20 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
       if let .ok sk := readSkeleton C.forest E.vars model then
         logInfo m!"solve_by_sat: N = {N}, {E.cnf.nVars} variables, {E.cnf.clauses.size} clauses; \
           proof with {sk.size} nodes: {renderSkeleton C.forest sk 0}"
+    -- 9a-4 (testing only): the least proof size, by solving each smaller N until there is no proof
+    if !(solve_by_sat.outcomeLog.get opts).isEmpty then
+      let mut least := match readSkeleton C.forest E.vars model with | .ok sk => sk.size | .error _ => N
+      let enc := if solve_by_sat.refinements.get opts then base else base.allOff
+      while least > 1 do
+        let E' := encode C.forest (least - 1) enc
+        if E'.info.earlyExit then break
+        match ← runSolver E'.cnf with
+        | .unsat => break
+        | .sat m' =>
+          match readSkeleton C.forest E'.vars m' with
+          | .ok sk => least := min (least - 1) sk.size
+          | .error _ => least := least - 1
+      logOutcome s!"proof least {least}"
     return t
 
 syntax solveBySatNodes := "(" &"nodes" " := " num ")"
@@ -203,19 +252,21 @@ syntax solveBySatIffEq := "(" &"iffEq" " := " (&"true" <|> &"false") ")"
 syntax solveBySatRewrite := "(" &"rewrite" " := " (&"true" <|> &"false") ")"
 syntax solveBySatEqTrans := "(" &"eqTrans" " := " (&"true" <|> &"false") ")"
 syntax solveBySatRewriteSymbols := "(" &"rewriteSymbols" " := " "[" ident,* "]" ")"
+syntax solveBySatRewriteLiberal := "(" &"rewriteLiberal" " := " (&"true" <|> &"false") ")"
 
 /-- `solve_by_sat [h₁, …] (nodes := N) (iffEq := b) (rewrite := b) (eqTrans := b)
-(rewriteSymbols := [c₁, …])` searches for a backward-chaining proof of at most `N` nodes (SPEC §2)
-using the constants `hᵢ` and the local context, by reduction to SAT. Every argument is optional, and
-they come in this order. `(iffEq := b)` sets the option `solve_by_sat.iffEq` (M9_PLAN 2.1) for this
-call; `(rewrite := b)`, `(eqTrans := b)` and `(rewriteSymbols := […])` set `solve_by_sat.rewrite`,
-`solve_by_sat.eqTrans` and `solve_by_sat.rewriteSymbols` (M9_PLAN 3.1). -/
+(rewriteSymbols := [c₁, …]) (rewriteLiberal := b)` searches for a backward-chaining proof of at most
+`N` nodes (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every
+argument is optional, and they come in this order. `(iffEq := b)` sets the option `solve_by_sat.iffEq`
+(M9_PLAN 2.1) for this call; `(rewrite := b)`, `(eqTrans := b)` and `(rewriteSymbols := […])` set
+`solve_by_sat.rewrite`, `solve_by_sat.eqTrans` and `solve_by_sat.rewriteSymbols` (M9_PLAN 3.1);
+`(rewriteLiberal := b)` sets `solve_by_sat.rewriteLiberal` (M9_PLAN 6.3). -/
 syntax (name := solveBySat) "solve_by_sat" " [" ident,* "]" (ppSpace atomic(solveBySatNodes))?
   (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
-  (ppSpace solveBySatRewriteSymbols)? : tactic
+  (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace solveBySatRewriteLiberal)? : tactic
 
 elab_rules : tactic
-  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]?) => do
+  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]?) => do
     let N ← match cfg with
       | some c => match c with
         | `(solveBySatNodes| (nodes := $k)) => pure k.getNat
@@ -226,6 +277,7 @@ elab_rules : tactic
     let iffEq? : Option Bool := ie.map (boolOf ·.raw)
     let rewrite? : Option Bool := rw.map (boolOf ·.raw)
     let eqTrans? : Option Bool := et.map (boolOf ·.raw)
+    let liberal? : Option Bool := rl.map (boolOf ·.raw)
     let syms? : Option String ← match rs with
       | some s => match s with
         | `(solveBySatRewriteSymbols| (rewriteSymbols := [$cs,*])) => do
@@ -238,12 +290,17 @@ elab_rules : tactic
       let o := match iffEq? with | some b => solve_by_sat.iffEq.set o b | none => o
       let o := match rewrite? with | some b => solve_by_sat.rewrite.set o b | none => o
       let o := match eqTrans? with | some b => solve_by_sat.eqTrans.set o b | none => o
+      let o := match liberal? with | some b => solve_by_sat.rewriteLiberal.set o b | none => o
       match syms? with | some v => solve_by_sat.rewriteSymbols.set o v | none => o) <|
     liftMetaTactic fun g => do
       let g ← g.revertAll
       g.withContext do
         let goal ← instantiateMVars (← g.getType)
-        let t ← solveCore goal H N
+        let t ← try solveCore goal H N
+          catch e => do
+            let m := (← e.toMessageData.toString).replace "\n" " "
+            logOutcome (if (m.splitOn "no proof with at most").length > 1 then s!"noproof {N}" else s!"error {m.take 200}")
+            throw e
         unless ← isDefEq (← inferType t) goal do
           throwError "solve_by_sat: internal: the decoded term does not have the goal type"
         g.assign t

@@ -641,3 +641,121 @@ example {α} [Add α] (x y : α) (n m : Nat) (h : x = y) (k : n + n = m) : x + x
 -- the same without the mutation is proved
 example {α} [Add α] (x y : α) (n m : Nat) (h : x = y) (k : n + n = m) : x + x = y + x := by
   solve_by_sat [] (nodes := 2) (rewrite := true)
+
+/-! # Milestone 9a-4 (M9_PLAN 6.3): trimming that keeps every proof, and `rewriteLiberal`
+
+With `rewriteTrim` (option `solve_by_sat.rewriteTrim`, meaningful only with `rewrite`), a generated rule
+that another kept clause duplicates or covers is left out (`Rules.trim`; NOTES.md, "9a-4"). Every proof
+stays, at the same N; `verbose` lists the rules left out, by reason. The guards pin the options they show.
+-/
+
+-- the example of 6.3: the substitution rule of `Eq` at position 1 is `a = b → b = c → a = c`, a
+-- duplicate of `Eq.trans` at `Nat`; the proof is the same at the same N
+/--
+info: solve_by_sat: rewrite: 4 rules (subst: ground 1; refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.subst.2@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#8, ?a#6) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#6, ?b#7), c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#8, ?b#7)
+rw.Eq.refl@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?x#9)
+rw.Eq.symm@ground#3: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#11, ?x#10) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#10, ?y#11)
+rw.Eq.trans@ground#4: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#12, ?z#14) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#12, ?y#13), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#13, ?z#14)
+---
+info: solve_by_sat: rewrite: 1 rules left out (duplicate 1, covered 0)
+rw.Eq.subst.1@ground#0: duplicate, by rw.Eq.trans@ground#4
+---
+info: solve_by_sat: N = 3, 750 variables, 6682 clauses; proof with 3 nodes: fun a#0 b#1 c#2 h1 h2 => rw.Eq.trans@ground#4(h1, h2)
+-/
+#guard_msgs in
+set_option solve_by_sat.verbose true in
+set_option solve_by_sat.rewriteTrim true in
+set_option solve_by_sat.rewriteLiberal false in
+set_option solve_by_sat.iffEq false in
+example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
+  solve_by_sat [] (nodes := 3) (rewrite := true)
+
+/-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
+#guard_msgs in
+set_option solve_by_sat.rewriteTrim true in
+example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
+  solve_by_sat [] (nodes := 2) (rewrite := true)
+
+-- covered: the substitution rule by `Eq.trans` of H (σ sends its level and type to `1` and `Nat`), and
+-- the core at `Nat` by the core made for H's polymorphic `Eq` atoms (the `H` row)
+/--
+info: solve_by_sat: rewrite: 3 rules (subst: ground 1; refl: H 1; symm: H 1)
+rw.Eq.subst.2@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#13, ?a#11) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#11, ?b#12), c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#13, ?b#12)
+rw.Eq.refl@H#4: c:Eq(?u#17, ?α#18, ?x#19, ?x#19)
+rw.Eq.symm@H#5: c:Eq(?u#20, ?α#21, ?y#23, ?x#22) ← c:Eq(?u#20, ?α#21, ?x#22, ?y#23)
+---
+info: solve_by_sat: rewrite: 3 rules left out (duplicate 0, covered 3)
+rw.Eq.subst.1@ground#0: covered, by Eq.trans
+rw.Eq.refl@ground#2: covered, by rw.Eq.refl@H#4
+rw.Eq.symm@ground#3: covered, by rw.Eq.symm@H#5
+---
+info: solve_by_sat: N = 3, 1374 variables, 11927 clauses; proof with 3 nodes: fun a#0 b#1 c#2 h1 h2 => Eq.trans(h1, h2)
+-/
+#guard_msgs in
+set_option solve_by_sat.verbose true in
+set_option solve_by_sat.rewriteTrim true in
+set_option solve_by_sat.rewriteLiberal false in
+set_option solve_by_sat.iffEq false in
+example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
+  solve_by_sat [Eq.trans] (nodes := 3) (rewrite := true)
+
+-- with `rewriteTrim` off, the rules are 9a-3's
+/--
+info: solve_by_sat: rewrite: 5 rules (subst: ground 2; refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.subst.1@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#3, ?x0#5) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#3, ?b#4), c:Eq(lvl:succ(lvl:zero), c:Nat, ?b#4, ?x0#5)
+rw.Eq.subst.2@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#8, ?a#6) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#6, ?b#7), c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#8, ?b#7)
+rw.Eq.refl@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?x#9)
+rw.Eq.symm@ground#3: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#11, ?x#10) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#10, ?y#11)
+rw.Eq.trans@ground#4: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#12, ?z#14) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#12, ?y#13), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#13, ?z#14)
+---
+error: solve_by_sat: no proof with at most 0 nodes exists in the class
+-/
+#guard_msgs in
+set_option solve_by_sat.verbose true in
+set_option solve_by_sat.rewriteTrim false in
+set_option solve_by_sat.rewriteLiberal false in
+set_option solve_by_sat.iffEq false in
+example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
+  solve_by_sat [] (nodes := 0) (rewrite := true)
+
+/-! ## `rewriteLiberal` as a user option (M9_PLAN 6.3, decision 3)
+
+The liberal variant of selection (M9_DESIGN 6.5): every term position of every node of every atom gets a
+rule. `(rewriteLiberal := b)` in the call, last, sets `solve_by_sat.rewriteLiberal`; off by default. An
+equation whose sides are both variables, in the manner of `Subsingleton.elim`, has no source symbol, so
+strict selection makes no substitution rule for it; the liberal variant does.
+-/
+
+#guard !(SolveBySat.CompileOptions.rewriteLiberal {})
+#guard !SolveBySat.solve_by_sat.rewriteLiberal.defValue
+
+theorem m9a4_allEq : ∀ a b : Unit, a = b := fun _ _ => rfl
+
+theorem m9a4_liberal (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
+  solve_by_sat [m9a4_allEq] (nodes := 3) (rewrite := true) (rewriteLiberal := true)
+
+/--
+info: theorem m9a4_liberal : ∀ (P : Unit → Prop) (x y : Unit), P x → P y :=
+fun P x y h => (fun a b h hp => Eq.mpr (congrArg (fun y => P y) h) hp) y x (m9a4_allEq y x) h
+-/
+#guard_msgs in
+#print m9a4_liberal
+
+-- the option form
+set_option solve_by_sat.rewriteLiberal true in
+example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
+  solve_by_sat [m9a4_allEq] (nodes := 3) (rewrite := true)
+
+-- minimal: N = 2 fails
+/-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
+#guard_msgs in
+example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
+  solve_by_sat [m9a4_allEq] (nodes := 2) (rewrite := true) (rewriteLiberal := true)
+
+-- without it (strict selection): no proof, at any N up to 8
+/-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
+#guard_msgs in
+set_option solve_by_sat.rewriteLiberal false in
+example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
+  solve_by_sat [m9a4_allEq] (nodes := 8) (rewrite := true) (rewriteLiberal := false)

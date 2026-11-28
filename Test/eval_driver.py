@@ -103,6 +103,7 @@ def exactness_selftest():
 
 
 M9A3_GROUPS_FRESH = ("rewrite_B", "rewrite_A", "control")
+STOP_NAME = {10: "a 9a-3 stop rule, M9_PLAN 4.4", 11: "the 9a-4 stop rule, M9_PLAN 6.3"}
 
 
 def m9a3_stop(exp, r):
@@ -186,6 +187,72 @@ def m9a3_selftest():
         fails += not ok
         print(f"{'PASS' if ok else 'FAIL'} {name}: {got or 'no stop'}")
     print(f"driver 9a-3 stop rules (M9_PLAN 4.4): {len(cases) - fails} passed, {fails} failed")
+    return 1 if fails else 0
+
+
+def m9a4_stop(exp, r):
+    """9a-4 (M9_PLAN 6.3): the stop rule of the rerun for one result `r` against its line `exp` of
+    eval/m9a4/expect.jsonl (9a-3's outcome `a3_outcome` and, if proved, `a3_N`; None: not there).
+    - A decoder failure.
+    - A goal that 9a-3 proved at N3 is proved at another N, or is not proved and the run did not end at a limit
+      before an answer at N3. The answer at N3 counts as reached when some N >= N3 was UNSAT or exited early,
+      the N loop ended with no proof up to Nmax, or a crash record passed N3 (last_N > N3). A timeout, memout or
+      crash at an N <= N3 with no such answer is a limit, not a stop.
+    A proof where 9a-3 ended at a limit is not a stop (the report lists it)."""
+    if exp is None:
+        return "the goal is not in the 9a-4 expectations"
+    out = r.get("outcome")
+    if out in ("decoder_bug", "solver_error"):
+        return f"a decoder failure (M9_PLAN 6.3): {out}: {str(r.get('reason', ''))[:200]}"
+    if exp.get("a3_outcome") != "proved":
+        return None
+    n3 = exp["a3_N"]
+    if out == "proved":
+        if r.get("N") != n3:
+            return f"proved at N = {r.get('N')}, 9a-3 at N = {n3} (M9_PLAN 6.3)"
+        return None
+    why = None
+    if out == "no_proof_le_Nmax":
+        why = f"no proof up to N = {r.get('N')}"
+    elif out == "crash" and (r.get("last_N") or 0) > n3:
+        why = f"a crash at N = {r['last_N']}, after passing N = {n3}"
+    else:
+        for x in r.get("per_N") or []:
+            if x.get("result") in ("unsat", "early_exit") and x.get("N", 0) >= n3:
+                why = f"{x['result']} at N = {x['N']}"
+                break
+    return f"a lost proof (M9_PLAN 6.3): {why}; 9a-3 proved it at N = {n3}" if why else None
+
+
+def m9a4_selftest():
+    """9a-4 (M9_PLAN 6.3): the driver's 9a-4 rule flags a hand-made case of each stop, and nothing else."""
+    row = lambda n, res: {"N": n, "result": res}
+    e = {"key": "k", "a3_outcome": "proved", "a3_N": 3}
+    lim = {"key": "k", "a3_outcome": "timeout", "a3_N": None}
+    proved = lambda n: {"outcome": "proved", "N": n, "per_N": [row(i, "unsat") for i in range(1, n)] + [row(n, "proved")]}
+    cases = [
+        ("a decoder failure", e, {"outcome": "decoder_bug", "reason": "kernel"}, True),
+        ("proved at a higher N", e, proved(4), True),
+        ("proved at a lower N", e, proved(2), True),
+        ("no proof up to Nmax", e, {"outcome": "no_proof_le_Nmax", "N": 10, "per_N": []}, True),
+        ("UNSAT at 9a-3's N, then a timeout", e,
+         {"outcome": "timeout", "per_N": [row(1, "unsat"), row(2, "unsat"), row(3, "unsat"), row(4, "timeout")]}, True),
+        ("the early exit at 9a-3's N", e, {"outcome": "timeout", "per_N": [row(3, "early_exit"), row(4, "timeout")]}, True),
+        ("a crash after passing 9a-3's N", e, {"outcome": "crash", "cause": "oom", "last_N": 4}, True),
+        ("not in the expectations", None, proved(1), True),
+        ("agree: proved at 9a-3's N", e, proved(3), False),
+        ("agree: a timeout before 9a-3's N", e, {"outcome": "timeout", "per_N": [row(1, "unsat"), row(2, "timeout")]}, False),
+        ("agree: a timeout at 9a-3's N", e, {"outcome": "timeout", "per_N": [row(2, "unsat"), row(3, "timeout")]}, False),
+        ("agree: a memout at 9a-3's N", e, {"outcome": "crash", "cause": "oom", "last_N": 3}, False),
+        ("agree: 9a-3 at a limit, now proved (reported)", lim, proved(5), False),
+        ("agree: 9a-3 at a limit, now no proof", lim, {"outcome": "no_proof_le_Nmax", "N": 10}, False)]
+    fails = 0
+    for name, exp, r, want in cases:
+        got = m9a4_stop(exp, r)
+        ok = bool(got) == want
+        fails += not ok
+        print(f"{'PASS' if ok else 'FAIL'} {name}: {got or 'no stop'}")
+    print(f"driver 9a-4 stop rule (M9_PLAN 6.3): {len(cases) - fails} passed, {fails} failed")
     return 1 if fails else 0
 
 
@@ -382,19 +449,25 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
     m9a3_path = os.environ.get("SOLVE_BY_SAT_EVAL_M9A3") or None
     m9a3 = {e["key"]: e for e in load(m9a3_path)} if m9a3_path else None
     m9a3_seen = set()
+    # 9a-4 (M9_PLAN 6.3): the rerun's stop rule against eval/m9a4/expect.jsonl (exit 11)
+    m9a4_path = os.environ.get("SOLVE_BY_SAT_EVAL_M9A4") or None
+    m9a4 = {e["key"]: e for e in load(m9a4_path)} if m9a4_path else None
 
     def m9a3_check():
-        if m9a3 is None:
+        if m9a3 is None and m9a4 is None:
             return None
         for r in load(results):
             if r["key"] in m9a3_seen:
                 continue
             m9a3_seen.add(r["key"])
-            m = m9a3_stop(m9a3.get(r["key"]), r)
-            if m:
-                append(os.path.join(outdir, "driver.jsonl"), {"stop": "m9a3", "key": r["key"], "reason": m,
-                                                              "time": time.strftime("%Y-%m-%d %H:%M:%S")})
-                return (r["key"], m)
+            for tag, table, rule, code in (("m9a3", m9a3, m9a3_stop, 10), ("m9a4", m9a4, m9a4_stop, 11)):
+                if table is None:
+                    continue
+                m = rule(table.get(r["key"]), r)
+                if m:
+                    append(os.path.join(outdir, "driver.jsonl"), {"stop": tag, "key": r["key"], "reason": m,
+                                                                  "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+                    return (r["key"], m, code)
         return None
     print(f"{len(specs)} specs, {len(specs) - len(pending)} done, {len(pending)} to run", flush=True)
     # one driver at a time, machine-wide
@@ -465,8 +538,8 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
                 if m9stop or (m9stop := m9a3_check()):
                     for k in sorted({r["key"] for r in load(started)[n_started0:]} - {r["key"] for r in load(results)}):
                         drop_markers(started, k)   # killed by the stop, not crashed: rerun on resume
-                    print(f"STOP: {m9stop[1]} on {m9stop[0]} (a 9a-3 stop rule, M9_PLAN 4.4)", flush=True)
-                    return 10
+                    print(f"STOP: {m9stop[1]} on {m9stop[0]} ({STOP_NAME[m9stop[2]]})", flush=True)
+                    return m9stop[2]
                 if lowmem is not None:
                     fix_trailing(results)
                     done = {r["key"] for r in load(results)}
@@ -528,8 +601,8 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
                     print(f"STOP: {exact_stop[1]} on {exact_stop[0]} (an exactness stop rule, M8_PLAN 4.6)", flush=True)
                     return 9
                 if (m9stop := m9a3_check()):
-                    print(f"STOP: {m9stop[1]} on {m9stop[0]} (a 9a-3 stop rule, M9_PLAN 4.4)", flush=True)
-                    return 10
+                    print(f"STOP: {m9stop[1]} on {m9stop[0]} ({STOP_NAME[m9stop[2]]})", flush=True)
+                    return m9stop[2]
                 if cause not in ("oom", "watchdog"):
                     n_same = sum(1 for r in load(results) if r.get("outcome") == "crash" and r.get("cause") == cause)
                     if n_same >= 2:
@@ -558,6 +631,8 @@ def main():
         return exactness_selftest()
     if a == ["m9a3-selftest"]:
         return m9a3_selftest()
+    if a == ["m9a4-selftest"]:
+        return m9a4_selftest()
     if a[:1] == ["run"]:
         opts = dict(zip(a[3::2], a[4::2]))
         return run(a[1], a[2], int(opts.get("--shard-size", SHARD_SIZE)),

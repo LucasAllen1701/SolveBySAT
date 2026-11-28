@@ -128,11 +128,15 @@ structure CompileOptions where
   rewriteSymbols : Option (Array Name) := none
   /-- Mutation checks of M9_PLAN 3.2 (testing only): rules also at positions that are not term
   positions (`Ineligible`, for the static motive check); each rule's proof taken from a rule of the
-  same kind, symbol and position in another context (`Context`); every liberal candidate built
-  (`Liberal`, selection dropped). -/
+  same kind, symbol and position in another context (`Context`). -/
   rewriteIneligibleMutant : Bool := false
   rewriteContextMutant : Bool := false
+  /-- The liberal variant of selection (M9_DESIGN 6.5): every liberal candidate built. The selection
+  mutation of M9_PLAN 3.2, and from 9a-4 a user option (M9_PLAN 6.3, decision 3), off by default. -/
   rewriteLiberal : Bool := false
+  /-- M9_PLAN 6.3 (9a-4): with `rewrite`, generated rules that another kept clause duplicates or covers
+  are left out (`Rules.trim`); every proof stays, at the same N. -/
+  rewriteTrim : Bool := false
   deriving Inhabited, Repr
 
 /-- How the decoder builds the proof of a clause's head from the proof of its statement. -/
@@ -206,6 +210,10 @@ structure RuleStats where
   sigs : Rules.Sigs := {}
   /-- Every liberal candidate (substitution and congruence keys), strict ones included. -/
   liberal : Array Rules.Key := #[]
+  /-- 9a-4 (`rewriteTrim`): the rules left out, as (name, key, reason, the covering clause's name). -/
+  trimmed : Array (String × Rules.Key × Rules.TrimReason × String) := #[]
+  /-- 9a-4: rules some clause matches in shape but that are kept, as (rule, clause, failing condition). -/
+  trimSkipped : Array (String × String × String) := #[]
   deriving Inhabited
 
 structure Compiled where
@@ -1049,6 +1057,41 @@ def addRules (H : Array Name) : CompileM Unit := do
     let some b := built | continue
     installRule key name b (Rules.mkCore key name s!"{name}.") 0
 
+/-- 9a-4 (M9_PLAN 6.3): leave out the generated rules that another kept clause duplicates or covers
+(`Rules.trim`, on the compiled forest), and renumber the clauses, goal positions and rules. -/
+def applyTrim : CompileM Unit := do
+  let s ← get
+  let F : Forest := { goals := s.goals, clauses := s.clauses, varTypes := s.varTypes,
+                      groundTypes := s.groundOrder.map (fun t => (t, s.groundTypes[t]!)), levelVars := s.levelVars }
+  let isRule := fun (c : Nat) => (s.clauseInfo[c]!.origin matches ClauseOrigin.rule _ : Bool)
+  let res := Rules.trim F isRule
+  let ruleOf := fun (c : Nat) => (match s.clauseInfo[c]!.origin with | .rule k => s.rules[k]? | _ => none : Option RuleInfo)
+  let nameOf := fun (c : Nat) => F.clauses[c]!.name
+  let trimmed := res.removed.map fun r =>
+    let R := (ruleOf r.clause).get!
+    (R.name, R.key, r.reason, nameOf r.coverer)
+  let skipped := res.skipped.map fun (r, b, e) => (nameOf r, nameOf b, e)
+  modify fun s => { s with ruleStats := { s.ruleStats with trimmed, trimSkipped := skipped } }
+  if res.removed.isEmpty then return
+  let (F', cmap, gmap) := F.dropClauses (res.removed.map (·.clause))
+  -- the rules kept, renumbered; clause origins follow
+  let mut rmap : Array (Option Nat) := #[]
+  let mut rules : Array RuleInfo := #[]
+  for R in s.rules do
+    match cmap[R.clause]! with
+    | some c => rmap := rmap.push (some rules.size); rules := rules.push { R with clause := c }
+    | none => rmap := rmap.push none
+  let clauseInfo := (Array.range s.clauses.size).filter (cmap[·]!.isSome) |>.map fun c =>
+    let ci := s.clauseInfo[c]!
+    match ci.origin with
+    | .rule k => { ci with origin := .rule (rmap[k]!.get!) }
+    | _ => ci
+  let goalInfo := (Array.range s.goals.size).filter (gmap[·]!.isSome) |>.map (s.goalInfo[·]!)
+  let keep : Std.HashSet Term := F'.groundTypes.foldl (fun h (t, _) => h.insert t) {}
+  modify fun s => { s with goals := F'.goals, clauses := F'.clauses, varTypes := F'.varTypes,
+                           levelVars := F'.levelVars, groundOrder := s.groundOrder.filter keep.contains,
+                           goalInfo, clauseInfo, rules }
+
 /-- Compile a closed goal and the constants `H` into a clause forest (SPEC §4). -/
 def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM Compiled := do
   if goal.hasFVar then throwError "solve_by_sat: internal: the goal is not closed after revert"
@@ -1080,6 +1123,8 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
     pure (← go.run { dataKeys := some keys, opts }).2
   -- 9a-2: the equality rules, after everything else (with `rewrite` off, nothing changes)
   let s ← if !opts.rewrite then pure s else pure (← (addRules H).run s).2
+  -- 9a-4: trimming that keeps every proof (only with `rewrite`)
+  let s ← if !(opts.rewrite && opts.rewriteTrim) then pure s else pure (← applyTrim.run s).2
   let forest : Forest := { goals := s.goals, clauses := s.clauses, varTypes := s.varTypes,
                            groundTypes := s.groundOrder.map (fun t => (t, s.groundTypes[t]!)),
                            levelVars := s.levelVars }

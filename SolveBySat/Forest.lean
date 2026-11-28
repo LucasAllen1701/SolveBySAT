@@ -259,7 +259,8 @@ differential tests (`Test/M9Diff.lean`) add the clauses `mkRule` / `mkCore` buil
   it gets a rule at the position that leads down the spine: substitution at a target atom,
   congruence below. A spine that passes a non-term position gives no rules.
 - The *liberal variant* gives every term position of every node of every atom (targets and heads) a
-  rule; it is counted, not built (owner decision 2), except by the selection mutation of 3.2.
+  rule; it is counted, not built (owner decision 2), except by the selection mutation of 3.2 and, from
+  9a-4, the user option `rewriteLiberal` (M9_PLAN 6.3).
 - The *equality core* (6.1, clarification 1): `Eq.refl`, `Eq.symm` and `Eq.trans` per (level, type)
   at which an `Eq` atom occurs after the rules are made: in a target, in a source's head, or in a
   congruence rule's head.
@@ -647,5 +648,274 @@ where
       else (as.zip bs).foldlM (fun m (a, b) => go a b m) m
     | _, _ => none
 
+/-! ## 9a-4: trimming that keeps every proof (M9_PLAN 6.3)
+
+A generated rule is left out when another clause B, kept, *covers* it: B's head and premises become the
+rule's under one substitution σ of B's clause variables, up to the order of premises, with the conditions
+of NOTES.md ("9a-4: the argument"). It is a *duplicate* when σ is a renaming of variables. Pure: the
+compiler (`CompileOptions.rewriteTrim`) and the differential tests (`Test/M9Diff.lean`) use the same code. -/
+
+inductive TrimReason where
+  | duplicate | covered
+  deriving BEq, Repr, Inhabited
+
+def TrimReason.name : TrimReason → String
+  | .duplicate => "duplicate" | .covered => "covered"
+
+/-- A rule left out: its clause, the clause that covers it, the reason, and `perm` (premise `i` of the
+coverer is premise `perm[i]` of the rule). -/
+structure Trimmed where
+  clause : Nat
+  coverer : Nat
+  reason : TrimReason
+  perm : Array Nat
+  deriving Inhabited, Repr
+
+structure TrimResult where
+  removed : Array Trimmed := #[]
+  /-- Rules that some clause matches in shape (condition 1) but that are kept: the rule, the clause, and
+  the first condition that fails. -/
+  skipped : Array (Nat × Nat × String) := #[]
+  deriving Inhabited
+
+/-- Extend `σ` so that `σ(pat) = t`, where only the variables `pv` of `pat` may be substituted. -/
+partial def matchInst (pv : HashSet String) (σ : HashMap String Term) : Term → Term → Option (HashMap String Term)
+  | .var x, t =>
+    if pv.contains x then
+      match σ[x]? with
+      | some u => if u == t then some σ else none
+      | none => some (σ.insert x t)
+    else if t == .var x then some σ else none
+  | .app f as, .app g bs =>
+    if f != g || as.size != bs.size then none
+    else (as.zip bs).foldlM (fun σ (a, b) => matchInst pv σ a b) σ
+  | _, _ => none
+
+/-- The permutations of `[0, n)`, in lexicographic order. -/
+partial def perms : List Nat → List (List Nat)
+  | [] => [[]]
+  | xs => xs.flatMap fun x => (perms (xs.erase x)).map (x :: ·)
+
+partial def groundSubterms (acc : HashSet Term) (t : Term) : HashSet Term :=
+  let acc := if t.isGround then acc.insert t else acc
+  t.args.foldl groundSubterms acc
+
+/-- Conditions 2 to 7 of the argument for a match `σ`, `perm` of rule `r` by clause `b` (condition 1 holds).
+`none` if all hold, else the first that fails. -/
+def trimCheck (F : Forest) (locals : Array (Array Nat)) (baseGround : HashSet Term)
+    (varTy : HashMap String (Option Term)) (gTy : HashMap Term (Option Term))
+    (r b : Nat) (σ : HashMap String Term) (perm : Array Nat) : Option String := Id.run do
+  let R := F.clauses[r]!
+  let B := F.clauses[b]!
+  let isLvl := fun v => F.levelVars.contains v
+  -- 7: availability
+  if B.builtin || B.dataVal.isSome then return some "7: built-in or data clause"
+  unless B.localOf.isNone || B.localOf == some 0 || B.localOf == R.localOf do
+    return some "7: not available where the rule is"
+  -- 6: plain premises, no data positions
+  unless R.dataPos.isEmpty && B.dataPos.isEmpty do return some "6: data positions"
+  for g in R.prems ++ B.prems do
+    let gp := F.goals[g]!
+    unless gp.eig.isEmpty && gp.hyps.isEmpty && locals[g]!.isEmpty do
+      return some "6: a premise with binders or local clauses"
+  -- 2: every variable of B occurs in its head or a premise target
+  let occ := B.prems.foldl (fun s g => s.insertMany F.goals[g]!.tgt.varsOf) B.head.varsOf
+  for x in B.vars do
+    unless occ.contains x do return some "2: a variable not in the head or premises"
+  -- 3, 4, 5 (variables)
+  let rFrame := R.env ++ R.vars
+  for x in B.vars do
+    let some s := σ[x]? | return some "2: a variable not in the head or premises"
+    match s with
+    | .var y =>
+      unless rFrame.contains y do return some "3: not a variable of the rule's frame"
+      if isLvl x != isLvl y then return some "3: kind"
+      if !isLvl x then
+        if let some tb := (varTy[x]?).getD none then
+          match (varTy[y]?).getD none with
+          | some ty => if tb.subst (σ[·]?) != ty then return some "5: variable types differ"
+          | none => return some "5: the rule's variable type is unknown"
+    | t =>
+      unless t.isGround do return some "3: a non-ground compound value"
+      if isLvl x then
+        unless t.isLevel do return some "3: kind"
+      else
+        unless t.isTermKind do return some "3: kind (level, proof or open)"
+        if let some tb := (varTy[x]?).getD none then
+          match (gTy[t]?).getD none with
+          | some tg => if tg.isGround && tb.subst (σ[·]?) != tg then return some "5: ground value's type differs"
+          | none => pure ()
+      unless baseGround.contains t do return some "4: a ground value only in rules"
+  -- 5 (positions): B's known position types are σ of R's
+  let posOk := fun (bt rt : Array (Array Nat × Option Term)) => bt.all fun (p, tb?) =>
+    match tb? with
+    | none => true
+    | some tb => match rt.find? (·.1 == p) with
+      | some (_, some tr) => tb.subst (σ[·]?) == tr
+      | some (_, none) => false
+      -- B's position is ground in R (σ of a ground context): not an object of R
+      | none => ((subtermAt R.head p).map (·.isGround)).getD false
+  unless posOk B.headTypes R.headTypes do return some "5: head position types"
+  for i in [0:B.prems.size] do
+    let gb := F.goals[B.prems[i]!]!
+    let gr := F.goals[R.prems[perm[i]!]!]!
+    let ok := gb.tgtTypes.all fun (p, tb?) =>
+      match tb? with
+      | none => true
+      | some tb => match gr.tgtTypes.find? (·.1 == p) with
+        | some (_, some tr) => tb.subst (σ[·]?) == tr
+        | some (_, none) => false
+        | none => ((subtermAt gr.tgt p).map (·.isGround)).getD false
+    unless ok do return some "5: premise position types"
+  return none
+
+/-- Does `b` cover rule `r` (condition 1 and the others)? The first premise order that passes, with the
+reason, or the first failing condition of a shape match. -/
+def covers (F : Forest) (locals : Array (Array Nat)) (baseGround : HashSet Term)
+    (varTy : HashMap String (Option Term)) (gTy : HashMap Term (Option Term)) (r b : Nat) :
+    Option (Except String (TrimReason × Array Nat)) := Id.run do
+  let R := F.clauses[r]!
+  let B := F.clauses[b]!
+  if R.prems.size != B.prems.size || R.prems.size > 6 then return none
+  let pv : HashSet String := B.vars.foldl (·.insert ·) {}
+  let some σ0 := matchInst pv {} B.head R.head | return none
+  let mut fail : Option String := none
+  for p in perms (List.range B.prems.size) do
+    let perm := p.toArray
+    let σ? := (Array.range B.prems.size).foldlM (init := σ0) fun σ i =>
+      matchInst pv σ F.goals[B.prems[i]!]!.tgt F.goals[R.prems[perm[i]!]!]!.tgt
+    let some σ := σ? | continue
+    match trimCheck F locals baseGround varTy gTy r b σ perm with
+    | some e => if fail.isNone then fail := some e
+    | none =>
+      -- a duplicate: σ a bijective renaming of B's variables onto R's
+      let img := B.vars.filterMap fun x => match σ[x]? with | some (Term.var y) => some y | _ => none
+      let dup := img.size == B.vars.size && B.vars.size == R.vars.size &&
+        img.all R.vars.contains && (img.foldl (·.insert ·) ({} : HashSet String)).size == img.size
+      return some (.ok (if dup then .duplicate else .covered, perm))
+  return fail.map .error
+
+/-- The trimming of M9_PLAN 6.3: `isRule c` marks the generated rules (only those are removed). The rules
+are taken in clause order; each is removed in favour of the first duplicate, else the first covering
+clause, among the non-rules then the rules (clause order, removed ones skipped), and that clause is pinned. -/
+structure TrimCtx where
+  locals : Array (Array Nat)
+  baseGround : HashSet Term
+  varTy : HashMap String (Option Term)
+  gTy : HashMap Term (Option Term)
+
+def TrimCtx.of (F : Forest) (isRule : Nat → Bool) : TrimCtx := Id.run do
+  let C := F.clauses.size
+  let mut locals : Array (Array Nat) := Array.replicate F.goals.size #[]
+  for h : c in [0:C] do
+    if let some g := F.clauses[c].localOf then locals := locals.modify g (·.push c)
+  -- the ground terms of atoms outside the rules (targets of goal positions that are not a rule's premise)
+  let mut ruleGoal : HashSet Nat := {}
+  for h : c in [0:C] do
+    if isRule c then for g in F.clauses[c].prems ++ F.clauses[c].dataPos.map (·.2) do ruleGoal := ruleGoal.insert g
+  let mut baseGround : HashSet Term := {}
+  for h : g in [0:F.goals.size] do
+    unless ruleGoal.contains g do baseGround := groundSubterms baseGround F.goals[g].tgt
+  for h : c in [0:C] do
+    unless isRule c do
+      baseGround := groundSubterms baseGround F.clauses[c].head
+      if let some v := F.clauses[c].dataVal then baseGround := groundSubterms baseGround v
+  return { locals, baseGround, varTy := F.varTypes.foldl (fun m (v, t) => m.insert v t) {},
+           gTy := F.groundTypes.foldl (fun m (g, t) => m.insert g t) {} }
+
+/-- Is rule `r` a duplicate of, or covered by, any other clause (removed or not)? For the mutation check of
+M9_PLAN 6.3: a rule for which this is false is one that trimming must never leave out. -/
+def coveredAtAll (F : Forest) (isRule : Nat → Bool) (r : Nat) : Bool :=
+  let X := TrimCtx.of F isRule
+  (Array.range F.clauses.size).any fun b => b != r &&
+    (covers F X.locals X.baseGround X.varTy X.gTy r b matches some (.ok _))
+
+def trim (F : Forest) (isRule : Nat → Bool) : TrimResult := Id.run do
+  let C := F.clauses.size
+  let X := TrimCtx.of F isRule
+  let (locals, baseGround, varTy, gTy) := (X.locals, X.baseGround, X.varTy, X.gTy)
+  let order := (Array.range C).filter (!isRule ·) ++ (Array.range C).filter isRule
+  let mut removed : HashSet Nat := {}
+  let mut pinned : HashSet Nat := {}
+  let mut out : TrimResult := {}
+  for r in [0:C] do
+    unless isRule r do continue
+    if pinned.contains r then continue
+    let mut found : Option Trimmed := none
+    let mut firstCov : Option Trimmed := none
+    let mut firstFail : Option (Nat × String) := none
+    for b in order do
+      if b == r || removed.contains b then continue
+      match covers F locals baseGround varTy gTy r b with
+      | none => pure ()
+      | some (.error e) => if firstFail.isNone then firstFail := some (b, e)
+      | some (.ok (.duplicate, perm)) =>
+        found := some { clause := r, coverer := b, reason := .duplicate, perm }
+        break
+      | some (.ok (.covered, perm)) =>
+        if firstCov.isNone then firstCov := some { clause := r, coverer := b, reason := .covered, perm }
+    match found <|> firstCov with
+    | some t =>
+      removed := removed.insert r
+      pinned := pinned.insert t.coverer
+      out := { out with removed := out.removed.push t }
+    | none =>
+      if let some (b, e) := firstFail then out := { out with skipped := out.skipped.push (r, b, e) }
+  return out
+
 end Rules
+
+namespace Forest
+
+/-- 9a-4: the forest without the clauses `drop`, their premise and data positions, and (recursively)
+the clauses local to those positions; clause and goal ids renumbered in order. Also returns the new id
+of each old clause and goal (`none`: removed). The variable types, level variables and ground terms
+recorded only for what is removed are dropped. With `drop` empty, `F` itself. -/
+partial def dropClauses (F : Forest) (drop : Array Nat) : Forest × Array (Option Nat) × Array (Option Nat) := Id.run do
+  let C := F.clauses.size
+  let G := F.goals.size
+  if drop.isEmpty then
+    return (F, (Array.range C).map some, (Array.range G).map some)
+  let mut locals : Array (Array Nat) := Array.replicate G #[]
+  for h : c in [0:C] do
+    if let some g := F.clauses[c].localOf then locals := locals.modify g (·.push c)
+  let mut dc : Array Bool := Array.replicate C false
+  let mut dg : Array Bool := Array.replicate G false
+  let mut todo : Array Nat := drop
+  while !todo.isEmpty do
+    let c := todo.back!
+    todo := todo.pop
+    if dc[c]! then continue
+    dc := dc.set! c true
+    for g in F.clauses[c]!.prems ++ F.clauses[c]!.dataPos.map (·.2) do
+      dg := dg.set! g true
+      todo := todo ++ locals[g]!
+  let mut cmap : Array (Option Nat) := #[]
+  let mut k := 0
+  for c in [0:C] do
+    if dc[c]! then cmap := cmap.push none else cmap := cmap.push (some k); k := k + 1
+  let mut gmap : Array (Option Nat) := #[]
+  k := 0
+  for g in [0:G] do
+    if dg[g]! then gmap := gmap.push none else gmap := gmap.push (some k); k := k + 1
+  let goals := (Array.range G).filter (!dg[·]!) |>.map fun g =>
+    let gp := F.goals[g]!
+    { gp with hyps := gp.hyps.filterMap (cmap[·]!) }
+  let clauses := (Array.range C).filter (!dc[·]!) |>.map fun c =>
+    let cl := F.clauses[c]!
+    { cl with prems := cl.prems.map (gmap[·]!.get!), dataPos := cl.dataPos.map fun (b, g) => (b, gmap[g]!.get!),
+              localOf := cl.localOf.map (gmap[·]!.get!) }
+  -- variables of what is removed
+  let mut gone : Std.HashSet String := {}
+  for c in [0:C] do
+    if dc[c]! then for v in F.clauses[c]!.vars do gone := gone.insert v
+  for g in [0:G] do
+    if dg[g]! then for v in F.goals[g]!.eig do gone := gone.insert v
+  let keptGround := (goals.map (·.tgt) ++ clauses.map (·.head) ++ clauses.filterMap (·.dataVal)).foldl
+    Rules.groundSubterms {}
+  return ({ F with goals, clauses, varTypes := F.varTypes.filter (!gone.contains ·.1),
+                   levelVars := F.levelVars.filter (!gone.contains ·),
+                   groundTypes := F.groundTypes.filter (keptGround.contains ·.1) }, cmap, gmap)
+
+end Forest
 end SolveBySat

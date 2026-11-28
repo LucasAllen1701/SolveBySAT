@@ -50,4 +50,11 @@ rm -rf "$d" eval/.m9a2_lean_last.log
 # 9a-3 (M9_PLAN 4.4): the driver's 9a-3 stop rules flag a hand-made case of each stop, and end to end
 echo "== 9a-3 stop rules"
 Test/m9a3_stopcheck.sh | grep -E "^FAIL|^PASS 9a-3|^driver 9a-3" || status=1
+# 9a-4 (M9_PLAN 6.3): the off-switch with rewrite on and rewriteTrim off (9a-3's DIMACS), and the Lean suite with
+# rewriteTrim off and on (no proof lost, every least N unchanged, the model check); the differentials with
+# trimming and its mutation check are in test_m9diff above
+echo "== 9a-4 off-switch (rewriteTrim off)"
+Test/m9a4_offswitch.sh || status=1
+echo "== Lean suite, rewriteTrim off and on"
+Test/m9a4_lean.sh || status=1
 exit $status

@@ -1,0 +1,24 @@
+sizes chunk 0: 40 records, 97 s
+sizes chunk 1: 80 records, 46 s
+sizes chunk 2: 120 records, 312 s
+sizes chunk 3: 160 records, 110 s
+sizes chunk 4: 200 records, 160 s
+sizes chunk 5: 240 records, 327 s
+sizes chunk 6: 280 records, 225 s
+sizes chunk 7: 320 records, 105 s
+sizes chunk 8: 360 records, 57 s
+sizes chunk 9: 400 records, 40 s
+sizes chunk 10: 440 records, 65 s
+sizes chunk 11: 480 records, 102 s
+sizes chunk 12: 520 records, 77 s
+sizes chunk 13: 560 records, 255 s
+sizes chunk 14: 600 records, 46 s
+sizes chunk 15: 640 records, 223 s
+sizes chunk 16: 680 records, 230 s
+sizes chunk 17: 720 records, 139 s
+sizes chunk 18: 760 records, 34 s
+sizes chunk 19: 800 records, 32 s
+
+real	44m41.408s
+user	44m26.449s
+sys	0m4.123s

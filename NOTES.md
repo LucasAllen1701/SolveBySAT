@@ -3965,3 +3965,106 @@ No goal falls in the other classes (equality core, `propext` path, limit, contex
 
 Regression: `Test/run_all.sh` exit 0 at `58a5d66` (milestones 0 to 9a-3, the 9a-3 stop rules included; 0 FAIL lines),
 228 min (21:40 to 01:28), `eval/m9a3/run_all_end.log`.
+
+### 9a-4: trimming that keeps every proof (M9_PLAN 6.3; 29 November 2026)
+
+Start record: 9a-3's end record (`eval/m9a3/run_all_end.log`, `Test/run_all.sh` exit 0 at `58a5d66`). Since then
+only `d9fecf7` (documents and data), so it was not rerun. Machine checks of CLAUDE.md: cgroup v2 with `memory`
+delegated, `vm.overcommit_memory = 1`, 7.6 GB RAM, 8 cores, toolchain 4.36.0; `lake build` clean. M9_PLAN.md has md5
+`aa4d0045…` after the 6.3 edit, and M9_DESIGN.md (the owner's revised copy) `031d5214…`.
+
+#### The argument, checked against the encoding (written before building)
+
+**Definitions.** Let R be a generated rule (a clause with origin `.rule`) and B another clause of the forest. B
+**covers** R under σ and a bijection π of premise indices when:
+
+1. *Shape.* σ maps the clause variables of B (term and level) to terms over R's clause frame, is the identity on every
+   other variable, and gives σ(head B) = head R and σ(tgt(prem_i B)) = tgt(prem_π(i) R) for every i. The two clauses
+   have the same number of premises.
+2. *Determined.* Every variable of B occurs in B's head or in a premise target (a variable that occurs only in a type
+   does not count).
+3. *Values.* Each σ(x) is a variable of R's clause frame (a clause variable of R or, for R local to the root, a root
+   eigenvariable), or a ground term. A level variable goes to a level variable or a ground level, a term variable to
+   a term variable or a ground term that is term-kind (not a level, not `⟨proof⟩`, not open).
+4. *Ground values occur.* A ground σ(x) occurs as a subterm of an atom (a target or a head) of a clause or goal
+   position that is not a generated rule or a rule's premise: it is a candidate of 6.8 in the trimmed forest.
+5. *Types.* For each term variable x of B with a known type T_B(x): σ(x) is a variable y with a known type and
+   σ(T_B(x)) = T_R(y), or a ground term g whose recorded type is unknown, not closed, or equal to σ(T_B(x)). For each
+   non-ground rigid position p of R's head (and of each premise target, through π) with a known type in B:
+   R's type at p is known and equal to σ of B's.
+6. *Plain premises.* No premise goal position of R or of B has eigenvariables or local clauses (local hypotheses or
+   built-in connective rules), and neither clause has data positions.
+7. *Availability.* B is not a built-in rule or a data clause, and B is global, or local to the root, or local to the
+   same goal position as R.
+
+B is a **duplicate** of R when, in addition, σ is a bijective renaming of the variables of B onto those of R.
+
+**Why a proof using R becomes a proof using B, with the same nodes.** Take a proof (a model labelled by values,
+6.11) in the untrimmed forest. At each node α that applies a removed R, apply B instead; the child that solved
+premise π(i) of R now solves premise i of B. B's clause slots at α get θ_B(x) = σ(x)θ_R, where θ_R is R's
+instantiation at α. Nothing else changes. Family by family:
+
+- **Matching (6.4).** σ(head B)θ_R = (head R)θ_R = the target at α. The predicate symbols are equal because σ does
+  not touch the head symbol (heads and targets are never bare variables, `Forest.check`). The kind filter holds: both
+  are proof clauses.
+- **Tree shape (6.2).** B has as many premises as R, so α has the same children. Only the child indices change, by π.
+  `cl(α, B) ∧ y(α, β, i) ⇒ gp(β, prem_i B)`: the child now solves B's premise position, and
+  tgt(prem_i B)θ_B = tgt(prem_π(i) R)θ_R, the target it already proved.
+- **Links (6.6).** The parent link copies B's clause frame into the child's goal slots, so the child's target has the
+  same value as before. Its own clause, clause slots and descendants are unchanged: their goal positions are premises
+  of clauses below, and their frames are linked from the child's clause slots. No local clause is introduced at the
+  child (condition 6: premises of R and of B have no binders or local clauses), so no introducer link starts there.
+  The introducer link of B, if B is local to the root, copies the root's eigenvariable slots.
+- **Context and scope (6.3, 6.7).** B global: no `u` at α. B local to the root: `u(α, 0)`, because node 0 solves the
+  root and is an ancestor of every node. B local to the same goal position as R: the same introducer γ as R's. A value
+  θ_B(x) is a value of R's frame or ground (condition 3), so its escape set is one R's slots had at α, or {0} (a root
+  eigenvariable), or empty: the scope clauses hold at α.
+- **Groundness and typing (6.8).** Each variable of B needs an active candidate with its value and the right type.
+  If σ(x) = y, x takes the candidate that grounded y; if σ(x) = g ground, the ground object g, which exists in the
+  trimmed forest and is a candidate (condition 4). The types agree by condition 5: the type of x at α is
+  σ(T_B(x))θ_R = T_R(y)θ_R, which the original proof's typing clause made equal to the candidate's type. An unknown
+  type on B's side emits no typing clause, so it can only allow more. Under the static decision (both types closed)
+  the candidate is kept, because the closed types are equal.
+
+  The swap also deactivates objects that other variables may have used as candidates: R's head objects at α, and the
+  target objects of R's premise positions at the children. Every non-ground rigid position of R corresponds to a
+  rigid position of B with the same symbol and the same value, because σ(x) is never a non-ground compound term
+  (condition 3). So each such grounding moves to B's object at the same path (or to the child's object on B's
+  premise position). The typing clause still holds there by condition 5's position part. Ground subterms of R that
+  sit under a variable of B lie inside a ground σ(x), which occurs in a kept atom (condition 4), so their ground
+  objects still exist.
+- **Determined arguments (2.2).** Condition 2 makes σ a function of the matching, so θ_B is determined by the target
+  and the children. Conditions 3 and 4 make each value a candidate.
+- **Symmetry breaking (6.10).** Only the order of α's children changes. The breadth-first constraint needs the
+  canonical numbering, and any tree can be renumbered breadth-first with parents before children. Renumbering changes
+  no matching, link, scope or introducer fact (`u`, `anc` and `esc` are renumbered with the nodes). N is unchanged.
+- **Node bounds and exclusive pairs (6.10.1, 6.10.2).** Both are computed on the trimmed forest and hold in every
+  model of its structural clauses, which include the new proof. The early exit fires only when s(root) > N in the
+  trimmed forest, and the new proof has N nodes. Pair, candidate and frame pruning are exact for any forest.
+
+B is kept, because a rule is never removed in favour of a clause that is itself removed. So one pass over the nodes
+leaves a proof that uses only kept clauses. It has the same N and is in the trimmed forest's class. The decoder needs
+no change: it decodes whichever clause the model applies, B's recipe (or B's stored rule proof).
+
+**Cases left out, and why.**
+
+- σ(x) a non-ground compound term (for example a context variable of an `H`-row rule mapped to `List α` with α a root
+  eigenvariable). θ_B(x) would need a candidate with that compound value. The objects with that value at α are R's
+  own (inactive under B), or lie under a goal slot, which is not a candidate. The argument gives none, so such an R is
+  not removed.
+- A premise of R or B with binders or local clauses, including the built-in rule of a connective target (`∧`, `∨`,
+  `↔`, `∃`, `True`). The child may have used R's premise's built-in rule, which B's premise does not have if its
+  target is less specific. Not removed, even for an exact duplicate, to keep the rule simple.
+- Data positions on R or B: the optional data children would need their own correspondence. Not removed.
+- Types that cannot be checked (condition 5 with R's type unknown and B's known), and ground values that occur only
+  in rules (condition 4). Not removed.
+
+Each rule that matches some clause under condition 1 but fails another condition is recorded with the first condition
+it fails (`trim_skipped`).
+
+**Process.** The rules are taken in clause order. For each rule R that has not been pinned, the first coverer found is
+used: first a duplicate, then a covering clause, each searched first among the clauses that are not rules, then among
+the rules, in clause order, skipping removed ones. R is then removed, and its coverer is **pinned** (never removed
+later). A pinned clause is kept, so no removed rule is covered by a removed clause. The first example of 6.3 is the
+substitution rule of `Eq` at 8a position 1, `a = b → b = c → a = c` with premises in that order. It is removed as a
+duplicate of `Eq.trans` at the same type, a later rule, which is then pinned.

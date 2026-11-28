@@ -16,6 +16,11 @@ at τ; every level `L`.
 Usage: `test_m9diff [seeds] [workers]`. Prints the comparisons, mismatches, and how many
 comparisons with a proof use a generated rule; exit 0 iff there are 0 mismatches and enough
 comparisons use rules.
+
+9a-4 (M9_PLAN 6.3): the same forests trimmed (`Rules.trim`, `Forest.dropClauses`): the reference on the
+untrimmed forest, the encoder on the trimmed one, at every N up to 5, 0 mismatches; and the mutation
+check, one more rule left out that is neither a duplicate nor covered (`Rules.coveredAtAll`), which must
+give mismatches.
 -/
 import SolveBySat
 import Test.Util
@@ -135,8 +140,34 @@ def withRules (F : Forest) (liberal eqTrans : Bool) : Except String (Forest × N
 
 def problemOf (seed : Nat) : Forest := (rndProblem.run ⟨seed.toUInt64 * 2654435761 + 9091⟩).1
 
+/-- 9a-4 (M9_PLAN 6.3): the forest with the rules (`withRules`) trimmed, the number of rules left out,
+and the clause ids (in the untrimmed forest) of the rules left out. -/
+def trimmed (P : Forest) (base : Nat) : Forest × Nat × Array Nat :=
+  let res := trim P (· ≥ base)
+  let ids := res.removed.map (·.clause)
+  ((P.dropClauses ids).1, ids.size, ids)
+
+/-- The mutation check of 6.3: also leave out one rule that is neither a duplicate nor covered by any
+clause; the one a proof uses (`used`, clause ids of the untrimmed forest) if there is one, else the first. -/
+def mutant (P : Forest) (base : Nat) (ids : Array Nat) (used : Array Nat) : Option Forest :=
+  let cands := (Array.range P.clauses.size).filter fun c =>
+    c ≥ base && !ids.contains c && !coveredAtAll P (· ≥ base) c
+  let pick := (cands.find? used.contains) <|> cands[0]?
+  pick.map fun c => (P.dropClauses (ids.push c)).1
+
 structure Stats where
   forests : Nat := 0
+  /-- 9a-4: forests with a rule left out, the rules left out, the comparisons on such forests, those
+  where the untrimmed proof uses a rule left out, and the mismatches of the trimmed forest. -/
+  trimForests : Nat := 0
+  trimRules : Nat := 0
+  trimCmp : Nat := 0
+  trimUsed : Nat := 0
+  trimMismatches : Array (Nat × Nat × Bool × Bool) := #[]
+  /-- 9a-4: the mutation (one more rule left out, neither a duplicate nor covered). -/
+  mutForests : Nat := 0
+  mutCmp : Nat := 0
+  mutMismatches : Nat := 0
   withRules : Nat := 0
   rules : Nat := 0
   total : Nat := 0
@@ -153,7 +184,11 @@ def Stats.add (a b : Stats) : Stats :=
   { forests := a.forests + b.forests, withRules := a.withRules + b.withRules, rules := a.rules + b.rules,
     total := a.total + b.total, provable := a.provable + b.provable, usesRule := a.usesRule + b.usesRule,
     mismatches := a.mismatches ++ b.mismatches, lost := a.lost ++ b.lost, gained := a.gained ++ b.gained,
-    errors := a.errors ++ b.errors }
+    errors := a.errors ++ b.errors,
+    trimForests := a.trimForests + b.trimForests, trimRules := a.trimRules + b.trimRules,
+    trimCmp := a.trimCmp + b.trimCmp, trimUsed := a.trimUsed + b.trimUsed,
+    trimMismatches := a.trimMismatches ++ b.trimMismatches, mutForests := a.mutForests + b.mutForests,
+    mutCmp := a.mutCmp + b.mutCmp, mutMismatches := a.mutMismatches + b.mutMismatches }
 
 def solve (P : Forest) (N : Nat) : IO (Option (Array SkelNode)) := do
   let E := encode P N { groundness := false }
@@ -175,13 +210,27 @@ def chunk (seeds : List Nat) (maxN : Nat) (liberalToo : Bool) : IO Stats := do
       st := { st with forests := st.forests + 1, rules := st.rules + n,
                       withRules := st.withRules + (if n > 0 then 1 else 0) }
       let lib? := if liberalToo then (withRules F true eqTrans).toOption else none
+      -- 9a-4: the trimmed forest (only in the strict run)
+      let (PT, nt, ids) := if liberalToo then (P, 0, #[]) else trimmed P base
+      if nt > 0 then st := { st with trimForests := st.trimForests + 1, trimRules := st.trimRules + nt }
+      let mut used : Array Nat := #[]
+      let mut refs : Array Bool := #[]
       for N in [1:maxN+1] do
         let r := Reference.provable P N
+        refs := refs.push r
         let s ← solve P N
         st := { st with total := st.total + 1, provable := st.provable + (if r then 1 else 0) }
         if s.isSome != r then st := { st with mismatches := st.mismatches.push (seed, N, r, s.isSome) }
         if let some sk := s then
           if sk.any (·.clause ≥ base) then st := { st with usesRule := st.usesRule + 1 }
+          used := used ++ (sk.filter (·.clause ≥ base)).map (·.clause)
+        -- 9a-4: the reference on the untrimmed forest, the encoder on the trimmed one
+        if nt > 0 then
+          let sT ← solve PT N
+          st := { st with trimCmp := st.trimCmp + 1 }
+          if let some sk := s then
+            if sk.any (ids.contains ·.clause) then st := { st with trimUsed := st.trimUsed + 1 }
+          if sT.isSome != r then st := { st with trimMismatches := st.trimMismatches.push (seed, N, r, sT.isSome) }
         -- the selection mutation: the liberal forest (more clauses) loses no proof
         if let some (PL, _, _) := lib? then
           let rl := Reference.provable PL N
@@ -189,6 +238,14 @@ def chunk (seeds : List Nat) (maxN : Nat) (liberalToo : Bool) : IO Stats := do
           if sl.isSome != rl then st := { st with mismatches := st.mismatches.push (seed + 1000000, N, rl, sl.isSome) }
           if s.isSome && !sl.isSome then st := { st with lost := st.lost.push (seed, N) }
           if !s.isSome && sl.isSome then st := { st with gained := st.gained.push (seed, N) }
+      -- 9a-4: the mutation, on forests where a proof uses a rule
+      if !liberalToo && !used.isEmpty then
+        if let some PM := mutant P base ids used then
+          st := { st with mutForests := st.mutForests + 1 }
+          for N in [1:maxN+1] do
+            let sM ← solve PM N
+            st := { st with mutCmp := st.mutCmp + 1 }
+            if sM.isSome != refs[N - 1]! then st := { st with mutMismatches := st.mutMismatches + 1 }
   return st
 
 def run (seeds maxN workers : Nat) (liberalToo : Bool) : IO Stats := do
@@ -217,6 +274,18 @@ def main (args : List String) : IO UInt32 := do
     {d.mismatches.size} mismatches [{((← IO.monoMsNow) - t0) / 1000}s]"
   let ok := d.errors.isEmpty && d.mismatches.isEmpty && d.total ≥ 2500 && d.usesRule ≥ 100
   IO.println s!"{if ok then "PASS" else "FAIL"} differential with rules (need ≥ 2500 comparisons, ≥ 100 proofs using a rule, 0 mismatches)"
+  -- 9a-4 (M9_PLAN 6.3): the reference on the untrimmed forest, the encoder on the trimmed one
+  for (s, N, r, x) in d.trimMismatches do IO.println s!"MISMATCH (trimmed) seed {s} N {N} ref {r} sat {x}"
+  IO.println s!"differential with trimming: {d.trimForests} forests with rules left out ({d.trimRules} rules), \
+    {d.trimCmp} comparisons, {d.trimUsed} of them where the untrimmed proof uses a rule left out, \
+    {d.trimMismatches.size} mismatches"
+  let okT := d.trimMismatches.isEmpty && d.trimCmp ≥ 500 && d.trimUsed ≥ 50
+  IO.println s!"{if okT then "PASS" else "FAIL"} differential with trimming (need ≥ 500 comparisons, ≥ 50 with a rule left out in use, 0 mismatches)"
+  IO.println s!"mutation (one rule left out that is neither a duplicate nor covered): {d.mutForests} forests, \
+    {d.mutCmp} comparisons, {d.mutMismatches} mismatches"
+  let okM := d.mutMismatches > 0
+  IO.println s!"{if okM then "PASS" else "FAIL"} trimming mutation caught (need > 0 mismatches)"
+  let ok := ok && okT && okM
   -- the selection mutation (M9_PLAN 3.2, 6.1 clarification 4): liberal rules lose no proof
   let t0 ← IO.monoMsNow
   let m ← run (seeds / 3) 5 workers true

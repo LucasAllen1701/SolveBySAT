@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 and 9a-2 are complete (sections 2 and 3, amendments 6.1 and 6.2). 9a-3, the evaluation, has started, as pre-registered (section 4, amendment 6.2). 9b to 9d are planned after 9a-3.** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9a-3 are complete (sections 2 to 4, amendments 6.1 to 6.3). 9a-4, trimming that keeps every proof, has started (6.3). 9b to 9d follow; selection breadth is revisited after 9b and 9c (6.3).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -245,3 +245,74 @@ It states facts.
 4. **A typed middle variant** between strict and liberal selection is left open for after 9a-3. In it, a variable side of a source would match only nodes of its own type.
 5. **`M9_DESIGN.md` is kept in the repository.** It sits at the root of `m9`, identical to the claude.ai project's copy, so that Claude Code can read the design the plan follows.
 6. **Clarification of 4.4 for group 1.** An 8c-1 proof "used none of the probe's rules" when its record's `probe_extra_used` is empty, so that it used milestone 7's H alone. A proof that used `Eq.refl`, `Eq.symm` or `Eq.trans` as added by the probe counts as using the probe's rules. Such a goal is listed, not a stop, because the equality core of `rewrite` is made per use and may not include that constant at that type.
+
+### 6.3 After 9a-3: trimming that keeps every proof (29 November 2026)
+
+**9a-3 record.** NOTES.md ("9a-3: evaluation") and `eval/m9a3/EVAL9A.md` have the details. The stage was checked independently:
+
+- M9_PLAN.md, M9_DESIGN.md and the sample have the md5 sums given, and `SolveBySat/` is unchanged;
+- EVAL9A.md regenerates byte-identically;
+- the outcomes recount from `eval/m9a3/runs/results.jsonl`;
+- the comparison with 8c-1 and the exactness check recompute from the per-N records.
+
+No stop rule fired, and there was no decoder failure.
+
+| group | runs | proved | earlier |
+| --- | --- | --- | --- |
+| 1: 8a's rewriting goals, Tier B | 100 | 38 | 16 in 8c-1 |
+| 1: 8a's rewriting goals, Tier A | 50 | 7 | 5 in 8c-1 |
+| 1: 8a's controls | 50 | 49 | 50 in 8c-1 |
+| 2: fresh rewriting goals, Tier B | 100 | 41 | none in milestone 7 |
+| 2: fresh rewriting goals, Tier A | 50 | 8 | none in milestone 7 |
+| 3: fresh controls | 50 | 50, each at milestone 7's N | 50 |
+
+- **Group 2.** Applied to its populations, it gives about 347 Tier B goals (Wilson 95%: 270 to 430) and 76 Tier A goals (39 to 135). 46 of its 49 proofs are of goals that milestone 7 certified as "no proof ≤ 10".
+- **Group 1.** 68 of 8c-1's 71 proofs are found again, 65 at the same N and 3 at a lower N (NOTES.md says 64 by a slip). The three not found again:
+  - a control lost to the memory cap;
+  - two goals whose equation has a variable on the matching side, outside strict selection.
+- **The limits.** Of the 300 rewriting runs, 111 ended at the solver's time limit and 69 at the memory cap.
+- **The rules.** 131 rule nodes are used in the 193 proofs:
+  - congruence 93, substitution 24, and the equality core 14 (refl 3, symm 6, trans 5);
+  - 19 more nodes are on `propext` paths.
+
+  The equality core is 60% of the rules made.
+
+**The owner's guiding aim** (29 November 2026): capture as many of the proofs mathematicians write as possible with the CNF, within reason. M9_DESIGN section 1 now states it. Reductions of the CNF keep every proof of the class, as in milestone 8. A narrower class is accepted only as a stated choice, and every choice of that kind is revisited.
+
+**Decisions.**
+
+1. **9a-3 is accepted.** M9_DESIGN 6.2 is updated to what was built:
+   - the compiler builds and stores each equality rule's proof term;
+   - `verbose` gives no reason per rule.
+2. **9a-4: trimming that keeps every proof**, pre-registered below. No rule is dropped on the grounds that it is rarely used.
+3. **Selection breadth.**
+   - The typed middle variant is deferred to a later stage of milestone 9, after 9b and 9c, when the whole rule set is tuned. `B/Option.choice_eq_some/9` and `A/Int.le_of_add_le_add_left` are named targets that it must prove.
+   - In 9a-4 the liberal variant becomes a documented user option, `rewriteLiberal`, off by default. Adding rules can only add proofs, so the option loses none.
+4. **Defaults** are decided at the end of milestone 9. Claude suggests `iffEq` on and `rewrite` off.
+
+**9a-4, pre-registered.**
+
+- **What may be removed.** A generated rule may be left out only in two cases:
+  - **Duplicate.** Its compiled clause equals another kept clause up to a renaming of variables and an order of premises, with the same locality or a wider one. The other clause may be a generated rule or a clause of H.
+  - **Covered.** Its clause is an instance of another kept clause B. Under one substitution σ of B's variables, B's head and premises become the rule's head and premises, up to the order of premises. B must also be available wherever the rule is: B is global, or B is local to the root, or both are local to the same goal position. And every variable of B must occur in B's head or premises, so that matching and the children determine it.
+
+  The example to check first is `Eq.trans` at a type τ where the substitution rule of `Eq` at position 1 at τ is made. That rule's clause is `a = b → b = c → a = c`, so it duplicates `Eq.trans` at τ.
+- **Why this keeps every proof at the same N.** In any proof, a node that applies the removed rule can apply B instead:
+  - its premises are the same up to order, so it keeps the same children, and N is unchanged;
+  - B's variables take the values σ gives them, which are determined, well typed and in scope, because the rule's own values were;
+  - the order of children may change, and symmetry breaking (SPEC 6.10) allows any proof to be renumbered.
+
+  Claude Code writes this argument in NOTES.md, checked against the encoding, before building.
+- **The flag.** `rewriteTrim`, on by default once 9a-4 accepts it, as milestone 8 decided for exact reductions. With it off, the CNF is byte-identical to 9a-3's.
+- **Tests.**
+  - **The off-switch:** with every milestone 9 option off, the 54 encodings; and with `rewriteTrim` off, 9a-3's CNFs for a fixed sample of 20 of its specs.
+  - **The differentials** with generated rules. The reference prover runs on the untrimmed forest and the encoder on the trimmed one. Their answers must agree at every N up to 5: provability and minimal N, with 0 mismatches.
+  - **A mutation check.** Leaving out one rule that is neither a duplicate nor covered must give differential mismatches.
+  - **The Lean suite** with `rewrite` and `rewriteTrim` on: no proof lost, every N unchanged, and the model check passes.
+  - **`rewriteLiberal`** gets one Lean test: a goal that needs a rule only the liberal variant makes.
+- **Measurement first.** On 9a-3's 400 specs, take the `countOnly` counts at N = 5 with `rewriteTrim` off and on. Record the rules removed, by reason and kind, and the clauses per family.
+- **Decision rule.** The 400 runs of 9a-3 are repeated with `rewriteTrim` on only if the pooled clauses at N = 5 over its 300 rewriting specs fall to at most 0.9 of 9a-3's. Otherwise `rewriteTrim` is accepted on the measurement and the tests alone, and milestone 9 goes on to 9b.
+- **The rerun, if it is made.** It uses the same specs, settings and limits as 9a-3, with `rewriteTrim` on.
+  - **Stop rule.** A goal that 9a-3 proved is not proved, or is proved at a different N, and the run did not end at a limit before 9a-3's N.
+  - A proof found where 9a-3 ended at a limit is reported.
+  - The report compares outcomes, N and sizes with 9a-3, goal by goal.

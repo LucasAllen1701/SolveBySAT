@@ -3913,7 +3913,7 @@ or a congruence head, in the row of that occurrence.
 - Outcomes over the 400: proved 193, timeout 111, crash 70 (all OOM in the SAT phase), no proof ≤ 10 26.
 - **Group 1** (8a's 200 specs, against 8c-1's rerun with the probe's rules as lemmas):
   - Tier B 38 proved (8c-1: 16), Tier A 7 (8c-1: 5), controls 49 (8c-1: 50).
-  - Of 8c-1's 71 proofs, 68 are proved again: 64 at the same N and 3 at a lower N (from 2 to 1, all through a `propext`
+  - Of 8c-1's 71 proofs, 68 are proved again: 65 at the same N (corrected in 9a-4) and 3 at a lower N (from 2 to 1, all through a `propext`
     path, which is part of a clause in 9a-1 and not a node of its own). One Tier B goal now times out, one Tier A goal
     has no proof ≤ 10, and one control crashes (below).
   - Clauses at N = 5, over the 200 goals: pooled 1.20 × 10⁹ in 8c-1 against 1.04 × 10⁹ in 9a-3 (ratio 0.867); per

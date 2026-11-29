@@ -16,3 +16,21 @@ crash(shard, oom) on bench:list_mem_append_comm
 crash(shard, oom) on bench:list_cons_subset_cons
 crash(shard, oom) on bench:list_forall_mem_cons
 shard 0: done; 40 results; 295 s
+49 specs, 5 done, 44 to run
+crash(shard, oom) on main:A/Int.natAbs_eq_natAbs_iff
+crash(shard, oom) on main:A/BitVec.getElem_fill
+crash(shard, oom) on main:A/Std.Iterators.Types.Flatten.ext_iff
+crash(shard, oom) on main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos
+crash(shard, oom) on main:A/List.IsSuffix.filterMap
+crash(shard, oom) on main:A/List.Sublist.middle
+crash(shard, oom) on main:A/UInt64.toUSize_le
+crash(shard, oom) on main:A/Prod.ext_iff
+crash(shard, oom) on main:A/String.eq_singleton_append
+crash(shard, oom) on main:A/Lean.Grind.Field.intCast_div_of_dvd
+crash(shard, oom) on main:A/Int.natAbs_dvd_natAbs
+crash(shard, oom) on main:A/Lean.Grind.Linarith.zero_ne_one_of_field
+crash(shard, oom) on main:A/Nat.exists_coprime
+crash(shard, oom) on main:A/List.getElem?_of_mem
+crash(shard, oom) on main:A/List.gt_of_range'_eq_append_cons
+crash(shard, oom) on main:B/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos/0
+shard 0: done; 49 results; 1069 s

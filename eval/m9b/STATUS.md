@@ -1,11 +1,11 @@
 # eval/m9b: status of the evaluation (M9_PLAN 5.4)
 
-Updated 2026-11-30 08:31:48.
+Updated 2026-11-30 08:36:45.
 
 - B_off: 40 of 40 results: crash 1, no_proof_le_Nmax 32, proved 7
 - B_cases: 40 of 40 results: crash 2, no_proof_le_Nmax 14, proved 24
 - B_rw: 40 of 40 results: crash 4, no_proof_le_Nmax 21, proved 9, timeout 6
-- B_all: 5 of 40 results: proved 5
+- B_all: 40 of 40 results: crash 3, no_proof_le_Nmax 4, proved 30, timeout 3
 - F: 5 of 49 results: no_proof_le_Nmax 4, timeout 1
 - R: 5 of 400 results: crash 2, no_proof_le_Nmax 1, timeout 2
 - sizes N5: 20 records: ok 20

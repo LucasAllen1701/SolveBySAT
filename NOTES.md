@@ -4191,3 +4191,27 @@ duplicate of `Eq.trans` at the same type, a later rule, which is then pinned.
 Regression: `Test/run_all.sh` exit 0 on the tree of this commit (milestones 0 to 9a-4, with the 9a-4 off-switch, Lean
 suite and stop rule; 0 FAIL lines), 286 min (17:17 to 22:03), `eval/m9a4/run_all_end.log`. The first end record
 (`eval/m9a4/run_all_first.log`) failed only on the two guards described above.
+
+### 9b: family 1, the motive is the current goal (M9_PLAN 5, amendment 6.4; 30 November 2026)
+
+**Start.** `git pull` on `m9`: already up to date at `5489611`. `lake build`: no work. Machine checks of CLAUDE.md:
+cgroup v2 with `memory` delegated to the user service, `vm.overcommit_memory = 1`, `systemd-run --user`, python3,
+elan, toolchain 4.36.0 with its CaDiCaL 2.1.2; Intel i7-10510U, 8 threads, 7.6 GB. Nothing has changed since 9a-4's
+end record, so `eval/m9a4/run_all_end.log` (exit 0) is the start record. M9_PLAN.md with the three edits of the
+9b prompt has md5 `66674d240c3bd7d41202e800edc78b91`, as required (commit `9a8d414`).
+
+**The benchmark (5.3), committed before any 9b code.** `Test/MathBench.lean`, 40 theorems in namespace
+`MathBench`, 8 per area (logic, orders, divisibility and parity, sets as predicates, lists). Each statement is the
+goal; the harness reads it as a Tier A goal (the theorem's type). Each proof uses only `intro`, `rcases`/`obtain`,
+`exact`, `apply`, `constructor`, `rw` and term-mode projections and constructors (`absurd` for ex falso); none uses
+`decide`, `simp` or `omega`. It compiles on 4.36.0, and every lemma name was checked there (`Int.lt_or_ge` does
+not exist; `Int.lt_or_le` does). H lists the lemmas the proof names, checked against the source mechanically.
+Labels: `cases` when the proof eliminates an `∨`, an `∃` or `False` (`rcases`/`obtain` on `∨` or `∃`, `absurd`),
+`rewrite` when it rewrites with an equation, `both`, `neither`; `∧`/`↔` projections count for neither. Counts:
+cases 20, both 10, neither 7, rewrite 3. The manifest `eval/m9b/bench.jsonl` (key `bench:<name>`, `thm`, area,
+statement as written, H, label) is written by `Test/m9b_bench_manifest.py`. `Test.MathBench` is added to the
+`EvalLib` roots of `lakefile.toml` so that the harness can import it. md5:
+- `Test/MathBench.lean` `209df0ca7a391b8000ea05617f764b15`
+- `eval/m9b/bench.jsonl` `e81d31ba67737403108d7bf02f5bdae4`
+
+`solve_by_sat` has not been run on them.

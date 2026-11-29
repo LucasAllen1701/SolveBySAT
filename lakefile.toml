@@ -11,7 +11,7 @@ roots = ["Test.Util"]
 
 [[lean_lib]]
 name = "EvalLib"
-roots = ["Test.EvalCommon", "Test.EvalNamed", "Test.M8Rules", "Test.M8Diag"]
+roots = ["Test.EvalCommon", "Test.EvalNamed", "Test.M8Rules", "Test.M8Diag", "Test.MathBench"]
 
 [[lean_lib]]
 name = "LeanTests"

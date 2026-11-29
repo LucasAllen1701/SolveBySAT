@@ -39,6 +39,31 @@ structure GoalPos where
   dataVar : Option String := none
   deriving Inhabited, Repr
 
+/-- 9b (M9_PLAN 5.1): the kind of an elimination clause. -/
+inductive ElimKind where
+  | or | ex | falso
+  deriving BEq, Hashable, Repr, Inhabited
+
+def ElimKind.name : ElimKind → String
+  | .or => "Or.elim" | .ex => "Exists.elim" | .falso => "False.elim"
+
+/-- 9b (M9_PLAN 5.1, amendment 6.5): a case position, case `idx` of elimination clause `elim`. No node
+solves it; a node is its case child (literal `zc` in the encoder) and resumes its parent's goal position.
+Its static variables are the fresh copies of the elimination clause's frame (fix 1: `(copy, original)`,
+a root eigenvariable as `(v, v)`) and, for `Exists.elim`, the eigenvariable `eig`. Its case hypotheses
+are the clauses with `caseOf` this position. -/
+structure CasePos where
+  elim : Nat
+  idx : Nat
+  frame : Array (String × String) := #[]
+  eig : Array String := #[]
+  hyps : Array Nat := #[]
+  deriving Inhabited, Repr
+
+/-- The Env of a case position's hypotheses: its copies and its eigenvariable, sorted. -/
+def CasePos.env (cp : CasePos) : Array String :=
+  (cp.frame.map (·.1) ++ cp.eig).qsort (· < ·)
+
 /-- Clause `c` (SPEC §4.2). -/
 structure Clause where
   name : String
@@ -63,7 +88,16 @@ structure Clause where
   dataVal : Option Term := none
   /-- Type templates of the value's positions, by path from the value (`#[]` = the value). -/
   valueTypes : Array (Array Nat × Option Term) := #[]
+  /-- 9b: an elimination clause (no head: it applies at every proposition position, M9_PLAN 5.1). -/
+  elim : Option ElimKind := none
+  /-- 9b: its case positions, in order; their child indices follow the premises and data positions. -/
+  cases : Array Nat := #[]
+  /-- 9b: a clause local to a case position (a case hypothesis, or an elimination clause made from one). -/
+  caseOf : Option Nat := none
   deriving Inhabited, Repr
+
+/-- Neither local to a goal position nor to a case position. -/
+def Clause.isGlobal (c : Clause) : Bool := c.localOf.isNone && c.caseOf.isNone
 
 structure Forest where
   goals : Array GoalPos := #[]
@@ -75,6 +109,8 @@ structure Forest where
   /-- Static variables of kind `level` (universe parameters of constants in `H`, SPEC
   §4.3); all others are of kind `term`. -/
   levelVars : Array String := #[]
+  /-- 9b: the case positions (M9_PLAN 5.1). Empty without `cases`. -/
+  cases : Array CasePos := #[]
   deriving Inhabited, Repr
 
 namespace Forest
@@ -90,7 +126,19 @@ def clauseFrame (F : Forest) (c : Nat) : Array String :=
   sortStrs (F.clauses[c]!.env ++ F.clauses[c]!.vars)
 
 /-- Largest number of children of any clause (`A`): premises and data positions. -/
-def maxPrems (F : Forest) : Nat := F.clauses.foldl (fun m c => max m (c.prems.size + c.dataPos.size)) 0
+def maxPrems (F : Forest) : Nat :=
+  F.clauses.foldl (fun m c => max m (c.prems.size + c.dataPos.size + c.cases.size)) 0
+
+/-- 9b: the child index of case `i` of clause `c`. -/
+def caseIndex (F : Forest) (c i : Nat) : Nat :=
+  F.clauses[c]!.prems.size + F.clauses[c]!.dataPos.size + i
+
+/-- 9b: the eigenvariables of case positions `(j, x)`, in case order. -/
+def caseEigs (F : Forest) : Array (Nat × String) := Id.run do
+  let mut out := #[]
+  for j in [0:F.cases.size] do
+    for b in F.cases[j]!.eig do out := out.push (j, b)
+  return out
 
 /-- All eigenvariable binders `(g, b)`, in goal order (SPEC §5.3, `E`). -/
 def eigs (F : Forest) : Array (Nat × String) := Id.run do
@@ -152,7 +200,19 @@ def check (F : Forest) : Except String Unit := do
     for (b, g) in c.dataPos do
       unless c.vars.contains b do throw s!"data position of {c.name} for {b}, which is not its variable"
       unless F.goals[g]!.dataVar == some b do throw s!"goal position {g} is not the data position of {b}"
-  let binders := F.goals.flatMap (·.eig) ++ F.clauses.flatMap (·.vars)
+  for h : j in [0:F.cases.size] do
+    let cp := F.cases[j]
+    let e := F.clauses[cp.elim]!
+    unless e.cases[cp.idx]? == some j do throw s!"case position {j} is not case {cp.idx} of clause {cp.elim}"
+    for (_, v) in cp.frame do
+      unless e.env.contains v || e.vars.contains v do throw s!"case position {j} copies {v}, not in its clause's frame"
+    for c in cp.hyps do
+      unless F.clauses[c]!.caseOf == some j do throw s!"case hypothesis {c} is not local to case position {j}"
+  for c in F.clauses do
+    if let some j := c.caseOf then
+      unless c.env == F.cases[j]!.env do throw s!"clause {c.name}: its Env is not that of case position {j}"
+  let binders := F.goals.flatMap (·.eig) ++ F.clauses.flatMap (·.vars) ++
+    F.cases.flatMap (fun cp => cp.eig ++ (cp.frame.filter (fun (a, b) => a != b)).map (·.1))
   let mut seen : Std.HashSet String := {}
   for b in binders do
     if seen.contains b then throw s!"binder name {b} is not unique"
@@ -165,23 +225,43 @@ target, the types of its eigenvariables and of its target positions, its data va
 (hypotheses, built-in rules, eigenvariable data clauses). Below a clause: its head, its
 value, the types of its variables and of its head and value positions, and everything
 below its premises and data positions. The forest is a tree, so each set is computed
-once. -/
-partial def varsBelow (F : Forest) : Array (Std.HashSet String) × Array (Std.HashSet String) := Id.run do
+once.
+
+9b: with the case positions: below a case position, its eigenvariable and its type and
+everything below its local clauses; below an elimination clause, also every original `v` of a copy `v′`
+that is below one of its case positions (the case link reads `v` at the clause, fix 1 of amendment 6.5). -/
+partial def varsBelowAll (F : Forest) :
+    Array (Std.HashSet String) × Array (Std.HashSet String) × Array (Std.HashSet String) := Id.run do
   let types : Std.HashMap String (Option Term) := F.varTypes.foldl (fun m (b, t) => m.insert b t) {}
   let tyVars := fun (t? : Option Term) => match t? with | some t => t.varsOf | none => {}
   let mut locals : Array (Array Nat) := Array.replicate F.goals.size #[]
+  let mut caseLocals : Array (Array Nat) := Array.replicate F.cases.size #[]
   for h : c in [0:F.clauses.size] do
     if let some g := F.clauses[c].localOf then locals := locals.modify g (·.push c)
+    if let some j := F.clauses[c].caseOf then caseLocals := caseLocals.modify j (·.push c)
   let mut gs : Array (Option (Std.HashSet String)) := Array.replicate F.goals.size none
   let mut cs : Array (Option (Std.HashSet String)) := Array.replicate F.clauses.size none
+  let mut js : Array (Option (Std.HashSet String)) := Array.replicate F.cases.size none
   -- a goal or clause is computed once all its children are (repeat until all are)
-  let order : Array (Bool × Nat) :=
-    ((Array.range F.goals.size).map (true, ·) ++ (Array.range F.clauses.size).map (false, ·))
+  let order : Array (Nat × Nat) :=
+    ((Array.range F.goals.size).map (0, ·) ++ (Array.range F.clauses.size).map (1, ·) ++
+     (Array.range F.cases.size).map (2, ·))
   let mut done := false
   while !done do
     done := true
-    for (isGoal, i) in order do
-      if isGoal then
+    for (kind, i) in order do
+      if kind == 2 then
+        if js[i]!.isSome then continue
+        let kids := caseLocals[i]!
+        if kids.any (cs[·]!.isNone) then done := false; continue
+        let cp := F.cases[i]!
+        let mut v : Std.HashSet String := {}
+        for b in cp.eig do
+          v := v.insert b
+          v := v.insertMany (tyVars ((types.get? b).getD none))
+        for c in kids do v := v.insertMany cs[c]!.get!
+        js := js.set! i (some v)
+      else if kind == 0 then
         if gs[i]!.isSome then continue
         let gp := F.goals[i]!
         let kids := locals[i]!
@@ -197,14 +277,24 @@ partial def varsBelow (F : Forest) : Array (Std.HashSet String) × Array (Std.Ha
         let cl := F.clauses[i]!
         let kids := cl.prems ++ cl.dataPos.map (·.2)
         if kids.any (gs[·]!.isNone) then done := false; continue
+        if cl.cases.any (js[·]!.isNone) then done := false; continue
         let mut v := cl.head.varsOf
         if let some val := cl.dataVal then v := v.insertMany val.varsOf
         for b in cl.vars do v := v.insertMany (tyVars ((types.get? b).getD none))
         for (_, t) in cl.headTypes do v := v.insertMany (tyVars t)
         for (_, t) in cl.valueTypes do v := v.insertMany (tyVars t)
         for g in kids do v := v.insertMany gs[g]!.get!
+        for j in cl.cases do
+          let bj := js[j]!.get!
+          for (c', o) in F.cases[j]!.frame do
+            if bj.contains c' then v := v.insert o
         cs := cs.set! i (some v)
-  return (gs.map (·.getD {}), cs.map (·.getD {}))
+  return (gs.map (·.getD {}), cs.map (·.getD {}), js.map (·.getD {}))
+
+/-- `varsBelowAll` without the case positions. -/
+partial def varsBelow (F : Forest) : Array (Std.HashSet String) × Array (Std.HashSet String) :=
+  let (gs, cs, _) := F.varsBelowAll
+  (gs, cs)
 
 /-- Flatten and check a forest: every template is over its frame, every binder name is
 unique, and no head or target is a bare variable. -/
@@ -381,7 +471,7 @@ def rowOf (F : Forest) (own : HashMap String Loc) (vs : Array String) : Option R
   let .clause c := os[0]! | none
   unless os.all (· == .clause c) do none
   let cl := F.clauses[c]!
-  unless cl.localOf.isNone && !cl.builtin do none
+  unless cl.isGlobal && !cl.builtin do none
   return .hvars
 
 /-- Rename the variables of an `hvars` context to `pre ++ "κi"`, in order of first occurrence. -/
@@ -453,7 +543,8 @@ def atomLocs (F : Forest) : Array Loc := Id.run do
     if F.goals[g].dataVar.isNone then out := out.push (.goal g)
   for h : c in [0:F.clauses.size] do
     let cl := F.clauses[c]
-    if !cl.builtin && cl.dataVal.isNone then out := out.push (.clause c)
+    -- 9b: an elimination clause has no head atom
+    if !cl.builtin && cl.dataVal.isNone && cl.elim.isNone then out := out.push (.clause c)
   return out
 
 /-- Every node path below (and including) `root` in `t`, in pre-order. -/
@@ -712,6 +803,8 @@ def trimCheck (F : Forest) (locals : Array (Array Nat)) (baseGround : HashSet Te
   if B.builtin || B.dataVal.isSome then return some "7: built-in or data clause"
   unless B.localOf.isNone || B.localOf == some 0 || B.localOf == R.localOf do
     return some "7: not available where the rule is"
+  -- 9b: a case hypothesis is available only below its case child; an elimination clause has no head
+  if B.caseOf.isSome || B.elim.isSome then return some "7: not available where the rule is"
   -- 6: plain premises, no data positions
   unless R.dataPos.isEmpty && B.dataPos.isEmpty do return some "6: data positions"
   for g in R.prems ++ B.prems do
@@ -913,9 +1006,163 @@ partial def dropClauses (F : Forest) (drop : Array Nat) : Forest × Array (Optio
     if dg[g]! then for v in F.goals[g]!.eig do gone := gone.insert v
   let keptGround := (goals.map (·.tgt) ++ clauses.map (·.head) ++ clauses.filterMap (·.dataVal)).foldl
     Rules.groundSubterms {}
-  return ({ F with goals, clauses, varTypes := F.varTypes.filter (!gone.contains ·.1),
+  -- 9b: case positions are never removed (no generated rule has cases); their clause ids follow
+  let cases := F.cases.map fun cp => { cp with elim := (cmap[cp.elim]!).getD cp.elim, hyps := cp.hyps.filterMap (cmap[·]!) }
+  return ({ F with goals, clauses, cases, varTypes := F.varTypes.filter (!gone.contains ·.1),
                    levelVars := F.levelVars.filter (!gone.contains ·),
                    groundTypes := F.groundTypes.filter (keptGround.contains ·.1) }, cmap, gmap)
 
 end Forest
+/-! ## 9b: elimination clauses on a pure forest (the differential tests)
+
+The compiler (`SolveBySat.Compile`) makes elimination clauses and case positions from Lean expressions.
+`Forest.addCases` makes the same structure on a forest built from `GoalT`/`ClauseT` trees, from a
+splitting oracle on head templates, so that the encoder and `Reference` can be compared on it
+(`Test/M9bDiff.lean`). For each clause whose head splits, the elimination clause is a copy of the clause
+with fresh variables and fresh copies of its premise positions (their local clauses included), no head,
+and one case position per case. The case position copies the elimination clause's frame, except the
+root eigenvariables `rootEigs` (fix 1 of M9_PLAN amendment 6.5; with `copies := false` nothing is
+copied: the mutation check of fix 1). Each case hypothesis is a clause with no variables and no
+premises, local to its case position; it is split again if its head splits. With `falso`, the global
+clause `False.elim` with the premise `c:False`. -/
+
+/-- How a head splits: the kind, and for each case whether it binds an eigenvariable (`Exists.elim`) and
+the case hypothesis's head over the clause's frame, as a function of the eigenvariable's term. -/
+structure CaseSplit where
+  kind : ElimKind
+  cases : Array (Bool × (Term → Term))
+
+namespace Forest
+
+private structure CaseSt where
+  F : Forest
+  k : Nat := 0
+
+private abbrev CaseM := StateM CaseSt
+
+private def freshName (base : String) : CaseM String :=
+  modifyGet fun s => (s!"{base}'{s.k}", { s with k := s.k + 1 })
+
+private def pushVarType (v v' : String) (σ : Std.HashMap String Term) : CaseM Unit :=
+  modify fun s => match s.F.varTypes.find? (·.1 == v) with
+    | some (_, t) => { s with F := { s.F with varTypes := s.F.varTypes.push (v', t.map (·.subst (σ[·]?))) } }
+    | none => s
+
+mutual
+/-- Copy goal position `g` under the renaming `σ`, its eigenvariables and local clauses renamed afresh. -/
+private partial def cloneGoal (g : Nat) (σ : Std.HashMap String Term) (todo : Array Nat) :
+    CaseM (Nat × Array Nat) := do
+  let gp := (← get).F.goals[g]!
+  let mut σ := σ
+  let mut eig := #[]
+  for b in gp.eig do
+    let b' ← freshName b
+    σ := σ.insert b (.var b')
+    pushVarType b b' σ
+    eig := eig.push b'
+  let σf := σ
+  let id := (← get).F.goals.size
+  let env := sortStrs (gp.env.map fun v => match σf[v]? with | some (Term.var w) => w | _ => v)
+  let gnew : GoalPos := { gp with tgt := gp.tgt.subst (σf[·]?), eig, hyps := #[], env,
+                                  tgtTypes := gp.tgtTypes.map fun (p, t) => (p, t.map (·.subst (σf[·]?))) }
+  modify fun s => { s with F := { s.F with goals := s.F.goals.push gnew } }
+  let F0 := (← get).F
+  let locals := (Array.range F0.clauses.size).filter fun c => F0.clauses[c]!.localOf == some g
+  let mut todo := todo
+  let mut hs := #[]
+  for c in locals do
+    let (c', t) ← cloneClause c σf (some id) none todo
+    todo := t
+    hs := hs.push c'
+  modify fun s => { s with F := { s.F with goals := s.F.goals.modify id fun gp => { gp with hyps := hs } } }
+  return (id, todo)
+
+/-- Copy clause `c` under `σ`, with fresh variables, local to `localOf`/`caseOf`. -/
+private partial def cloneClause (c : Nat) (σ : Std.HashMap String Term) (localOf caseOf : Option Nat)
+    (todo : Array Nat) : CaseM (Nat × Array Nat) := do
+  let cl := (← get).F.clauses[c]!
+  let mut σ := σ
+  let mut vars := #[]
+  for v in cl.vars do
+    let v' ← freshName v
+    σ := σ.insert v (.var v')
+    pushVarType v v' σ
+    vars := vars.push v'
+  let σf := σ
+  let id := (← get).F.clauses.size
+  let env := sortStrs (cl.env.map fun v => match σf[v]? with | some (Term.var w) => w | _ => v)
+  let cnew : Clause := { cl with head := cl.head.subst (σf[·]?), vars, prems := #[], env, localOf, caseOf,
+                                 headTypes := cl.headTypes.map fun (p, t) => (p, t.map (·.subst (σf[·]?))) }
+  modify fun s => { s with F := { s.F with clauses := s.F.clauses.push cnew } }
+  let mut todo := todo.push id
+  let mut ps := #[]
+  for p in cl.prems do
+    let (p', t) ← cloneGoal p σf todo
+    todo := t
+    ps := ps.push p'
+  modify fun s => { s with F := { s.F with clauses := s.F.clauses.modify id fun cl => { cl with prems := ps } } }
+  return (id, todo)
+end
+
+/-- Add elimination clauses, case positions and case hypotheses (see above). -/
+partial def addCases (F : Forest) (split : Term → Option CaseSplit) (rootEigs : Array String)
+    (falso : Bool := true) (copies : Bool := true) : Forest := Id.run do
+  let todo0 := (Array.range F.clauses.size).filter fun c =>
+    let cl := F.clauses[c]!
+    !cl.builtin && cl.dataVal.isNone && cl.elim.isNone
+  let go : CaseM Unit := do
+    let mut todo := todo0
+    let mut i := 0
+    while i < todo.size do
+      let c := todo[i]!
+      i := i + 1
+      let cl := (← get).F.clauses[c]!
+      let some sp := split cl.head | continue
+      -- the elimination clause: a copy of c with no head
+      let (e, t) ← cloneClause c {} cl.localOf cl.caseOf todo
+      todo := t
+      let ecl := (← get).F.clauses[e]!
+      -- c's variables, by position, are e's
+      let σc : Std.HashMap String Term :=
+        (cl.vars.zip ecl.vars).foldl (fun m (v, w) => m.insert v (.var w)) {}
+      let mut cases := #[]
+      for h : ci in [0:sp.cases.size] do
+        let (hasEig, mkHyp) := sp.cases[ci]
+        let j := (← get).F.cases.size
+        let frame := (ecl.env ++ ecl.vars).map fun v =>
+          (if !copies || rootEigs.contains v then v else s!"{v}~{j}", v)
+        for (v', v) in frame do
+          if v' != v then pushVarType v v' {}
+        let fm : Std.HashMap String Term := frame.foldl (fun m (v', v) => m.insert v (.var v')) {}
+        let eig := if hasEig then #[s!"x~{j}"] else #[]
+        let hd := ((mkHyp (.var s!"x~{j}")).subst (σc[·]?)).subst (fm[·]?)
+        let hid := (← get).F.clauses.size
+        let cp : CasePos := { elim := e, idx := ci, frame, eig, hyps := #[hid] }
+        modify fun s => { s with F := { s.F with
+          cases := s.F.cases.push cp,
+          clauses := s.F.clauses.push { name := s!"{ecl.name}.case{ci}", head := hd, vars := #[], prems := #[],
+                                        env := cp.env, localOf := none, caseOf := some j } } }
+        todo := todo.push hid
+        cases := cases.push j
+      let casesF := cases
+      modify fun s => { s with F := { s.F with
+        clauses := s.F.clauses.modify e fun ec =>
+          { ec with name := s!"{cl.name}.{sp.kind.name}", head := .app s!"elim:{sp.kind.name}" #[],
+                    elim := some sp.kind, cases := casesF } } }
+      -- the elimination clause is in its position's context, like the clause it is made from
+      modify fun s => { s with F := match cl.localOf, cl.caseOf with
+        | some g, _ => { s.F with goals := s.F.goals.modify g fun gp => { gp with hyps := gp.hyps.push e } }
+        | none, some j => { s.F with cases := s.F.cases.modify j fun cp => { cp with hyps := cp.hyps.push e } }
+        | none, none => s.F }
+    if falso then
+      modify fun s =>
+        let gid := s.F.goals.size
+        { s with F := { s.F with
+          goals := s.F.goals.push { tgt := .app "c:False" #[], eig := #[], hyps := #[], env := #[] },
+          clauses := s.F.clauses.push { name := "False.elim", head := .app "elim:False.elim" #[], vars := #[],
+                                        prems := #[gid], env := #[], localOf := none, elim := some .falso } } }
+  return (go.run { F }).2.F
+
+end Forest
+
 end SolveBySat

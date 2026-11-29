@@ -103,7 +103,8 @@ def exactness_selftest():
 
 
 M9A3_GROUPS_FRESH = ("rewrite_B", "rewrite_A", "control")
-STOP_NAME = {10: "a 9a-3 stop rule, M9_PLAN 4.4", 11: "the 9a-4 stop rule, M9_PLAN 6.3"}
+STOP_NAME = {10: "a 9a-3 stop rule, M9_PLAN 4.4", 11: "the 9a-4 stop rule, M9_PLAN 6.3",
+             12: "a 9b stop rule, M9_PLAN 5.4"}
 
 
 def m9a3_stop(exp, r):
@@ -253,6 +254,92 @@ def m9a4_selftest():
         fails += not ok
         print(f"{'PASS' if ok else 'FAIL'} {name}: {got or 'no stop'}")
     print(f"driver 9a-4 stop rule (M9_PLAN 6.3): {len(cases) - fails} passed, {fails} failed")
+    return 1 if fails else 0
+
+
+def m9b_stop(exp, r):
+    """9b (M9_PLAN 5.4): the stop rules for one result `r` against its line `exp` of eval/m9b/expect.jsonl (None:
+    the goal is not there).
+    - A decoder failure, in every group.
+    - Group R: a goal that 9a-4 proved at N4, not proved at or below N4 although the run gave an answer at N4. The
+      answer at N4 counts as reached when some N >= N4 was UNSAT or exited early, the N loop ended with no proof up
+      to Nmax, or a crash record passed N4 (last_N > N4); a proof above N4 means N4 was UNSAT. A proof at or below
+      N4 is not a stop (adding clauses cannot remove a proof, and may give a smaller one); a limit before an answer
+      at N4 is not a stop.
+    - Group F: a proof that uses no elimination clause (`elims_used`), no generated rule (`rules_used`) and no
+      `propext` path (`propext_used`), at an N where milestone 7's answer was UNSAT (`m7_unsat`)."""
+    if exp is None:
+        return "the goal is not in the 9b expectations"
+    out = r.get("outcome")
+    if out in ("decoder_bug", "solver_error"):
+        return f"a decoder failure (M9_PLAN 5.4): {out}: {str(r.get('reason', ''))[:200]}"
+    g = exp.get("group", "")
+    if g.startswith("R/") and exp.get("a4_outcome") == "proved":
+        n4 = exp["a4_N"]
+        if out == "proved":
+            if r.get("N", 0) > n4:
+                return f"a lost proof (M9_PLAN 5.4): proved only at N = {r['N']}; 9a-4 proved it at N = {n4}"
+            return None
+        why = None
+        if out == "no_proof_le_Nmax":
+            why = f"no proof up to N = {r.get('N')}"
+        elif out == "crash" and (r.get("last_N") or 0) > n4:
+            why = f"a crash at N = {r['last_N']}, after passing N = {n4}"
+        else:
+            for x in r.get("per_N") or []:
+                if x.get("result") in ("unsat", "early_exit") and x.get("N", 0) >= n4:
+                    why = f"{x['result']} at N = {x['N']}"
+                    break
+        return f"a lost proof (M9_PLAN 5.4): {why}; 9a-4 proved it at N = {n4}" if why else None
+    if g.startswith("F_") and out == "proved":
+        n = r.get("N")
+        if n in (exp.get("m7_unsat") or []) and not r.get("elims_used") and not r.get("rules_used") \
+                and not r.get("propext_used"):
+            return (f"exactness (M9_PLAN 5.4): a proof at N = {n} with no elimination clause, generated rule or "
+                    f"propext path, where milestone 7 was UNSAT")
+    return None
+
+
+def m9b_selftest():
+    """9b (M9_PLAN 5.4): the driver's 9b rules flag a hand-made case of each stop, and nothing else."""
+    row = lambda n, res: {"N": n, "result": res}
+    eR = {"key": "k", "group": "R/g1_rewrite_B", "a4_outcome": "proved", "a4_N": 3}
+    eRl = {"key": "k", "group": "R/control", "a4_outcome": "timeout", "a4_N": None}
+    eF = {"key": "k", "group": "F_A", "m7_outcome": "timeout", "m7_unsat": [1, 2, 3, 4]}
+    eB = {"key": "k", "group": "B"}
+    proved = lambda n, **kw: dict({"outcome": "proved", "N": n, "per_N": [row(i, "unsat") for i in range(1, n)] +
+                                   [row(n, "proved")]}, **kw)
+    cases = [
+        ("a decoder failure (group B)", eB, {"outcome": "decoder_bug", "reason": "kernel"}, True),
+        ("a decoder failure (group R)", eR, {"outcome": "decoder_bug", "reason": "kernel"}, True),
+        ("R: proved above 9a-4's N", eR, proved(4), True),
+        ("R: no proof up to Nmax", eR, {"outcome": "no_proof_le_Nmax", "N": 10, "per_N": []}, True),
+        ("R: UNSAT at 9a-4's N, then a timeout", eR,
+         {"outcome": "timeout", "per_N": [row(1, "unsat"), row(2, "unsat"), row(3, "unsat"), row(4, "timeout")]}, True),
+        ("R: the early exit at 9a-4's N", eR, {"outcome": "timeout", "per_N": [row(3, "early_exit"), row(4, "timeout")]}, True),
+        ("R: a crash after passing 9a-4's N", eR, {"outcome": "crash", "cause": "oom", "last_N": 4}, True),
+        ("F: a proof with nothing new where milestone 7 was UNSAT", eF,
+         proved(3, elims_used={}, rules_used=[], propext_used=0), True),
+        ("not in the expectations", None, proved(1), True),
+        ("agree: R proved at 9a-4's N", eR, proved(3), False),
+        ("agree: R proved below 9a-4's N", eR, proved(2), False),
+        ("agree: R a timeout before 9a-4's N", eR, {"outcome": "timeout", "per_N": [row(1, "unsat"), row(2, "timeout")]}, False),
+        ("agree: R a timeout at 9a-4's N", eR, {"outcome": "timeout", "per_N": [row(2, "unsat"), row(3, "timeout")]}, False),
+        ("agree: R a memout at 9a-4's N", eR, {"outcome": "crash", "cause": "oom", "last_N": 3}, False),
+        ("agree: R 9a-4 at a limit, now no proof", eRl, {"outcome": "no_proof_le_Nmax", "N": 10}, False),
+        ("agree: F a proof with an elimination clause where milestone 7 was UNSAT", eF,
+         proved(3, elims_used={"Or.elim": 1}, rules_used=[], propext_used=0), False),
+        ("agree: F a proof with a generated rule", eF, proved(2, elims_used={}, rules_used=["r"], propext_used=0), False),
+        ("agree: F a proof with a propext path", eF, proved(2, elims_used={}, rules_used=[], propext_used=1), False),
+        ("agree: F a proof with nothing new above milestone 7's UNSAT N", eF, proved(5, elims_used={}), False),
+        ("agree: B no proof", eB, {"outcome": "no_proof_le_Nmax", "N": 10}, False)]
+    fails = 0
+    for name, exp, r, want in cases:
+        got = m9b_stop(exp, r)
+        ok = bool(got) == want
+        fails += not ok
+        print(f"{'PASS' if ok else 'FAIL'} {name}: {got or 'no stop'}")
+    print(f"driver 9b stop rules (M9_PLAN 5.4): {len(cases) - fails} passed, {fails} failed")
     return 1 if fails else 0
 
 
@@ -452,15 +539,19 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
     # 9a-4 (M9_PLAN 6.3): the rerun's stop rule against eval/m9a4/expect.jsonl (exit 11)
     m9a4_path = os.environ.get("SOLVE_BY_SAT_EVAL_M9A4") or None
     m9a4 = {e["key"]: e for e in load(m9a4_path)} if m9a4_path else None
+    # 9b (M9_PLAN 5.4): the stop rules against eval/m9b/expect.jsonl (exit 12)
+    m9b_path = os.environ.get("SOLVE_BY_SAT_EVAL_M9B") or None
+    m9b = {e["key"]: e for e in load(m9b_path)} if m9b_path else None
 
     def m9a3_check():
-        if m9a3 is None and m9a4 is None:
+        if m9a3 is None and m9a4 is None and m9b is None:
             return None
         for r in load(results):
             if r["key"] in m9a3_seen:
                 continue
             m9a3_seen.add(r["key"])
-            for tag, table, rule, code in (("m9a3", m9a3, m9a3_stop, 10), ("m9a4", m9a4, m9a4_stop, 11)):
+            for tag, table, rule, code in (("m9a3", m9a3, m9a3_stop, 10), ("m9a4", m9a4, m9a4_stop, 11),
+                                           ("m9b", m9b, m9b_stop, 12)):
                 if table is None:
                     continue
                 m = rule(table.get(r["key"]), r)
@@ -633,6 +724,8 @@ def main():
         return m9a3_selftest()
     if a == ["m9a4-selftest"]:
         return m9a4_selftest()
+    if a == ["m9b-selftest"]:
+        return m9b_selftest()
     if a[:1] == ["run"]:
         opts = dict(zip(a[3::2], a[4::2]))
         return run(a[1], a[2], int(opts.get("--shard-size", SHARD_SIZE)),

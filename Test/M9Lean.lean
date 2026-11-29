@@ -917,3 +917,155 @@ example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
 set_option solve_by_sat.rewriteLiberal false in
 example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
   solve_by_sat [m9a4_allEq] (nodes := 8) (rewrite := true) (rewriteLiberal := false)
+
+/-! ## 9b: family 1, the motive is the current goal (M9_PLAN 5.1, 5.2, amendment 6.5)
+
+With `cases` (the option `solve_by_sat.cases`, or `(cases := true)` last in the call), every clause whose head
+is `A ∨ B` or `∃ x, A` on a split path gives an elimination clause (`Or.elim`, `Exists.elim`), and
+`False.elim` is a clause with the premise `False`. Each test is proved at its least N (with the bounds model
+check), fails with the no-proof message at N − 1, and fails with the no-proof message with `cases` off
+(`(cases := false)` explicitly, so that the file also passes with `-Dsolve_by_sat.cases=true`). -/
+
+#guard !(SolveBySat.CompileOptions.cases {})
+#guard !SolveBySat.solve_by_sat.cases.defValue
+
+section cases9b
+set_option solve_by_sat.checkBounds true
+
+-- fix 2 of amendment 6.5: the built-in rules `Or.inr` and `Or.inl` are applied at the two case children,
+-- which resume the root (no other node solves the root goal, so every 5-node proof does this)
+theorem m9b_or_comm (A B : Prop) : A ∨ B → B ∨ A := by
+  solve_by_sat [] (nodes := 5) (cases := true)
+
+theorem m9b_exists (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by
+  solve_by_sat [] (nodes := 3) (cases := true)
+
+theorem m9b_ex_falso (A B : Prop) : A → ¬A → B := by
+  solve_by_sat [] (nodes := 3) (cases := true)
+
+-- a nested case split: the case hypothesis `A ∨ B` has its own elimination clause, local to its case
+theorem m9b_nested (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by
+  solve_by_sat [] (nodes := 9) (cases := true)
+
+-- a disjunction from a lemma in H, with a goal that needs both cases
+theorem m9b_le_total (P : Prop) (a b : Nat) : (a ≤ b → P) → (b ≤ a → P) → P := by
+  solve_by_sat [Nat.le_total] (nodes := 5) (cases := true)
+
+-- a disjunction on a split path
+theorem m9b_split_path (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by
+  solve_by_sat [] (nodes := 5) (cases := true)
+
+-- with `rewrite`: the case hypothesis `a = f k` of an `∃` hypothesis is a source, used to rewrite `P a`
+theorem m9b_rewrite (f : Nat → Nat) (P : Nat → Prop) (a : Nat) : (∃ k, a = f k) → (∀ k, P (f k)) → P a := by
+  solve_by_sat [] (nodes := 4) (rewrite := true) (cases := true)
+
+-- the terms: the motive is the target
+/--
+info: theorem m9b_or_comm : ∀ (A B : Prop), A ∨ B → B ∨ A :=
+fun A B a => Or.elim a (fun x => Or.inr x) fun x => Or.inl x
+-/
+#guard_msgs in
+#print m9b_or_comm
+
+/--
+info: theorem m9b_exists : ∀ (P Q : Nat → Prop), (∃ x, P x ∧ Q x) → ∃ x, P x :=
+fun P Q a => Exists.elim a fun x x_1 => Exists.intro x x_1.left
+-/
+#guard_msgs in
+#print m9b_exists
+
+/--
+info: theorem m9b_ex_falso : ∀ (A B : Prop), A → ¬A → B :=
+fun A B a a_1 => False.elim (a_1 a)
+-/
+#guard_msgs in
+#print m9b_ex_falso
+
+/-! ### Minimality: no proof at N − 1 -/
+
+/-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
+#guard_msgs in
+example (A B : Prop) : A ∨ B → B ∨ A := by solve_by_sat [] (nodes := 4) (cases := true)
+
+/-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
+#guard_msgs in
+example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by solve_by_sat [] (nodes := 2) (cases := true)
+
+/-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
+#guard_msgs in
+example (A B : Prop) : A → ¬A → B := by solve_by_sat [] (nodes := 2) (cases := true)
+
+/-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
+#guard_msgs in
+example (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by solve_by_sat [] (nodes := 8) (cases := true)
+
+/-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
+#guard_msgs in
+example (P : Prop) (a b : Nat) : (a ≤ b → P) → (b ≤ a → P) → P := by
+  solve_by_sat [Nat.le_total] (nodes := 4) (cases := true)
+
+/-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
+#guard_msgs in
+example (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by solve_by_sat [] (nodes := 4) (cases := true)
+
+/-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
+#guard_msgs in
+example (f : Nat → Nat) (P : Nat → Prop) (a : Nat) : (∃ k, a = f k) → (∀ k, P (f k)) → P a := by
+  solve_by_sat [] (nodes := 3) (rewrite := true) (cases := true)
+
+/-! ### With `cases` off: no proof at the same N -/
+
+/-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
+#guard_msgs in
+example (A B : Prop) : A ∨ B → B ∨ A := by solve_by_sat [] (nodes := 5) (cases := false)
+
+/-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
+#guard_msgs in
+example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by solve_by_sat [] (nodes := 3) (cases := false)
+
+/-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
+#guard_msgs in
+example (A B : Prop) : A → ¬A → B := by solve_by_sat [] (nodes := 3) (cases := false)
+
+/-- error: solve_by_sat: no proof with at most 9 nodes exists in the class -/
+#guard_msgs in
+example (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by solve_by_sat [] (nodes := 9) (cases := false)
+
+/-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
+#guard_msgs in
+example (P : Prop) (a b : Nat) : (a ≤ b → P) → (b ≤ a → P) → P := by
+  solve_by_sat [Nat.le_total] (nodes := 5) (cases := false)
+
+/-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
+#guard_msgs in
+example (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by solve_by_sat [] (nodes := 5) (cases := false)
+
+/-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
+#guard_msgs in
+example (f : Nat → Nat) (P : Nat → Prop) (a : Nat) : (∃ k, a = f k) → (∀ k, P (f k)) → P a := by
+  solve_by_sat [] (nodes := 4) (rewrite := true) (cases := false)
+
+/-! ### Escape: the eigenvariable of `Exists.elim` cannot leave its case child -/
+
+/-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
+#guard_msgs in
+example (P : Nat → Prop) : ∀ y, (∃ x, P x) → P y := by solve_by_sat [] (nodes := 6) (cases := true)
+
+/-! ### Case hypotheses that do not compile are left out (`verbose`) -/
+
+/--
+info: solve_by_sat: cases: the case hypothesis Classical.em.Or.elim.case1 is left out:
+solve_by_sat: the head of Classical.em.Or.elim.case1 p has the clause variable p#3 as its head symbol
+---
+info: solve_by_sat: cases: the case hypothesis Classical.em.Or.elim.case2 is left out:
+solve_by_sat: the target p has the clause variable p#4 as its head symbol
+---
+info: solve_by_sat: cases: elimination clauses Or.elim 1, False.elim 1; 2 case positions; left out: Classical.em.Or.elim.case1, Classical.em.Or.elim.case2
+---
+error: solve_by_sat: no proof with at most 0 nodes exists in the class
+-/
+#guard_msgs in
+set_option solve_by_sat.verbose true in
+example (A : Prop) : A ∨ ¬A := by solve_by_sat [Classical.em] (nodes := 0) (cases := true)
+
+end cases9b

@@ -76,6 +76,15 @@ structure EncodeOptions where
   /-- Mutation check only: R2 also applied to a goal object and a head object at the same node
   (`gp(α, g)` with `cl(α, c)`), which can be active together; unsound. -/
   exclusiveMutant : Bool := false
+  -- 9b (M9_PLAN 5.2): mutation checks only, each unsound or incomplete
+  /-- The resume clauses `r(α, β) ∧ gp(α, g) ⇒ gp(β, g)` and the resume links dropped. -/
+  resumeMutant : Bool := false
+  /-- The eigenvariable constraint of 6.7 without its condition `¬rs(β)` (also at resuming nodes). -/
+  eigUncondMutant : Bool := false
+  /-- The eigenvariable code of a case position's `x` dropped. -/
+  caseEigMutant : Bool := false
+  /-- The clause `u(δ, γ) ∧ cl(δ, c) ⇒ ¬rs(γ)` of 6.3 dropped: `u` may name a resuming node. -/
+  resumeIntroMutant : Bool := false
 
 /-- A named refinement configuration, for testing each refinement on its own: `all`
 (the default), `none`, or exactly one of `symmetry`, `pair`, `candidate`, `frame`, `ladder`,
@@ -112,7 +121,9 @@ def EncodeOptions.allOff (o : EncodeOptions := {}) : EncodeOptions :=
 def Forest.canMatch (P : Forest) (dataFilter : Bool) (g c : Nat) : Bool :=
   let G := P.goals[g]!
   let C := P.clauses[c]!
-  !(dataFilter && G.dataVar.isSome != C.dataVal.isSome) && G.tgt.symKey == C.head.symKey &&
+  !(dataFilter && G.dataVar.isSome != C.dataVal.isSome) &&
+  -- 9b: an elimination clause has no head and matches every proposition position
+  (C.elim.isSome || G.tgt.symKey == C.head.symKey) &&
   (!C.builtin || C.localOf == some g)
 
 /-- The fixpoints of R1. `none` is infinity. -/
@@ -126,6 +137,8 @@ structure NodeBounds where
   /-- Least depth at which clause `c` can be applied: min over `g` with `c ▷ g` of
   max(d(g), e(c)), where e(c) = d(g₀) for a clause local to g₀ and 0 for a global clause. -/
   cd : Array (Option Nat)
+  /-- 9b: least depth of a case child of case position `j`: b(e) + 1 for its elimination clause e. -/
+  dz : Array (Option Nat) := #[]
   deriving Inhabited
 
 namespace NodeBounds
@@ -149,19 +162,24 @@ def compute (P : Forest) (dataFilter : Bool := true) (scope : Bool := true) : No
       if P.canMatch dataFilter g c then matchG := matchG.modify c (·.push g)
   -- least depth: a shortest-path fixpoint from infinity, the root at 0
   let mut d : Array (Option Nat) := (Array.range G).map fun g => if g == 0 then some 0 else none
-  let e := fun (d : Array (Option Nat)) (c : Nat) => match P.clauses[c]!.localOf with
-    | some g₀ => if scope then d[g₀]! else some 0
-    | none => some 0
+  -- 9b: a case hypothesis (or an elimination clause made from one) is introduced at a case child
+  let mut dz : Array (Option Nat) := Array.replicate P.cases.size none
+  let e := fun (d dz : Array (Option Nat)) (c : Nat) => match P.clauses[c]!.localOf, P.clauses[c]!.caseOf with
+    | some g₀, _ => if scope then d[g₀]! else some 0
+    | none, some j => if scope then dz[j]! else some 0
+    | none, none => some 0
   let mut ch := true
   while ch do
     ch := false
     for c in [0:C] do
-      let base := matchG[c]!.foldl (fun m g => let v := oMax d[g]! (e d c); if oLt v m then v else m) none
+      let base := matchG[c]!.foldl (fun m g => let v := oMax d[g]! (e d dz c); if oLt v m then v else m) none
       let some b := base | continue
       for k in P.clauses[c]!.prems ++ P.clauses[c]!.dataPos.map (·.2) do
         if oLt (some (b + 1)) d[k]! then d := d.set! k (some (b + 1)); ch := true
+      for j in P.clauses[c]!.cases do
+        if oLt (some (b + 1)) dz[j]! then dz := dz.set! j (some (b + 1)); ch := true
   let cd := (Array.range C).map fun c =>
-    matchG[c]!.foldl (fun m g => let v := oMax d[g]! (e d c); if oLt v m then v else m) none
+    matchG[c]!.foldl (fun m g => let v := oMax d[g]! (e d dz c); if oLt v m then v else m) none
   -- least sizes: a least fixpoint by relaxation from infinity (data positions count 0)
   let mut s : Array (Option Nat) := Array.replicate G none
   let mut cs : Array (Option Nat) := Array.replicate C none
@@ -169,13 +187,14 @@ def compute (P : Forest) (dataFilter : Bool := true) (scope : Bool := true) : No
   while ch do
     ch := false
     for c in [0:C] do
+      -- 9b: each case child counts at least one node (the weak bound of M9_PLAN 5.1)
       let v := P.clauses[c]!.prems.foldl (fun acc p => match acc, s[p]! with
         | some x, some y => some (x + y)
-        | _, _ => none) (some 1)
+        | _, _ => none) (some (1 + P.clauses[c]!.cases.size))
       if oLt v cs[c]! then cs := cs.set! c v; ch := true
       for g in matchG[c]! do
         if oLt cs[c]! s[g]! then s := s.set! g cs[c]!; ch := true
-  return { d, s, cs, cd }
+  return { d, s, cs, cd, dz }
 
 /-- `gp(α, g)` is possible: d(g) ≤ α and α + s(g) ≤ N (with `tight`, ≤ N − 1: mutation only). -/
 def gpLive (B : NodeBounds) (N α g : Nat) (tight : Bool := false) : Bool :=
@@ -188,6 +207,12 @@ def clLive (B : NodeBounds) (N α c : Nat) (tight : Bool := false) : Bool :=
   match B.cd[c]!, B.cs[c]! with
   | some dc, some sc => dc ≤ α && α + sc + (if tight then 1 else 0) ≤ N
   | _, _ => false
+
+/-- 9b: `zc(β, j)` is possible: d(j) ≤ β. -/
+def zcLive (B : NodeBounds) (β j : Nat) : Bool :=
+  match B.dz[j]? with
+  | some (some dj) => dj ≤ β
+  | _ => false
 
 end NodeBounds
 
@@ -243,6 +268,12 @@ structure Vars where
   anc : Std.HashMap (Nat × Nat) BLit
   /-- `u(β, γ)` for `γ ≤ β`. -/
   u : Std.HashMap (Nat × Nat) BLit
+  /-- 9b: `zc[β][j]`, node β is a case child of case position `j` (empty without cases). -/
+  zc : Array (Array BLit) := #[]
+  /-- 9b: `r(α, β)` for `α < β`, β is a case child of α. -/
+  r : Std.HashMap (Nat × Nat) BLit := {}
+  /-- 9b: `rs[β]`, node β resumes (constant false at the root). -/
+  rs : Array BLit := #[]
   deriving Inhabited
 
 structure EncodeInfo where
@@ -433,6 +464,9 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   let C := P.clauses.size
   let G := P.goals.size
   let A := P.maxPrems
+  -- 9b: case positions, the case indices in use, and the eigenvariables of case positions
+  let J := P.cases.size
+  let caseEigs := P.caseEigs
   -- R1 (M8_PLAN 3.4): the bounds; the early exit when s(root) > N
   let NB : Option NodeBounds := if opts.nodeBounds then some (opts.bounds P) else none
   if let some B := NB then
@@ -456,6 +490,15 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
     let mut u := {}
     for b in [0:N] do
       for g in [0:b+1] do u := u.insert (b, g) (← newLit)
+    -- 9b: case children (only when the forest has case positions)
+    let mut zc : Array (Array BLit) := #[]
+    let mut r : Std.HashMap (Nat × Nat) BLit := {}
+    let mut rs : Array BLit := #[]
+    if J > 0 then
+      zc ← (List.range N).toArray.mapM fun _ => newLits J
+      for a in [0:N] do
+        for b in [a+1:N] do r := r.insert (a, b) (← newLit)
+      rs := #[BLit.ff] ++ (← newLits (N - 1))
     -- R1: the dead `cl` and `gp` literals get a unit clause and become the constant false
     let mut cl := cl
     let mut gp := gp
@@ -470,7 +513,11 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           unless B.gpLive N a g opts.boundsTight do
             let l ← kill gp[a]![g]!
             gp := gp.modify a fun r => r.set! g l
-    return { N, A, act, cl, gp, y, anc, u }
+        for j in [0:J] do
+          unless B.zcLive a j do
+            let l ← kill zc[a]![j]!
+            zc := zc.modify a fun r => r.set! j l
+    return { N, A, act, cl, gp, y, anc, u, zc, r, rs }
   let (V, F0) := buildCNF go { countOnly := opts.countOnly }
   let act := V.act
   let cl := V.cl
@@ -478,6 +525,16 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   let y := fun a b k => V.y[(a, b, k)]!
   let anc := fun g b => V.anc[(g, b)]!
   let u := fun b g => V.u[(b, g)]!
+  let zc := V.zc
+  let rr := fun a b => V.r[(a, b)]!
+  let rs := V.rs
+  -- the elimination clauses with case k as a case index, for each case index k
+  let mut caseIdx : Std.HashMap Nat (Array Nat) := {}
+  for h : c in [0:C] do
+    for i in [0:P.clauses[c].cases.size] do
+      let k := P.caseIndex c i
+      caseIdx := caseIdx.insert k ((caseIdx.getD k #[]).push c)
+  let caseKs := caseIdx.toArray.map (·.1) |>.qsort (· < ·)
   -- type templates (6.8) and kinds
   let varTypes : Std.HashMap String (Option Term) := P.varTypes.foldl (fun m (b, t) => m.insert b t) {}
   let groundTypes : Std.HashMap Term (Option Term) := P.groundTypes.foldl (fun m (g, t) => m.insert g t) {}
@@ -594,10 +651,13 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
             if let some T := nonGround (varType b) then addTy (.var .goal b) .goal gp[a]![g]! T
           for (p, t) in P.goals[g]!.tgtTypes do
             if let some T := nonGround t then addTy (.pos .goal g p) .goal gp[a]![g]! T
+        -- 9b: the eigenvariable of a case position, at its case child
+        for (j, b) in caseEigs do
+          if let some T := nonGround (varType b) then addTy (.var .goal b) .goal zc[a]![j]! T
   let ((), S) := buildAll.run {} |>.run
   let SB := max 1 (clog2 (syms.size + 1))
   -- idx: one code per rigid object (N·T in the prototype), ground term and eigenvariable
-  let K := S.rigid.size + S.trigid.size + groundIds.size + N * eigs.size + 1
+  let K := S.rigid.size + S.trigid.size + groundIds.size + N * (eigs.size + caseEigs.size) + 1
   let IB := max 1 (clog2 (K + 1))
   -- rank width (NOTES.md, milestones 2 and 4): every active rigid object of a node is a
   -- rigid position of its target or head, or of one of their type templates, so a chain
@@ -610,7 +670,10 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
     c.valueTypes.foldl (fun n (_, t) => n + rc t) 0) +
     -- a data value: its non-ground positions, and the value itself even if ground
     (match c.dataVal with | some v => v.rigidCount + (if v.isGround then 1 else 0) | none => 0)
-  let rt := P.goals.foldl (fun m g => max m (g.tgt.args.foldl (· + ·.rigidCount) 0 + tyG g)) 0
+  -- 9b: a case child also has the type template of its case eigenvariable
+  let tyJ := if !typingOn then 0 else
+    P.cases.foldl (fun m cp => max m (cp.eig.foldl (fun n b => n + rc (varType b)) 0)) 0
+  let rt := P.goals.foldl (fun m g => max m (g.tgt.args.foldl (· + ·.rigidCount) 0 + tyG g)) 0 + tyJ
   let rh := P.clauses.foldl (fun m c => max m (c.head.args.foldl (· + ·.rigidCount) 0 + tyC c)) 0
   let gh := groundIds.fold (fun m t _ => max m t.height) 0
   let RB := if opts.protoRank then max 1 (clog2 (N * (maxh + 1) + 2))
@@ -636,7 +699,7 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
     | .slot β side b => tyObj β (.var side b) side (varType b)
     | .value β c path _ _ => tyObj β (.val c path) .clause ((valTypes.get? (c, path)).getD none)
     | .trigid .. => none
-  let (belowG, belowC) := if opts.framePruning then P.varsBelow else (#[], #[])
+  let (belowG, belowC, belowJ) := if opts.framePruning then P.varsBelowAll else (#[], #[], #[])
   -- the static template of an object (pair pruning, 6.10)
   let subAt := fun (t : Term) (path : Array Nat) => path.foldlM (fun (t : Term) i => t.args[i]?) t
   let ownerType : TyOwner → Option Term
@@ -685,6 +748,13 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
             -- a data position (6.9): at most one child, none required
             for b in [a+1:N] do
               addClause #[neg cl[a]![c]!, neg (y a b k), gp[b]![dps[k - prems.size]!.2]!]
+          else if k < prems.size + dps.size + P.clauses[c]!.cases.size then
+            -- 9b: a case child is required; it is a case child of its position, and it resumes (r)
+            let j := P.clauses[c]!.cases[k - prems.size - dps.size]!
+            addClause (#[neg cl[a]![c]!] ++ ys)
+            for b in [a+1:N] do
+              addClause #[neg cl[a]![c]!, neg (y a b k), rr a b]
+              addClause #[neg cl[a]![c]!, neg (y a b k), zc[b]![j]!]
           else
             for b in [a+1:N] do addClause #[neg cl[a]![c]!, neg (y a b k)]
     -- 6.10 symmetry breaking: breadth-first numbering. If y(α, β, k) and y(α', β+1, k')
@@ -703,13 +773,20 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
     for b in [0:N] do
       amo ((Array.range (b+1)).map fun g => u b g) opts.ladderAmo
       for c in [0:C] do
-        match P.clauses[c]!.localOf with
-        | none => for g in [0:b+1] do addClause #[neg cl[b]![c]!, neg (u b g)]
-        | some lg =>
+        match P.clauses[c]!.localOf, P.clauses[c]!.caseOf with
+        | none, none => for g in [0:b+1] do addClause #[neg cl[b]![c]!, neg (u b g)]
+        | none, some j =>
+          -- 9b: a case hypothesis is introduced at a case child of its position, ancestor or self
+          addClause (#[neg cl[b]![c]!] ++ (Array.range (b+1)).map fun g => u b g)
+          for g in [0:b+1] do addClause #[neg (u b g), neg cl[b]![c]!, zc[g]![j]!]
+        | some lg, _ =>
           addClause (#[neg cl[b]![c]!] ++ (Array.range (b+1)).map fun g => u b g)
           for g in [0:b+1] do addClause #[neg (u b g), neg cl[b]![c]!, gp[g]![lg]!]
           -- a built-in rule applies only at the node that owns its goal position
           if P.clauses[c]!.builtin then addClause #[neg cl[b]![c]!, u b b]
+          -- 9b: any other local clause names a node that entered its position (fix 2 of 6.5)
+          else if J > 0 && !opts.resumeIntroMutant then
+            for g in [0:b+1] do addClause #[neg (u b g), neg cl[b]![c]!, neg rs[g]!]
       for g in [0:b] do addClause #[neg (u b g), anc g b]
     for g in [0:N] do
       for b in [g+1:N] do
@@ -718,6 +795,29 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           for k in [0:A] do
             if a < g then addClause #[neg (anc g b), neg (y a b k)]
             else if a > g then addClause #[neg (anc g b), neg (y a b k), anc g a]
+    -- 9b (M9_PLAN 5.1, amendment 6.5): case children. r, rs and zc have exactly their meaning, and a
+    -- case child resumes its parent's goal position
+    if J > 0 then
+      setFamily "12 cases (case children, resume)"
+      for b in [1:N] do
+        for a in [0:b] do
+          addClause (#[neg (rr a b)] ++ caseKs.map (y a b ·))
+          for k in caseKs do
+            addClause (#[neg (rr a b), neg (y a b k)] ++ (caseIdx.getD k #[]).map (cl[a]![·]!))
+          addClause #[neg (rr a b), rs[b]!]
+        addClause (#[neg rs[b]!] ++ (Array.range b).map (rr · b))
+      for b in [0:N] do
+        for h : j in [0:J] do
+          let cp := P.cases[j]
+          let k := P.caseIndex cp.elim cp.idx
+          addClause (#[neg zc[b]![j]!] ++ (Array.range b).map (y · b k))
+          for a in [0:b] do addClause #[neg zc[b]![j]!, neg (y a b k), cl[a]![cp.elim]!]
+      unless opts.resumeMutant do
+        for b in [1:N] do
+          for a in [0:b] do
+            for g in [0:G] do
+              if P.goals[g]!.dataVar.isSome || dead gp[a]![g]! then continue
+              addClause #[neg (rr a b), neg gp[a]![g]!, gp[b]![g]!]
     -- 6.4 matching
     setFamily "4 matching"
     for a in [0:N] do
@@ -731,6 +831,9 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           -- at data positions
           if opts.dataFilter && dataGoal.isSome != dataVal.isSome then
             addClause #[neg gp[a]![g]!, neg cl[a]![c]!]
+          else if P.clauses[c]!.elim.isSome then
+            -- 9b: an elimination clause has no head: nothing to match
+            pure ()
           else if P.goals[g]!.tgt.symKey != P.clauses[c]!.head.symKey then
             addClause #[neg gp[a]![g]!, neg cl[a]![c]!]
           else
@@ -830,21 +933,55 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
     for b in [0:N] do
       for g in [0:b+1] do
         for c in [0:C] do
-          if P.clauses[c]!.localOf.isSome && !dead cl[b]![c]! then
+          if !P.clauses[c]!.isGlobal && !dead cl[b]![c]! then
             for v in P.clauses[c]!.env do
               -- 6.10 frame pruning: only the variables that occur in the clause
               if opts.framePruning && !(belowC[c]!.contains v) then continue
               eqUnder #[u b g, cl[b]![c]!] (← lab (slot b .clause v)) (← lab (slot g .goal v))
+    -- 9b: the case links (fix 1: the copies of the elimination clause's frame) and the resume links
+    if J > 0 then
+      setFamily "13 cases (case and resume links)"
+      for a in [0:N] do
+        for b in [a+1:N] do
+          for c in [0:C] do
+            if dead cl[a]![c]! then continue
+            let cc := P.clauses[c]!
+            for i in [0:cc.cases.size] do
+              let j := cc.cases[i]!
+              let k := P.caseIndex c i
+              for (v', v) in P.cases[j]!.frame do
+                if opts.framePruning && !(belowJ[j]!.contains v') then continue
+                eqUnder #[cl[a]![c]!, y a b k] (← lab (slot b .goal v')) (← lab (slot a .clause v))
+      unless opts.resumeMutant do
+        for a in [0:N] do
+          for b in [a+1:N] do
+            for g in [0:G] do
+              if P.goals[g]!.dataVar.isSome || dead gp[a]![g]! then continue
+              let gpos := P.goals[g]!
+              for v in P.goalFrame g do
+                -- eigenvariable slots are always linked: they are grounding candidates (6.5)
+                if opts.framePruning && !(belowG[g]!.contains v || gpos.eig.contains v) then continue
+                eqUnder #[rr a b, gp[a]![g]!] (← lab (slot b .goal v)) (← lab (slot a .goal v))
     -- 6.7 eigenvariables, occurs check, scope
     setFamily "7 eigenvariables, occurs check, scope"
     for a in [0:N] do
       for h : i in [0:eigs.size] do
         let (g, b) := eigs[i]
         if dead gp[a]![g]! then continue
-        let code := 1 + a * eigs.size + i
+        let code := 1 + a * (eigs.size + caseEigs.size) + i
         let cst := constBits 0 SB ++ constBits code IB ++ constBits 0 RB ++
           (Array.range N).map (fun x => BLit.const (x == a)) ++ L.openBits false
-        eqUnder #[gp[a]![g]!] (← lab (slot a .goal b)) cst
+        -- 9b: only at a node that enters its position; a case child keeps its parent's values
+        let cond := if J > 0 && !opts.eigUncondMutant then #[gp[a]![g]!, neg rs[a]!] else #[gp[a]![g]!]
+        eqUnder cond (← lab (slot a .goal b)) cst
+      -- 9b: the eigenvariable of a case position gets its case child's own code
+      for h : i in [0:caseEigs.size] do
+        let (j, b) := caseEigs[i]
+        if dead zc[a]![j]! || opts.caseEigMutant then continue
+        let code := 1 + a * (eigs.size + caseEigs.size) + eigs.size + i
+        let cst := constBits 0 SB ++ constBits code IB ++ constBits 0 RB ++
+          (Array.range N).map (fun x => BLit.const (x == a)) ++ L.openBits false
+        eqUnder #[zc[a]![j]!] (← lab (slot a .goal b)) cst
     for o in S.rigid ++ S.trigid do
       let al := actlit o
       let lo ← lab o
@@ -884,6 +1021,8 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
       for a in [0:N] do
         for (g, b) in eigs do
           unless dead gp[a]![g]! do termCands := termCands.push (slot a .goal b, gp[a]![g]!)
+        for (j, b) in caseEigs do
+          unless dead zc[a]![j]! do termCands := termCands.push (slot a .goal b, zc[a]![j]!)
       for a in [0:N] do
         for c in [0:C] do
           if dead cl[a]![c]! then continue
@@ -940,6 +1079,8 @@ structure SkelNode where
   intro : Option Nat
   /-- For each data position of the clause, the child node that builds it, if any. -/
   dataChildren : Array (Option Nat) := #[]
+  /-- 9b: for an elimination clause, the case child of each case, in case order. -/
+  caseChildren : Array Nat := #[]
   deriving Repr, Inhabited
 
 /-- Read the tree from the structural variables. Fails if the model does not describe a
@@ -962,20 +1103,32 @@ def readSkeleton (P : Forest) (V : Vars) (m : Array Bool) : Except String (Array
     let mut dkids := #[]
     for j in [0:P.clauses[c]!.dataPos.size] do
       dkids := dkids.push ((List.range' (a+1) (V.N-(a+1))).find? (fun b => val V.y[(a, b, np + j)]!))
+    let mut ckids := #[]
+    for i in [0:P.clauses[c]!.cases.size] do
+      let k := P.caseIndex c i
+      let some b := (List.range' (a+1) (V.N-(a+1))).find? (fun b => val V.y[(a, b, k)]!)
+        | throw s!"node {a} has no child for case {i}"
+      ckids := ckids.push b
     let intro := (List.range (a+1)).find? (fun γ => val V.u[(a, γ)]!)
-    out := out.push { node := a, goal := g, clause := c, children := kids, intro, dataChildren := dkids }
+    out := out.push { node := a, goal := g, clause := c, children := kids, intro, dataChildren := dkids,
+                      caseChildren := ckids }
   return out
 
 /-- Render a skeleton like the prototype's `term`: `fun eigs hyps => name(children)`. -/
-partial def renderSkeleton (P : Forest) (sk : Array SkelNode) (a : Nat) : String :=
+partial def renderSkeleton (P : Forest) (sk : Array SkelNode) (a : Nat) (resumed : Bool := false) : String :=
   let n := sk[a]!
   let c := P.clauses[n.clause]!
   let g := P.goals[n.goal]!
   let dkids := (c.dataPos.zip n.dataChildren).filterMap fun ((b, _), β?) =>
     β?.map fun β => (b.splitOn "#").head! ++ ":=" ++ renderSkeleton P sk β
-  let kids := n.children.map (renderSkeleton P sk) ++ dkids
+  -- 9b: a case child introduces its case position's eigenvariable and hypotheses, not g's binders
+  let ckids := (c.cases.zip n.caseChildren).map fun (j, β) =>
+    let cp := P.cases[j]!
+    let bs := cp.eig ++ (cp.hyps.filter (P.clauses[·]!.elim.isNone)).map (P.clauses[·]!.name)
+    (if bs.isEmpty then "" else "fun " ++ " ".intercalate bs.toList ++ " => ") ++ renderSkeleton P sk β (resumed := true)
+  let kids := n.children.map (renderSkeleton P sk) ++ dkids ++ ckids
   let s := c.name ++ (if kids.isEmpty then "" else "(" ++ ", ".intercalate kids.toList ++ ")")
-  let bs := g.eig ++ g.hyps.map (P.clauses[·]!.name)
+  let bs := if resumed then #[] else g.eig ++ g.hyps.map (P.clauses[·]!.name)
   (if bs.isEmpty then "" else "fun " ++ " ".intercalate bs.toList ++ " => ") ++ s
 
 end SolveBySat

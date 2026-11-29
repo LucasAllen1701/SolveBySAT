@@ -138,6 +138,9 @@ structure CompileOptions where
   are left out (`Rules.trim`); every proof stays, at the same N. On by default since 9a-4 accepted it (as
   milestone 8 did for its exact reductions); meaningful only with `rewrite`. -/
   rewriteTrim : Bool := true
+  /-- M9_PLAN 5.1 (9b): elimination clauses `Or.elim`, `Exists.elim` and `False.elim`, whose case children
+  resume the goal (family 1 of M9_DESIGN 4). Off by default. -/
+  cases : Bool := false
   deriving Inhabited, Repr
 
 /-- How the decoder builds the proof of a clause's head from the proof of its statement. -/
@@ -167,6 +170,11 @@ inductive ClauseOrigin where
   | builtin (k : Builtin)
   /-- 9a-2: equality rule `k` of `Compiled.rules`. -/
   | rule (k : Nat)
+  /-- 9b: a case hypothesis of case position `case`: the case child's free variable `idx` (after the
+  eigenvariable of `Exists.elim`). -/
+  | caseHyp (case : Nat) (idx : Nat)
+  /-- 9b: the clause `False.elim`. -/
+  | falseElim
   deriving Inhabited, Repr
 
 structure GoalInfo where
@@ -232,6 +240,8 @@ structure Compiled where
   /-- 9a-2: the equality rules (clause origin `.rule k`). -/
   rules : Array RuleInfo := #[]
   ruleStats : RuleStats := {}
+  /-- 9b: the case hypotheses (and elimination clauses) left out, with the reason. -/
+  casesLeftOut : Array (String × String) := #[]
 
 /-- M9_PLAN 2.1: is a clause one of the `iffEq` paths (its last split is `propEq` or
 `propEqSymm`)? -/
@@ -292,6 +302,12 @@ structure CState where
   rootCtx : Option (LocalContext × LocalInstances × Array Expr) := none
   rules : Array RuleInfo := #[]
   ruleStats : RuleStats := {}
+  /-- 9b: the case positions, the root's eigenvariables (not copied in a case frame, fix 1 of M9_PLAN
+  6.5), the kind of elimination the last compiled head allows, and what was left out. -/
+  cases : Array CasePos := #[]
+  rootEigs : Array String := #[]
+  elimHint : Option ElimKind := none
+  casesLeftOut : Array (String × String) := #[]
 
 abbrev CompileM := StateRefT CState MetaM
 
@@ -558,6 +574,13 @@ def dropIffEqPath (shown : String) (k : CompileM Nat) : CompileM (Option Nat) :=
     set { saved with notes := saved.notes.push note }
     return none
 
+/-- 9b: the elimination a head allows: `Or.elim` for `A ∨ B`, `Exists.elim` for `∃ x, A`. -/
+def elimKindOf (body : Expr) : Option ElimKind :=
+  let b := body.consumeMData
+  if (binApp? ``Or b).isSome then some .or
+  else if b.isAppOfArity ``Exists 2 then some .ex
+  else none
+
 /-- Classify binders: non-Prop binders become static variables of the given kind, Prop
 binders are returned as hypotheses/premises. -/
 def classifyBinders (bs : Array (Name × Expr × Expr)) (clauseVars : Bool) :
@@ -670,6 +693,7 @@ partial def compileGoal (e : Expr) (env : Array String) (isRoot : Bool := false)
   telescope e fun bs body => do
     let (eigTys, hypBinders, uses) ← classifyBinders bs false
     let eigs := eigTys.map (·.1)
+    if isRoot then modify fun s => { s with rootEigs := eigs }
     let scope := env ++ eigs
     let mut hyps := #[]
     -- an eigenvariable of function type with a data result is a data clause local to this
@@ -724,13 +748,16 @@ partial def compileHyp (d : Expr) (scope : Array String) (gid i : Nat) (hname : 
 /-- Compile the clause of a clause formula (SPEC §2.1) along one split path, with
 `Env = env`. Every clause gets fresh binders, so split clauses share no static names. -/
 partial def compileClauseAlong (e : Expr) (env : Array String) (localOf : Option Nat)
-    (origin : ClauseOrigin) (base : String) (path : List Split) (levelParams : List Name := []) :
-    CompileM Nat := do
-  let name := if path.isEmpty then base else base ++ "." ++ ".".intercalate (path.map Split.suffix)
+    (origin : ClauseOrigin) (base : String) (path : List Split) (levelParams : List Name := [])
+    (caseOf : Option Nat := none) (elim : Bool := false) : CompileM Nat := do
+  let name0 := if path.isEmpty then base else base ++ "." ++ ".".intercalate (path.map Split.suffix)
+  let name := name0
   let cid := (← get).clauses.size
   modify fun s => { s with
-    clauses := s.clauses.push { name, head := default, vars := #[], prems := #[], env := Forest.sortStrs env, localOf },
-    clauseInfo := s.clauseInfo.push {} }
+    clauses := s.clauses.push { name, head := default, vars := #[], prems := #[], env := Forest.sortStrs env,
+                                localOf, caseOf },
+    clauseInfo := s.clauseInfo.push {},
+    elimHint := none }
   -- universe parameters of a constant are level variables of this clause (SPEC §4.3)
   let savedLevels := (← get).levelMap
   let mut lvars := #[]
@@ -753,6 +780,25 @@ partial def compileClauseAlong (e : Expr) (env : Array String) (localOf : Option
       let steps := steps.push (.binders uses)
       match path with
       | [] =>
+        if elim then
+          -- 9b (M9_PLAN 5.1): the elimination clause of the clause along this path: no head, the
+          -- clause's premises and data positions, then its case positions
+          let kind ← match elimKindOf body with
+            | some k => pure k
+            | none => compileError m!"internal: {body} is neither a disjunction nor an existential"
+          let scope := env ++ vars
+          let mut premIds := #[]
+          for d in prems do premIds := premIds.push (← compileGoal d scope)
+          let dps ← dataPositions varTys scope
+          let ename := s!"{name}.{kind.name}"
+          modify fun s => { s with
+            clauses := s.clauses.set! cid { name := ename, head := .app s!"elim:{kind.name}" #[], vars, prems := premIds,
+                                             env := Forest.sortStrs env, localOf, caseOf, dataPos := dps,
+                                             elim := some kind },
+            clauseInfo := s.clauseInfo.set! cid { origin, steps, levelVars := lvars } }
+          let cs ← compileCases cid kind body (env ++ vars) ename
+          modify fun s => { s with clauses := s.clauses.modify cid fun c => { c with cases := cs } }
+        else
         -- the head first, so a bare-variable head (e.g. `Or.elim`) is reported as such
         let (head, tys) ← compileAtom body s!"head of {name}" (some (.clause cid))
         let scope := env ++ vars
@@ -761,8 +807,9 @@ partial def compileClauseAlong (e : Expr) (env : Array String) (localOf : Option
         let dps ← dataPositions varTys scope
         modify fun s => { s with
           clauses := s.clauses.set! cid { name, head, vars, prems := premIds, env := Forest.sortStrs env,
-                                           localOf, headTypes := tys, dataPos := dps },
-          clauseInfo := s.clauseInfo.set! cid { origin, steps, levelVars := lvars } }
+                                           localOf, caseOf, headTypes := tys, dataPos := dps },
+          clauseInfo := s.clauseInfo.set! cid { origin, steps, levelVars := lvars },
+          elimHint := elimKindOf body }
       | sp :: rest =>
         let some (a, b) := binApp? (if sp matches .left | .right then ``And else ``Iff) body
           | compileError m!"internal: split path {repr path} does not match the head {body}"
@@ -777,7 +824,103 @@ partial def compileClauseAlong (e : Expr) (env : Array String) (localOf : Option
         | .propEqSymm => go (mkPropEq b a) rest vars prems (steps.push (if swap then .propEq else .propEqSymm)) varTys
   try go e path lvars #[] #[] #[]
   finally modify fun s => { s with levelMap := savedLevels }
+  -- 9b: a clause whose head is `A ∨ B` or `∃ x, A` also gives its elimination clause, right after it
+  let hint := (← get).elimHint
+  if (← get).opts.cases && !elim && (origin matches .global _ | .localHyp .. | .caseHyp ..) then
+    if let some k := hint then
+      let saved ← get
+      try
+        discard <| compileClauseAlong e env localOf origin base path levelParams caseOf (elim := true)
+      catch ex =>
+        let msg ← ex.toMessageData.toString
+        set { saved with notes := saved.notes.push m!"solve_by_sat: cases: no {k.name} clause for {name0}: {msg}",
+                         casesLeftOut := saved.casesLeftOut.push (s!"{name0}.{k.name}", msg) }
   return cid
+
+/-- 9b (M9_PLAN 5.1, amendment 6.5): the case positions of elimination clause `cid`, whose head (in the
+current context) is `body` and whose frame is `frame`. Each case position copies the frame: every
+variable but a root eigenvariable gets a fresh name (fix 1), its free variable is compiled under that
+name while the case hypotheses are, and its type template is the variable's under the copies. The case
+hypothesis is compiled along each split path as a clause local to the case position; a path that does
+not compile is left out, with a note. -/
+partial def compileCases (cid : Nat) (kind : ElimKind) (body : Expr) (frame : Array String) (ename : String) :
+    CompileM (Array Nat) := do
+  let comps : Array Expr ← match kind with
+    | .or => match binApp? ``Or body with
+      | some (a, b) => pure #[a, b]
+      | none => compileError m!"internal: {body} is not a disjunction"
+    | .ex => pure #[body]
+    | .falso => pure #[]
+  let mut out := #[]
+  for h : ci in [0:comps.size] do
+    let s0 ← get
+    let rootEigs := s0.rootEigs
+    -- the copies (fix 1)
+    let mut copies : Array (String × String) := #[]
+    for v in frame do
+      if rootEigs.contains v then copies := copies.push (v, v)
+      else copies := copies.push ((← freshStatic ((v.splitOn "#").head!.toName)), v)
+    let cmap : Std.HashMap String String :=
+      copies.foldl (fun m (c, v) => if c == v then m else m.insert v c) {}
+    let savedKinds := s0.kinds
+    let savedLevels := s0.levelMap
+    let j := s0.cases.size
+    modify fun s => { s with cases := s.cases.push { elim := cid, idx := ci, frame := copies } }
+    try
+      -- compile under the copies: the frame's free variables and level parameters get the copies' names
+      let fvs := savedKinds.toList.filterMap fun (f, k) => match k with
+        | .eig n => (cmap[n]?).map (f, ·)
+        | .cvar n => (cmap[n]?).map (f, ·)
+        | _ => none
+      modify fun s => { s with
+        kinds := fvs.foldl (fun m (f, c) => match m[f]? with
+          | some (.eig _) => m.insert f (.eig c)
+          | some (.cvar _) => m.insert f (.cvar c)
+          | _ => m) s.kinds,
+        levelMap := s.levelMap.fold (fun m p v => m.insert p ((cmap[v]?).getD v)) {} }
+      for (f, c) in fvs do
+        let ty ← compileType (← instantiateMVars (← f.getType))
+        modify fun s => { s with varTypes := s.varTypes.push (c, ty) }
+      for (c, v) in copies do
+        if c != v && savedLevels.toList.any (·.2 == v) then
+          modify fun s => { s with levelVars := s.levelVars.push c }
+      let caseName := s!"{ename}.case{ci + 1}"
+      let compileHypAt (A : Expr) (scope : Array String) (idx : Nat) : CompileM Unit := do
+        let paths ← try splitPaths A catch _ => pure [[]]
+        for path in paths do
+          let saved ← get
+          try
+            discard <| compileClauseAlong A scope none (.caseHyp j idx) caseName path [] (caseOf := some j)
+          catch ex =>
+            let shown := if path.isEmpty then caseName else caseName ++ "." ++ ".".intercalate (path.map Split.suffix)
+            let msg ← ex.toMessageData.toString
+            set { saved with notes := saved.notes.push m!"solve_by_sat: cases: the case hypothesis {shown} is left out:\n{msg}",
+                             casesLeftOut := saved.casesLeftOut.push (shown, msg) }
+      let scope := copies.map (·.1)
+      match kind with
+      | .ex =>
+        let α := body.appFn!.appArg!
+        let p := body.appArg!.consumeMData
+        let n := if let .lam n .. := p then n else `x
+        -- SPEC 2.1: an existential over a proposition is outside the class (amendment 6.5)
+        if ← isProp α then
+          compileError m!"{body} quantifies over a proposition (∃ h : P, …), which is outside the proof class"
+        withLocalDecl n .default α fun x => do
+          let xs ← freshStatic n
+          setKind x (.eig xs)
+          let ty ← compileType α
+          modify fun s => { s with varTypes := s.varTypes.push (xs, ty),
+                                   cases := s.cases.modify j fun cp => { cp with eig := #[xs] } }
+          compileHypAt (p.beta #[x]).headBeta (scope.push xs) 1
+      | _ => compileHypAt comps[ci] scope 0
+    finally
+      modify fun s => { s with kinds := savedKinds, levelMap := savedLevels }
+    -- the case position's local clauses: its hypotheses' paths and their elimination clauses
+    let cls := (← get).clauses
+    let hs := (Array.range cls.size).filter fun c => cls[c]!.caseOf == some j
+    modify fun s => { s with cases := s.cases.modify j fun cp => { cp with hyps := hs } }
+    out := out.push j
+  return out
 
 /-- Built-in clauses of a connective target (SPEC §4.2 table). Their head is the target. -/
 partial def compileBuiltins (gid : Nat) (R : Expr) (tgt : Term) (tys : Array (Array Nat × Option Term))
@@ -1063,7 +1206,8 @@ def addRules (H : Array Name) : CompileM Unit := do
 def applyTrim : CompileM Unit := do
   let s ← get
   let F : Forest := { goals := s.goals, clauses := s.clauses, varTypes := s.varTypes,
-                      groundTypes := s.groundOrder.map (fun t => (t, s.groundTypes[t]!)), levelVars := s.levelVars }
+                      groundTypes := s.groundOrder.map (fun t => (t, s.groundTypes[t]!)), levelVars := s.levelVars,
+                      cases := s.cases }
   let isRule := fun (c : Nat) => (s.clauseInfo[c]!.origin matches ClauseOrigin.rule _ : Bool)
   let res := Rules.trim F isRule
   let ruleOf := fun (c : Nat) => (match s.clauseInfo[c]!.origin with | .rule k => s.rules[k]? | _ => none : Option RuleInfo)
@@ -1089,7 +1233,7 @@ def applyTrim : CompileM Unit := do
     | _ => ci
   let goalInfo := (Array.range s.goals.size).filter (gmap[·]!.isSome) |>.map (s.goalInfo[·]!)
   let keep : Std.HashSet Term := F'.groundTypes.foldl (fun h (t, _) => h.insert t) {}
-  modify fun s => { s with goals := F'.goals, clauses := F'.clauses, varTypes := F'.varTypes,
+  modify fun s => { s with goals := F'.goals, clauses := F'.clauses, varTypes := F'.varTypes, cases := F'.cases,
                            levelVars := F'.levelVars, groundOrder := s.groundOrder.filter keep.contains,
                            goalInfo, clauseInfo, rules }
 
@@ -1116,6 +1260,15 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
           compileError m!"{c} is a type former (its result type is a Sort), neither a proof nor a data constant"
         discard <| compileDataClause ty #[] none (.global c) s!"{c}" info.levelParams
           (mkConst c (info.levelParams.map Level.param))
+    -- 9b (M9_PLAN 5.1): `False.elim`, one global elimination clause with the premise `False`
+    if (← get).opts.cases then
+      let cid := (← get).clauses.size
+      modify fun s => { s with
+        clauses := s.clauses.push { name := "False.elim", head := .app "elim:False.elim" #[], vars := #[],
+                                    prems := #[], env := #[], localOf := none, elim := some .falso },
+        clauseInfo := s.clauseInfo.push { origin := .falseElim } }
+      let gid ← compileGoal (mkConst ``False) #[]
+      modify fun s => { s with clauses := s.clauses.modify cid fun c => { c with prems := #[gid] } }
   -- pass 1 finds the data clauses; only if there are some, pass 2 adds data positions
   -- (milestone 5, requirement 1: with no data clause every CNF is unchanged)
   let ((), s1) ← go.run { opts }
@@ -1128,11 +1281,12 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
   let s ← if !(opts.rewrite && opts.rewriteTrim) then pure s else pure (← applyTrim.run s).2
   let forest : Forest := { goals := s.goals, clauses := s.clauses, varTypes := s.varTypes,
                            groundTypes := s.groundOrder.map (fun t => (t, s.groundTypes[t]!)),
-                           levelVars := s.levelVars }
+                           levelVars := s.levelVars, cases := s.cases }
   match forest.check with
   | .error e => throwError "solve_by_sat: internal: ill-formed forest: {e}"
   | .ok () => pure ()
   return { forest, goalInfo := s.goalInfo, clauseInfo := s.clauseInfo, groundExprs := s.groundExprs,
-           goalType, notes := s.notes, opts, rules := s.rules, ruleStats := s.ruleStats }
+           goalType, notes := s.notes, opts, rules := s.rules, ruleStats := s.ruleStats,
+           casesLeftOut := s.casesLeftOut }
 
 end SolveBySat

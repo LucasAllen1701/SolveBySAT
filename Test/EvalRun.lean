@@ -132,7 +132,32 @@ compiler option off, the harness's own default, so earlier runs rebuild their fo
 def evalCompileOptions (fl : List String) : CompileOptions :=
   { iffEq := fl.contains "iffEq", rewrite := fl.contains "rewrite", eqTrans := !fl.contains "noEqTrans",
     -- 9a-4: the harness's own default is off, whatever the tactic's
-    rewriteTrim := fl.contains "rewriteTrim", rewriteLiberal := false }
+    rewriteTrim := fl.contains "rewriteTrim", rewriteLiberal := false,
+    -- 9b (M9_PLAN 5.1): `cases` in the flags
+    cases := fl.contains "cases" }
+
+/-- 9b: counts of elimination clauses by kind, `{kind: n}`, kinds with none left out. -/
+def elimCounts (ks : Array ElimKind) : Json :=
+  Json.mkObj <| (#[ElimKind.or, .ex, .falso].filterMap fun k =>
+    let n := (ks.filter (· == k)).size
+    if n == 0 then none else some (k.name, toJson n)).toList
+
+/-- 9b: the elimination clauses a compilation made, and the case hypotheses left out. -/
+def casesJson (C : Compiled) : List (String × Json) :=
+  [("elims", elimCounts (C.forest.clauses.filterMap (·.elim))),
+   ("case_positions", toJson C.forest.cases.size),
+   ("cases_left_out", toJson (C.casesLeftOut.map (·.1)))]
+
+/-- 9b: the elimination clauses a decoded proof uses, by kind, and how many case splits nest
+(the largest number of elimination nodes on one branch). -/
+def casesUsedJson (C : Compiled) (sk : Array SkelNode) : List (String × Json) :=
+  let used := sk.filterMap fun n => C.forest.clauses[n.clause]!.elim
+  let kidsOf := fun (n : SkelNode) => n.children ++ n.dataChildren.filterMap id ++ n.caseChildren
+  -- depth in elimination nodes, by node order (parents first)
+  let depth := sk.foldl (init := (Array.replicate sk.size 0 : Array Nat)) fun d n =>
+    let mine := d[n.node]! + (if C.forest.clauses[n.clause]!.elim.isSome then 1 else 0)
+    (kidsOf n).foldl (fun d β => if β < d.size then d.set! β mine else d) (d.set! n.node mine)
+  [("elims_used", elimCounts used), ("elim_nesting", toJson (depth.foldl max 0))]
 
 /-- 9a-2 (M9_PLAN 3.1): counts by kind and row, `{kind: {row: n}}`, kinds and rows with none left out. -/
 def ruleCounts (keys : Array Rules.Key) : Json :=
@@ -270,6 +295,7 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
   let C := if opts.contains "forgettypes" then { C with forest := C.forest.forgetTypes } else C
   let base := if copts.iffEq then base ++ [("iffeq_paths", toJson [C.iffEqCounts.1, C.iffEqCounts.2])] else base
   let base := if copts.rewrite then base ++ rulesJson C ++ [("eqTrans", toJson copts.eqTrans)] else base
+  let base := if copts.cases then base ++ casesJson C else base
   let flags ← evalFlags
   let eopts : EncodeOptions := withEvalFlags flags { staticTyping := !opts.contains "nostatic" }
   let base := if flags.isEmpty then base else base ++ [("enc_flags", toJson flags)]
@@ -354,7 +380,8 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
           | .ok sk => renderSkeleton C.forest sk 0
           | .error e => s!"(skeleton: {e})"
         let usedRules := match skel with
-          | .ok nodes => if copts.rewrite || copts.iffEq then rulesUsedJson C nodes else []
+          | .ok nodes => (if copts.rewrite || copts.iffEq then rulesUsedJson C nodes else []) ++
+              (if copts.cases then casesUsedJson C nodes else [])
           | .error _ => []
         -- 7c: which watched constants (the distractors of a 4.2 run) the proof uses
         let used := if watch.isEmpty then [] else
@@ -529,7 +556,10 @@ unsafe def runShard (specsPath results started warmup : System.FilePath) : IO UI
   let lines := (← IO.FS.readFile specsPath).splitOn "\n" |>.filter (· != "")
   let js ← lines.mapM fun l => IO.ofExcept (Json.parse l)
   let named := js.any fun j => j.getObjValD "run" == jStr "named"
-  let env ← importEnv (if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std])
+  -- 9b (M9_PLAN 5.3): the benchmark's goals are the theorems of `Test.MathBench`
+  let bench := js.any fun j => j.getObjValD "run" == jStr "bench"
+  let env ← importEnv ((if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std]) ++
+    (if bench then #[`Test.MathBench] else #[]))
   let names := nameTable env
   let specs ← js.mapM fun j => IO.ofExcept (parseSpec names j)
   let done ← readKeys results
@@ -722,7 +752,10 @@ unsafe def specsEnv (specsPath : System.FilePath) : IO (Environment × Array Spe
   let lines := (← IO.FS.readFile specsPath).splitOn "\n" |>.filter (· != "")
   let js ← lines.mapM fun l => IO.ofExcept (Json.parse l)
   let named := js.any fun j => j.getObjValD "run" == jStr "named"
-  let env ← importEnv (if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std])
+  -- 9b (M9_PLAN 5.3): the benchmark's goals are the theorems of `Test.MathBench`
+  let bench := js.any fun j => j.getObjValD "run" == jStr "bench"
+  let env ← importEnv ((if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std]) ++
+    (if bench then #[`Test.MathBench] else #[]))
   let names := nameTable env
   let specs ← js.mapM fun j => IO.ofExcept (parseSpec names j)
   return (env, specs.toArray)
@@ -840,6 +873,8 @@ def settings9a : String → Option CompileOptions
   | "rwnt" => some { iffEq := true, rewrite := true, eqTrans := false, rewriteTrim := false }
   -- 9a-4 (M9_PLAN 6.3): 9a-3's setting with rewriteTrim
   | "rwtrim" => some { iffEq := true, rewrite := true, rewriteTrim := true }
+  -- 9b (M9_PLAN 5.4): 9a-4's setting with cases
+  | "rwtrimcases" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true }
   | _ => none
 
 /-- 9a-2 (M9_PLAN 3.3): `countOnly` sizes per family at node bound `N`, R1 and R2 on, in each of

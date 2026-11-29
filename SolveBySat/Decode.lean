@@ -34,6 +34,10 @@ structure DState where
   nodeHead : Std.HashMap Nat Expr := {}
   /-- The value built at each data node (SPEC §6.9). -/
   nodeValue : Std.HashMap Nat Expr := {}
+  /-- 9b: the case position of each case child, and the node each node's goal was entered at (itself,
+  unless it is a case child). -/
+  caseOfNode : Std.HashMap Nat Nat := {}
+  enterOf : Std.HashMap Nat Nat := {}
 
 abbrev DecodeM := StateRefT DState MetaM
 
@@ -130,8 +134,21 @@ def instantiateClause (C : Compiled) (n : SkelNode) : DecodeM (Expr × Expr × A
   let head ← match cinfo.origin with
     | .localHyp _ idx => do
       let some γ := n.intro | throwError "node {a} applies a local clause but has no introducing node"
+      -- 9b: the introducer of a local hypothesis entered its goal position (fix 2 of M9_PLAN 6.5)
+      if (← get).caseOfNode.contains γ then
+        throwError "node {a}: the introducing node {γ} of the local clause {cl.name} resumes its goal"
       let some fs := (← get).nodeFVars[γ]? | throwError "introducing node {γ} of node {a} was not replayed"
-      pure fs[idx]!
+      let some h := fs[idx]? | throwError "node {a}: introducing node {γ} has no binder {idx}"
+      pure h
+    | .caseHyp j idx => do
+      -- 9b: the case child's free variable
+      let some γ := n.intro | throwError "node {a} applies a case hypothesis but has no introducing node"
+      unless (← get).caseOfNode[γ]? == some j do
+        throwError "node {a}: the introducing node {γ} of {cl.name} is not a case child of its case position"
+      let some fs := (← get).nodeFVars[γ]? | throwError "introducing node {γ} of node {a} was not replayed"
+      let some h := fs[idx]? | throwError "node {a}: case child {γ} has no binder {idx}"
+      pure h
+    | .falseElim => throwError "internal: False.elim has no head term"
     | .global c => do
       let info ← getConstInfo c
       let us ← info.levelParams.mapM fun _ => mkFreshLevelMVar
@@ -251,16 +268,45 @@ partial def synMatch (p t : Expr) : MetaM Unit := do
       synMatch a b
   | _, _ => pure ()
 
-/-- Replay a proof node on the metavariable `m` of its goal. -/
+/-- Replay a proof node on the metavariable `m` of its goal. A node that enters its goal position
+introduces the position's binders; a case child (9b) introduces its case position's eigenvariable and
+hypothesis instead, and resumes its parent's target. -/
 partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) : DecodeM Unit := do
   let n := sk[a]!
   let ginfo := C.goalInfo[n.goal]!
   let cinfo := C.clauseInfo[n.clause]!
   let cl := C.forest.clauses[n.clause]!
-  let (fvs, m') ← m.introN ginfo.binders.size
+  let nb := match (← get).caseOfNode[a]? with
+    | some j => C.forest.cases[j]!.eig.size + 1
+    | none => ginfo.binders.size
+  let (fvs, m') ← m.introN nb
   modify fun s => { s with nodeFVars := s.nodeFVars.insert a (fvs.map mkFVar) }
-  let (prems, vmap) ← m'.withContext do
+  let (prems, vmap, caseMVs) ← m'.withContext do
     let tgt ← instantiateMVars (← m'.getType)
+    -- 9b (M9_PLAN 5.1): an elimination clause, with the current target as motive
+    if let some kind := cl.elim then
+      modify fun s => { s with nodeTarget := s.nodeTarget.insert a tgt, nodeHead := s.nodeHead.insert a tgt }
+      if kind == .falso then
+        let pm ← mkFreshExprMVar (mkConst ``False) (kind := .syntheticOpaque)
+        m'.assign (mkApp2 (mkConst ``False.elim [Level.zero]) tgt pm)
+        return (#[pm], ({} : Std.HashMap String Expr), #[])
+      let (e, T, prems, vmap) ← instantiateClause C n
+      let T := (← instantiateMVars T).consumeMData
+      if kind == .or then
+        let some (A, B) := binApp? ``Or T | throwError "node {a}: {cl.name} proves {T}, not a disjunction"
+        let m1 ← mkFreshExprMVar (← mkArrow A tgt) (kind := .syntheticOpaque)
+        let m2 ← mkFreshExprMVar (← mkArrow B tgt) (kind := .syntheticOpaque)
+        m'.assign (mkAppN (mkConst ``Or.elim) #[A, B, tgt, e, m1, m2])
+        return (prems, vmap, #[m1, m2])
+      else
+        unless T.isAppOfArity ``Exists 2 do throwError "node {a}: {cl.name} proves {T}, not an existential"
+        let .const _ us := T.getAppFn | throwError "node {a}: {T} is not an existential"
+        let α := T.appFn!.appArg!
+        let p := T.appArg!
+        let bodyTy ← withLocalDeclD `x α fun x => do mkForallFVars #[x] (← mkArrow (p.beta #[x]).headBeta tgt)
+        let mx ← mkFreshExprMVar bodyTy (kind := .syntheticOpaque)
+        m'.assign (mkAppN (mkConst ``Exists.elim us) #[α, p, tgt, e, mx])
+        return (prems, vmap, #[mx])
     if let .builtin k := cinfo.origin then
       let (pf, prems) ← replayBuiltin k tgt a cl.vars
       m'.assign pf
@@ -271,15 +317,20 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
         match st.slotMVars.find? (·.1 == (a, b)) with
         | some (_, mv) => m.insert b mv
         | none => m) {}
-      return (prems, vmap)
+      return (prems, vmap, #[])
     let (e, T, prems, vmap) ← instantiateClause C n
     if cinfo.origin matches .rule _ then withTransparency .reducible (synMatch T tgt)
     unless ← withTransparency .reducible (isDefEq T tgt) do
       throwError "node {a}: the head {T} of {cl.name} does not unify with the target {tgt}"
     m'.assign e
     modify fun s => { s with nodeTarget := s.nodeTarget.insert a tgt, nodeHead := s.nodeHead.insert a T }
-    return (prems, vmap)
+    return (prems, vmap, #[])
   replayChildren C sk a prems vmap
+  -- 9b: the case children, on the case bodies
+  unless caseMVs.size == n.caseChildren.size do
+    throwError "node {a}: {cl.name} has {caseMVs.size} cases but {n.caseChildren.size} case children"
+  for (β, mv) in n.caseChildren.zip caseMVs do
+    replay C sk β mv.mvarId!
 
 /-- Replay a data node (SPEC §6.9) that builds the value of the variable metavariable `mv`:
 apply the data clause, unify its result type with the variable's type and its value with
@@ -334,10 +385,19 @@ def candidateExprs (C : Compiled) (sk : Array SkelNode) (o : Obj) : DecodeM (Arr
     if out.isEmpty then throwError "the ground term {t} occurs in no replayed node"
     return out
   | .slot β _ b =>
-    let some n := sk[β]? | throwError "candidate {repr o} is at an unused node"
+    let some _ := sk[β]? | throwError "candidate {repr o} is at an unused node"
+    let st ← get
+    -- 9b: the eigenvariable of a case position, at its case child
+    if let some j := st.caseOfNode[β]? then
+      if C.forest.cases[j]!.eig.contains b then
+        let some fs := st.nodeFVars[β]? | throwError "node {β} was not replayed"
+        return #[fs[0]!]
+    -- an eigenvariable of a goal position: at the node that entered it (a case child keeps its values)
+    let γ := (st.enterOf[β]?).getD β
+    let some n := sk[γ]? | throwError "candidate {repr o}: node {γ} is unused"
     let some idx := C.goalInfo[n.goal]!.binders.findIdx? (· == .static b)
-      | throwError "candidate {repr o}: {b} is not a binder of the goal position of node {β}"
-    let some fs := (← get).nodeFVars[β]? | throwError "node {β} was not replayed"
+      | throwError "candidate {repr o}: {b} is not a binder of the goal position of node {γ}"
+    let some fs := st.nodeFVars[γ]? | throwError "node {γ} was not replayed"
     return #[fs[idx]!]
   | .rigid β side _ path _ _ =>
     let st ← get
@@ -441,6 +501,19 @@ def decode (C : Compiled) (E : Encoding) (model : Array Bool) : MetaM Expr :=
   try
     let root ← mkFreshExprMVar C.goalType
     let go : DecodeM Expr := do
+      -- 9b: the case children and the node each goal was entered at
+      for n in sk do
+        let cl := C.forest.clauses[n.clause]!
+        for (j, β) in cl.cases.zip n.caseChildren do
+          modify fun s => { s with caseOfNode := s.caseOfNode.insert β j }
+      for n in sk do
+        let st ← get
+        let me := if st.caseOfNode.contains n.node then (st.enterOf[n.node]?).getD n.node else n.node
+        modify fun s => { s with enterOf := s.enterOf.insert n.node me }
+        for β in n.children ++ n.dataChildren.filterMap id do
+          modify fun s => { s with enterOf := s.enterOf.insert β β }
+        for β in n.caseChildren do
+          modify fun s => { s with enterOf := s.enterOf.insert β me }
       replay C sk 0 root.mvarId!
       groundOpen C E sk model
       instantiateMVars root

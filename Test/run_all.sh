@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
-if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff >"$log" 2>&1; then
+if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff >"$log" 2>&1; then
   grep -v '^trace' "$log"; rm -f "$log"; exit 1
 fi
 grep -v '^trace' "$log" | tail -1; rm -f "$log"
@@ -60,4 +60,16 @@ Test/m9a4_lean.sh || status=1
 # 9a-4 (M9_PLAN 6.3): the driver's 9a-4 stop rule (exit 11) by hand-made cases and end to end
 echo "== 9a-4 stop rule"
 Test/m9a4_stopcheck.sh | grep -E "^FAIL|^PASS" || status=1
+# 9b (M9_PLAN 5.2, 5.4, amendment 6.5): the off-switch with rewrite on (9a-4's DIMACS, cases off; the 54 encodings
+# with every option off are Test/m8c1_offswitch.sh's above), the differentials with elimination clauses (fix 1, the
+# node bounds on models, the four mutation checks), the Lean suite with cases off and on (the Lean tests of 5.2
+# are in Test/M9Lean.lean above), and the driver's 9b stop rules (exit 12)
+echo "== 9b off-switch (cases off)"
+Test/m9b_offswitch.sh || status=1
+echo "== test_m9bdiff"
+.lake/build/bin/test_m9bdiff 600 4 || status=1
+echo "== Lean suite, cases off and on"
+Test/m9b_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
+echo "== 9b stop rules"
+Test/m9b_stopcheck.sh | grep -E "^FAIL|^PASS" || status=1
 exit $status

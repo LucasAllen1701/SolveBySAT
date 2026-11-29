@@ -1,0 +1,10 @@
+M2.lean: 19 calls (8 proved, 7 no proof, 4 other errors, 0 under a testing mutation) equal off and on; with rules 2, with rules left out 0
+M3.lean: 29 calls (12 proved, 17 no proof, 0 other errors, 0 under a testing mutation) equal off and on; with rules 4, with rules left out 0
+M4Lean.lean: 15 calls (7 proved, 7 no proof, 1 other errors, 0 under a testing mutation) equal off and on; with rules 9, with rules left out 9
+M5Lean.lean: 20 calls (8 proved, 12 no proof, 0 other errors, 0 under a testing mutation) equal off and on; with rules 6, with rules left out 5
+M7Lean.lean: 18 calls (11 proved, 7 no proof, 0 other errors, 0 under a testing mutation) equal off and on; with rules 18, with rules left out 8
+M8Probe.lean: 13 calls (8 proved, 5 no proof, 0 other errors, 0 under a testing mutation) equal off and on; with rules 13, with rules left out 11
+M8C1Lean.lean: 8 calls (3 proved, 5 no proof, 0 other errors, 0 under a testing mutation) equal off and on; with rules 4, with rules left out 4
+M9Lean.lean: 69 calls (20 proved, 42 no proof, 7 other errors, 9 under a testing mutation) equal off and on; with rules 62, with rules left out 36
+Lean suite, rewriteTrim off and on: 191 calls (77 proved with the same least size, 102 no proof, 12 other errors, all equal); 118 calls with rules, 73 with rules left out
+PASS Lean suite with rewriteTrim: no proof lost, every least N unchanged, the model check passes

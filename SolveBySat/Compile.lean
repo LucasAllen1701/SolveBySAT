@@ -112,8 +112,8 @@ def Split.suffix : Split → String
   | .left => "left" | .right => "right" | .mp => "mp" | .mpr => "mpr"
   | .propEq => "propext" | .propEqSymm => "propext_symm"
 
-/-- Options of the compiler. Every one is off by default, and with all of them off the
-forest is exactly milestone 8's. -/
+/-- Options of the compiler. Every one is off by default except `eqTrans` and `rewriteTrim`, which
+only act with `rewrite`; with `iffEq` and `rewrite` off the forest is exactly milestone 8's. -/
 structure CompileOptions where
   /-- M9_PLAN 2.1: `↔` heads also give the equations `L = R` and `R = L` between propositions. -/
   iffEq : Bool := false
@@ -135,8 +135,9 @@ structure CompileOptions where
   mutation of M9_PLAN 3.2, and from 9a-4 a user option (M9_PLAN 6.3, decision 3), off by default. -/
   rewriteLiberal : Bool := false
   /-- M9_PLAN 6.3 (9a-4): with `rewrite`, generated rules that another kept clause duplicates or covers
-  are left out (`Rules.trim`); every proof stays, at the same N. -/
-  rewriteTrim : Bool := false
+  are left out (`Rules.trim`); every proof stays, at the same N. On by default since 9a-4 accepted it (as
+  milestone 8 did for its exact reductions); meaningful only with `rewrite`. -/
+  rewriteTrim : Bool := true
   deriving Inhabited, Repr
 
 /-- How the decoder builds the proof of a clause's head from the proof of its statement. -/

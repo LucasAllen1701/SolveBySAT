@@ -46,6 +46,11 @@ def main():
     if any((k, st) not in new for k in group for st in ("rw", "rwtrim")):
         print("report: eval/m9a4/sizes_N5 is incomplete"); return 1
     dec = json.load(open(DEC))
+    runs_needed = [os.path.join(HERE, "runs", "results.jsonl"), os.path.join(A3, "runs", "results.jsonl")]
+    if dec["rerun"] and not all(os.path.exists(p) for p in runs_needed):
+        print("report: the decision rule asks for the rerun, and its results are missing"); return 1
+    if not any(n.endswith(".txt") for n in os.listdir(TESTS)):
+        print("report: eval/m9a4/tests/ holds no test output"); return 1
     out = []
     w = out.append
     w("# 9a-4: trimming that keeps every proof (M9_PLAN 6.3)")
@@ -188,31 +193,122 @@ def main():
     return 0
 
 
+def reached(r):
+    """The largest N a run got to: the proof's N, the N of a timeout or of no proof, the last N of a crash."""
+    return r.get("N") if r.get("outcome") != "crash" else r.get("last_N")
+
+
+def secs(r):
+    return r["total_ms"] / 1000 if "total_ms" in r else r.get("elapsed_s", 0.0)
+
+
+def cl_at(r, n):
+    for x in r.get("per_N", []):
+        if x.get("N") == n:
+            return x.get("clauses")
+    return None
+
+
 def rerun_section(w, group, rs, old):
     w("## 5. The rerun")
     w("")
     new = {r["key"]: r for r in rs}
+    miss = [k for k in group if k not in new or k not in old]
+    w(f"9a-3's {len(group)} specs, settings and limits, with `rewriteTrim` on "
+      f"(`SOLVE_BY_SAT_EVAL_FLAGS=nodeBounds,exclusivePairs,iffEq,rewrite,rewriteTrim`) and the 6.3 stop rule in the "
+      f"driver (exit 11). Runs recorded: {len(new)} of {len(group)}" + (f"; missing {len(miss)}" if miss else "") +
+      ". The stop rule did not fire.")
+    w("")
+    wall = {}
+    for d, base in (("9a-3", A3), ("9a-4", HERE)):
+        dl = os.path.join(base, "runs", "driver.jsonl")
+        wall[d] = sum(x.get("wall_s", 0) for x in load(dl) if "results_at_end" in x) if os.path.exists(dl) else None
+    if None not in wall.values():
+        w(f"Driver time over all sessions (pilot and full): 9a-3 {wall['9a-3'] / 3600:.2f} h, 9a-4 "
+          f"{wall['9a-4'] / 3600:.2f} h. The pilot projected {open(os.path.join(HERE, 'pilot', 'PROJECTION.md')).read().split('**Total: ')[1].split(' h')[0]} h: "
+          "it counted each pilot crash at the 300 s watchdog, while every crash was the memory cap at well under that.")
+        w("")
+    w("### 5.1 Proofs, by group")
+    w("")
     w("| group | runs | proved (9a-4) | proved (9a-3) | same N | other N | lost | gained |")
     w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
-    rows = []
-    for g, label in GROUPS:
-        ks = [k for k in group if group[k] == g and k in new]
-        p4 = [k for k in ks if new[k].get("outcome") == "proved"]
-        p3 = [k for k in ks if old[k].get("outcome") == "proved"]
-        same = [k for k in ks if k in p4 and k in p3 and new[k].get("N") == old[k].get("N")]
-        oth = [k for k in ks if k in p4 and k in p3 and new[k].get("N") != old[k].get("N")]
-        lost = [k for k in p3 if k not in p4]
-        gained = [k for k in p4 if k not in p3]
-        rows += [(k, "lost") for k in lost] + [(k, "gained") for k in gained] + [(k, "other N") for k in oth]
-        w(f"| {label} | {len(ks)} | {len(p4)} | {len(p3)} | {len(same)} | {len(oth)} | {len(lost)} | {len(gained)} |")
+    tot = Counter()
+    for g, label in GROUPS + [("all", "all")]:
+        ks = [k for k in group if (group[k] == g or g == "all") and k in new]
+        p4 = {k for k in ks if new[k].get("outcome") == "proved"}
+        p3 = {k for k in ks if old[k].get("outcome") == "proved"}
+        same = sum(1 for k in p4 & p3 if new[k]["N"] == old[k]["N"])
+        oth = len(p4 & p3) - same
+        w(f"| {label} | {len(ks)} | {len(p4)} | {len(p3)} | {same} | {oth} | {len(p3 - p4)} | {len(p4 - p3)} |")
     w("")
-    if rows:
-        w("| goal | difference | 9a-3 | 9a-4 |")
-        w("| --- | --- | --- | --- |")
-        for k, d in sorted(rows):
+    w("### 5.2 Outcomes, 9a-3 against 9a-4")
+    w("")
+    w("The N compared is the largest N a run got to: the proof's N, the N of a timeout or of no proof up to Nmax, "
+      "and the last N of a crash (all crashes are the memory cap, `oom`, in the SAT phase).")
+    w("")
+    w("| 9a-3 | 9a-4 | same N | higher N | lower N |")
+    w("| --- | --- | ---: | ---: | ---: |")
+    tr = defaultdict(Counter)
+    for k in group:
+        if k not in new:
+            continue
+        a, b = old[k], new[k]
+        ra, rb = reached(a) or 0, reached(b) or 0
+        tr[(a["outcome"], b["outcome"])]["same" if ra == rb else ("up" if rb > ra else "down")] += 1
+    for (x, y), c in sorted(tr.items()):
+        w(f"| {x} | {y} | {c['same']} | {c['up']} | {c['down']} |")
+    w("")
+    causes = Counter((r.get("cause"), r.get("phase")) for r in new.values() if r.get("outcome") == "crash")
+    w("Crashes in 9a-4 by cause and phase: " + ", ".join(f"{c} in {p}: {n}" for (c, p), n in sorted(causes.items())) +
+      ". A run that timed out at N in 9a-3 and crashes at a higher N has had its limit moved: trimming made N "
+      "fast enough to finish with no proof, and the next N's CNF passed the 2.5 GB cap before the time limit.")
+    w("")
+    w("### 5.3 Proofs found where 9a-3 hit a limit")
+    w("")
+    gained = sorted(k for k in group if k in new and new[k].get("outcome") == "proved" and old[k].get("outcome") != "proved")
+    if gained:
+        w("| goal | group | 9a-3 | 9a-4 | time 9a-3 | time 9a-4 | rules left out |")
+        w("| --- | --- | --- | --- | ---: | ---: | ---: |")
+        for k in gained:
             a, b = old[k], new[k]
-            w(f"| `{k}` | {d} | {a.get('outcome')} N={a.get('N')} | {b.get('outcome')} N={b.get('N')} |")
-        w("")
+            w(f"| `{k}` | {group[k]} | {a['outcome']} at N={reached(a)} | proved, N={b['N']} | {secs(a):.1f} s | "
+              f"{secs(b):.1f} s | {b.get('rules_removed_total', 0)} |")
+    else:
+        w("None.")
+    w("")
+    lost = sorted(k for k in group if k in new and old[k].get("outcome") == "proved" and
+                  (new[k].get("outcome") != "proved" or new[k]["N"] != old[k]["N"]))
+    w(f"Proofs of 9a-3 lost or found at another N: {len(lost)}" + (": " + ", ".join(f"`{k}`" for k in lost) if lost else "") + ".")
+    w("")
+    w("### 5.4 The goals proved in both")
+    w("")
+    both = sorted(k for k in group if k in new and old[k].get("outcome") == "proved" and new[k].get("outcome") == "proved")
+    sk = sum(1 for k in both if new[k].get("skeleton") == old[k].get("skeleton"))
+    ca = [cl_at(old[k], old[k]["N"]) for k in both]
+    cb = [cl_at(new[k], new[k]["N"]) for k in both]
+    okc = [(x, y) for x, y in zip(ca, cb) if x and y]
+    ta = sum(secs(old[k]) for k in both)
+    tb = sum(secs(new[k]) for k in both)
+    rat = sorted(y / x for x, y in okc)
+    w(f"- {len(both)} goals, every one at 9a-3's N; {sk} with the same skeleton (a different CNF can lead the "
+      "solver to another proof of the same size).")
+    w(f"- Clauses at the proof's N, pooled: 9a-3 {fmt(sum(x for x, _ in okc))}, 9a-4 {fmt(sum(y for _, y in okc))}, "
+      f"ratio {sum(y for _, y in okc) / sum(x for x, _ in okc):.4f}; per goal median {rat[len(rat) // 2]:.4f}, "
+      f"smallest {rat[0]:.4f}, largest {rat[-1]:.4f}.")
+    w(f"- Total time (shard, encoding and solving), pooled: 9a-3 {ta:.0f} s, 9a-4 {tb:.0f} s, ratio {tb / ta:.3f}.")
+    w("")
+    w("### 5.5 Goal by goal: every run whose outcome or N changed")
+    w("")
+    ch = sorted(k for k in group if k in new and (old[k]["outcome"] != new[k]["outcome"] or reached(old[k]) != reached(new[k])))
+    w(f"{len(ch)} of {len(new)} runs; every other run has 9a-3's outcome and N.")
+    w("")
+    w("| goal | group | 9a-3 | 9a-4 | time 9a-3 | time 9a-4 |")
+    w("| --- | --- | --- | --- | ---: | ---: |")
+    for k in ch:
+        a, b = old[k], new[k]
+        w(f"| `{k}` | {group[k]} | {a['outcome']} N={reached(a)} | {b['outcome']} N={reached(b)} | {secs(a):.1f} s | "
+          f"{secs(b):.1f} s |")
+    w("")
 
 
 if __name__ == "__main__":

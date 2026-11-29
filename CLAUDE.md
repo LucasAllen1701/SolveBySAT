@@ -40,7 +40,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0-8 acceptance (about 80 minutes)
+Test/run_all.sh                    # milestones 0 to 9a-4 acceptance (about 4 h 45 min)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -64,6 +64,12 @@ python3 Test/m9a3_run.py runs|sizes pilot|full; … rules|project|status   # 9a-
 setsid nohup Test/m9a3_full.sh > eval/m9a3/full_driver.log 2>&1 &   # 9a-3: the full run (about 3 h)
 Test/m9a3_stopcheck.sh                    # 9a-3: the stop rules (in run_all.sh)
 python3 eval/m9a3/report.py              # 9a-3: eval/m9a3/EVAL9A.md
+Test/m9a4_offswitch.sh                    # 9a-4: rewrite on, rewriteTrim off gives 9a-3's DIMACS (in run_all.sh)
+Test/m9a4_lean.sh                         # 9a-4: the Lean suite with rewriteTrim off and on (in run_all.sh)
+Test/m9a4_stopcheck.sh                    # 9a-4: the stop rule, exit 11 (in run_all.sh)
+python3 Test/m9a4_run.py sizes|check|runs pilot|full|project   # 9a-4: measurement, decision rule, rerun
+setsid nohup Test/m9a4_full.sh > eval/m9a4/full_driver.log 2>&1 &   # 9a-4: the rerun (about 2.5 h)
+python3 Test/m9a4_tests.py eval/m9a4/run_all_end.log; python3 eval/m9a4/report.py   # 9a-4: eval/m9a4/TRIM.md
 ```
 
 ## Layout and where the data lives
@@ -107,7 +113,7 @@ Requirements:
 Machine differences (CPU speed, RAM) change times and possibly which goals hit the cap. Record the
 machine's specs in NOTES.md before a full run.
 
-## Status (28 November 2026)
+## Status (29 November 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -126,7 +132,7 @@ machine's specs in NOTES.md before a full run.
   - Not built: R3 (simulated, projected ratio 0.9925 > 0.8, 4.6), R4 (set aside), R5 (dropped) (4.5).
 - **Milestone 9 (`M9_PLAN.md`), on branch `m9`** (made from `main` at `c3086d1`): rewriting first (9a), then cases
   and induction (9b–9d, planned after 9a-3). The design is `M9_DESIGN.md` (at the root since 9a-3, identical to the claude.ai project's). Every milestone 9
-  option is off by default (owner decision 4). At the end, code and reports go to `main` and the data to a tag.
+  option is off by default (owner decision 4), except `rewriteTrim` (on since 9a-4; it acts only with `rewrite`). At the end, code and reports go to `main` and the data to a tag.
   - **9a-1 is done** (NOTES.md, "9a-1: ↔ as equations"): `CompileOptions.iffEq`, option `solve_by_sat.iffEq` or
     `(iffEq := true)` in the call (after `(nodes := N)`): every `↔` head on any split path also gives the paths
     `L = R` (recipe `propext`, suffix `.propext`) and `R = L` (`Eq.symm`, `.propext_symm`); a path that cannot be
@@ -147,7 +153,16 @@ machine's specs in NOTES.md before a full run.
     (group 1 8a's 200 specs, groups 2 and 3 the sample of `eval/m9a3/sample.tsv`) with
     `nodeBounds,exclusivePairs,iffEq,rewrite`; no stop. The driver's 9a-3 stop rules (exit 10) are on when
     `SOLVE_BY_SAT_EVAL_M9A3=eval/m9a3/expect.jsonl` is set; their test `Test/m9a3_stopcheck.sh` is in `run_all.sh`.
-  - **Next: 9b** (cases), only after the owner has checked 9a-3.
+  - **9a-4 is done** (NOTES.md, "9a-4: trimming that keeps every proof"; `eval/m9a4/TRIM.md`): M9_PLAN 6.3.
+    `CompileOptions.rewriteTrim` (option `solve_by_sat.rewriteTrim`) is **on by default**, but it acts only with
+    `rewrite`, which stays off. A generated rule that a kept clause duplicates or covers is left out (`Rules.trim`,
+    `Forest.dropClauses`, the compiler's `applyTrim`), and every proof stays at the same N (the argument is in NOTES).
+    `verbose` lists the rules left out. `rewriteLiberal` is now a user option, off by default. The harness default
+    for `rewriteTrim` is off (`rewriteTrim` in `SOLVE_BY_SAT_EVAL_FLAGS`); 9a-3's settings pin it off. 9a-2's exact
+    rule lists in `Test/M9Lean.lean` and `Test/m9a2_lean.sh` pin it off, with twins that have it on. The 9a-3 rerun with
+    trimming: 400 runs, no proof lost, one gained. Testing-only option `solve_by_sat.outcomeLog`; driver stop rule
+    with `SOLVE_BY_SAT_EVAL_M9A4=eval/m9a4/expect.jsonl` (exit 11).
+  - **Next: 9b** (cases), only after the owner has checked 9a-4.
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.
 

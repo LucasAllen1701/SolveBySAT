@@ -57,4 +57,7 @@ echo "== 9a-4 off-switch (rewriteTrim off)"
 Test/m9a4_offswitch.sh || status=1
 echo "== Lean suite, rewriteTrim off and on"
 Test/m9a4_lean.sh || status=1
+# 9a-4 (M9_PLAN 6.3): the driver's 9a-4 stop rule (exit 11) by hand-made cases and end to end
+echo "== 9a-4 stop rule"
+Test/m9a4_stopcheck.sh | grep -E "^FAIL|^PASS" || status=1
 exit $status

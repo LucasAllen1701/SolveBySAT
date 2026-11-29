@@ -1,0 +1,1 @@
+PASS off-switch (rewriteTrim off): 20 of 20 DIMACS files byte-identical to 9a-3's code

@@ -4068,3 +4068,126 @@ the rules, in clause order, skipping removed ones. R is then removed, and its co
 later). A pinned clause is kept, so no removed rule is covered by a removed clause. The first example of 6.3 is the
 substitution rule of `Eq` at 8a position 1, `a = b → b = c → a = c` with premises in that order. It is removed as a
 duplicate of `Eq.trans` at the same type, a later rule, which is then pinned.
+
+#### Implementation
+
+- **`SolveBySat.Rules` (end of `Forest.lean`).** `trim F isRule` is pure and works on a compiled forest. It returns
+  the rules removed (`Trimmed`: clause, coverer, reason, premise permutation) and the shape matches that failed a
+  later condition (`skipped`, with the first condition that failed). `matchInst` is the one-way match of condition 1,
+  and `trimCheck` checks conditions 2 to 7 on a match. `coveredAtAll` asks whether some clause covers a rule at all,
+  ignoring the order and the pins; it is used by the mutation check. `Forest.dropClauses` removes clauses together
+  with their premise and data goal positions and their local clauses (recursively), renumbers what remains, and
+  filters `varTypes`, `levelVars` and `groundTypes` to what is left. The last of these keeps the ground subterms of
+  kept atoms and values. With nothing to drop it returns the forest unchanged.
+- **Compiler.** `CompileOptions.rewriteTrim` (option `solve_by_sat.rewriteTrim`) acts only with `rewrite`. After
+  `addRules`, `applyTrim` builds the forest, runs `Rules.trim` and `dropClauses`, and remaps everything the compiler
+  keeps by clause or goal id: `rules`, origins `.rule k`, `goalInfo`, `clauseInfo`, `varTypes`, `levelVars` and
+  `groundOrder`. `RuleStats.trimmed` and `trimSkipped` record what it did. The encoder and the decoder are unchanged.
+- **Tactic.** With `verbose`, a line "rewrite: k rules left out (duplicate d, covered c)" follows the rule list, with
+  one line per rule removed: "name: reason, by coverer". The count line above it counts the rules kept.
+  `rewriteLiberal` (option `solve_by_sat.rewriteLiberal`, or `(rewriteLiberal := true)` last in the call) is now a
+  documented user option, off by default. Its doc comment states the trade-off: more rules, so possibly more proofs,
+  and larger CNFs.
+- **Harness.** `rewriteTrim` in `SOLVE_BY_SAT_EVAL_FLAGS` sets the option. Absent, it is off: the harness default
+  for flags stays off, and 9a-3's settings (`rw`, `rwnt`, `rules9a`) pin it off explicitly. The new setting `rwtrim`
+  is 9a-3's with trimming. A run with trimming records `rules_made_total`, `rules_removed_total`, `rules_removed`
+  (by reason, kind and row), `rules_removed_list` ([name, reason, coverer]) and `trim_skipped`. New subcommand:
+  `eval_run dimacs9a SPECS OUTDIR N SETTING`.
+- **On by default** since the end of 9a-4: `CompileOptions.rewriteTrim := true`, so `solve_by_sat.rewriteTrim`
+  defaults to true. It changes nothing without `rewrite`, which stays off by default. `rewrite`, `iffEq`, the
+  selection and every other default are unchanged.
+
+#### Tests
+
+- **Off-switch.** With trimming off and `rewrite` on: `Test/m9a4_offswitch.sh` writes 20 DIMACS files (the 20
+  specs of `eval/m9a4/specs_offswitch.jsonl`, setting `rw`, N = 3). They are byte-identical to
+  `eval/m9a4/offswitch_md5.txt`, which was recorded with 9a-3's code (`719a9eb`) before building. With `rewrite` off:
+  the 54 encodings of `Test/m8c1_offswitch.sh` are unchanged. Both are in `run_all.sh`. With trimming off, all 400
+  `sizes_N5` records equal 9a-3's in every field but times and memory (`Test/m9a4_run.py check`).
+- **Differentials** (`test_m9diff`, in `run_all.sh`). On each random forest with rules where trimming removes some,
+  the reference prover runs on the untrimmed forest and the encoder on the trimmed one, for N = 1 to 5. The test
+  needs at least 500 comparisons, at least 50 where the untrimmed proof uses a removed rule, and 0 mismatches.
+- **Mutation check** (in `test_m9diff`). Leaving out one more rule, one that no clause covers at all
+  (`coveredAtAll` false), must give at least one mismatch.
+- **Lean suite** (`Test/m9a4_lean.sh`, in `run_all.sh`). The eight Lean test files run with `rewrite` and `iffEq` on,
+  trimming off and on, with the model check (`checkBounds`). Every call has the same outcome both ways. A proved
+  call has the same least proof size, found by searching downward from the proof. No decoder, internal or model-check
+  error appears outside the mutation tests.
+- **Stop rule** (`Test/m9a4_stopcheck.sh`, in `run_all.sh`). `eval_driver.py m9a4-selftest` checks 14 hand-made
+  cases. End to end, a real run exits 0 with its true expectation and 11 with a hand-made wrong N.
+- **`Test/M9Lean.lean`**:
+  - a duplicate removed, shown in `verbose`;
+  - a rule covered by `Eq.trans`;
+  - the rule list with trimming off;
+  - the `rewriteLiberal` guards and a proof that only liberal rules give;
+  - the default guards (`rewriteTrim` on, `rewriteLiberal` off);
+  - twins, with trimming on, of the four exact `verbose` rule lists of 9a-2, which are now pinned off.
+
+#### Deviations and decisions
+
+- **A testing-only tactic option, `solve_by_sat.outcomeLog`** (a file path). Each call appends a line
+  "file:line:col [mutant ]outcome", where the outcome is "proof least k", "noproof N" or "error …". A line
+  "# rules n left out m" counts the rules. `Test/m9a4_lean.sh` compares these lines with trimming off and on. The
+  least proof size is found by searching downward from the proof (as for `checkBounds`), because `(nodes := N)` alone
+  does not say which N a proof needs. The option changes nothing else.
+- **The `mutant` marker.** M9Lean's mutation tests (`iffEqMutant`, `rewriteContextMutant`, `rewriteIneligibleMutant`)
+  expect decoder errors, so the suite's check for a decoder error leaves out calls marked `mutant`. Their outcomes are
+  still compared off against on.
+- **Sorted logs.** Lean 4.36 elaborates theorem bodies in parallel, so the order of log lines is not fixed. The
+  comparison sorts the lines.
+- **9a-2's suite check pins trimming off** (`Test/m9a2_lean.sh`, settings `on` and `liberal`), so that it stays 9a-2's
+  check. Likewise, the four exact `verbose` guards of 9a-2 in `Test/M9Lean.lean` pin it off, each with a twin with it
+  on (as milestone 8 did for R1).
+- **The stop rule (6.3), as built** (`m9a4_stop` in `Test/eval_driver.py`, exit 11). It stops on a decoder failure.
+  It also stops when a goal that 9a-3 proved at N3 is proved at another N, or is not proved although the run gave an
+  answer at N3: some N ≥ N3 was UNSAT or exited early, the N loop ended with no proof up to Nmax, or a crash record
+  passed N3 (`last_N` > N3). A timeout, memout or crash at an N ≤ N3 with no such answer is a limit, not a stop, as
+  in 9a-3's lost-proof rule (a run that ends within every limit). A goal that 9a-3 did not prove never stops the
+  run; a proof found for one is reported.
+- **The pilot projection overestimated the run.** It projected 7.5 h, against 2.57 h measured. It counted each pilot
+  crash at the 300 s watchdog, but every crash was the memory cap, at 23 to 86 s. The projection was under the 24 h
+  bound either way, so the full run started at once.
+- **The first end record failed, and was rerun.** In `eval/m9a4/run_all_first.log` (285.6 min), the three-settings
+  Lean suite (`Test/m8c1_lean.sh`) failed on two of the new 9a-4 guards in `Test/M9Lean.lean`. They are the
+  duplicate example of 6.3 and the example covered by `Eq.trans`. Their exact `verbose` output includes the CNF size,
+  which depends on R1 and R2: with both off, 13,005 and 23,994 clauses, where the guards expect 6,682 and 11,927.
+  The proof and the rules left out are the same in all three settings. Both guards are now pinned to
+  `nodeBounds` and `exclusivePairs` on, the defaults they were written under, as milestone 8 pinned its exact
+  guards. `M9Lean.lean` then passes in all three settings, and the end record was run again. Every other section of
+  the first log passed.
+
+#### Results
+
+- **Tests.** All pass (`eval/m9a4/tests/`, cut from the end record by `Test/m9a4_tests.py`). Test output:
+  - Off-switches: 54 of 54 and 20 of 20 DIMACS files byte-identical.
+  - Differential with trimming: 286 forests with 719 rules removed, 1,430 comparisons, 88 where the untrimmed proof
+    uses a removed rule, 0 mismatches.
+  - Mutation: 605 comparisons, 236 mismatches.
+  - Lean suite with trimming off and on: 191 calls, all equal (77 proved with the same least size, 102 no proof,
+    12 other errors); 73 calls with rules removed.
+  - Stop rule: 14 of 14 hand-made cases, plus exit 0 and exit 11 end to end.
+- **Measurement** (countOnly, N = 5, 400 specs):
+  - Rules: 4,589 made; 228 removed as duplicates, 1,160 as covered; 3,201 kept.
+  - The largest groups are `refl` and `symm` at a type, covered by the same rule made for H's polymorphic `Eq` atoms
+    (`H` row): 340 and 312.
+  - Next comes `Eq.subst.1`, a duplicate of `Eq.trans` (166) or covered by H's `Eq.trans` (110).
+  - Shape matches kept by the conditions: 256 for a non-ground compound value, 35 for a ground value only in rules,
+    27 for data positions, 3 for types.
+  - Clauses over the 300 rewriting specs: 1,737,612,591 → 1,496,009,084, ratio 0.8610. Matching shrinks most
+    (0.598), decomposition 0.878, groundness 0.834. Per spec: median 0.890, from 0.567 to 1.000.
+- **Decision rule.** 0.8610 ≤ 0.9, so the rerun was made.
+- **Rerun** (400 runs, 2.57 h of driver time, against 9a-3's 2.53 h; the stop rule did not fire):
+  - **194 proved against 9a-3's 193.** No proof lost, every one at 9a-3's N (171 with the same skeleton). One gained:
+    `main:A/Nat.add_right_comm` (rewrite_A), a timeout at N = 5 in 9a-3, proved at N = 6 in 21.1 s.
+  - On the 193 goals proved in both: clauses at the proof's N pooled 0.851, total time pooled 0.790.
+  - **89 runs end at a higher N or with another outcome.**
+    - 54 timeouts and 16 crashes reached a higher N.
+    - 12 timeouts at N became crashes at a higher N: trimming finished N within the time, and the next N's CNF passed
+      the 2.5 GB cap.
+    - 3 timeouts and 1 crash became "no proof up to Nmax"; 2 crashes became timeouts at the same N.
+    - No run ended at a lower N.
+  - All 79 crashes are the memory cap in the SAT phase.
+
+Regression: `Test/run_all.sh` exit 0 on the tree of this commit (milestones 0 to 9a-4, with the 9a-4 off-switch, Lean
+suite and stop rule; 0 FAIL lines), 286 min (17:17 to 22:03), `eval/m9a4/run_all_end.log`. The first end record
+(`eval/m9a4/run_all_first.log`) failed only on the two guards described above.

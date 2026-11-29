@@ -1,0 +1,18 @@
+PASS a decoder failure: a decoder failure (M9_PLAN 6.3): decoder_bug: kernel
+PASS proved at a higher N: proved at N = 4, 9a-3 at N = 3 (M9_PLAN 6.3)
+PASS proved at a lower N: proved at N = 2, 9a-3 at N = 3 (M9_PLAN 6.3)
+PASS no proof up to Nmax: a lost proof (M9_PLAN 6.3): no proof up to N = 10; 9a-3 proved it at N = 3
+PASS UNSAT at 9a-3's N, then a timeout: a lost proof (M9_PLAN 6.3): unsat at N = 3; 9a-3 proved it at N = 3
+PASS the early exit at 9a-3's N: a lost proof (M9_PLAN 6.3): early_exit at N = 3; 9a-3 proved it at N = 3
+PASS a crash after passing 9a-3's N: a lost proof (M9_PLAN 6.3): a crash at N = 4, after passing N = 3; 9a-3 proved it at N = 3
+PASS not in the expectations: the goal is not in the 9a-4 expectations
+PASS agree: proved at 9a-3's N: no stop
+PASS agree: a timeout before 9a-3's N: no stop
+PASS agree: a timeout at 9a-3's N: no stop
+PASS agree: a memout at 9a-3's N: no stop
+PASS agree: 9a-3 at a limit, now proved (reported): no stop
+PASS agree: 9a-3 at a limit, now no proof: no stop
+PASS 9a-4 driver, true expectation: exit 0 (proved 2)
+PASS 9a-4 driver, hand-made different N: exit 11: STOP: proved at N = 2, 9a-3 at N = 1 (M9_PLAN 6.3) on main:B/UInt16.toFin_ofNatTruncate_of_le/0 (the 9a-4 stop rule, M9_PLAN 6.3)
+PASS 9a-4 stop rule (M9_PLAN 6.3)
+

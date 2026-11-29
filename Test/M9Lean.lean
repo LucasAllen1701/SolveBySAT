@@ -467,6 +467,28 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
+set_option solve_by_sat.rewriteTrim false in
+example {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
+  solve_by_sat [] (nodes := 0) (rewrite := true)
+
+-- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
+/--
+info: solve_by_sat: rewrite: 6 rules (subst: root 1; congr: root 2; refl: root 1; symm: root 1; trans: root 1)
+rw.HAdd.hAdd.congr.4@root#1: c:Eq(lvl:succ(lvl:param:u_1), ?α#0, c:HAdd.hAdd(lvl:param:u_1, lvl:param:u_1, lvl:param:u_1, ?α#0, ?α#0, ?α#0, c:instHAdd(lvl:param:u_1, ?α#0, ?inst#1), ?a#7, ?x0#9), c:HAdd.hAdd(lvl:param:u_1, lvl:param:u_1, lvl:param:u_1, ?α#0, ?α#0, ?α#0, c:instHAdd(lvl:param:u_1, ?α#0, ?inst#1), ?b#8, ?x0#9)) ← c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?a#7, ?b#8)
+rw.HAdd.hAdd.congr.5@root#2: c:Eq(lvl:succ(lvl:param:u_1), ?α#0, c:HAdd.hAdd(lvl:param:u_1, lvl:param:u_1, lvl:param:u_1, ?α#0, ?α#0, ?α#0, c:instHAdd(lvl:param:u_1, ?α#0, ?inst#1), ?x0#12, ?a#10), c:HAdd.hAdd(lvl:param:u_1, lvl:param:u_1, lvl:param:u_1, ?α#0, ?α#0, ?α#0, c:instHAdd(lvl:param:u_1, ?α#0, ?inst#1), ?x0#12, ?b#11)) ← c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?a#10, ?b#11)
+rw.Eq.subst.2@root#3: c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?x0#15, ?a#13) ← c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?a#13, ?b#14), c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?x0#15, ?b#14)
+rw.Eq.refl@root#4: c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?x#16, ?x#16)
+rw.Eq.symm@root#5: c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?y#18, ?x#17) ← c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?x#17, ?y#18)
+rw.Eq.trans@root#6: c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?x#19, ?z#21) ← c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?x#19, ?y#20), c:Eq(lvl:succ(lvl:param:u_1), ?α#0, ?y#20, ?z#21)
+---
+info: solve_by_sat: rewrite: 1 rules left out (duplicate 1, covered 0)
+rw.Eq.subst.1@root#0: duplicate, by rw.Eq.trans@root#6
+---
+error: solve_by_sat: no proof with at most 0 nodes exists in the class
+-/
+#guard_msgs in
+set_option solve_by_sat.verbose true in
+set_option solve_by_sat.iffEq false in
 example {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
   solve_by_sat [] (nodes := 0) (rewrite := true)
 
@@ -495,6 +517,27 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
+set_option solve_by_sat.rewriteTrim false in
+example (a b : Nat) (h : a = b) : b = a := by
+  solve_by_sat [Eq.symm] (nodes := 0) (rewrite := true)
+
+-- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
+/--
+info: solve_by_sat: rewrite: 4 rules (subst: ground 1; refl: H 1; trans: ground 1, H 1)
+rw.Eq.subst.2@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#11, ?a#9) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#9, ?b#10), c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#11, ?b#10)
+rw.Eq.trans@ground#3: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#13, ?z#15) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#13, ?y#14), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#14, ?z#15)
+rw.Eq.refl@H#4: c:Eq(?u#16, ?α#17, ?x#18, ?x#18)
+rw.Eq.trans@H#5: c:Eq(?u#19, ?α#20, ?x#21, ?z#23) ← c:Eq(?u#19, ?α#20, ?x#21, ?y#22), c:Eq(?u#19, ?α#20, ?y#22, ?z#23)
+---
+info: solve_by_sat: rewrite: 2 rules left out (duplicate 1, covered 1)
+rw.Eq.subst.1@ground#0: duplicate, by rw.Eq.trans@ground#3
+rw.Eq.refl@ground#2: covered, by rw.Eq.refl@H#4
+---
+error: solve_by_sat: no proof with at most 0 nodes exists in the class
+-/
+#guard_msgs in
+set_option solve_by_sat.verbose true in
+set_option solve_by_sat.iffEq false in
 example (a b : Nat) (h : a = b) : b = a := by
   solve_by_sat [Eq.symm] (nodes := 0) (rewrite := true)
 
@@ -517,6 +560,33 @@ rw.Eq.trans@ground#7: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#16, ?z#18) ← c:Eq(lvl
 rw.Eq.refl@ground#8: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#19, ?x#19)
 rw.Eq.symm@ground#9: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?y#21, ?x#20) ← c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#20, ?y#21)
 rw.Eq.trans@ground#10: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#22, ?z#24) ← c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#22, ?y#23), c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?y#23, ?z#24)
+---
+error: solve_by_sat: no proof with at most 0 nodes exists in the class
+-/
+#guard_msgs(info, error) in
+set_option solve_by_sat.verbose true in
+set_option solve_by_sat.iffEq false in
+set_option solve_by_sat.rewriteTrim false in
+example (a : Nat) (h : a = 0) : a = 0 ∧ True := by
+  solve_by_sat [] (nodes := 0) (rewrite := true)
+
+-- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
+/--
+info: solve_by_sat: rewrite: the rule rw.And.subst.0@ground#0 is dropped: solve_by_sat: the target b has the clause variable b#2 as its head symbol
+---
+info: solve_by_sat: rewrite: 9 rules (subst: ground 1; congr: ground 2; refl: ground 2; symm: ground 2; trans: ground 2)
+rw.Eq.congr.1@ground#1: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#1, ?x0#3), c:Eq(lvl:succ(lvl:zero), c:Nat, ?b#2, ?x0#3)) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#1, ?b#2)
+rw.Eq.congr.2@ground#2: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#6, ?a#4), c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#6, ?b#5)) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#4, ?b#5)
+rw.Eq.subst.2@ground#4: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#12, ?a#10) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#10, ?b#11), c:Eq(lvl:succ(lvl:zero), c:Nat, ?x0#12, ?b#11)
+rw.Eq.refl@ground#5: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#13, ?x#13)
+rw.Eq.symm@ground#6: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#15, ?x#14) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#14, ?y#15)
+rw.Eq.trans@ground#7: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#16, ?z#18) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#16, ?y#17), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#17, ?z#18)
+rw.Eq.refl@ground#8: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#19, ?x#19)
+rw.Eq.symm@ground#9: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?y#21, ?x#20) ← c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#20, ?y#21)
+rw.Eq.trans@ground#10: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#22, ?z#24) ← c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#22, ?y#23), c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?y#23, ?z#24)
+---
+info: solve_by_sat: rewrite: 1 rules left out (duplicate 1, covered 0)
+rw.Eq.subst.1@ground#3: duplicate, by rw.Eq.trans@ground#7
 ---
 error: solve_by_sat: no proof with at most 0 nodes exists in the class
 -/
@@ -603,6 +673,85 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 -/
 #guard_msgs(info, error) in
 set_option solve_by_sat.verbose true in
+set_option solve_by_sat.rewriteTrim false in
+set_option solve_by_sat.rewriteIneligibleMutant true in
+set_option solve_by_sat.iffEq false in
+example (a : Nat) : a + 0 = a := by
+  solve_by_sat [] (nodes := 0) (rewrite := true) (rewriteSymbols := [Nat])
+
+-- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
+/--
+info: solve_by_sat: rewrite: the rule rw.Eq.subst.0@ground#0 is dropped by the static motive check: Application type mismatch: The argument
+  x0
+has type
+  Nat
+but is expected to have type
+  y
+in the application
+  Eq x0
+---
+info: solve_by_sat: rewrite: the rule rw.HAdd.hAdd.congr.0@ground#2 is dropped by the static motive check: Application type mismatch: The argument
+  instHAdd
+has type
+  HAdd Nat Nat Nat
+but is expected to have type
+  HAdd y Nat Nat
+in the application
+  @HAdd.hAdd y Nat Nat instHAdd
+---
+info: solve_by_sat: rewrite: the rule rw.HAdd.hAdd.congr.1@ground#3 is dropped by the static motive check: Application type mismatch: The argument
+  instHAdd
+has type
+  HAdd Nat Nat Nat
+but is expected to have type
+  HAdd Nat y Nat
+in the application
+  @HAdd.hAdd Nat y Nat instHAdd
+---
+info: solve_by_sat: rewrite: the rule rw.HAdd.hAdd.congr.2@ground#4 is dropped by the static motive check: Application type mismatch: The argument
+  instHAdd
+has type
+  HAdd Nat Nat Nat
+but is expected to have type
+  HAdd Nat Nat y
+in the application
+  @HAdd.hAdd Nat Nat y instHAdd
+---
+info: solve_by_sat: rewrite: the rule rw.instHAdd.congr.0@ground#6 is dropped by the static motive check: Application type mismatch: The argument
+  instAddNat
+has type
+  Add Nat
+but is expected to have type
+  Add y
+in the application
+  @instHAdd y instAddNat
+---
+info: solve_by_sat: rewrite: the rule rw.OfNat.ofNat.congr.0@ground#8 is dropped by the static motive check: Application type mismatch: The argument
+  instOfNatNat 0
+has type
+  OfNat Nat 0
+but is expected to have type
+  OfNat y 0
+in the application
+  @OfNat.ofNat y 0 (instOfNatNat 0)
+---
+info: solve_by_sat: rewrite: 8 rules (congr: ground 2; refl: ground 2; symm: ground 2; trans: ground 2)
+rw.HAdd.hAdd.congr.3@ground#5: c:Eq(lvl:succ(lvl:zero), c:Nat, c:HAdd.hAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat, ?a#4, ?x0#6, ?x1#7), c:HAdd.hAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat, ?b#5, ?x0#6, ?x1#7)) ← c:Eq(lvl:succ(lvl:zero), c:HAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat), ?a#4, ?b#5)
+rw.HAdd.hAdd.congr.5@ground#7: c:Eq(lvl:succ(lvl:zero), c:Nat, c:HAdd.hAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat, c:instHAdd(lvl:zero, c:Nat, c:instAddNat), ?x0#10, ?a#8), c:HAdd.hAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat, c:instHAdd(lvl:zero, c:Nat, c:instAddNat), ?x0#10, ?b#9)) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?a#8, ?b#9)
+rw.Eq.refl@ground#9: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#11, ?x#11)
+rw.Eq.symm@ground#10: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#13, ?x#12) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#12, ?y#13)
+rw.Eq.trans@ground#11: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#14, ?z#16) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#14, ?y#15), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#15, ?z#16)
+rw.Eq.refl@ground#12: c:Eq(lvl:succ(lvl:zero), c:HAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat), ?x#17, ?x#17)
+rw.Eq.symm@ground#13: c:Eq(lvl:succ(lvl:zero), c:HAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat), ?y#19, ?x#18) ← c:Eq(lvl:succ(lvl:zero), c:HAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat), ?x#18, ?y#19)
+rw.Eq.trans@ground#14: c:Eq(lvl:succ(lvl:zero), c:HAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat), ?x#20, ?z#22) ← c:Eq(lvl:succ(lvl:zero), c:HAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat), ?x#20, ?y#21), c:Eq(lvl:succ(lvl:zero), c:HAdd(lvl:zero, lvl:zero, lvl:zero, c:Nat, c:Nat, c:Nat), ?y#21, ?z#22)
+---
+info: solve_by_sat: rewrite: 1 rules left out (duplicate 1, covered 0)
+rw.Eq.subst.1@ground#1: duplicate, by rw.Eq.trans@ground#11
+---
+error: solve_by_sat: no proof with at most 0 nodes exists in the class
+-/
+#guard_msgs(info, error) in
+set_option solve_by_sat.verbose true in
 set_option solve_by_sat.rewriteIneligibleMutant true in
 set_option solve_by_sat.iffEq false in
 example (a : Nat) : a + 0 = a := by
@@ -664,6 +813,9 @@ rw.Eq.subst.1@ground#0: duplicate, by rw.Eq.trans@ground#4
 info: solve_by_sat: N = 3, 750 variables, 6682 clauses; proof with 3 nodes: fun a#0 b#1 c#2 h1 h2 => rw.Eq.trans@ground#4(h1, h2)
 -/
 #guard_msgs in
+-- the size line depends on R1 and R2: pinned to their defaults (both on), as milestone 8 pinned its exact guards
+set_option solve_by_sat.nodeBounds true in
+set_option solve_by_sat.exclusivePairs true in
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.rewriteTrim true in
 set_option solve_by_sat.rewriteLiberal false in
@@ -693,6 +845,9 @@ rw.Eq.symm@ground#3: covered, by rw.Eq.symm@H#5
 info: solve_by_sat: N = 3, 1374 variables, 11927 clauses; proof with 3 nodes: fun a#0 b#1 c#2 h1 h2 => Eq.trans(h1, h2)
 -/
 #guard_msgs in
+-- the size line depends on R1 and R2: pinned to their defaults (both on), as milestone 8 pinned its exact guards
+set_option solve_by_sat.nodeBounds true in
+set_option solve_by_sat.exclusivePairs true in
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.rewriteTrim true in
 set_option solve_by_sat.rewriteLiberal false in
@@ -727,6 +882,9 @@ equation whose sides are both variables, in the manner of `Subsingleton.elim`, h
 strict selection makes no substitution rule for it; the liberal variant does.
 -/
 
+-- `rewriteTrim` is on by default (9a-4 accepted it); the exact rule lists of 9a-2 above pin it off
+#guard (SolveBySat.CompileOptions.rewriteTrim {})
+#guard SolveBySat.solve_by_sat.rewriteTrim.defValue
 #guard !(SolveBySat.CompileOptions.rewriteLiberal {})
 #guard !SolveBySat.solve_by_sat.rewriteLiberal.defValue
 

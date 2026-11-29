@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 9a-2 (M9_PLAN 3.2, amendment 6.1 clarification 4): the Lean suite with `rewrite` (and `iffEq`) on,
 # and with selection dropped, each with the bounds model check (solve_by_sat.checkBounds); every
-# other option at its default, so node bounds and exclusive pairs on.
+# other option at its default, so node bounds and exclusive pairs on. Since 9a-4, rewriteTrim is pinned off in
+# `on` and `liberal`, so that this is 9a-2's check (Test/m9a4_lean.sh compares rewriteTrim off and on).
 #   off      rewrite and iffEq off (the reference: every file must pass)
 #   on       rewrite and iffEq on
 #   liberal  rewrite and iffEq on, selection dropped (solve_by_sat.rewriteLiberal, testing only)
@@ -20,8 +21,8 @@ tmp=$(mktemp -d "$PWD/eval/.m9a2lean.XXXXXX")
 status=0
 declare -A flags=(
   [off]="-Dsolve_by_sat.rewrite=false -Dsolve_by_sat.iffEq=false"
-  [on]="-Dsolve_by_sat.rewrite=true -Dsolve_by_sat.iffEq=true"
-  [liberal]="-Dsolve_by_sat.rewrite=true -Dsolve_by_sat.iffEq=true -Dsolve_by_sat.rewriteLiberal=true")
+  [on]="-Dsolve_by_sat.rewrite=true -Dsolve_by_sat.iffEq=true -Dsolve_by_sat.rewriteTrim=false"
+  [liberal]="-Dsolve_by_sat.rewrite=true -Dsolve_by_sat.iffEq=true -Dsolve_by_sat.rewriteLiberal=true -Dsolve_by_sat.rewriteTrim=false")
 for s in off on liberal; do
   for f in $files; do
     b=$(basename $f)

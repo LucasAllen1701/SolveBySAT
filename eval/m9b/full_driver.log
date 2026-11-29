@@ -87,3 +87,11 @@ crash(shard, oom) on main:A/Std.DTreeMap.Raw.contains_eq_false_iff_not_mem
 shard 2: done; 155 results; 3077 s
 crash(shard, oom) on main:B/Int8.lt_of_le_of_ne/0
 shard 3: done; 205 results; 3252 s
+crash(shard, oom) on main:B/Std.DHashMap.Internal.Raw₀.Const.get_eq_of_equiv/8
+crash(shard, oom) on main:B/BitVec.zero_udiv/1
+crash(shard, oom) on main:B/Std.DHashMap.Const.get!_insertIfNew/5
+crash(shard, oom) on main:B/Std.DHashMap.Const.get!_insertIfNew/6
+crash(shard, oom) on main:B/Lean.Grind.CommRing.Stepwise.d_step1C/0
+crash(shard, oom) on main:B/Int.add_mul_bmod_self_left/4
+crash(shard, oom) on main:B/Array.mkSlice_rio_eq_mkSlice_rio_min/2
+shard 4: done; 255 results; 4209 s

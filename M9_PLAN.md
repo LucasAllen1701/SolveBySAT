@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9a-3 are complete (sections 2 to 4, amendments 6.1 to 6.3). 9a-4, trimming that keeps every proof, has started (6.3). 9b to 9d follow; selection breadth is revisited after 9b and 9c (6.3).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9a-4 are complete (sections 2 to 4, amendments 6.1 to 6.4). 9b (family 1) has started (section 5, amendment 6.4). 9b-2, 9c, selection breadth and 9d follow (5.6).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -178,9 +178,134 @@ A goal that 8c-1 proved with one of the probe's rules and that 9a-3 does not pro
 
 It states facts.
 
-## 5. Later stages
+## 5. 9b: family 1, the motive is the current goal (M9_DESIGN section 4)
 
-9b (family 1), 9c (family 2) and 9d (route 3B, only if 9a-3 shows that the node cost of rewriting blocks proofs) are planned after 9a-3, from M9_DESIGN sections 4, 5 and 6.8. Their resume and re-entry edges must keep the node-bounds argument of SPEC 6.10.1 valid, checked on models as in milestone 8.
+Planned on 30 November 2026, with the owner's decisions of amendment 6.4.
+
+### 5.1 What is built
+
+- **Option.** `solve_by_sat.cases` (default false), also `(cases := true)` in the tactic call, in the same style as the others.
+- **Rules.** Each is an **elimination clause**: it has no head, and it applies at any proposition position, never at a data position.
+  - **`Or.elim`.** One per clause c whose head, on any split path, is `A ∨ B`. The clause c can be a global clause, a local hypothesis or a split path. The elimination clause has c's premises, then two **case children**:
+    - case 1 solves the current goal with a new local hypothesis `A`;
+    - case 2 solves it with `B`.
+  - **`Exists.elim`.** The same for a head `∃ x, A`, with one case child. It introduces a fresh eigenvariable `x` and the local hypothesis `A`.
+  - **`False.elim`.** One clause with one ordinary premise, the goal position `False`.
+- **Case hypotheses.** They are compiled like local hypotheses, with split paths, and with `propext` paths when `iffEq` is on.
+  - With `rewrite` on, their equation heads are sources, and their targets are terms of interest, as for any local hypothesis (M9_DESIGN 6.5).
+  - Their frame is the elimination clause's frame, plus `x` for `Exists.elim`.
+  - A case hypothesis that does not compile as a clause is left out, as context hypotheses are (SPEC 2.1). The case child can still prove the goal without it.
+- **Resume, not copies (decision 1 of 6.4).** A case child β of a node α resumes α's goal position: `cl(α, e) ∧ y(α, β, k) ∧ gp(α, g) ⇒ gp(β, g)` for each case index k. Then:
+  - β's goal slots for g's goal frame are linked to α's under the same condition;
+  - β gets no new eigenvariable codes for `eig(g)`: SPEC 6.7's eigenvariable constraint holds only at nodes that enter their goal position;
+  - a node's `u` names a node that entered its goal position, so a local clause of g has exactly one introducer;
+  - built-in rules of g stay usable at a resuming node.
+- **Generic over the goal (decision 2 of 6.4).** An elimination clause is made once, not once per goal position. Its case children are conditioned on `gp(α, g)` for each proposition position g.
+- **The frame of the case children.** The parent link copies the elimination clause's frame into β's goal slots. Those static variables are distinct from g's, so the two do not clash. A case hypothesis's introducer link reads them there.
+  - For `Exists.elim`, β gives `x` its own eigenvariable code. The existing scope and escape constraints (SPEC 6.7) then keep `x` out of the resumed goal and out of everything outside β's subtree.
+- **Locality of case hypotheses.** They are local to (elimination clause, case index). A node δ uses one only through `u(δ, β)`, with β a case child of that index of a node applying that clause, and β an ancestor of δ or δ itself.
+- **Node bounds (SPEC 6.10.1)** are extended soundly to elimination clauses, which match every proposition position. For the size bound, a case child counts at least 1 node. For the depth bound, a case hypothesis counts the depth of its case child. Weak bounds for these clauses are acceptable. The argument is written in NOTES.md and checked on models, as in milestone 8.
+- **Decoder.** It builds:
+  - `Or.elim h (fun a => p₁) (fun b => p₂)`;
+  - `Exists.elim h (fun x a => p)`;
+  - `False.elim p`.
+
+  The motive is the current target at replay. The case bodies are replayed under the new local hypotheses. Check every name against the toolchain.
+- **Proposition-variable disjunctions.** An `A ∨ B` or `∃ x, A` whose components are proposition variables still gets its elimination clause. Its case hypotheses do not compile, so they are left out.
+
+**Why these choices lose no proof and do not grow the CNF.**
+
+- **The proof class.** Resume and copies encode the same proofs. A case child proves the same goal, with the same frame and the same extra hypotheses, either way. So do a generic elimination clause and one made per goal position.
+- **The test of no loss** is the reference prover. It implements the rules at the level of the proof class, independently of the encoding, and the differential suites compare it with the encoder (5.2).
+- **Size.**
+  - Copies would add one goal position per (elimination clause, case, goal position) and nest when case splits nest. Resume adds none.
+  - Per-goal clauses would multiply the elimination clauses, and with them matching, at-most-one and links, by the number of goal positions. The generic clause's resume links grow with that number only once per case.
+  - 5.4 measures the clauses 9b adds, per family, so that this estimate is checked.
+
+### 5.2 Tests
+
+- **Off-switch.** With `cases` off and every other milestone 9 option at its value in the run:
+  - the 54 encodings;
+  - with `rewrite` on, 9a-4's CNFs for its 20 off-switch specs;
+
+  each byte-identical.
+- **Lean tests** in `Test/M9Lean.lean`, each at its minimal N with its minimality check, and each failing with the no-proof message when `cases` is off:
+  - `A ∨ B → B ∨ A`;
+  - `(∃ x, P x ∧ Q x) → ∃ x, P x`;
+  - `A → ¬A → B`;
+  - a nested case split, `(A ∨ B) ∨ C → C ∨ B ∨ A`;
+  - a disjunction from a lemma in H: `Nat.le_total`, with a goal that needs both cases;
+  - a disjunction on a split path: `(h : D ∧ (A ∨ B))`;
+  - one with `rewrite`: an `∃` hypothesis whose case hypothesis is an equation used to rewrite.
+- **Escape.** `∀ y, (∃ x, P x) → P y` must give no proof at any N up to 6.
+- **Differentials.** Extend `Reference.lean` with the three rules, at the level of the proof class (SPEC 2.2, extended in NOTES.md). Add forest generators with `∨` and `∃` heads, global and local, and `False`.
+  - Use every N up to 5, with 0 mismatches.
+  - Report how many proofs use an elimination clause, and how many nest two.
+- **Mutation checks.** Each must give mismatches or a decoder rejection, and never a proof that the kernel accepts:
+  - resume links dropped;
+  - the eigenvariable constraint made unconditional;
+  - `x`'s eigenvariable code dropped;
+  - `u` allowed to name a resuming node.
+- **The Lean suite with `cases` on,** with the model check (`checkBounds`):
+  - no proof lost;
+  - every proof at the same least N or lower;
+  - a test whose expected failure becomes a proof is recorded, and its expectation is not changed.
+
+### 5.3 A benchmark of mathematical proofs
+
+The owner's aim is the proofs mathematicians write (M9_DESIGN section 1). Lean core's proofs rarely use these moves: E5 found 4 goals blocked by family 1 alone. So 9b adds a hand-written benchmark, `Test/MathBench.lean`. It is written and committed, with its md5 recorded, **before any 9b code**, so that it is not fitted to the implementation.
+
+- **Size and areas.** 40 goals in core Lean and `Std`, without Mathlib, in five areas, 8 each:
+  - propositional and first-order logic: case splits, destructuring, ex falso, negation;
+  - orders on `Nat` and `Int` with listed lemmas (`Nat.le_total`, `Nat.lt_or_ge`, `Nat.le_antisymm`, …);
+  - divisibility and parity stated with explicit `∃`, with listed lemmas;
+  - sets as predicates `α → Prop`: union, intersection and subset, as definitions written out in the statement;
+  - lists, with `List.mem_append`, `List.mem_cons` and similar lemmas, used through `↔`.
+- **Each goal has:**
+  - an ordinary Lean proof by `intro`, `rcases`/`obtain`, `exact`, `apply`, `constructor` and `rw`, which must compile;
+  - its H, the lemmas that proof uses;
+  - a label: whether it needs `cases`, `rewrite`, both or neither.
+- **No outcomes are pre-registered**, only the set. N is at most 10.
+
+### 5.4 Evaluation (pre-registered)
+
+- **Group B: the benchmark.** Its 40 goals in four settings:
+  - every milestone 9 option off;
+  - `cases`;
+  - `iffEq`, `rewrite`;
+  - `cases`, `iffEq`, `rewrite`.
+- **Group F: corpus goals with family 1 obstacles.** The main-run goals, accepted by the compiler and not proved in milestone 7, whose E5 obstacles all lie in families 3A and 1, with at least one in family 1.
+  - Claude Code computes the population with E5's own classification code (on `m7-data`) and records its size per tier.
+  - The sample is up to 100 per tier, ranked by the SHA-256 of `"90401:<key>"`, all of them if fewer.
+  - Settings: `cases`, `iffEq`, `rewrite`.
+- **Group R: the regression.** 9a-4's 400 specs, with `cases` added to 9a-4's settings.
+- **Limits.** Milestone 7's, with node bounds and exclusive pairs on, `rewriteTrim` at its default, and N from 1 to 10.
+- **Stop rules:**
+  - a decoder failure;
+  - **group R:** a goal that 9a-4 proved, not proved at or below 9a-4's N although the run gave an answer at that N. Adding clauses cannot remove a proof; 9a-4's rule (amendment 6.3) applies;
+  - **group F:** a proof that uses no elimination clause, generated rule or `propext` path, at an N where milestone 7's answer was UNSAT.
+- **Sizes.** `countOnly` counts per family at N = 5 for every run of groups R and F, with and without `cases`, so that the clauses 9b adds are measured family by family.
+- **Pilot and projection** as in 9a-3: if the projection exceeds about 24 hours, propose smaller groups and wait.
+- **Report.** `eval/m9b/EVAL9B.md`, from the data files alone, with a data guard, regenerating byte-identically. It covers:
+  - outcomes per group and setting;
+  - proved at N;
+  - the rules used, by kind, elimination clauses included;
+  - the benchmark goal by goal, with its label;
+  - the clauses added per family;
+  - group R against 9a-4.
+
+  It states facts.
+
+### 5.5 Accepted when
+
+All of 5.2 passes, the benchmark is committed before the code, and the evaluation of 5.4 is complete with no stop.
+
+### 5.6 Later stages
+
+- **9b-2:** `byContradiction` and `byCases` (M9_DESIGN 4.1). They are classical and more expensive, and are planned after 9b's results, which show where they would help.
+- **9c:** family 2 (M9_DESIGN section 5). Its re-entry edges must keep the node-bounds argument valid, checked on models.
+- **Selection breadth:** the typed middle variant, with its two named targets (amendment 6.3).
+- **9d:** route 3B, only if the evaluations show that the node cost of rewriting blocks proofs.
 
 ## 6. Amendments
 
@@ -316,3 +441,43 @@ No stop rule fired, and there was no decoder failure.
   - **Stop rule.** A goal that 9a-3 proved is not proved, or is proved at a different N, and the run did not end at a limit before 9a-3's N.
   - A proof found where 9a-3 ended at a limit is reported.
   - The report compares outcomes, N and sizes with 9a-3, goal by goal.
+
+### 6.4 After 9a-4: 9b is planned (30 November 2026)
+
+**9a-4 record.** NOTES.md ("9a-4: trimming that keeps every proof") and `eval/m9a4/TRIM.md` have the details. The stage was checked independently:
+
+- M9_PLAN.md and M9_DESIGN.md have the md5 sums given;
+- TRIM.md regenerates byte-identically;
+- the pooled ratio recomputes from `eval/m9a4/sizes_N5/`;
+- the rerun recomputes against 9a-3's results.
+
+What it found:
+
+- **The argument** is written in NOTES.md, with seven conditions for a cover and the cases left out.
+- **Rules removed:** 1,388 of 4,589, 228 as duplicates and 1,160 as covered.
+- **Clauses** over the 300 rewriting specs at N = 5 fell to 0.861 of 9a-3's, under the threshold of 0.9, so the rerun was made.
+- **The rerun:**
+  - no proof lost, and every proof at 9a-3's N;
+  - one proof gained, `A/Nat.add_right_comm` at N = 6;
+  - 70 runs reached a higher N, and 12 timeouts became memory crashes at the next N.
+- **The tests:**
+  - the off-switches gave 54 of 54 and 20 of 20 identical encodings;
+  - the differentials, with the reference on the untrimmed forest, gave 0 mismatches over 1,430 comparisons;
+  - the mutation check fired;
+  - the Lean suite gave 191 equal calls.
+- **The deviations are accepted:**
+  - the testing option `outcomeLog`;
+  - the `mutant` marker;
+  - sorted logs;
+  - 9a-2's checks pinned to trimming off;
+  - two `verbose` guards pinned to R1 and R2 on.
+- **`rewriteTrim` is on by default.** It changes nothing without `rewrite`. `rewriteLiberal` is a documented user option, off by default.
+
+**Decisions on 9b** (the owner, 30 November 2026). They answer M9_DESIGN 10's questions on family 1.
+
+1. **Resume, not copies.** A case child resumes its parent's goal position. This is accepted on the condition that it loses no proof and does not grow the CNF; 5.1 gives the reasons, and 5.2 and 5.4 check them.
+2. **Generic over the goal.** An elimination clause is made once and conditioned on `gp(α, g)`, not made per goal position. `byContradiction`, when it comes, is the exception. The same condition applies.
+3. **9b first covers the forced moves:** `Or.elim`, `Exists.elim` and `False.elim`. `byContradiction` and `byCases` follow as 9b-2, after 9b's results.
+4. **A benchmark of mathematical proofs** is added to 9b's evaluation (5.3). It is written before the code.
+
+Section 5 replaces "Later stages" with the plan of 9b (5.1 to 5.5) and the later stages (5.6).

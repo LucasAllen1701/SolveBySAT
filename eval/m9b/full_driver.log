@@ -1,3 +1,7 @@
 40 specs, 5 done, 35 to run
 crash(shard, oom) on bench:list_mem_append_comm
 shard 0: done; 40 results; 139 s
+40 specs, 5 done, 35 to run
+crash(shard, oom) on bench:list_mem_append_comm
+crash(shard, oom) on bench:list_forall_mem_cons
+shard 0: done; 40 results; 197 s

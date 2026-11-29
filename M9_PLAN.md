@@ -481,3 +481,32 @@ What it found:
 4. **A benchmark of mathematical proofs** is added to 9b's evaluation (5.3). It is written before the code.
 
 Section 5 replaces "Later stages" with the plan of 9b (5.1 to 5.5) and the later stages (5.6).
+
+### 6.5 Two fixes to 9b's argument, before any 9b code (30 November 2026)
+
+Claude Code stopped at step 4 of the 9b prompt, as that step requires, because two parts of 5.1 do not hold as written. Steps 1 to 3 were done: the plan's edits (md5 `66674d24…`), and the benchmark `Test/MathBench.lean` with its manifest `eval/m9b/bench.jsonl`, committed before any 9b code.
+
+**Fix 1: fresh copies of the elimination clause's frame.**
+
+5.1 says the elimination clause's frame, copied into the case child's goal slots, is distinct from the resumed goal's frame, so the two do not clash. That fails in two cases:
+
+- **The source clause is a local hypothesis.** Its frame Env(e) is then part of the frame of the goal position it belongs to, and so of any goal below it, including the resumed one.
+- **The elimination clause is applied inside the proof of one of its own premises.**
+
+In both cases, one slot of the case child gets two links that can require different values. This happens only when a goal position is entered twice on one branch. It can lose a proof, but never makes a false one.
+
+**The fix.** The case position gets fresh copies of the elimination clause's frame, and the case hypotheses are compiled over those copies. Root eigenvariables keep their names: they have the same value everywhere, so their two links always agree, and `rewrite` still sees a case hypothesis such as `x = a` through `x`'s symbol and the root row. The copies only rename variables, so the fix loses no proof.
+
+**Fix 2: built-in rules at a resuming node.**
+
+5.1 says both that "`u` names a node that entered its goal position" and that "built-in rules of g stay usable at a resuming node". The two contradict each other, because a built-in rule needs `u(β, β)` at its own node (SPEC 6.3).
+
+**The fix.** The entering restriction applies only to local clauses that are not built-in rules. A built-in rule names its own node, as before. This loses no proof and adds no clause.
+
+**Deviations, accepted:**
+
+- **A shared resume literal.** `r(α, β)`, "β is a case child of α", is shared by all elimination clauses. It is equivalent to 5.1's `cl(α, e) ∧ y(α, β, k) ∧ gp(α, g) ⇒ gp(β, g)`, and the resume links then cost about N²·G·F·W once, not once per elimination clause and case. This is smaller, and loses no proof.
+- **Eigenvariable slots are always resume-linked,** even where frame pruning would drop them. They are grounding candidates, so they must never be left free.
+- **No elimination clause for a head `∃ x : P, A` over a proposition `P`,** with a note. This follows SPEC 2.1, which rejects a target `∃` over a proposition.
+
+The argument of step 4, with both fixes, is recorded in NOTES.md ("9b: family 1") and committed before step 5.

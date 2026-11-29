@@ -4215,3 +4215,197 @@ statement as written, H, label) is written by `Test/m9b_bench_manifest.py`. `Tes
 - `eval/m9b/bench.jsonl` `e81d31ba67737403108d7bf02f5bdae4`
 
 `solve_by_sat` has not been run on them.
+
+#### The argument (5.1), written before any 9b code
+
+**Notation.** An *elimination clause* e has no head. Its child indices are, in order, its premises, its data
+positions (both those of the clause c it is made from, on fresh variables), then its cases. Each case i of e
+is a *case position* j = (e, i): a pseudo position that no node solves. It has a frame (see 2 below), an
+eigenvariable x for `Exists.elim`, and the case hypotheses, which are clauses local to j (`caseOf j`). New
+literals, allocated only when the forest has cases:
+- zc(β, j): β is case child i of a node applying e;
+- r(α, β): β is a case child of α (any elimination clause, any case);
+- rs(β): β resumes.
+
+`False.elim` has one ordinary premise, the position `False`, and no cases.
+
+**Two parts of 5.1 do not hold as written.** Claude Code stopped here (step 4). The owner approved both fixes and the three deviations below (M9_PLAN amendment 6.5, 30 November 2026).
+
+1. *"The parent link copies the elimination clause's frame into β's goal slots. Those static variables are
+   distinct from g's, so the two do not clash."* This holds for vars(e), the fresh copies of c's variables, when
+   g does not lie below e in the forest. It fails in two cases:
+   - when c is a local hypothesis or a split path of one: then Env(e) is the goal frame of the position g₀ that
+     c is local to, and the resumed g can be any position below g₀, whose frame contains g₀'s;
+   - when g lies below e (e applied inside the proof of one of its own premises): then g's frame contains vars(e).
+
+   In both cases slot (β, goal, v) gets two links. The resume link sets it to α's goal slot, the value in the
+   instance of g that α solves. The case link sets it to α's clause slot, the value in e's instance, which comes
+   through the introducer link of e (from the node that entered g₀) or from e's own variables. Those are
+   different instances when g₀ (or e) is entered twice on the path, so the two values can differ. Both are
+   equalities, so the clash only over-constrains: it is a lost proof, never a false one.
+
+   **Fix:** the case position's frame is a fresh copy v′ of every variable v of e's frame, recorded as a pair
+   (v′, v). The exception is a root eigenvariable, which keeps its name: the root is entered only at node 0, and
+   every copy of a root eigenvariable is linked, through parent, introducer and resume links, to node 0's code.
+   So its two links always agree. Keeping root eigenvariables unrenamed matters for `rewrite`. A case
+   hypothesis such as `x = a` with `x` a root eigenvariable keeps the source symbol `eig:x`, and its contexts
+   keep the row `root` (M9_PLAN 3.1). The case link is then cl(α, e) ∧ y(α, β, kᵢ) ⇒ L(β, goal, v′) =
+   L(α, clause, v). The case hypotheses are compiled with v′ for v; their Lean free variables are e's, so
+   their proofs are unchanged.
+2. *"A node's `u` names a node that entered its goal position"* together with *"built-in rules of g stay
+   usable at a resuming node"*. A built-in rule needs `cl(β, c) ⇒ u(β, β)` (SPEC 6.3), so at a resuming β
+   it names β itself. **Fix:** the entering restriction applies to the local clauses that are not built in. A
+   built-in rule at a resuming β reads β's own goal slots, which the resume links make α's. Its proof term
+   reads only the target.
+
+Everything below assumes these two fixes.
+
+**The proof class (SPEC 2.2, extended).** A node solves an *instance* of a proposition position g: the target
+under the values of g's frame, together with a context of hypotheses and eigenvariables. Besides SPEC 2.2's
+step, a node may apply an elimination clause e, at any proposition position and with no head to match:
+- c's clause variables get values (determined arguments and typing as for any clause), and its premises and
+  data positions are proved by children that enter their positions;
+- for each case i, there is a *case child* that solves the **same instance**. It introduces no binders of g.
+  Its context is the parent's plus the case hypotheses of i, instantiated by e's values, and plus the fresh
+  eigenvariable x for `Exists.elim`.
+
+`False.elim`'s premise is an ordinary child at the position `False`. Scope is extended: x may occur only in
+values of clause variables of nodes in the case child's subtree, the case child included. A case hypothesis
+that does not compile as a clause is absent. The size is still the number of nodes. In Lean such a tree is
+`Or.elim h (fun a => p₁) (fun b => p₂)`, `Exists.elim h (fun x a => p)` or `False.elim p`, with motive the
+target.
+
+**The encoding.** Each family of SPEC 6, then the refinements. *Completeness* means a proof of the class gives a model; *soundness* means a model gives a proof.
+
+The model from a proof is built as follows:
+- number the nodes breadth first, and give each node its cl and gp, with gp = g for a case child;
+- set the y of every child edge, case edges at their case index;
+- set zc, r and rs to their meanings;
+- for u: a local clause of g₀ names the node that **entered** g₀ and introduced it; a case hypothesis names its
+  case child; a built-in rule names its own node;
+- label every object and slot by its value. At a case child, a slot of g's frame holds the value in the resumed
+  instance, a copy v′ holds v's value in e's instance, and x holds its eigenvariable code.
+
+- **6.1 node assignment.** Unchanged: a case child solves exactly one position. zc, r and rs are in no
+  at-most-one group.
+- **6.2 tree shape, with case children.**
+  - A case index k of e is required like a premise: cl(α, e) ⇒ some y(α, β, k). No `gp` clause names its
+    position. Instead the resume clause r(α, β) ∧ gp(α, g) ⇒ gp(β, g) applies for each proposition position g.
+  - Definitions, both directions:
+    - cl(α, e) ∧ y(α, β, k) ⇒ r(α, β) and zc(β, j) for each case index k of e;
+    - r(α, β) ⇒ ∨ y(α, β, k) over all case indices k;
+    - r(α, β) ∧ y(α, β, k) ⇒ ∨ cl(α, e) over the e that have k as a case index;
+    - zc(β, j) ⇒ ∨_α y(α, β, kⱼ), and zc(β, j) ∧ y(α, β, kⱼ) ⇒ cl(α, eⱼ);
+    - r(α, β) ⇒ rs(β), and rs(β) ⇒ ∨_α r(α, β).
+  - Completeness: these hold of the real tree. Soundness: an active β ≠ 0 has exactly one parent edge, so in
+    every model rs(β), r(α, β) and zc(β, j) are true exactly when β is a case child (of α, of case j), and a
+    case child's position is its parent's, by the resume clause and the at-most-one.
+  - A model of the plan's per-clause form (`cl ∧ y ∧ gp ⇒ gp`) is a model of this one and conversely, so r
+    only shares the condition among elimination clauses (it is what makes the resume links per node pair rather
+    than per elimination clause).
+- **6.3 context.**
+  - Global clauses: unchanged.
+  - A local clause of g₀ that is not built in: also u(δ, γ) ∧ cl(δ, c) ⇒ ¬rs(γ). Its introducer is a node that
+    entered g₀. In the proof one exists among δ's ancestors (or δ itself), since only entering nodes introduce
+    binders. In a model it is the node whose free variables the decoder uses.
+  - A case hypothesis h of j: cl(δ, h) ⇒ some u(δ, γ), and u(δ, γ) ∧ cl(δ, h) ⇒ zc(γ, j); with u ⇒ anc, γ is a
+    case child of j that is δ or an ancestor of δ. This is the locality of 5.1.
+  - Built-in rules: unchanged (fix 2). An elimination clause made from a local hypothesis is local like it. One
+    made from a case hypothesis is local to j like it.
+- **Matching (6.4), now absent for elimination clauses.**
+  - Only the kind filter remains: ¬gp(α, g) ∨ ¬cl(α, e) for a data position g.
+  - Elimination clauses have no head objects, so they add nothing to decomposition (6.5) or to the candidates
+    of 6.8.
+- **Links (6.6), with resume links and the elimination frame in the case child's goal slots.**
+  - Parent links for e's premises and data positions are as for any clause.
+  - The case link is that of fix 1, for the pairs (v′, v) with v′ below j.
+  - Resume links: r(α, β) ∧ gp(α, g) ⇒ L(β, goal, v) = L(α, goal, v), for v in g's goal frame that occurs
+    below g. **eig(g) is always linked**, whatever frame pruning says: an eigenvariable goal slot is a grounding
+    candidate (6.8), so a resuming node's copy must never be free.
+  - Introducer links are unchanged. For a case hypothesis they read the case child's copies.
+  - Completeness: every link equates two copies of one value. Soundness: a case child's target, and the targets
+    of the built-in rules it may apply, are α's instance; a case hypothesis at δ is Aᵢ under α's values of e.
+- **Eigenvariables, scope and escape (6.7), with x's code at β and the conditional eigenvariable constraint.**
+  - For b in eig(g): gp(β, g) ∧ ¬rs(β) ⇒ L(β, goal, b) = code(β, b). Entering nodes get fresh codes; a case
+    child keeps α's values through the resume link.
+  - For x of j: zc(β, j) ⇒ L(β, goal, x) = code(β, x). Codes are 1 + β·|E| + i over all eigenvariables, case
+    eigenvariables last, so they are distinct.
+  - The occurs check, escape propagation and scope (`cl(α, c) ⇒ ¬esc(s, γ)` for γ > α, and `⇒ anc(γ, α)` for
+    γ < α) are unchanged. A clause variable at a node outside β's subtree has no esc bit β, and x's code has
+    esc {β}, so x occurs only in β's subtree.
+  - x cannot reach the resumed target either. The goal slots at α used below it have esc ⊆ α's ancestors and α
+    itself. This is shown by induction on node order:
+    - an entering node's slots are its own codes or its parent's clause slots, which have esc ⊆ the parent's
+      ancestors and itself by scope or by induction through the introducer link;
+    - a case child's slots are its parent's;
+    - every slot that is read is linked, by frame pruning's argument.
+  - Completeness: in the proof, a clause variable mentions only eigenvariables in scope, which belong to entering
+    ancestors or to case children on its path.
+- **Groundness and typing (6.8).**
+  - The candidates are unchanged, plus x's slot at β (activation zc(β, j)).
+  - A resuming node's eigenvariable slots stay candidates. Their labels equal the entering node's, so the
+    decoder reads the entering node's free variables for them.
+  - e's variables have no head to fix them, so groundness alone determines them (SPEC 2.2, "Determined
+    arguments").
+  - The copies v′ and x get type templates, compiled under the renaming.
+- **Refinements of SPEC 6.10.**
+  - Symmetry breaking: a breadth-first renumbering keeps every case edge and resume.
+  - Pair pruning, candidate pruning and the ladder: unchanged.
+  - Frame pruning: below(j) is the variables below j's clauses and x's type, and below(e) also contains v for
+    every (v′, v) with v′ in below(j).
+  - Exclusive pairs: no new objects; the groups are those of 6.1.
+
+**Node bounds (6.10.1), with weak bounds for elimination clauses.**
+
+Definitions:
+- c ▷ g holds for an elimination clause and every proposition position g.
+- A premise or data position p of e gets d(p) = 1 + b(e), where b(e) = min over g of max(d(g), e(e)), as for
+  any clause.
+- A case position j of e gets d(j) = b(e) + 1.
+- The scope term of a case hypothesis, and of an elimination clause local to j, is e(h) = d(j).
+- cs(e) = 1 + Σ s(p) over e's premises + the number of cases: each case child counts 1.
+- zc(β, j) is live only if d(j) ≤ β.
+
+Why they hold in every model:
+- A node solving g is at depth ≥ d(g). For entering nodes this is as before. A case child is deeper than its
+  parent, which solves the same g.
+- An introducer that is a case child of j has depth ≥ d(j): its parent applies e at depth ≥ b(e).
+- The subtree of a node solving g, entering or resuming, has at least s(g) nodes. It applies some c′ with
+  c′ ▷ g, and an elimination node has at least 1 + Σ s(p) nodes in its premise subtrees plus at least 1 node
+  per case child.
+- Indices in a subtree are distinct and in [α, N), so α + s ≤ N.
+- The early exit is unchanged.
+
+The bounds are weak. Every proposition position g has s(g) ≤ cs(e) for each live e. With `False.elim`,
+s(g) ≤ 1 + s(False). The plan accepts this. The check on models is that every node of every decoded proof
+(`checkBounds`), and every case edge's zc, are live in the tests and the differentials.
+
+**Size: the estimate of 5.1.**
+- New variables: N²/2 for r, N for rs and N·J for zc (J case positions).
+- Definitions: O(N²·(K + Σ cases)) small clauses, with K the number of distinct case indices.
+- Resume gp clauses: N²·G/2.
+- Resume links: about N²·G·F·W in all. Because r is shared, this does not depend on the number of elimination
+  clauses, which is less than the plan's estimate of once per case.
+- Case links: N²·Σⱼ |frame(j)|·W/2, like the premise links of 6.6.
+- Elimination clauses add no matching beyond the kind filter, and no decomposition.
+
+The alternatives:
+- **Copies** would add one goal position per (elimination clause, case, goal position), each with copies of
+  g's local and built-in clauses, and nest when case splits nest. That multiplies G, and with it node
+  assignment, matching (N·G·C·a·W) and links, by up to (1 + cases) per level.
+- **Per-goal elimination clauses** would multiply the elimination clauses by G. With them grow their clause
+  variables (groundness N²·M·(T + E)·W) and links (N²·A·F·W each).
+
+5.4 measures the clauses added per family.
+
+**Accepted deviations (amendment 6.5)**: the shared resume literal r (6.2 above), eigenvariable slots always
+resume-linked (6.6 above), and no elimination clause for `∃` over a proposition. Further details, which are not
+changes to the plan:
+- A head `∃ x : P, A` over a proposition gives no elimination clause (its eigenvariable would be a proof; SPEC 2.1),
+  and a note says so.
+- The four mutation checks are:
+  - the resume clauses and links dropped;
+  - the eigenvariable constraint without ¬rs;
+  - x's code dropped;
+  - the ¬rs clause of 6.3 dropped. Since the decoder takes a goal-local clause's proof from its introducer's
+    free variables, naming a resuming node is then a decoder rejection.

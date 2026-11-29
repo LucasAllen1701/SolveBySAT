@@ -95,3 +95,17 @@ crash(shard, oom) on main:B/Lean.Grind.CommRing.Stepwise.d_step1C/0
 crash(shard, oom) on main:B/Int.add_mul_bmod_self_left/4
 crash(shard, oom) on main:B/Array.mkSlice_rio_eq_mkSlice_rio_min/2
 shard 4: done; 255 results; 4209 s
+crash(shard, oom) on main:B/Nat.toArray_rco_eq_singleton_append_iff/18
+crash(shard, oom) on main:B/Array.replicate_append_replicate/8
+crash(shard, oom) on main:B/BitVec.neg_mul_neg/1
+crash(shard, oom) on main:B/List.foldl_push_eq_append/4
+crash(shard, oom) on main:B/UInt64.toUInt16_xor/3
+crash(shard, oom) on main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5
+crash(shard, oom) on main:B/Nat.zero_or/6
+crash(shard, oom) on main:B/UInt16.lt_iff_le_and_ne/0
+crash(shard, oom) on main:B/Int.mem_toNat?/1
+crash(shard, oom) on main:B/BitVec.getMsbD_rotateRight/58
+crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self
+crash(shard, oom) on main:A/Vector.mem_singleton
+crash(shard, oom) on main:A/BitVec.DivModState.umod_eq_of_lawful
+shard 5: done; 305 results; 5078 s

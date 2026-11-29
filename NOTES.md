@@ -4409,3 +4409,134 @@ changes to the plan:
   - x's code dropped;
   - the ¬rs clause of 6.3 dropped. Since the decoder takes a goal-local clause's proof from its introducer's
     free variables, naming a resuming node is then a decoder rejection.
+
+#### The build (5.1, with amendment 6.5)
+
+**Options.** `CompileOptions.cases` (default false), the option `solve_by_sat.cases`, and `(cases := b)`, last in the
+tactic call. With `cases` off no elimination clause, case position or `False.elim` is made, J = 0, and none of the new
+variables or clauses is allocated. The off-switches show it (below).
+
+**Forest** (`SolveBySat/Forest.lean`):
+- `ElimKind` (`or`, `ex`, `falso`) and `CasePos` (elimination clause, case index, `frame` of (copy, original)
+  pairs, `eig`, `hyps`), with `Forest.cases`.
+- Clause fields `elim`, `cases` and `caseOf`, and `Clause.isGlobal`, which is false for goal-local and case-local
+  clauses alike.
+- Every use of `localOf` that means "global" was checked: the reference prover, the context family, introducer links,
+  R1's scope term, `Rules.rowOf`, and trimming. A clause local to a case position is never treated as global.
+  - `Rules.rowOf` requires `isGlobal` for the `hvars` row.
+  - `Rules.atomLocs` skips elimination clauses, which have no head atom.
+  - `trimCheck`'s condition 7 refuses a case-local or elimination clause as a cover: a rule must stay available
+    where the case hypothesis is not.
+- `varsBelowAll` adds the case positions, and `dropClauses` renumbers their clause ids.
+- `Forest.addCases` (pure) builds the same structure on test forests from a splitting oracle, with `copies := false`
+  as the mutation of fix 1.
+
+**Compiler.** `compileClauseAlong` takes `caseOf` and an `elim` flag. After a clause whose head on its split path is
+`A ∨ B` or `∃ x, A` (an H constant, a local hypothesis or a case hypothesis; not built-in, data or rule clauses), the
+same statement is compiled again with `elim := true`. That gives fresh variables and fresh copies of its premise
+positions, no head, and the case positions (`compileCases`).
+- For each case, every frame variable except a root eigenvariable gets a fresh static name (fix 1). Its free
+  variable's kind and its level parameter map are switched to the copy while the case hypothesis is compiled, and
+  its type template is the variable's under the copies.
+- For `∃`, x is a fresh eigenvariable of the case position. `∃` over a proposition gives no elimination clause, with
+  a note (amendment 6.5).
+- Each split path of a case hypothesis that does not compile is left out, with a note and a record in
+  `Compiled.casesLeftOut`.
+- `False.elim` is one global clause, origin `.falseElim`, with the premise position `False`.
+- New origin `.caseHyp j idx`.
+
+**Encoder:**
+- Variables zc, r and rs, after u.
+- Tree shape: case indices are required, with cl ∧ y ⇒ r and zc.
+- Family "12 cases (case children, resume)": the definitions of r, rs and zc, and the resume clauses.
+- Context: case-local clauses name a zc node, and other goal-local clauses that are not built in name a node with ¬rs.
+- Matching: elimination clauses have none.
+- Family "13 cases (case and resume links)": the case links over the copies, and the resume links over g's frame
+  below g plus eig(g).
+- Eigenvariables: the constraint is conditioned on ¬rs, and x gets its code at zc.
+- x's slot is a grounding candidate, and its type template is built at zc.
+- The rank width counts the case eigenvariables' type templates, and `idx` counts their codes.
+- R1: d(j), e(h) = d(j), cs(e) with one node per case, and dead zc literals.
+- Testing-only mutations `resumeMutant`, `eigUncondMutant`, `caseEigMutant`, `resumeIntroMutant`, also through the
+  tactic option `solve_by_sat.casesMutant`.
+- `readSkeleton` reads the case children; `renderSkeleton` shows a case child's binders.
+
+**Decoder:**
+- `Or.elim A B tgt h m₁ m₂`, `Exists.elim.{u} α p tgt h m` (m : ∀ x : α, p x → tgt), and `False.elim.{0} tgt p`, all
+  checked against Lean 4.36 (`Or.elim : a ∨ b → (a → c) → (b → c) → c`, `Exists.elim.{u}`, `False.elim.{u} {C : Sort u}`).
+- The premises are replayed first, then each case child on its body: it introduces the case binders, not g's.
+- A goal-local clause whose introducer resumes is rejected. That is the decoder rejection of the `resumeIntro`
+  mutation.
+- An eigenvariable candidate at a case child is read at the node that entered the goal, or as the case child's own
+  x.
+
+**Reference prover.** `prove` enters a position and calls `attempt`, which applies one clause to an instance. An
+elimination clause matches no head, proves its premises and data positions, then runs `attempt` on the **same
+instance** for each case, with the case hypotheses (envs through the copies) and, for `∃`, a fresh eigenvariable in
+scope there only. One node is reserved per remaining case.
+
+**Tactic and harness:**
+- `verbose` reports `cases: elimination clauses Or.elim n, …; k case positions; left out: …`, plus a note per path
+  left out. `checkBounds` also checks every case edge's zc.
+- The harness: `cases` in `SOLVE_BY_SAT_EVAL_FLAGS` sets `CompileOptions.cases`.
+  - Each run with cases records `elims` (made, by kind), `case_positions` and `cases_left_out`; a proof also records
+    `elims_used` (by kind) and `elim_nesting`.
+  - `run == "bench"` imports `Test.MathBench`.
+  - Setting `rwtrimcases` (9a-4's `rwtrim` with cases) for `sizes9a`.
+
+**Deviations (recorded):**
+- **Where the tests live.** The Lean tests of 5.2 are in `Test/M9Lean.lean`, as 5.2 says. The nested split's least N
+  is 9: `Or.inr` first, then the inner split, rather than 10.
+- **The proof of `m9b_rewrite` (4 nodes) uses** `Exists.elim`, the substitution rule made from the case hypothesis
+  `a = f k`, and `∀ k, P (f k)`.
+- **Testing only: `outcomeLog` and heartbeats.** The 9a-4 option `outcomeLog` re-solves every smaller N inside one
+  tactic call. On `(∃ x, P x ∧ Q x) → ∃ x, P x` at N = 10 with `cases`, that exceeded the default heartbeats in a
+  scratch run. The same call without `outcomeLog` succeeds at N = 10 (a 10-node proof that repeats `Exists.elim`) and at its least
+  N, 3.
+
+#### Tests (5.2)
+
+- **Off-switches.** `Test/m8c1_offswitch.sh`: 54 of 54 DIMACS byte-identical, with `cases` off and every other option
+  at its default. `Test/m9b_offswitch.sh`: 20 of 20 DIMACS of 9a-4's off-switch specs at N = 3 byte-identical to
+  9a-4's code, in its run setting `rwtrim` (iffEq, rewrite, rewriteTrim on) with `cases` off. The md5 sums
+  (`eval/m9b/offswitch_md5.txt`) were recorded with `eval_run` built at `006e8bc`, before any 9b code, in a worktree.
+- **Lean tests** (`Test/M9Lean.lean`, section 9b), each at its least N with the model check, each failing with the
+  no-proof message at N − 1 and with `(cases := false)` at N:
+  - `A ∨ B → B ∨ A` (5);
+  - `(∃ x, P x ∧ Q x) → ∃ x, P x` (3);
+  - `A → ¬A → B` (3);
+  - the nested split (9);
+  - `Nat.le_total` with a goal that needs both cases (5);
+  - the split path `D ∧ (A ∨ B)` (5);
+  - `rewrite` with an `∃` hypothesis whose case hypothesis is `a = f k` (4).
+
+  Also:
+  - `#print` guards of the three terms;
+  - the escape test `∀ y, (∃ x, P x) → P y`, no proof at N = 6;
+  - the `verbose` report of the case hypotheses of `Classical.em` left out (its disjuncts are clause variables).
+- **Fix 2** is `m9b_or_comm`: the only nodes that solve the root are node 0 and the two case children, so every 5-node
+  proof applies `Or.inr`/`Or.inl` at a resuming node.
+- **Differentials** (`Test/M9bDiff.lean`, `test_m9bdiff 600 4`): 600 random forests, 550 with case positions. Heads
+  include `Or(A, B)`, `Ex(A[ξ])` and `False`, global and local, plus `False.elim`.
+  - Every N from 1 to 5: 3,000 comparisons, 588 provable, **0 mismatches**.
+  - 251 proofs use an elimination clause (Or.elim 21, Exists.elim 90, False.elim 283 nodes), and 73 nest two.
+  - Node bounds on every decoded model: 0 violations.
+- **Fix 1** (in `test_m9bdiff`): a hand-made forest. `L : ∀ n, ((A n ∨ B n) → T n) → S n` enters its premise position
+  twice on one branch, at `n := k1` and `n := f k1`, and the outer hypothesis must be split inside the inner instance.
+  The reference and the encoder both find the least N = 8. With `copies := false` the encoder loses the proof at N = 8,
+  while the reference still proves it.
+- **Mutation checks** (in `test_m9bdiff`):
+  - resume links dropped: 549 mismatches;
+  - the eigenvariable constraint unconditional: 71;
+  - x's code dropped: 45;
+  - `u` may name a resuming node: 197 instances where the CNF, plus "some goal-local clause names a resuming
+    introducer", is satisfiable with the mutation, and 0 without it. The decoder rejects such a model: a goal-local
+    proof is its introducer's free variable.
+- **The Lean suite with `cases` on** (`Test/m9b_lean.sh`), with the model check and `cases` off and on: 212 calls, 80
+  proved at the same least size, none lower, no expected failure became a proof, 120 no proof in both, 12 other errors
+  in both (the mutation checks' expected decoder errors). No proof lost.
+- **Stop rules** (`Test/m9b_stopcheck.sh`): the driver's self-test passes, 20 of 20 hand-made cases. End to end, group
+  R's control `main:B/UInt16.toFin_ofNatTruncate_of_le/0` with its true expectation gives exit 0, proved at N = 2.
+  With a hand-made expectation of N = 1 it gives exit 12.
+- Under the 9a-2 and 9a-4 suite settings (rewrite on, liberal), the 9b section changes only the `verbose` guard's
+  listed rules (liberal), which `m9a2_classify.py` counts as a message difference.

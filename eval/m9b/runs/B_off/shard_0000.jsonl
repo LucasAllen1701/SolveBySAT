@@ -1,0 +1,5 @@
+{"H": [], "area": "logic", "baselines": false, "group": "B", "id": "logic_or_comm", "key": "bench:logic_or_comm", "label": "cases", "run": "bench", "thm": "MathBench.logic_or_comm", "tier": "A"}
+{"H": [], "area": "logic", "baselines": false, "group": "B", "id": "logic_and_or_distrib", "key": "bench:logic_and_or_distrib", "label": "cases", "run": "bench", "thm": "MathBench.logic_and_or_distrib", "tier": "A"}
+{"H": [], "area": "logic", "baselines": false, "group": "B", "id": "logic_disj_syllogism", "key": "bench:logic_disj_syllogism", "label": "cases", "run": "bench", "thm": "MathBench.logic_disj_syllogism", "tier": "A"}
+{"H": [], "area": "logic", "baselines": false, "group": "B", "id": "logic_ex_falso", "key": "bench:logic_ex_falso", "label": "cases", "run": "bench", "thm": "MathBench.logic_ex_falso", "tier": "A"}
+{"H": [], "area": "logic", "baselines": false, "group": "B", "id": "logic_contrapositive", "key": "bench:logic_contrapositive", "label": "neither", "run": "bench", "thm": "MathBench.logic_contrapositive", "tier": "A"}

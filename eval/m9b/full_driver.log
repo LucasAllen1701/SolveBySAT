@@ -132,3 +132,4 @@ crash(shard, oom) on main:A/Array.toList_mkSlice_ric
 crash(shard, oom) on main:A/List.foldl_toArray'
 shard 6: done; 355 results; 6098 s
 shard 7: done; 400 results; 6127 s
+sizes chunk full 0: 50 records, 85 s

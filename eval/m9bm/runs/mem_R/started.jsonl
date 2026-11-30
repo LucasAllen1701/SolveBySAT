@@ -40,3 +40,10 @@
 {"N":2,"key":"main:B/List.mergeSort_pair/30"}
 {"N":3,"key":"main:B/List.mergeSort_pair/30"}
 {"N":4,"key":"main:B/List.mergeSort_pair/30"}
+{"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9"}
+{"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9","phase":"sat"}
+{"N":1,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9"}
+{"N":2,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9"}
+{"N":3,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9"}
+{"N":4,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9"}
+{"N":5,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9"}

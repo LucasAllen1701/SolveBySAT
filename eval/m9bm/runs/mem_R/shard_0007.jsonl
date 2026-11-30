@@ -1,0 +1,1 @@
+{"H": ["Array.append_inj_right", "congrArg", "rfl"], "H_main_size": 3, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/Array.append_right_inj/0", "key": "main:B/Array.append_right_inj/0", "nctx": 4, "pos": 0, "run": "main", "thm": "Array.append_right_inj", "tier": "B"}

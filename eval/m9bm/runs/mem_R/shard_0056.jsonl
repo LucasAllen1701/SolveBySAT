@@ -1,0 +1,1 @@
+{"H": ["Array.toList_replicate", "congr", "congrArg"], "H_main_size": 3, "baselines": false, "group": "R/rewrite_B", "id": "B/Array.replicate_append_replicate/8", "key": "main:B/Array.replicate_append_replicate/8", "nctx": 4, "pos": 8, "run": "main", "thm": "Array.replicate_append_replicate", "tier": "B"}

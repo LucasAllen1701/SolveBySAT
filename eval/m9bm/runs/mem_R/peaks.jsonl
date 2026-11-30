@@ -57,3 +57,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Int.add_mul_bmod_self_left/4"], "peak_mb": 2699, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Array.mkSlice_rio_eq_mkSlice_rio_min/2"], "peak_mb": 4039, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Nat.toArray_rco_eq_singleton_append_iff/18"], "peak_mb": 5745, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Array.replicate_append_replicate/8"], "peak_mb": 1824, "rc": 0}

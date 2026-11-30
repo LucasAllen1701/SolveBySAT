@@ -1,13 +1,13 @@
 # eval/m9bm: status of stage 9b-m (M9_PLAN 6.6)
 
-Updated 2026-12-01 01:34:30.
+Updated 2026-12-01 01:35:45.
 
 - calib_B: 40 of 40 results: crash/oom 3, no_proof_le_Nmax 4, proved 29, timeout 4
 - calib_R: 50 of 50 results: crash/oom 10, no_proof_le_Nmax 4, proved 17, timeout 19
 - mem_B_off: 1 of 1 results: timeout 1
   - peak memory per run: median 7001 MB, max 7001 MB
-- mem_B_cases: 1 of 2 results: timeout 1
-  - peak memory per run: median 6101 MB, max 6101 MB
+- mem_B_cases: 2 of 2 results: no_proof_le_Nmax 1, timeout 1
+  - peak memory per run: median 4467 MB, max 6101 MB
 - mem_B_rw: 0 of 4 results
 - mem_B_all: 0 of 3 results
 - mem_F: 1 of 16 results: timeout 1

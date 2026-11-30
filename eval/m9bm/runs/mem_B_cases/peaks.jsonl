@@ -1,1 +1,2 @@
 {"cap_mb": 10000, "keys": ["bench:list_mem_append_comm"], "peak_mb": 6101, "rc": 0}
+{"cap_mb": 10000, "keys": ["bench:list_forall_mem_cons"], "peak_mb": 2833, "rc": 0}

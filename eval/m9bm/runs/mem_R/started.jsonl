@@ -681,3 +681,11 @@
 {"N":4,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
 {"N":5,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
 {"N":6,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
+{"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
+{"key":"main:A/String.Pos.eq_copy_sliceTo_append_get","phase":"sat"}
+{"N":1,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
+{"N":2,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
+{"N":3,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
+{"N":4,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
+{"N":5,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
+{"N":6,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}

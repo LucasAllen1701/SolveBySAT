@@ -4,3 +4,15 @@ crash(shard, oom) on bench:list_mem_append_comm
 crash(shard, oom) on bench:list_cons_subset_cons
 crash(shard, oom) on bench:list_forall_mem_cons
 shard 0: done; 40 results; 415 s
+50 specs, 0 done, 50 to run
+crash(shard, oom) on main:B/Std.DTreeMap.Raw.mem_of_mem_union_of_not_mem_left/0
+crash(shard, oom) on main:B/List.mergeSort_pair/30
+crash(shard, oom) on main:B/List.isEmpty_eq_false_iff/2
+crash(shard, oom) on main:B/Int16.le_of_lt/2
+crash(shard, oom) on main:B/List.find?_eq_some_iff_append/67
+crash(shard, oom) on main:B/Array.getElem_append_right'/24
+crash(shard, oom) on main:B/Array.append_right_inj/0
+crash(shard, oom) on main:B/Std.Do.WP.pure/6
+crash(shard, oom) on main:B/Int32.xor_right_inj/1
+crash(shard, oom) on main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13
+shard 0: done; 50 results; 1336 s

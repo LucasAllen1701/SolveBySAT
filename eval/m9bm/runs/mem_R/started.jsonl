@@ -503,3 +503,10 @@
 {"N":3,"key":"main:B/Array.mkSlice_rio_eq_mkSlice_rio_min/2"}
 {"N":4,"key":"main:B/Array.mkSlice_rio_eq_mkSlice_rio_min/2"}
 {"N":5,"key":"main:B/Array.mkSlice_rio_eq_mkSlice_rio_min/2"}
+{"key":"main:B/Nat.toArray_rco_eq_singleton_append_iff/18"}
+{"key":"main:B/Nat.toArray_rco_eq_singleton_append_iff/18","phase":"sat"}
+{"N":1,"key":"main:B/Nat.toArray_rco_eq_singleton_append_iff/18"}
+{"N":2,"key":"main:B/Nat.toArray_rco_eq_singleton_append_iff/18"}
+{"N":3,"key":"main:B/Nat.toArray_rco_eq_singleton_append_iff/18"}
+{"N":4,"key":"main:B/Nat.toArray_rco_eq_singleton_append_iff/18"}
+{"N":5,"key":"main:B/Nat.toArray_rco_eq_singleton_append_iff/18"}

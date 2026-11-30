@@ -463,3 +463,12 @@
 {"N":3,"key":"main:B/BitVec.zero_udiv/1"}
 {"N":4,"key":"main:B/BitVec.zero_udiv/1"}
 {"N":5,"key":"main:B/BitVec.zero_udiv/1"}
+{"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}
+{"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5","phase":"sat"}
+{"N":1,"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}
+{"N":2,"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}
+{"N":3,"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}
+{"N":4,"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}
+{"N":5,"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}
+{"N":6,"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}
+{"N":7,"key":"main:B/Std.DHashMap.Const.get!_insertIfNew/5"}

@@ -28,6 +28,8 @@ Stops (§10.5, full-run instructions), besides exit 3 and 4 from the shard:
           shard is killed and the unfinished goal's markers are removed, so a rerun runs it
           again (this is an external stop, not a property of the goal);
   exit 8  a crash cause other than oom or watchdog occurred a second time in OUTDIR.
+  exit 13 a 9b-m stop rule (M9_PLAN 6.6), with SOLVE_BY_SAT_EVAL_M9BM=<expect.jsonl> (`m9bm-selftest` tests them).
+9b-m: OUTDIR/peaks.jsonl gets the slice's memory.peak for each shard attempt (reset before it), with the keys started.
 --after-shard CMD is run (through the shell, with OUTDIR as $1) after each completed shard
 (the final status after a stop is written by the wrapper, Test/eval_full.sh); a failing
 hook is logged and does not stop the run.
@@ -104,7 +106,7 @@ def exactness_selftest():
 
 M9A3_GROUPS_FRESH = ("rewrite_B", "rewrite_A", "control")
 STOP_NAME = {10: "a 9a-3 stop rule, M9_PLAN 4.4", 11: "the 9a-4 stop rule, M9_PLAN 6.3",
-             12: "a 9b stop rule, M9_PLAN 5.4"}
+             12: "a 9b stop rule, M9_PLAN 5.4", 13: "a 9b-m stop rule, M9_PLAN 6.6"}
 
 
 def m9a3_stop(exp, r):
@@ -298,6 +300,115 @@ def m9b_stop(exp, r):
             return (f"exactness (M9_PLAN 5.4): a proof at N = {n} with no elimination clause, generated rule or "
                     f"propext path, where milestone 7 was UNSAT")
     return None
+
+
+def m9bm_answers(r):
+    """9b-m: the answers a run record gave, {N: "yes" | "no"}: a proof is yes; UNSAT and the early exit are no; a
+    crash record (no per_N) passed every N below its last_N, each no; a limit is no answer."""
+    out = {}
+    for x in r.get("per_N") or []:
+        if x.get("result") == "proved":
+            out[x["N"]] = "yes"
+        elif x.get("result") in ("unsat", "early_exit"):
+            out[x["N"]] = "no"
+    if r.get("outcome") == "crash" and not r.get("per_N"):
+        for n in range(1, r.get("last_N") or 0):
+            out[n] = "no"
+    if r.get("outcome") == "proved" and r.get("N") is not None:
+        out[r["N"]] = "yes"
+    return out
+
+
+def m9bm_stop(exp, r):
+    """9b-m (M9_PLAN 6.6): the stop rules for one result `r` against its line `exp` of the part's expect file (None: the
+    goal is not there). `exp["ref"]` is the reference record (9b's, or for `lib` strict selection's: 9b's, or its
+    memory rerun's where 9b crashed), `exp["mode"]` the part.
+    - A decoder failure, in every part.
+    - calib: where both answered an N, the answers differ; or both proved, at different N.
+    - mem: a proof at an N where the reference's answer was no (UNSAT, the early exit, or passed by its crash).
+    - lib: the reference proved at Ns, and the run gave no proof at or below Ns although it answered Ns (a no at some
+      N >= Ns, or a proof above Ns). A limit before an answer at Ns is not a stop."""
+    if exp is None:
+        return "the goal is not in the 9b-m expectations"
+    out = r.get("outcome")
+    if out in ("decoder_bug", "solver_error"):
+        return f"a decoder failure (M9_PLAN 6.6): {out}: {str(r.get('reason', ''))[:200]}"
+    ref, mode = exp["ref"], exp["mode"]
+    a, b = m9bm_answers(ref), m9bm_answers(r)
+    if mode == "calib":
+        for n in sorted(set(a) & set(b)):
+            if a[n] != b[n]:
+                return f"calibration (M9_PLAN 6.6): at N = {n} the answer is {b[n]}, 9b's {a[n]}"
+        if out == "proved" and ref.get("outcome") == "proved" and r.get("N") != ref.get("N"):
+            return f"calibration (M9_PLAN 6.6): proved at N = {r.get('N')}, 9b at N = {ref.get('N')}"
+        return None
+    if mode == "mem":
+        if out == "proved" and a.get(r.get("N")) == "no":
+            return f"memory rerun (M9_PLAN 6.6): a proof at N = {r['N']}, where 9b's answer was UNSAT"
+        return None
+    if mode == "lib":
+        if ref.get("outcome") != "proved":
+            return None
+        ns = ref["N"]
+        if out == "proved" and r.get("N", 0) <= ns:
+            return None
+        why = None
+        if out == "proved":
+            why = f"proved only at N = {r['N']}"
+        else:
+            for n in sorted(b):
+                if b[n] == "no" and n >= ns:
+                    why = f"no at N = {n}"
+                    break
+            if why is None and out == "no_proof_le_Nmax":
+                why = f"no proof up to N = {r.get('N')}"
+        return f"a lost proof (M9_PLAN 6.6): {why}; strict selection proved it at N = {ns}" if why else None
+    return f"unknown 9b-m mode {mode!r}"
+
+
+def m9bm_selftest():
+    """9b-m (M9_PLAN 6.6): the driver's 9b-m rules flag a hand-made case of each stop, and nothing else."""
+    row = lambda n, res: {"N": n, "result": res}
+    proved = lambda n: {"outcome": "proved", "N": n, "per_N": [row(i, "unsat") for i in range(1, n)] + [row(n, "proved")]}
+    nop = {"outcome": "no_proof_le_Nmax", "N": 10, "per_N": [row(i, "unsat") for i in range(1, 11)]}
+    tmo = lambda n: {"outcome": "timeout", "per_N": [row(i, "unsat") for i in range(1, n)] + [row(n, "timeout")]}
+    crash = lambda n: {"outcome": "crash", "cause": "oom", "last_N": n}
+    E = lambda mode, ref: {"key": "k", "mode": mode, "ref": ref}
+    cases = [
+        ("a decoder failure (calib)", E("calib", proved(3)), {"outcome": "decoder_bug", "reason": "kernel"}, True),
+        ("a decoder failure (mem)", E("mem", crash(4)), {"outcome": "decoder_bug", "reason": "kernel"}, True),
+        ("a decoder failure (lib)", E("lib", nop), {"outcome": "solver_error", "reason": "x"}, True),
+        ("calib: proved where 9b was UNSAT", E("calib", nop), proved(4), True),
+        ("calib: UNSAT where 9b proved", E("calib", proved(4)), nop, True),
+        ("calib: the early exit where 9b proved", E("calib", proved(4)),
+         {"outcome": "timeout", "per_N": [row(4, "early_exit"), row(5, "timeout")]}, True),
+        ("calib: a crash passing 9b's proof", E("calib", proved(4)), crash(6), True),
+        ("mem: a proof where 9b was UNSAT (passed by its crash)", E("mem", crash(6)), proved(3), True),
+        ("lib: proved above strict's N", E("lib", proved(3)), proved(4), True),
+        ("lib: no proof up to Nmax", E("lib", proved(3)), nop, True),
+        ("lib: UNSAT at strict's N, then a timeout", E("lib", proved(3)), tmo(4), True),
+        ("lib: a crash after passing strict's N", E("lib", proved(3)), crash(5), True),
+        ("not in the expectations", None, proved(1), True),
+        ("agree: calib same proof", E("calib", proved(4)), proved(4), False),
+        ("agree: calib a timeout before 9b's proof", E("calib", proved(4)), tmo(3), False),
+        ("agree: calib 9b at a limit, now proved", E("calib", tmo(5)), proved(6), False),
+        ("agree: calib 9b crashed, now no proof", E("calib", crash(5)), nop, False),
+        ("agree: mem a proof at 9b's crash N", E("mem", crash(6)), proved(6), False),
+        ("agree: mem no proof", E("mem", crash(6)), nop, False),
+        ("agree: mem a crash again", E("mem", crash(6)), crash(8), False),
+        ("agree: lib proved at strict's N", E("lib", proved(3)), proved(3), False),
+        ("agree: lib proved below strict's N", E("lib", proved(3)), proved(2), False),
+        ("agree: lib a timeout at strict's N", E("lib", proved(3)), tmo(3), False),
+        ("agree: lib a crash at strict's N", E("lib", proved(3)), crash(3), False),
+        ("agree: lib strict had no proof", E("lib", nop), nop, False)]
+    fails = 0
+    for name, exp, r, want in cases:
+        got = m9bm_stop(exp, r)
+        ok = bool(got) == want
+        fails += not ok
+        print(f"{'PASS' if ok else 'FAIL'} {name}: {got or 'no stop'}")
+    print(f"driver 9b-m stop rules (M9_PLAN 6.6): {len(cases) - fails} passed, {fails} failed")
+    return 1 if fails else 0
 
 
 def m9b_selftest():
@@ -542,16 +653,19 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
     # 9b (M9_PLAN 5.4): the stop rules against eval/m9b/expect.jsonl (exit 12)
     m9b_path = os.environ.get("SOLVE_BY_SAT_EVAL_M9B") or None
     m9b = {e["key"]: e for e in load(m9b_path)} if m9b_path else None
+    # 9b-m (M9_PLAN 6.6): the stop rules against the part's expect file (exit 13)
+    m9bm_path = os.environ.get("SOLVE_BY_SAT_EVAL_M9BM") or None
+    m9bm = {e["key"]: e for e in load(m9bm_path)} if m9bm_path else None
 
     def m9a3_check():
-        if m9a3 is None and m9a4 is None and m9b is None:
+        if m9a3 is None and m9a4 is None and m9b is None and m9bm is None:
             return None
         for r in load(results):
             if r["key"] in m9a3_seen:
                 continue
             m9a3_seen.add(r["key"])
             for tag, table, rule, code in (("m9a3", m9a3, m9a3_stop, 10), ("m9a4", m9a4, m9a4_stop, 11),
-                                           ("m9b", m9b, m9b_stop, 12)):
+                                           ("m9b", m9b, m9b_stop, 12), ("m9bm", m9bm, m9bm_stop, 13)):
                 if table is None:
                     continue
                 m = rule(table.get(r["key"]), r)
@@ -581,6 +695,12 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
                     f"MemoryMax={cap_mb}M", "MemorySwapMax=0"], check=True)
     t_start = time.monotonic()
     rc_all = 0
+    # 9b-m (M9_PLAN 6.6): the slice's peak memory per shard attempt (memory.peak, reset through this descriptor
+    # before each attempt), to peaks.jsonl; with --shard-size 1 it is each run's
+    try:
+        peak_fd = os.open(os.path.join(CG, slice_name, "memory.peak"), os.O_RDWR)
+    except OSError:
+        peak_fd = None
     try:
         for i in range(0, len(pending), shard_size):
             shard = pending[i:i + shard_size]
@@ -596,6 +716,11 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
                     break
                 n_started0 = len(load(started))
                 oom0 = oom_kills(slice_name)
+                if peak_fd is not None:
+                    try:
+                        os.write(peak_fd, b"reset\n")
+                    except OSError:
+                        pass
                 p = subprocess.Popen(["systemd-run", "--user", "--scope", "-q", f"--slice={slice_name}",
                                       "-p", f"MemoryMax={cap_mb}M", "-p", "MemorySwapMax=0",
                                       EXE, "run", shard_file, results, started, warmup],
@@ -623,6 +748,17 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
                         os.killpg(p.pid, signal.SIGKILL)
                         killed = True
                 rc = p.returncode
+                if peak_fd is not None:
+                    try:
+                        pk = int(os.pread(peak_fd, 64, 0)) // (1024 * 1024)
+                        ks = []
+                        for r in load(started)[n_started0:]:
+                            if r["key"] not in ks:
+                                ks.append(r["key"])
+                        append(os.path.join(outdir, "peaks.jsonl"), {"keys": ks, "peak_mb": pk, "rc": rc,
+                                                                   "cap_mb": cap_mb})
+                    except (OSError, ValueError):
+                        pass
                 shutil.rmtree(tmpdir, ignore_errors=True)   # inputs left by a killed solver
                 os.makedirs(tmpdir, exist_ok=True)
                 fix_trailing(results)
@@ -726,6 +862,8 @@ def main():
         return m9a4_selftest()
     if a == ["m9b-selftest"]:
         return m9b_selftest()
+    if a == ["m9bm-selftest"]:
+        return m9bm_selftest()
     if a[:1] == ["run"]:
         opts = dict(zip(a[3::2], a[4::2]))
         return run(a[1], a[2], int(opts.get("--shard-size", SHARD_SIZE)),

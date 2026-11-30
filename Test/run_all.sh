@@ -72,4 +72,7 @@ echo "== Lean suite, cases off and on"
 Test/m9b_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9b stop rules"
 Test/m9b_stopcheck.sh | grep -E "^FAIL|^PASS" || status=1
+# 9b-m (M9_PLAN 6.6): the driver's 9b-m stop rules (exit 13) by hand-made cases
+echo "== 9b-m stop rules"
+python3 Test/eval_driver.py m9bm-selftest | grep -E "^FAIL|^driver 9b-m" || status=1
 exit $status

@@ -1,0 +1,16 @@
+{"key": "main:A/Int.natAbs_eq_natAbs_iff", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 40.6, "key": "main:A/Int.natAbs_eq_natAbs_iff", "last_N": 9, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/BitVec.getElem_fill", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 28.6, "key": "main:A/BitVec.getElem_fill", "last_N": 9, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/Std.Iterators.Types.Flatten.ext_iff", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 11.6, "key": "main:A/Std.Iterators.Types.Flatten.ext_iff", "last_N": 4, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 29.6, "key": "main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos", "last_N": 8, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/List.IsSuffix.filterMap", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 17.6, "key": "main:A/List.IsSuffix.filterMap", "last_N": 5, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/List.Sublist.middle", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 12.0, "key": "main:A/List.Sublist.middle", "last_N": 3, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/UInt64.toUSize_le", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 37.2, "key": "main:A/UInt64.toUSize_le", "last_N": 10, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/Prod.ext_iff", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 15.5, "key": "main:A/Prod.ext_iff", "last_N": 6, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/String.eq_singleton_append", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 18.0, "key": "main:A/String.eq_singleton_append", "last_N": 5, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/Lean.Grind.Field.intCast_div_of_dvd", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 16.6, "key": "main:A/Lean.Grind.Field.intCast_div_of_dvd", "last_N": 4, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/Int.natAbs_dvd_natAbs", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 33.0, "key": "main:A/Int.natAbs_dvd_natAbs", "last_N": 9, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/Lean.Grind.Linarith.zero_ne_one_of_field", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 27.7, "key": "main:A/Lean.Grind.Linarith.zero_ne_one_of_field", "last_N": 7, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/Nat.exists_coprime", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 20.1, "key": "main:A/Nat.exists_coprime", "last_N": 9, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/List.getElem?_of_mem", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 23.6, "key": "main:A/List.getElem?_of_mem", "last_N": 7, "outcome": "crash", "phase": "sat"}}
+{"key": "main:A/List.gt_of_range'_eq_append_cons", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 25.2, "key": "main:A/List.gt_of_range'_eq_append_cons", "last_N": 6, "outcome": "crash", "phase": "sat"}}
+{"key": "main:B/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos/0", "mode": "mem", "ref": {"cause": "oom", "elapsed_s": 30.2, "key": "main:B/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos/0", "last_N": 8, "outcome": "crash", "phase": "sat"}}

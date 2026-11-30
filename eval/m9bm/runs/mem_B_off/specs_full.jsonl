@@ -1,0 +1,1 @@
+{"H": ["List.mem_append"], "area": "lists", "baselines": false, "group": "B", "id": "list_mem_append_comm", "key": "bench:list_mem_append_comm", "label": "cases", "run": "bench", "thm": "MathBench.list_mem_append_comm", "tier": "A"}

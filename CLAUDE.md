@@ -110,9 +110,12 @@ Requirements:
   must list `memory`.
 - `systemd-run --user` and `systemctl --user`, python3, elan. `lean-toolchain` pins
   4.36.0, and its bundled `cadical` (2.1.2) is used.
-- The memory cap is 2.5 GB for the whole run (one slice). Leave at least 1.5 GB more for everything
-  else on the machine. Set `vm.overcommit_memory = 1` (NOTES.md, "7b: full run on the test machine"):
-  in heuristic mode, forks of `lake` and of the shard are refused with ENOMEM.
+- The memory cap is for the whole run (one slice, `--cap-mb`), with `MemorySwapMax=0` so no run swaps:
+  - 2.5 GB up to 9b, and for 9b-m's calibration (M9_PLAN 6.6);
+  - 10 GB for 9b-m's memory reruns and liberal runs. Whether 10 GB is the cap for later stages is decided after 9b-m.
+  Leave at least 3 GB more for everything else on the machine (1.5 GB on the old one), so on the current machine
+  (15 GiB) never raise the cap above 10 GB. Set `vm.overcommit_memory = 1` (NOTES.md, "7b: full run on the test
+  machine"): in heuristic mode, forks of `lake` and of the shard are refused with ENOMEM.
 - The milestone 7 machine checks (corpus determinism, the 36 named cases, `eval/test_runs/`'s resume and
   OOM scripts) need the archived data: run them in an `m7-data` worktree. The corpus md5 sums (header line
   excluded): `corpus_A.jsonl` `82c42f9261ad…`, `corpus_B.jsonl` `e74e5dd25bd8…`; `corpus_stats.txt`
@@ -120,6 +123,15 @@ Requirements:
 
 Machine differences (CPU speed, RAM) change times and possibly which goals hit the cap. Record the
 machine's specs in NOTES.md before a full run.
+
+**The test machines.** Up to 9b: an Intel Core i7-10510U laptop, 7.5 GiB, NVMe (NOTES.md, "7b: full run on the test
+machine"). **From 9b-m on** (M9_PLAN 6.6, decision 3): a second computer used only for computation, an Intel Core
+i7-3930K (6 cores, 12 threads, 3.2 to 3.8 GHz), 15 GiB of memory, 2 GiB of swap, Arch Linux, the tree on a rotating
+disk (NOTES.md, "9b-m"). While runs go, only Firefox, htop and Claude Code run beside them. Results from the two
+machines are compared only through 9b-m's calibration, since the solver's time limits depend on the machine. On it:
+elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `/etc/sysctl.d/99-overcommit.conf`,
+and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
+(`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
 
 ## Status (30 November 2026)
 

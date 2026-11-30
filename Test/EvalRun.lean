@@ -132,7 +132,9 @@ compiler option off, the harness's own default, so earlier runs rebuild their fo
 def evalCompileOptions (fl : List String) : CompileOptions :=
   { iffEq := fl.contains "iffEq", rewrite := fl.contains "rewrite", eqTrans := !fl.contains "noEqTrans",
     -- 9a-4: the harness's own default is off, whatever the tactic's
-    rewriteTrim := fl.contains "rewriteTrim", rewriteLiberal := false,
+    rewriteTrim := fl.contains "rewriteTrim",
+    -- 9b-m (M9_PLAN 6.6): the liberal variant, `rewriteLiberal` in the flags (absent: off, the harness's default)
+    rewriteLiberal := fl.contains "rewriteLiberal",
     -- 9b (M9_PLAN 5.1): `cases` in the flags
     cases := fl.contains "cases" }
 
@@ -875,6 +877,9 @@ def settings9a : String → Option CompileOptions
   | "rwtrim" => some { iffEq := true, rewrite := true, rewriteTrim := true }
   -- 9b (M9_PLAN 5.4): 9a-4's setting with cases
   | "rwtrimcases" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true }
+  -- 9b-m (M9_PLAN 6.6): the same two settings with the liberal variant
+  | "rwtrimlib" => some { iffEq := true, rewrite := true, rewriteTrim := true, rewriteLiberal := true }
+  | "rwtrimcaseslib" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, rewriteLiberal := true }
   | _ => none
 
 /-- 9a-2 (M9_PLAN 3.3): `countOnly` sizes per family at node bound `N`, R1 and R2 on, in each of

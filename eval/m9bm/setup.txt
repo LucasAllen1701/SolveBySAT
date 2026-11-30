@@ -1,0 +1,20 @@
+# 9b-m: the specs (M9_PLAN 6.6)
+
+- memory reruns, B_off: 1
+- memory reruns, B_cases: 2
+- memory reruns, B_rw: 4
+- memory reruns, B_all: 3
+- memory reruns, F: 16
+- memory reruns, R: 91
+- memory reruns, total: 117
+- part calib_B: 40 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases, cap 2500 MB, shard size 50, mode calib
+- part calib_R: 50 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases, cap 2500 MB, shard size 50, mode calib
+- part mem_B_off: 1 specs, flags nodeBounds,exclusivePairs,rewriteTrim, cap 10000 MB, shard size 1, mode mem
+- part mem_B_cases: 2 specs, flags nodeBounds,exclusivePairs,rewriteTrim,cases, cap 10000 MB, shard size 1, mode mem
+- part mem_B_rw: 4 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite, cap 10000 MB, shard size 1, mode mem
+- part mem_B_all: 3 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases, cap 10000 MB, shard size 1, mode mem
+- part mem_F: 16 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases, cap 10000 MB, shard size 1, mode mem
+- part mem_R: 91 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases, cap 10000 MB, shard size 1, mode mem
+- part lib_B: 40 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases,rewriteLiberal, cap 10000 MB, shard size 50, mode lib
+- part lib_R: 400 specs, flags nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases,rewriteLiberal, cap 10000 MB, shard size 50, mode lib
+- part lib_named: 2 specs, flags nodeBounds,exclusivePairs,iffEq,rewrite,cases,rewriteLiberal, cap 10000 MB, shard size 50, mode lib

@@ -4613,3 +4613,40 @@ verdict PASS, and no error in the Lean files. Its only error messages are the ex
 also has: the mutation checks, and the 9a-2 classifier's listed differences (87 against 9a-4's 86; the extra is the
 9b `verbose` guard under the liberal setting, noted under Tests). The detached launch did not record the exit
 status itself.
+
+### 9b-m: the new machine, memory reruns and the liberal variant (M9_PLAN 6.6; 30 November 2026)
+
+Measurement only: nothing in `SolveBySat/` changed, nor the selection or any default.
+
+#### The new test machine (recorded 30 November 2026)
+
+- CPU: Intel Core i7-3930K @ 3.20 GHz (3.8 GHz max, 1.2 GHz min), 6 physical cores (12 threads), 1 socket, 12 MiB L3.
+- RAM: 16,313,516 kB (15.6 GiB; `free -h` 15Gi), about 2 GiB in use before any run. Swap: 2 GiB partition
+  (`/dev/sda2`), unused by the runs (below).
+- Disk: the working tree is on `/dev/sda3`, a rotating disk (Seagate ST2000DM001, 2 TB), so the solver inputs
+  (`OUTDIR/tmp`) are written to it. The old machine had an NVMe disk.
+- OS: Arch Linux, kernel 7.3.6-arch1-1; systemd 262 (262.2-1-arch); Python 3.14.10.
+- Lean 4.36.0 (commit 611c117bfaf7), installed with elan 4.4.0 from `lean-toolchain`; its bundled CaDiCaL 2.1.2.
+- cgroup v2; the user manager delegates `cpu memory pids`.
+- `vm.overcommit_memory = 1`, set at run time and in `/etc/sysctl.d/99-overcommit.conf` (it was 0).
+- The driver gives both the run slice and each shard's scope `MemoryMax=<cap>M` and `MemorySwapMax=0`. Checked on
+  this machine: a scope and a slice made that way have `memory.swap.max` 0, so no run swaps.
+- While runs go, only Firefox, htop and Claude Code run beside them (owner's rule).
+- Set-up: the repository was already cloned here (on `main`); `m9` was checked out at `f663244`; git's identity on this machine is set in the repository only, to the one on
+  the earlier commits. The first `lake build` of every target failed once with no error message beyond the failed
+  modules' names, and passed when run again with nothing changed. There was no OOM kill in the kernel log.
+
+#### Harness additions (before any 9b-m run)
+
+None of them changes what the encoder or decoder accept; with none of the new flags set, every earlier run is
+unchanged.
+
+- `eval_run run|sizes`: `rewriteLiberal` in `SOLVE_BY_SAT_EVAL_FLAGS` sets `CompileOptions.rewriteLiberal` (it was
+  pinned off). `sizes9a` settings `rwtrimlib` and `rwtrimcaseslib`: 9b's `rwtrim` and `rwtrimcases` with the liberal
+  variant.
+- `Test/eval_driver.py`:
+  - the 9b-m stop rules, `SOLVE_BY_SAT_EVAL_M9BM=<expect.jsonl>`, exit 13 (`m9bm_stop`; hand-made cases in
+    `m9bm-selftest`, which is in `run_all.sh`);
+  - `OUTDIR/peaks.jsonl`: the slice's `memory.peak` for each shard attempt, reset through the driver's descriptor
+    before it, with the keys started. With one run per shard it is the run's peak.
+- `Test/m9bm_run.py` (the stage's steps), `Test/m9bm_start.sh` (suite, calibration, pilot) and `Test/m9bm_full.sh`.

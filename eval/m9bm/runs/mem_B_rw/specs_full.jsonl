@@ -1,0 +1,4 @@
+{"H": ["List.mem_append"], "area": "lists", "baselines": false, "group": "B", "id": "list_mem_append_comm", "key": "bench:list_mem_append_comm", "label": "cases", "run": "bench", "thm": "MathBench.list_mem_append_comm", "tier": "A"}
+{"H": ["List.mem_cons"], "area": "lists", "baselines": false, "group": "B", "id": "list_mem_of_mem_cons_of_ne", "key": "bench:list_mem_of_mem_cons_of_ne", "label": "cases", "run": "bench", "thm": "MathBench.list_mem_of_mem_cons_of_ne", "tier": "A"}
+{"H": ["List.mem_cons"], "area": "lists", "baselines": false, "group": "B", "id": "list_cons_subset_cons", "key": "bench:list_cons_subset_cons", "label": "cases", "run": "bench", "thm": "MathBench.list_cons_subset_cons", "tier": "A"}
+{"H": ["List.mem_cons"], "area": "lists", "baselines": false, "group": "B", "id": "list_forall_mem_cons", "key": "bench:list_forall_mem_cons", "label": "both", "run": "bench", "thm": "MathBench.list_forall_mem_cons", "tier": "A"}

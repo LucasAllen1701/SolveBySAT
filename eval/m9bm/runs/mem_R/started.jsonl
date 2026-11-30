@@ -713,3 +713,12 @@
 {"N":4,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
 {"N":5,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
 {"N":6,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
+{"key":"main:A/Int64.add_eq_left"}
+{"key":"main:A/Int64.add_eq_left","phase":"sat"}
+{"N":1,"key":"main:A/Int64.add_eq_left"}
+{"N":2,"key":"main:A/Int64.add_eq_left"}
+{"N":3,"key":"main:A/Int64.add_eq_left"}
+{"N":4,"key":"main:A/Int64.add_eq_left"}
+{"N":5,"key":"main:A/Int64.add_eq_left"}
+{"N":6,"key":"main:A/Int64.add_eq_left"}
+{"N":7,"key":"main:A/Int64.add_eq_left"}

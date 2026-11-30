@@ -416,3 +416,11 @@
 {"N":7,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
 {"N":8,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
 {"N":9,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains"}
+{"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains","phase":"sat"}
+{"N":1,"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains"}
+{"N":2,"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains"}
+{"N":3,"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains"}
+{"N":4,"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains"}
+{"N":5,"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains"}
+{"N":6,"key":"main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains"}

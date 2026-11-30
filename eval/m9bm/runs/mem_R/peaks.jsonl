@@ -85,3 +85,4 @@
 {"cap_mb": 10000, "keys": ["main:A/Std.DHashMap.Raw.getKeyD_diff"], "peak_mb": 10000, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"], "peak_mb": 6047, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/UInt16.add_eq_left"], "peak_mb": 6162, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/Std.Rxi.LawfulHasSize.ofMap"], "peak_mb": 10000, "rc": -15}

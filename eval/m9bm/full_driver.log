@@ -146,3 +146,9 @@ shard 2: done; 155 results; 8151 s
 shard 3: done; 205 results; 9019 s
 crash(shard, oom) on main:B/Std.DHashMap.Internal.Raw₀.Const.get_eq_of_equiv/8
 shard 4: done; 255 results; 10838 s
+crash(shard, oom) on main:B/Std.DHashMap.Internal.Raw₀.Const.get!_diff_of_contains_right/3
+crash(shard, oom) on main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5
+crash(shard, oom) on main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26
+crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self
+crash(shard, oom) on main:A/Vector.mem_singleton
+shard 5: done; 305 results; 13383 s

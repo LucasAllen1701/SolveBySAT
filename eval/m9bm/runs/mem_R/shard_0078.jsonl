@@ -1,0 +1,1 @@
+{"H": ["Array.getElem?_set", "Array.size_set", "Array.swap_def", "Eq.refl", "Eq.trans", "congrArg", "congrFun'", "eq_self", "ite_congr", "of_eq_true"], "H_main_size": 10, "baselines": false, "group": "R/rewrite_A", "id": "A/Array.getElem?_swap", "key": "main:A/Array.getElem?_swap", "run": "main", "thm": "Array.getElem?_swap", "tier": "A"}

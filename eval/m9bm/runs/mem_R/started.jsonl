@@ -697,3 +697,11 @@
 {"N":4,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
 {"N":5,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
 {"N":6,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
+{"key":"main:A/Array.getElem?_swap"}
+{"key":"main:A/Array.getElem?_swap","phase":"sat"}
+{"N":1,"key":"main:A/Array.getElem?_swap"}
+{"N":2,"key":"main:A/Array.getElem?_swap"}
+{"N":3,"key":"main:A/Array.getElem?_swap"}
+{"N":4,"key":"main:A/Array.getElem?_swap"}
+{"N":5,"key":"main:A/Array.getElem?_swap"}
+{"N":6,"key":"main:A/Array.getElem?_swap"}

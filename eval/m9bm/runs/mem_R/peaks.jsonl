@@ -18,3 +18,4 @@
 {"cap_mb": 10000, "keys": ["main:B/String.Slice.sliceTo_sliceTo/12"], "peak_mb": 3482, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"], "peak_mb": 6369, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Array.toList_fst_unzip/4"], "peak_mb": 4960, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Array.eq_iff_flatten_eq/49"], "peak_mb": 5786, "rc": 0}

@@ -143,3 +143,4 @@ crash(shard, oom) on main:A/Std.DTreeMap.Raw.Const.getD_inter_of_not_mem_right
 crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.get!_erase!_self
 crash(shard, oom) on main:A/Std.DHashMap.isEmpty_iff_forall_not_mem
 shard 2: done; 155 results; 8151 s
+shard 3: done; 205 results; 9019 s

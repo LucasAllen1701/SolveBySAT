@@ -1,0 +1,1 @@
+{"H": ["Eq.trans", "Std.le_of_lt", "Std.le_refl", "String.Pos.prev_lt_iff_le", "eq_true", "of_eq_true", "propext"], "H_main_size": 7, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/String.Pos.prev_le", "key": "main:A/String.Pos.prev_le", "run": "main", "thm": "String.Pos.prev_le", "tier": "A"}

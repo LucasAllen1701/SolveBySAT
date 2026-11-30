@@ -646,3 +646,11 @@
 {"N":7,"key":"main:A/Array.iter_equiv_iter_toList"}
 {"N":8,"key":"main:A/Array.iter_equiv_iter_toList"}
 {"N":9,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"key":"main:A/Int16.or_not_self"}
+{"key":"main:A/Int16.or_not_self","phase":"sat"}
+{"N":1,"key":"main:A/Int16.or_not_self"}
+{"N":2,"key":"main:A/Int16.or_not_self"}
+{"N":3,"key":"main:A/Int16.or_not_self"}
+{"N":4,"key":"main:A/Int16.or_not_self"}
+{"N":5,"key":"main:A/Int16.or_not_self"}
+{"N":6,"key":"main:A/Int16.or_not_self"}

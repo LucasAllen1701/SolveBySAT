@@ -759,3 +759,12 @@
 {"N":4,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
 {"N":5,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
 {"N":6,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"key":"main:A/UInt8.add_eq_left"}
+{"key":"main:A/UInt8.add_eq_left","phase":"sat"}
+{"N":1,"key":"main:A/UInt8.add_eq_left"}
+{"N":2,"key":"main:A/UInt8.add_eq_left"}
+{"N":3,"key":"main:A/UInt8.add_eq_left"}
+{"N":4,"key":"main:A/UInt8.add_eq_left"}
+{"N":5,"key":"main:A/UInt8.add_eq_left"}
+{"N":6,"key":"main:A/UInt8.add_eq_left"}
+{"N":7,"key":"main:A/UInt8.add_eq_left"}

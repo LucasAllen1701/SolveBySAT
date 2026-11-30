@@ -1,0 +1,1 @@
+{"H": ["BitVec.add_right_eq_self", "Eq.trans", "UInt8.eq_iff_toBitVec_eq", "UInt8.toBitVec_add", "UInt8.toBitVec_ofNat", "congr", "congrArg", "congrFun'", "iff_self", "of_eq_true", "propext"], "H_main_size": 11, "baselines": false, "group": "R/rewrite_A", "id": "A/UInt8.add_eq_left", "key": "main:A/UInt8.add_eq_left", "run": "main", "thm": "UInt8.add_eq_left", "tier": "A"}

@@ -135,3 +135,12 @@
 {"N":8,"key":"main:A/Nat.exists_coprime"}
 {"N":9,"key":"main:A/Nat.exists_coprime"}
 {"N":10,"key":"main:A/Nat.exists_coprime"}
+{"key":"main:A/List.gt_of_range'_eq_append_cons"}
+{"key":"main:A/List.gt_of_range'_eq_append_cons","phase":"sat"}
+{"N":1,"key":"main:A/List.gt_of_range'_eq_append_cons"}
+{"N":2,"key":"main:A/List.gt_of_range'_eq_append_cons"}
+{"N":3,"key":"main:A/List.gt_of_range'_eq_append_cons"}
+{"N":4,"key":"main:A/List.gt_of_range'_eq_append_cons"}
+{"N":5,"key":"main:A/List.gt_of_range'_eq_append_cons"}
+{"N":6,"key":"main:A/List.gt_of_range'_eq_append_cons"}
+{"N":7,"key":"main:A/List.gt_of_range'_eq_append_cons"}

@@ -64,3 +64,15 @@
 {"N":2,"key":"main:A/List.Sublist.middle"}
 {"N":3,"key":"main:A/List.Sublist.middle"}
 {"N":4,"key":"main:A/List.Sublist.middle"}
+{"key":"main:A/UInt64.toUSize_le"}
+{"key":"main:A/UInt64.toUSize_le","phase":"sat"}
+{"N":1,"key":"main:A/UInt64.toUSize_le"}
+{"N":2,"key":"main:A/UInt64.toUSize_le"}
+{"N":3,"key":"main:A/UInt64.toUSize_le"}
+{"N":4,"key":"main:A/UInt64.toUSize_le"}
+{"N":5,"key":"main:A/UInt64.toUSize_le"}
+{"N":6,"key":"main:A/UInt64.toUSize_le"}
+{"N":7,"key":"main:A/UInt64.toUSize_le"}
+{"N":8,"key":"main:A/UInt64.toUSize_le"}
+{"N":9,"key":"main:A/UInt64.toUSize_le"}
+{"N":10,"key":"main:A/UInt64.toUSize_le"}

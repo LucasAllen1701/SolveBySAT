@@ -1,0 +1,2 @@
+{"H": ["Nonempty.intro", "Option.some.injEq", "Subsingleton.elim"], "H_main_size": 3, "baselines": false, "group": "g1_rewrite_B", "id": "B/Option.choice_eq_some/9", "key": "main:B/Option.choice_eq_some/9", "nctx": 3, "pos": 9, "run": "main", "thm": "Option.choice_eq_some", "tier": "B"}
+{"H": ["Int.add_le_add_left", "Int.neg_add_cancel_left", "congr", "congrArg"], "H_main_size": 4, "baselines": false, "group": "g1_rewrite_A", "id": "A/Int.le_of_add_le_add_left", "key": "main:A/Int.le_of_add_le_add_left", "run": "main", "thm": "Int.le_of_add_le_add_left", "tier": "A"}

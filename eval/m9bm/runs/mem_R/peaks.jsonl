@@ -50,3 +50,4 @@
 {"cap_mb": 10000, "keys": ["main:A/Std.DTreeMap.Raw.contains_eq_false_iff_not_mem"], "peak_mb": 4056, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Int8.lt_of_le_of_ne/0"], "peak_mb": 3972, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Internal.Raw\u2080.Const.get_eq_of_equiv/8"], "peak_mb": 7479, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/BitVec.zero_udiv/1"], "peak_mb": 3021, "rc": 0}

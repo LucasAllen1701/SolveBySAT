@@ -591,3 +591,14 @@
 {"N":4,"key":"main:A/Vector.mem_singleton"}
 {"N":5,"key":"main:A/Vector.mem_singleton"}
 {"N":6,"key":"main:A/Vector.mem_singleton"}
+{"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"key":"main:A/BitVec.DivModState.umod_eq_of_lawful","phase":"sat"}
+{"N":1,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":2,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":3,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":4,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":5,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":6,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":7,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":8,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":9,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}

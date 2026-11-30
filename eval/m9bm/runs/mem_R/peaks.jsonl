@@ -67,3 +67,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Int.mem_toNat?/1"], "peak_mb": 3800, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"], "peak_mb": 6316, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Vector.mem_singleton"], "peak_mb": 9399, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/BitVec.DivModState.umod_eq_of_lawful"], "peak_mb": 4450, "rc": 0}

@@ -627,3 +627,11 @@
 {"N":4,"key":"main:A/List.append_right_inj"}
 {"N":5,"key":"main:A/List.append_right_inj"}
 {"N":6,"key":"main:A/List.append_right_inj"}
+{"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
+{"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or","phase":"sat"}
+{"N":1,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
+{"N":2,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
+{"N":3,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
+{"N":4,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
+{"N":5,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
+{"N":6,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}

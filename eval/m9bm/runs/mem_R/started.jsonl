@@ -705,3 +705,11 @@
 {"N":4,"key":"main:A/Array.getElem?_swap"}
 {"N":5,"key":"main:A/Array.getElem?_swap"}
 {"N":6,"key":"main:A/Array.getElem?_swap"}
+{"key":"main:A/BitVec.ushiftRight_xor_distrib"}
+{"key":"main:A/BitVec.ushiftRight_xor_distrib","phase":"sat"}
+{"N":1,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
+{"N":2,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
+{"N":3,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
+{"N":4,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
+{"N":5,"key":"main:A/BitVec.ushiftRight_xor_distrib"}
+{"N":6,"key":"main:A/BitVec.ushiftRight_xor_distrib"}

@@ -21,3 +21,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Array.eq_iff_flatten_eq/49"], "peak_mb": 5786, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DTreeMap.Internal.Impl.Const.get!\u2098_eq_getValue!/0"], "peak_mb": 2878, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq/3"], "peak_mb": 4938, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Fin.add_one_pos/81"], "peak_mb": 8381, "rc": 0}

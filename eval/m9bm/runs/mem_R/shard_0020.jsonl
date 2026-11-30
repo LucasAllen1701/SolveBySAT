@@ -1,0 +1,1 @@
+{"H": ["Eq.symm", "Fin.lt_def", "Fin.val_last", "Fin.val_one", "Fin.val_zero", "Nat.add_lt_add_iff_right", "Nat.mod_eq_of_lt", "Nat.zero_lt_succ", "congrArg", "propext"], "H_main_size": 10, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/Fin.add_one_pos/81", "key": "main:B/Fin.add_one_pos/81", "nctx": 6, "pos": 81, "run": "main", "thm": "Fin.add_one_pos", "tier": "B"}

@@ -186,3 +186,12 @@
 {"N":6,"key":"main:B/Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq/3"}
 {"N":7,"key":"main:B/Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq/3"}
 {"N":8,"key":"main:B/Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq/3"}
+{"key":"main:B/Fin.add_one_pos/81"}
+{"key":"main:B/Fin.add_one_pos/81","phase":"sat"}
+{"N":1,"key":"main:B/Fin.add_one_pos/81"}
+{"N":2,"key":"main:B/Fin.add_one_pos/81"}
+{"N":3,"key":"main:B/Fin.add_one_pos/81"}
+{"N":4,"key":"main:B/Fin.add_one_pos/81"}
+{"N":5,"key":"main:B/Fin.add_one_pos/81"}
+{"N":6,"key":"main:B/Fin.add_one_pos/81"}
+{"N":7,"key":"main:B/Fin.add_one_pos/81"}

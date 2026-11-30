@@ -1,3 +1,4 @@
 {"cap_mb": 10000, "keys": ["main:A/List.getElem?_of_mem"], "peak_mb": 4655, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Int.natAbs_eq_natAbs_iff"], "peak_mb": 1403, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/BitVec.getElem_fill"], "peak_mb": 4339, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/Std.Iterators.Types.Flatten.ext_iff"], "peak_mb": 10000, "rc": -9}

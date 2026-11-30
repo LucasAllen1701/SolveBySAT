@@ -1,0 +1,1 @@
+{"H": ["Eq.refl", "Eq.symm", "HEq.refl", "Std.Iterators.Types.Flatten.ext"], "H_main_size": 4, "baselines": false, "group": "F_A", "id": "A/Std.Iterators.Types.Flatten.ext_iff", "key": "main:A/Std.Iterators.Types.Flatten.ext_iff", "run": "main", "thm": "Std.Iterators.Types.Flatten.ext_iff", "tier": "A"}

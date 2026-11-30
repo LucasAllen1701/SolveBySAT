@@ -30,3 +30,11 @@
 {"N":8,"key":"main:A/BitVec.getElem_fill"}
 {"N":9,"key":"main:A/BitVec.getElem_fill"}
 {"N":10,"key":"main:A/BitVec.getElem_fill"}
+{"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
+{"key":"main:A/Std.Iterators.Types.Flatten.ext_iff","phase":"sat"}
+{"N":1,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
+{"N":2,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
+{"N":3,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
+{"N":4,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
+{"N":5,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
+{"N":6,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}

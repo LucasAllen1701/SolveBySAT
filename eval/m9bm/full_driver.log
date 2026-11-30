@@ -14,3 +14,5 @@ shard 2: done; 3 results; 327 s
 16 specs, 1 done, 15 to run
 shard 0: done; 2 results; 41 s
 shard 1: done; 3 results; 140 s
+crash(shard, oom) on main:A/Std.Iterators.Types.Flatten.ext_iff
+shard 2: done; 4 results; 291 s

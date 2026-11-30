@@ -405,3 +405,14 @@
 {"N":8,"key":"main:A/String.Pos.toSlice_le"}
 {"N":9,"key":"main:A/String.Pos.toSlice_le"}
 {"N":10,"key":"main:A/String.Pos.toSlice_le"}
+{"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem","phase":"sat"}
+{"N":1,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":2,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":3,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":4,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":5,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":6,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":7,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":8,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}
+{"N":9,"key":"main:A/Std.DHashMap.isEmpty_iff_forall_not_mem"}

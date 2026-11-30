@@ -1,0 +1,1 @@
+{"H": ["Int16.le_iff_toInt_le", "Int16.lt_iff_toInt_lt", "implies_congr", "propext"], "H_main_size": 4, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/Int16.le_of_lt/2", "key": "main:B/Int16.le_of_lt/2", "nctx": 2, "pos": 2, "run": "main", "thm": "Int16.le_of_lt", "tier": "B"}

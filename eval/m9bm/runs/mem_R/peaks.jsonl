@@ -14,3 +14,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"], "peak_mb": 3025, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/UInt16.add_eq_left/1"], "peak_mb": 2968, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Nat.Internal.Linear.Poly.denote_eq_cancelAux/12"], "peak_mb": 1996, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"], "peak_mb": 5200, "rc": 0}

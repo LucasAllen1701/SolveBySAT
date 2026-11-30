@@ -128,3 +128,11 @@
 {"N":4,"key":"main:B/Nat.Internal.Linear.Poly.denote_eq_cancelAux/12"}
 {"N":5,"key":"main:B/Nat.Internal.Linear.Poly.denote_eq_cancelAux/12"}
 {"N":6,"key":"main:B/Nat.Internal.Linear.Poly.denote_eq_cancelAux/12"}
+{"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"}
+{"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3","phase":"sat"}
+{"N":1,"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"}
+{"N":2,"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"}
+{"N":3,"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"}
+{"N":4,"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"}
+{"N":5,"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"}
+{"N":6,"key":"main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"}

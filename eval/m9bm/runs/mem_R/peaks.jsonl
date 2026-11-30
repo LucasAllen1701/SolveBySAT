@@ -7,3 +7,4 @@
 {"cap_mb": 10000, "keys": ["main:B/List.isEmpty_eq_false_iff/2"], "peak_mb": 3132, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Int16.le_of_lt/2"], "peak_mb": 3058, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/List.find?_eq_some_iff_append/67"], "peak_mb": 10000, "rc": -9}
+{"cap_mb": 10000, "keys": ["main:B/Array.getElem_append_right'/24"], "peak_mb": 6521, "rc": 0}

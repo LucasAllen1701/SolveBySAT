@@ -74,3 +74,12 @@
 {"N":2,"key":"main:B/List.find?_eq_some_iff_append/67"}
 {"N":3,"key":"main:B/List.find?_eq_some_iff_append/67"}
 {"N":4,"key":"main:B/List.find?_eq_some_iff_append/67"}
+{"key":"main:B/Array.getElem_append_right'/24"}
+{"key":"main:B/Array.getElem_append_right'/24","phase":"sat"}
+{"N":1,"key":"main:B/Array.getElem_append_right'/24"}
+{"N":2,"key":"main:B/Array.getElem_append_right'/24"}
+{"N":3,"key":"main:B/Array.getElem_append_right'/24"}
+{"N":4,"key":"main:B/Array.getElem_append_right'/24"}
+{"N":5,"key":"main:B/Array.getElem_append_right'/24"}
+{"N":6,"key":"main:B/Array.getElem_append_right'/24"}
+{"N":7,"key":"main:B/Array.getElem_append_right'/24"}

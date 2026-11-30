@@ -18,3 +18,15 @@
 {"N":5,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
 {"N":6,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
 {"N":7,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"key":"main:A/BitVec.getElem_fill"}
+{"key":"main:A/BitVec.getElem_fill","phase":"sat"}
+{"N":1,"key":"main:A/BitVec.getElem_fill"}
+{"N":2,"key":"main:A/BitVec.getElem_fill"}
+{"N":3,"key":"main:A/BitVec.getElem_fill"}
+{"N":4,"key":"main:A/BitVec.getElem_fill"}
+{"N":5,"key":"main:A/BitVec.getElem_fill"}
+{"N":6,"key":"main:A/BitVec.getElem_fill"}
+{"N":7,"key":"main:A/BitVec.getElem_fill"}
+{"N":8,"key":"main:A/BitVec.getElem_fill"}
+{"N":9,"key":"main:A/BitVec.getElem_fill"}
+{"N":10,"key":"main:A/BitVec.getElem_fill"}

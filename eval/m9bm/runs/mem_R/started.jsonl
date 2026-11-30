@@ -730,3 +730,15 @@
 {"N":4,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
 {"N":5,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
 {"N":6,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!","phase":"sat"}
+{"N":1,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":2,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":3,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":4,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":5,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":6,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":7,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":8,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":9,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}
+{"N":10,"key":"main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!"}

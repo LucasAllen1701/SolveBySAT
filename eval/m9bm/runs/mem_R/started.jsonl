@@ -393,3 +393,15 @@
 {"N":7,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
 {"N":8,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
 {"N":9,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"key":"main:A/String.Pos.toSlice_le"}
+{"key":"main:A/String.Pos.toSlice_le","phase":"sat"}
+{"N":1,"key":"main:A/String.Pos.toSlice_le"}
+{"N":2,"key":"main:A/String.Pos.toSlice_le"}
+{"N":3,"key":"main:A/String.Pos.toSlice_le"}
+{"N":4,"key":"main:A/String.Pos.toSlice_le"}
+{"N":5,"key":"main:A/String.Pos.toSlice_le"}
+{"N":6,"key":"main:A/String.Pos.toSlice_le"}
+{"N":7,"key":"main:A/String.Pos.toSlice_le"}
+{"N":8,"key":"main:A/String.Pos.toSlice_le"}
+{"N":9,"key":"main:A/String.Pos.toSlice_le"}
+{"N":10,"key":"main:A/String.Pos.toSlice_le"}

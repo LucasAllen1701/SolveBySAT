@@ -1,0 +1,1 @@
+{"H": ["Eq.trans", "String.Pos.le_iff", "String.Pos.offset_toSlice", "String.Slice.Pos.le_iff", "congr", "congrArg", "iff_self", "of_eq_true", "propext"], "H_main_size": 9, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/String.Pos.toSlice_le", "key": "main:A/String.Pos.toSlice_le", "run": "main", "thm": "String.Pos.toSlice_le", "tier": "A"}

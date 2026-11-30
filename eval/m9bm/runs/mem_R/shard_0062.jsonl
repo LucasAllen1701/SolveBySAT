@@ -1,0 +1,1 @@
+{"H": ["Eq.symm", "Nat.lt_iff_le_and_ne", "UInt16.le_iff_toNat_le", "UInt16.lt_iff_toNat_lt", "UInt16.toNat_inj", "congr", "congrArg", "propext"], "H_main_size": 8, "baselines": false, "group": "R/rewrite_B", "id": "B/UInt16.lt_iff_le_and_ne/0", "key": "main:B/UInt16.lt_iff_le_and_ne/0", "nctx": 2, "pos": 0, "run": "main", "thm": "UInt16.lt_iff_le_and_ne", "tier": "B"}

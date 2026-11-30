@@ -1,0 +1,1 @@
+{"H": ["BitVec.eq_of_getElem_eq", "BitVec.getElem_allOnes", "BitVec.getElem_or", "Bool.true_or", "Eq.trans", "congr", "congrArg", "congrFun'", "eq_self", "of_eq_true"], "H_main_size": 10, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/BitVec.allOnes_or", "key": "main:A/BitVec.allOnes_or", "run": "main", "thm": "BitVec.allOnes_or", "tier": "A"}

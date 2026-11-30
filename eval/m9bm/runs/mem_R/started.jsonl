@@ -259,3 +259,11 @@
 {"N":8,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
 {"N":9,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
 {"N":10,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"key":"main:A/BitVec.allOnes_or"}
+{"key":"main:A/BitVec.allOnes_or","phase":"sat"}
+{"N":1,"key":"main:A/BitVec.allOnes_or"}
+{"N":2,"key":"main:A/BitVec.allOnes_or"}
+{"N":3,"key":"main:A/BitVec.allOnes_or"}
+{"N":4,"key":"main:A/BitVec.allOnes_or"}
+{"N":5,"key":"main:A/BitVec.allOnes_or"}
+{"N":6,"key":"main:A/BitVec.allOnes_or"}

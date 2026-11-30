@@ -1,0 +1,1 @@
+{"H": ["Bool.true_eq_false", "Eq.trans", "congr", "congrArg", "eq_self", "iff_self", "not_true_eq_false", "of_eq_true"], "H_main_size": 8, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/List.isEmpty_eq_false_iff/2", "key": "main:B/List.isEmpty_eq_false_iff/2", "nctx": 3, "pos": 2, "run": "main", "thm": "List.isEmpty_eq_false_iff", "tier": "B"}

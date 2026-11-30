@@ -4,3 +4,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Std.DTreeMap.Raw.mem_of_mem_union_of_not_mem_left/0"], "peak_mb": 3910, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/List.mergeSort_pair/30"], "peak_mb": 6315, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/9"], "peak_mb": 1737, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/List.isEmpty_eq_false_iff/2"], "peak_mb": 3132, "rc": 0}

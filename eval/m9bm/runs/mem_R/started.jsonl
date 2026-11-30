@@ -538,3 +538,8 @@
 {"N":4,"key":"main:B/UInt64.toUInt16_xor/3"}
 {"N":5,"key":"main:B/UInt64.toUInt16_xor/3"}
 {"N":6,"key":"main:B/UInt64.toUInt16_xor/3"}
+{"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"}
+{"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5","phase":"sat"}
+{"N":1,"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"}
+{"N":2,"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"}
+{"N":3,"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"}

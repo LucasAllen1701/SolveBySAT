@@ -18,3 +18,4 @@ crash(shard, oom) on main:A/Std.Iterators.Types.Flatten.ext_iff
 shard 2: done; 4 results; 291 s
 shard 3: done; 5 results; 393 s
 shard 4: done; 6 results; 535 s
+shard 5: done; 7 results; 630 s

@@ -1,0 +1,1 @@
+{"H": ["Eq.symm", "List.Sublist.append", "List.Sublist.cons", "List.sublist_append_iff", "congrArg", "propext"], "H_main_size": 6, "baselines": false, "group": "F_A", "id": "A/List.Sublist.middle", "key": "main:A/List.Sublist.middle", "run": "main", "thm": "List.Sublist.middle", "tier": "A"}

@@ -1,0 +1,1 @@
+{"H": ["BitVec.setWidth_xor", "Eq.trans", "UInt16.toBitVec_xor", "UInt64.toBitVec_toUInt16", "UInt64.toBitVec_xor", "congr", "congrArg", "eq_self"], "H_main_size": 8, "baselines": false, "group": "R/rewrite_B", "id": "B/UInt64.toUInt16_xor/3", "key": "main:B/UInt64.toUInt16_xor/3", "nctx": 2, "pos": 3, "run": "main", "thm": "UInt64.toUInt16_xor", "tier": "B"}

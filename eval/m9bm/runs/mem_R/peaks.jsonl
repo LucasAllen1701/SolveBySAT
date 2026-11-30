@@ -60,3 +60,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Array.replicate_append_replicate/8"], "peak_mb": 1824, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/BitVec.neg_mul_neg/1"], "peak_mb": 7344, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/List.foldl_push_eq_append/4"], "peak_mb": 3923, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/UInt64.toUInt16_xor/3"], "peak_mb": 4107, "rc": 0}

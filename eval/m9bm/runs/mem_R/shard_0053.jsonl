@@ -1,0 +1,1 @@
+{"H": ["Int.add_mul_emod_self_left", "congrArg", "congrFun'", "ite_congr"], "H_main_size": 4, "baselines": false, "group": "R/rewrite_B", "id": "B/Int.add_mul_bmod_self_left/4", "key": "main:B/Int.add_mul_bmod_self_left/4", "nctx": 3, "pos": 4, "run": "main", "thm": "Int.add_mul_bmod_self_left", "tier": "B"}

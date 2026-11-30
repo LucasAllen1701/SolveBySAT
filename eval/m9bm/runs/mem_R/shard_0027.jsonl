@@ -1,0 +1,1 @@
+{"H": ["Eq.trans", "Vector.ext", "Vector.getElem_add", "Vector.getElem_mul", "congr", "congrArg", "congrFun'"], "H_main_size": 7, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/Vector.right_distrib", "key": "main:A/Vector.right_distrib", "run": "main", "thm": "Vector.right_distrib", "tier": "A"}

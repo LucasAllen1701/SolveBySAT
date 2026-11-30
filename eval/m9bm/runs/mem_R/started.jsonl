@@ -241,3 +241,9 @@
 {"N":2,"key":"main:A/Vector.getElem?_setIfInBounds_ne"}
 {"N":3,"key":"main:A/Vector.getElem?_setIfInBounds_ne"}
 {"N":4,"key":"main:A/Vector.getElem?_setIfInBounds_ne"}
+{"key":"main:A/Vector.right_distrib"}
+{"key":"main:A/Vector.right_distrib","phase":"sat"}
+{"N":1,"key":"main:A/Vector.right_distrib"}
+{"N":2,"key":"main:A/Vector.right_distrib"}
+{"N":3,"key":"main:A/Vector.right_distrib"}
+{"N":4,"key":"main:A/Vector.right_distrib"}

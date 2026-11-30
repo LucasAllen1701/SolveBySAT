@@ -28,3 +28,4 @@
 {"cap_mb": 10000, "keys": ["main:A/List.append_right_le_iff_of_length_eq"], "peak_mb": 10000, "rc": -15}
 {"cap_mb": 10000, "keys": ["main:A/Lean.Grind.Field.NormNum.sub_eq"], "peak_mb": 4425, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Vector.getElem?_setIfInBounds_ne"], "peak_mb": 3717, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/Vector.right_distrib"], "peak_mb": 10000, "rc": 0}

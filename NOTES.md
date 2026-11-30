@@ -4540,3 +4540,76 @@ scope there only. One node is reserved per remaining case.
   With a hand-made expectation of N = 1 it gives exit 12.
 - Under the 9a-2 and 9a-4 suite settings (rewrite on, liberal), the 9b section changes only the `verbose` guard's
   listed rules (liberal), which `m9a2_classify.py` counts as a message difference.
+
+#### Evaluation (5.4; `eval/m9b/EVAL9B.md`)
+
+- **The run.** The pilot's projection was 16.0 h, under the bound of 24 h, so the full run was made as planned, detached
+  (`Test/m9b_full.sh`). It took about 2 h 40 min (08:19 to 10:59). The projection counted each pilot crash as the
+  300 s watchdog, but the crashes came much sooner. **No stop rule fired** (exit 12, or 3 for a decoder failure) in
+  any run. All 117 crashes are the 2.5 GB memory cap in the SAT phase.
+- **Group B, the benchmark** (40 goals; proved per setting):
+  - every milestone 9 option off: 7;
+  - `cases`: 24;
+  - `iffEq` and `rewrite`: 9;
+  - all three: 30.
+  - By label, with `cases` and with all three:
+    - neither: 7 of 7 in every setting, each at the same N;
+    - cases: 17 of 20 with `cases`, 16 of 20 with all three;
+    - rewrite: 2 of 3 with `rewrite` (none without it);
+    - both: 5 of 10, with all three only.
+  - Not proved in any setting:
+    - labelled cases: `set_union_inter_distrib` and `list_mem_map_of_forall` (no proof up to 10), and
+      `list_mem_append_comm` (out of memory at N = 6 or 7);
+    - labelled rewrite: `list_mem_singleton`;
+    - labelled both: `order_ge_or_lt_of_le`, `div_add`, `div_mul_of_or`, `parity_even_add`, `list_forall_mem_cons`.
+  - `list_cons_subset_cons` is proved at N = 8 with `cases`, but runs out of memory at N = 7 with all three.
+  - Every goal proved in two settings is proved at the same N in both.
+  - 17 of the 24 proofs with `cases` use an elimination node (Or.elim 13, Exists.elim 4, False.elim 7 nodes), and 4
+    nest two or more. The other 7 are the neither goals.
+- **Group F** (49 goals, all of E5's population, Tier A 43 and Tier B 6): 2 proved, neither of them proved in
+  milestone 7. Both are family 1 alone:
+  - `A/Or.elim`, at N = 5;
+  - `A/Or.resolve_left`, at N = 5.
+  - The other two goals of family 1 alone, `A/exists_prop'` and `A/Int.coe_lcm_dvd_iff`, have no proof up to 10.
+  - None of the 45 goals that also need family 3A is proved: 19 have no proof up to 10, 10 time out and 16 crash.
+    Several end at a lower N than in milestone 7, whose setting had no node bounds, `iffEq`, `rewrite` or `cases`.
+- **Group R** (9a-4's 400 specs with `cases`): 198 proved against 9a-4's 194.
+  - **No proof lost**; all 194 are at 9a-4's N.
+  - 4 gained. 3 timeouts in 9a-4 are proved at the same N. `…utf8DecodeChar?.isUTF8ContinuationByte_of_assemble₃_eq_some_right/22`,
+    a timeout at N = 9 in 9a-4, is proved at N = 2 by `False.elim` of a local hypothesis.
+  - Of the 202 runs proved in neither:
+    - 149 end with the same outcome at the same N;
+    - 43 end at a higher N (33 with the same outcome);
+    - 4 end at a lower N;
+    - 6 change outcome at the same N.
+- **Sizes** (countOnly, N = 5, every spec of F and R measured in both settings):
+  - Pooled clause ratio, with cases over without: F 1.598, R 1.070. Decomposition grows most (F 1.850, R 1.084).
+  - Per spec: median F 1.074, R 1.000. Families 12 and 13 together are under 0.3% of the clauses with cases.
+  - The largest per-spec ratios (up to 431,005, `main:A/String.Pos.prev_le`) are 5 specs whose encoding without cases
+    stops at the early exit (s(root) > 5) and with cases does not, since an elimination clause can solve the root.
+
+#### Deviations and decisions (9b)
+
+- The nested split's least N is 9, not the 10 first written (see Tests).
+- `outcomeLog` (testing only) can hit the heartbeat limit with `cases` on at large N, because it re-solves every
+  smaller N in one call. The same call without it succeeds.
+- `eval/m9b/report.py` was changed once after the data was in, and only in what it prints. Its comparison of group R
+  with 9a-4 counted only changes of outcome kind; it now also splits the unproved runs by the N at which they ended,
+  as 9a-4's notes did. No input, setting, limit or stop rule changed.
+
+#### Surprising (9b)
+
+- **Times are not comparable with 9a-4's.** On the N where both runs report unsat, the median ratio to 9a-4 is 0.571
+  for solve time (250 pairs over 1 s) and 0.459 for encode time (157 pairs over 1 s). This is although the CNFs with
+  cases are larger, so it points to the machine's state during 9a-4's run, not to the encoding.
+  - So group R's 43 unproved runs that end at a higher N, and the 3 timeouts proved at the same N, are not evidence
+    for `cases`. Only the proof at N = 2, impossible without `False.elim`, is.
+  - The 4 that end lower are the larger CNFs passing the memory cap sooner.
+- The projection was six times the actual time, because crashes are fast here.
+
+Regression: `Test/run_all.sh` on the tree of this commit (milestones 0 to 9b, with the 9b off-switch, differentials,
+Lean suite and stop rules), 166 min (11:00 to 13:46), `eval/m9b/run_all_end.log`: 0 FAIL lines, every section's
+verdict PASS, and no error in the Lean files. Its only error messages are the expected ones, which 9a-4's end record
+also has: the mutation checks, and the 9a-2 classifier's listed differences (87 against 9a-4's 86; the extra is the
+9b `verbose` guard under the liberal setting, noted under Tests). The detached launch did not record the exit
+status itself.

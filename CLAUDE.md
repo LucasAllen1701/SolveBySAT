@@ -40,7 +40,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9a-4 acceptance (about 4 h 45 min)
+Test/run_all.sh                    # milestones 0 to 9b acceptance (about 5 h)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -70,6 +70,14 @@ Test/m9a4_stopcheck.sh                    # 9a-4: the stop rule, exit 11 (in run
 python3 Test/m9a4_run.py sizes|check|runs pilot|full|project   # 9a-4: measurement, decision rule, rerun
 setsid nohup Test/m9a4_full.sh > eval/m9a4/full_driver.log 2>&1 &   # 9a-4: the rerun (about 2.5 h)
 python3 Test/m9a4_tests.py eval/m9a4/run_all_end.log; python3 eval/m9a4/report.py   # 9a-4: eval/m9a4/TRIM.md
+Test/m9b_offswitch.sh                     # 9b: cases off gives 9a-4's DIMACS with rewrite on (in run_all.sh)
+lake build test_m9bdiff && .lake/build/bin/test_m9bdiff 600 4   # 9b: differentials, fix 1, mutations (in run_all.sh)
+Test/m9b_lean.sh                          # 9b: the Lean suite with cases off and on (in run_all.sh)
+Test/m9b_stopcheck.sh                     # 9b: the stop rules, exit 12 (in run_all.sh)
+python3 Test/m9b_setup.py inputs ../m7-data; python3 Test/m9b_setup.py specs   # 9b: group F, the specs, expect.jsonl
+python3 Test/m9b_run.py runs|sizes pilot|full; … project|status   # 9b: the steps of the run
+setsid nohup Test/m9b_full.sh > eval/m9b/full_driver.log 2>&1 &   # 9b: the full run
+python3 eval/m9b/report.py                # 9b: eval/m9b/EVAL9B.md
 ```
 
 ## Layout and where the data lives
@@ -113,7 +121,7 @@ Requirements:
 Machine differences (CPU speed, RAM) change times and possibly which goals hit the cap. Record the
 machine's specs in NOTES.md before a full run.
 
-## Status (29 November 2026)
+## Status (30 November 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -162,7 +170,14 @@ machine's specs in NOTES.md before a full run.
     rule lists in `Test/M9Lean.lean` and `Test/m9a2_lean.sh` pin it off, with twins that have it on. The 9a-3 rerun with
     trimming: 400 runs, no proof lost, one gained. Testing-only option `solve_by_sat.outcomeLog`; driver stop rule
     with `SOLVE_BY_SAT_EVAL_M9A4=eval/m9a4/expect.jsonl` (exit 11).
-  - **Next: 9b** (cases), only after the owner has checked 9a-4.
+  - **9b is done** (NOTES.md, "9b: family 1"; `eval/m9b/EVAL9B.md`): M9_PLAN 5 with amendments 6.4 and 6.5.
+    `CompileOptions.cases` (option `solve_by_sat.cases`, or `(cases := true)` in the call, after the other options), off by
+    default: elimination clauses for `∨`, `∃` and `False` heads (and `False.elim`), case positions whose children resume
+    their parent's goal (families 12 and 13, literals zc, r, rs), decoded as `Or.elim`, `Exists.elim`, `False.elim`.
+    With `cases` off the CNF is unchanged (54/54, 20/20). Testing-only option `solve_by_sat.casesMutant`. Driver stop
+    rules with `SOLVE_BY_SAT_EVAL_M9B=eval/m9b/expect.jsonl` (exit 12). Benchmark `Test/MathBench.lean`: 7 proved with
+    every option off, 24 with `cases`, 30 with `cases`, `iffEq` and `rewrite`; group R no proof lost, 4 gained.
+  - **Next: 9b-2** (`byContradiction`, `byCases`), only after the owner has checked 9b.
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.
 

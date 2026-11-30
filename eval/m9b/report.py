@@ -33,6 +33,17 @@ def fmt(n):
     return f"{n:,}"
 
 
+def end_N(r):
+    """The N at which an unproved run ended: Nmax, the timed-out N, or the crash's N (as `cell` prints)."""
+    o = r.get("outcome")
+    if o == "no_proof_le_Nmax":
+        return 10
+    if o == "crash":
+        return r.get("last_N")
+    rows = r.get("per_N") or []
+    return max((x.get("N", 0) for x in rows), default=r.get("N"))
+
+
 def cell(r):
     o = r.get("outcome")
     if o == "proved":
@@ -218,7 +229,9 @@ def main():
             c["proved now, not in 9a-4"] += 1; lines.append(f"- `{k}`: {cell(o)} in 9a-4, proved at N = {r['N']} now")
         else:
             same = o.get("outcome") == r.get("outcome")
-            c["not proved in either, same outcome" if same else "not proved in either, outcome changed"] += 1
+            eo, er = end_N(o), end_N(r)
+            at = "at the same N" if er == eo else "at a higher N" if er > eo else "at a lower N"
+            c[f"not proved in either, {'same outcome' if same else 'outcome changed'}, ending {at}"] += 1
     w("| comparison | runs |")
     w("| --- | --- |")
     for k2 in sorted(c):

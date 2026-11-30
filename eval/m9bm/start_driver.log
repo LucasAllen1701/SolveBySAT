@@ -17,3 +17,6 @@ crash(shard, oom) on main:B/Int32.xor_right_inj/1
 crash(shard, oom) on main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13
 shard 0: done; 50 results; 1336 s
 sizes chunk check 0: 40 records, 66 s
+sizes check: 40 of 40 records equal 9b's (fields encode_ms, forest_ms, hwm_mb aside)
+1 specs, 0 done, 1 to run
+shard 0: done; 1 results; 134 s

@@ -1,8 +1,8 @@
 # eval/m9bm: status of stage 9b-m (M9_PLAN 6.6)
 
-Updated 2026-12-01 00:41:03.
+Updated 2026-12-01 00:48:01.
 
-- calib_B: 0 of 40 results
+- calib_B: 40 of 40 results: crash/oom 3, no_proof_le_Nmax 4, proved 29, timeout 4
 - calib_R: 0 of 50 results
 - mem_B_off: 0 of 1 results
 - mem_B_cases: 0 of 2 results

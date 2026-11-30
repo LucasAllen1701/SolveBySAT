@@ -86,3 +86,11 @@
 {"N":6,"key":"main:A/Prod.ext_iff"}
 {"N":7,"key":"main:A/Prod.ext_iff"}
 {"N":8,"key":"main:A/Prod.ext_iff"}
+{"key":"main:A/String.eq_singleton_append"}
+{"key":"main:A/String.eq_singleton_append","phase":"sat"}
+{"N":1,"key":"main:A/String.eq_singleton_append"}
+{"N":2,"key":"main:A/String.eq_singleton_append"}
+{"N":3,"key":"main:A/String.eq_singleton_append"}
+{"N":4,"key":"main:A/String.eq_singleton_append"}
+{"N":5,"key":"main:A/String.eq_singleton_append"}
+{"N":6,"key":"main:A/String.eq_singleton_append"}

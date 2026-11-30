@@ -15,3 +15,4 @@
 {"cap_mb": 10000, "keys": ["main:B/UInt16.add_eq_left/1"], "peak_mb": 2968, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Nat.Internal.Linear.Poly.denote_eq_cancelAux/12"], "peak_mb": 1996, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DTreeMap.Internal.Impl.Equiv.constGetEntryGE!_eq/3"], "peak_mb": 5200, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/String.Slice.sliceTo_sliceTo/12"], "peak_mb": 3482, "rc": 0}

@@ -1,0 +1,1 @@
+{"H": ["Eq.refl", "Eq.symm", "Lean.Grind.Field.NormNum.ofRat_sub", "beq_iff_eq", "congrArg", "implies_congr", "propext"], "H_main_size": 7, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/Lean.Grind.Field.NormNum.sub_eq", "key": "main:A/Lean.Grind.Field.NormNum.sub_eq", "run": "main", "thm": "Lean.Grind.Field.NormNum.sub_eq", "tier": "A"}

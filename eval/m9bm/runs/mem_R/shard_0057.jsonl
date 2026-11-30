@@ -1,0 +1,1 @@
+{"H": ["BitVec.mul_neg", "BitVec.neg_mul", "BitVec.neg_neg", "Eq.trans", "congrArg", "congrFun'", "eq_self"], "H_main_size": 7, "baselines": false, "group": "R/rewrite_B", "id": "B/BitVec.neg_mul_neg/1", "key": "main:B/BitVec.neg_mul_neg/1", "nctx": 3, "pos": 1, "run": "main", "thm": "BitVec.neg_mul_neg", "tier": "B"}

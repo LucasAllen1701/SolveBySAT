@@ -516,3 +516,10 @@
 {"N":2,"key":"main:B/Array.replicate_append_replicate/8"}
 {"N":3,"key":"main:B/Array.replicate_append_replicate/8"}
 {"N":4,"key":"main:B/Array.replicate_append_replicate/8"}
+{"key":"main:B/BitVec.neg_mul_neg/1"}
+{"key":"main:B/BitVec.neg_mul_neg/1","phase":"sat"}
+{"N":1,"key":"main:B/BitVec.neg_mul_neg/1"}
+{"N":2,"key":"main:B/BitVec.neg_mul_neg/1"}
+{"N":3,"key":"main:B/BitVec.neg_mul_neg/1"}
+{"N":4,"key":"main:B/BitVec.neg_mul_neg/1"}
+{"N":5,"key":"main:B/BitVec.neg_mul_neg/1"}

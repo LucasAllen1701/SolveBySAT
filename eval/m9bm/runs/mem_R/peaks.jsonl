@@ -52,3 +52,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Internal.Raw\u2080.Const.get_eq_of_equiv/8"], "peak_mb": 7479, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/BitVec.zero_udiv/1"], "peak_mb": 3021, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Const.get!_insertIfNew/5"], "peak_mb": 2182, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Const.get!_insertIfNew/6"], "peak_mb": 2544, "rc": 0}

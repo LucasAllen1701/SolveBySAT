@@ -1,0 +1,1 @@
+{"H": ["Std.DHashMap.mem_iff_contains", "congrArg", "propext"], "H_main_size": 3, "baselines": false, "group": "R/rewrite_B", "id": "B/Std.DHashMap.Const.get!_insertIfNew/6", "key": "main:B/Std.DHashMap.Const.get!_insertIfNew/6", "nctx": 11, "pos": 6, "run": "main", "thm": "Std.DHashMap.Const.get!_insertIfNew", "tier": "B"}

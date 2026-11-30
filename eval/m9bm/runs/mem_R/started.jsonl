@@ -776,3 +776,11 @@
 {"N":4,"key":"main:A/Array.toList_mkSlice_ric"}
 {"N":5,"key":"main:A/Array.toList_mkSlice_ric"}
 {"N":6,"key":"main:A/Array.toList_mkSlice_ric"}
+{"key":"main:A/List.foldl_toArray'"}
+{"key":"main:A/List.foldl_toArray'","phase":"sat"}
+{"N":1,"key":"main:A/List.foldl_toArray'"}
+{"N":2,"key":"main:A/List.foldl_toArray'"}
+{"N":3,"key":"main:A/List.foldl_toArray'"}
+{"N":4,"key":"main:A/List.foldl_toArray'"}
+{"N":5,"key":"main:A/List.foldl_toArray'"}
+{"N":6,"key":"main:A/List.foldl_toArray'"}

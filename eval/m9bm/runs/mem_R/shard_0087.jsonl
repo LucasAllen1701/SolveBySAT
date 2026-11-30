@@ -1,0 +1,1 @@
+{"H": ["Array.foldl_toList", "Array.mk", "Eq.refl", "Eq.symm", "congrArg"], "H_main_size": 5, "baselines": false, "group": "R/rewrite_A", "id": "A/List.foldl_toArray'", "key": "main:A/List.foldl_toArray'", "run": "main", "thm": "List.foldl_toArray'", "tier": "A"}

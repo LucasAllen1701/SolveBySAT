@@ -1,0 +1,1 @@
+{"H": ["List.append_inj_right", "congrArg", "rfl"], "H_main_size": 3, "baselines": false, "group": "R/rewrite_A", "id": "A/List.append_right_inj", "key": "main:A/List.append_right_inj", "run": "main", "thm": "List.append_right_inj", "tier": "A"}

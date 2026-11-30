@@ -619,3 +619,11 @@
 {"N":2,"key":"main:A/BitVec.neg_mul_neg"}
 {"N":3,"key":"main:A/BitVec.neg_mul_neg"}
 {"N":4,"key":"main:A/BitVec.neg_mul_neg"}
+{"key":"main:A/List.append_right_inj"}
+{"key":"main:A/List.append_right_inj","phase":"sat"}
+{"N":1,"key":"main:A/List.append_right_inj"}
+{"N":2,"key":"main:A/List.append_right_inj"}
+{"N":3,"key":"main:A/List.append_right_inj"}
+{"N":4,"key":"main:A/List.append_right_inj"}
+{"N":5,"key":"main:A/List.append_right_inj"}
+{"N":6,"key":"main:A/List.append_right_inj"}

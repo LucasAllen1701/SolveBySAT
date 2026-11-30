@@ -37,3 +37,4 @@
 {"cap_mb": 10000, "keys": ["main:A/Int8.ofNat_div"], "peak_mb": 2954, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/UInt8.toNat_shiftLeft"], "peak_mb": 3386, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/BitVec.getMsbD_rotateRightAux_of_lt"], "peak_mb": 2084, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/ListSlice.size_mkSlice_rco"], "peak_mb": 7734, "rc": 0}

@@ -323,3 +323,12 @@
 {"N":3,"key":"main:A/BitVec.getMsbD_rotateRightAux_of_lt"}
 {"N":4,"key":"main:A/BitVec.getMsbD_rotateRightAux_of_lt"}
 {"N":5,"key":"main:A/BitVec.getMsbD_rotateRightAux_of_lt"}
+{"key":"main:A/ListSlice.size_mkSlice_rco"}
+{"key":"main:A/ListSlice.size_mkSlice_rco","phase":"sat"}
+{"N":1,"key":"main:A/ListSlice.size_mkSlice_rco"}
+{"N":2,"key":"main:A/ListSlice.size_mkSlice_rco"}
+{"N":3,"key":"main:A/ListSlice.size_mkSlice_rco"}
+{"N":4,"key":"main:A/ListSlice.size_mkSlice_rco"}
+{"N":5,"key":"main:A/ListSlice.size_mkSlice_rco"}
+{"N":6,"key":"main:A/ListSlice.size_mkSlice_rco"}
+{"N":7,"key":"main:A/ListSlice.size_mkSlice_rco"}

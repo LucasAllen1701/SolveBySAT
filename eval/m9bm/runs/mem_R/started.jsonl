@@ -635,3 +635,14 @@
 {"N":4,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
 {"N":5,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
 {"N":6,"key":"main:A/String.Slice.Pattern.Model.dropEndWhile_eq_self_iff_or"}
+{"key":"main:A/Array.iter_equiv_iter_toList"}
+{"key":"main:A/Array.iter_equiv_iter_toList","phase":"sat"}
+{"N":1,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":2,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":3,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":4,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":5,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":6,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":7,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":8,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":9,"key":"main:A/Array.iter_equiv_iter_toList"}

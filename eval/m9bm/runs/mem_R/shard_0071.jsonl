@@ -1,0 +1,1 @@
+{"H": ["Array.iterFromIdx_equiv_iter_drop_toList", "Array.iter_eq_iterFromIdx", "congrArg"], "H_main_size": 3, "baselines": false, "group": "R/rewrite_A", "id": "A/Array.iter_equiv_iter_toList", "key": "main:A/Array.iter_equiv_iter_toList", "run": "main", "thm": "Array.iter_equiv_iter_toList", "tier": "A"}

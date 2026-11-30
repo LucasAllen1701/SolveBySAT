@@ -1,0 +1,5 @@
+{"H": [], "area": "logic", "baselines": false, "group": "B", "id": "logic_or_comm", "key": "bench:logic_or_comm", "label": "cases", "run": "bench", "thm": "MathBench.logic_or_comm", "tier": "A"}
+{"H": ["Nat.lt_or_ge"], "area": "orders", "baselines": false, "group": "B", "id": "order_le_or_lt", "key": "bench:order_le_or_lt", "label": "cases", "run": "bench", "thm": "MathBench.order_le_or_lt", "tier": "A"}
+{"H": ["Nat.mul_assoc"], "area": "divisibility", "baselines": false, "group": "B", "id": "div_trans", "key": "bench:div_trans", "label": "both", "run": "bench", "thm": "MathBench.div_trans", "tier": "A"}
+{"H": [], "area": "sets", "baselines": false, "group": "B", "id": "set_subset_trans", "key": "bench:set_subset_trans", "label": "neither", "run": "bench", "thm": "MathBench.set_subset_trans", "tier": "A"}
+{"H": ["List.mem_append"], "area": "lists", "baselines": false, "group": "B", "id": "list_mem_append_left", "key": "bench:list_mem_append_left", "label": "neither", "run": "bench", "thm": "MathBench.list_mem_append_left", "tier": "A"}

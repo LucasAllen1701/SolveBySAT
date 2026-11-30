@@ -722,3 +722,11 @@
 {"N":5,"key":"main:A/Int64.add_eq_left"}
 {"N":6,"key":"main:A/Int64.add_eq_left"}
 {"N":7,"key":"main:A/Int64.add_eq_left"}
+{"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
+{"key":"main:A/Std.DHashMap.Raw.getKeyD_diff","phase":"sat"}
+{"N":1,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
+{"N":2,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
+{"N":3,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
+{"N":4,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
+{"N":5,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}
+{"N":6,"key":"main:A/Std.DHashMap.Raw.getKeyD_diff"}

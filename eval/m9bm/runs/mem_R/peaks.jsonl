@@ -82,3 +82,4 @@
 {"cap_mb": 10000, "keys": ["main:A/Array.getElem?_swap"], "peak_mb": 7693, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/BitVec.ushiftRight_xor_distrib"], "peak_mb": 6970, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Int64.add_eq_left"], "peak_mb": 7329, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/Std.DHashMap.Raw.getKeyD_diff"], "peak_mb": 10000, "rc": 0}

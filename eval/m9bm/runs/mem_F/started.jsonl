@@ -123,3 +123,15 @@
 {"N":5,"key":"main:A/Lean.Grind.Linarith.zero_ne_one_of_field"}
 {"N":6,"key":"main:A/Lean.Grind.Linarith.zero_ne_one_of_field"}
 {"N":7,"key":"main:A/Lean.Grind.Linarith.zero_ne_one_of_field"}
+{"key":"main:A/Nat.exists_coprime"}
+{"key":"main:A/Nat.exists_coprime","phase":"sat"}
+{"N":1,"key":"main:A/Nat.exists_coprime"}
+{"N":2,"key":"main:A/Nat.exists_coprime"}
+{"N":3,"key":"main:A/Nat.exists_coprime"}
+{"N":4,"key":"main:A/Nat.exists_coprime"}
+{"N":5,"key":"main:A/Nat.exists_coprime"}
+{"N":6,"key":"main:A/Nat.exists_coprime"}
+{"N":7,"key":"main:A/Nat.exists_coprime"}
+{"N":8,"key":"main:A/Nat.exists_coprime"}
+{"N":9,"key":"main:A/Nat.exists_coprime"}
+{"N":10,"key":"main:A/Nat.exists_coprime"}

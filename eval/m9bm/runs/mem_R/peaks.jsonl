@@ -12,3 +12,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Std.Do.WP.pure/6"], "peak_mb": 4022, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Int32.xor_right_inj/1"], "peak_mb": 4679, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"], "peak_mb": 3025, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/UInt16.add_eq_left/1"], "peak_mb": 2968, "rc": 0}

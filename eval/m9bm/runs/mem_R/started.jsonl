@@ -113,3 +113,10 @@
 {"N":3,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
 {"N":4,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
 {"N":5,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"key":"main:B/UInt16.add_eq_left/1"}
+{"key":"main:B/UInt16.add_eq_left/1","phase":"sat"}
+{"N":1,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":2,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":3,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":4,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":5,"key":"main:B/UInt16.add_eq_left/1"}

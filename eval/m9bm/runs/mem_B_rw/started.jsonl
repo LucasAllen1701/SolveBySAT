@@ -20,3 +20,14 @@
 {"N":8,"key":"bench:list_mem_of_mem_cons_of_ne"}
 {"N":9,"key":"bench:list_mem_of_mem_cons_of_ne"}
 {"N":10,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"key":"bench:list_cons_subset_cons"}
+{"key":"bench:list_cons_subset_cons","phase":"sat"}
+{"N":1,"key":"bench:list_cons_subset_cons"}
+{"N":2,"key":"bench:list_cons_subset_cons"}
+{"N":3,"key":"bench:list_cons_subset_cons"}
+{"N":4,"key":"bench:list_cons_subset_cons"}
+{"N":5,"key":"bench:list_cons_subset_cons"}
+{"N":6,"key":"bench:list_cons_subset_cons"}
+{"N":7,"key":"bench:list_cons_subset_cons"}
+{"N":8,"key":"bench:list_cons_subset_cons"}
+{"N":9,"key":"bench:list_cons_subset_cons"}

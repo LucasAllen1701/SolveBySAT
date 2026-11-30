@@ -1,0 +1,1 @@
+{"H": ["Array.extract_congr", "Array.toArray_iterFromIdx", "Eq.refl", "Eq.trans", "Vector.size_toArray", "congrArg", "congrFun'", "eq_self", "of_eq_true"], "H_main_size": 9, "baselines": false, "group": "R/rewrite_A", "id": "A/Vector.toArray_iterFromIdx", "key": "main:A/Vector.toArray_iterFromIdx", "run": "main", "thm": "Vector.toArray_iterFromIdx", "tier": "A"}

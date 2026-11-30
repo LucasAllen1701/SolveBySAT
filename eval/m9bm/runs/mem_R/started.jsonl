@@ -665,3 +665,11 @@
 {"N":7,"key":"main:A/String.Slice.Pattern.Model.isLongestRevMatch_iff_isLongestRevMatchAt_ofSliceTo"}
 {"N":8,"key":"main:A/String.Slice.Pattern.Model.isLongestRevMatch_iff_isLongestRevMatchAt_ofSliceTo"}
 {"N":9,"key":"main:A/String.Slice.Pattern.Model.isLongestRevMatch_iff_isLongestRevMatchAt_ofSliceTo"}
+{"key":"main:A/Vector.toArray_iterFromIdx"}
+{"key":"main:A/Vector.toArray_iterFromIdx","phase":"sat"}
+{"N":1,"key":"main:A/Vector.toArray_iterFromIdx"}
+{"N":2,"key":"main:A/Vector.toArray_iterFromIdx"}
+{"N":3,"key":"main:A/Vector.toArray_iterFromIdx"}
+{"N":4,"key":"main:A/Vector.toArray_iterFromIdx"}
+{"N":5,"key":"main:A/Vector.toArray_iterFromIdx"}
+{"N":6,"key":"main:A/Vector.toArray_iterFromIdx"}

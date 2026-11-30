@@ -125,3 +125,7 @@ shard 87: done; 91 results; 8196 s
 40 specs, 5 done, 35 to run
 crash(shard, oom) on bench:list_mem_append_comm
 shard 0: done; 40 results; 814 s
+400 specs, 5 done, 395 to run
+crash(shard, oom) on main:B/Array.getElem_append_right'/24
+crash(shard, oom) on main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13
+shard 0: done; 55 results; 2268 s

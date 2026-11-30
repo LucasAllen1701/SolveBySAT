@@ -689,3 +689,11 @@
 {"N":4,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
 {"N":5,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
 {"N":6,"key":"main:A/String.Pos.eq_copy_sliceTo_append_get"}
+{"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
+{"key":"main:A/Std.DHashMap.Raw.isEmpty_erase","phase":"sat"}
+{"N":1,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
+{"N":2,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
+{"N":3,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
+{"N":4,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
+{"N":5,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}
+{"N":6,"key":"main:A/Std.DHashMap.Raw.isEmpty_erase"}

@@ -53,3 +53,4 @@
 {"cap_mb": 10000, "keys": ["main:B/BitVec.zero_udiv/1"], "peak_mb": 3021, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Const.get!_insertIfNew/5"], "peak_mb": 2182, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.DHashMap.Const.get!_insertIfNew/6"], "peak_mb": 2544, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Lean.Grind.CommRing.Stepwise.d_step1C/0"], "peak_mb": 6800, "rc": 0}

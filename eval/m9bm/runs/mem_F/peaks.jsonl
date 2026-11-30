@@ -6,3 +6,4 @@
 {"cap_mb": 10000, "keys": ["main:A/List.IsSuffix.filterMap"], "peak_mb": 10000, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/List.Sublist.middle"], "peak_mb": 10000, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/UInt64.toUSize_le"], "peak_mb": 3294, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/Prod.ext_iff"], "peak_mb": 6138, "rc": 0}

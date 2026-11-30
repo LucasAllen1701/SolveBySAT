@@ -1,0 +1,1 @@
+{"H": ["Eq.refl", "Eq.symm", "HEq.refl", "Prod.ext"], "H_main_size": 4, "baselines": false, "group": "F_A", "id": "A/Prod.ext_iff", "key": "main:A/Prod.ext_iff", "run": "main", "thm": "Prod.ext_iff", "tier": "A"}

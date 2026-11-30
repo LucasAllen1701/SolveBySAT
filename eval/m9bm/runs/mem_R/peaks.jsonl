@@ -23,3 +23,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq/3"], "peak_mb": 4938, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Fin.add_one_pos/81"], "peak_mb": 8381, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"], "peak_mb": 1756, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Std.ExtTreeMap.eq_empty_iff_erase_eq_empty_and_not_mem/2"], "peak_mb": 7160, "rc": 0}

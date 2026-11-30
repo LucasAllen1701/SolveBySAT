@@ -385,13 +385,17 @@ def main():
         rows.append([g, len(keys), len(pair), fmt(co), fmt(cn), f"{cn / co:.3f}" if co else "—",
                      f"{med(per):.3f}" if per else "—", f"{max(per):.3f}" if per else "—",
                      sum(r.get("rules_total", 0) for _, r in pair), sum(r.get("rules_total", 0) for r, _ in pair),
+                     sum(1 for k in keys if sz_old.get((k, "rwtrimcases"), {}).get("status") == "internal_error"),
+                     sum(1 for k in keys if sz_new.get((k, "rwtrimcaseslib"), {}).get("status") == "internal_error"),
                      not_ok])
         fo, fn = fam_sum([a for a, _ in pair]), fam_sum([b for _, b in pair])
         fams_all |= set(fo) | set(fn)
         famrows.append((g, fo, fn))
     L += table(["group", "specs", "pairs measured", "clauses, strict", "clauses, liberal", "pooled ratio",
                 "median ratio per spec", "max ratio", "rules kept, liberal", "rules kept, strict",
-                "liberal not measured (memout or crash)"], rows)
+                "internal errors, strict", "internal errors, liberal", "liberal not measured (any cause)"], rows)
+    L += ["", "Only the specs that compiled in both settings are compared (\"pairs measured\"). The internal errors are "
+          "listed in section 5.", ""]
     L += ["", "Clauses by family, pooled over the pairs measured:", ""]
     fr = []
     for f in sorted(fams_all, key=lambda x: (int(x.split()[0]) if x.split()[0].isdigit() else 99, x)):
@@ -426,6 +430,43 @@ def main():
                 rr.append([p, len(ks), kk, row, ro.get((kk, row), 0), rn.get((kk, row), 0)])
     L += table(["part", "runs with both", "kind", "row", "strict", "liberal"], rr)
     L += [""]
+    # ---- the internal error
+    L += ["## 5. A loose bound variable in the liberal selection", ""]
+    ies = sorted((r for r in sz_new_all if r.get("status") == "internal_error"), key=lambda r: r["key"])
+    ies_old = sorted((r for r in sz_old.values() if r.get("status") == "internal_error"), key=lambda r: r["key"])
+    nlib = len(want)
+    L += [f"- Liberal sizes (`rwtrimcaseslib`): {len(ies)} of {nlib} specs raised an internal error "
+          f"({100 * len(ies) / nlib:.1f}%; the owner's limit is 10%). Strict (9b's `rwtrimcases`): {len(ies_old)}."]
+    run_ie = sum(1 for p in PARTS for r in res[p].values() if r.get("outcome") not in
+                 ("proved", "no_proof_le_Nmax", "timeout", "crash"))
+    L += [f"- Runs of every part (calibration, memory reruns, liberal): {run_ie} of "
+          f"{sum(len(res[p]) for p in PARTS)} results have an outcome other than proved, no proof ≤ 10, timeout or "
+          f"crash; none is an internal error. The compiler's shape check runs on every rule it installs, so every "
+          f"rule of a finished run matched its selection.", ""]
+    if ies:
+        def rule_of(msg):
+            m = msg.split("the compiled rule ", 1)
+            return m[1].split(" ", 1)[0] if len(m) > 1 else "?"
+        L += table(["point", "group", "setting", "rule"],
+                   [[r["point"], "F" if r["point"] in {s["key"] for s in s9["F"]} else "R", r["setting"],
+                     f"`{rule_of(r.get('reason', ''))}`"] for r in ies])
+        L += ["", "The message of each, as recorded:", ""]
+        for r in ies:
+            L += [f"- `{r['key']}`:", "", "  ```", "  " + r.get("reason", "").replace("\n", "\n  "), "  ```", ""]
+    L += ["**Diagnosis** (from the record and `SolveBySat/Forest.lean`, `Rules.select`; nothing was changed):", "",
+          "- The liberal variant visits every node of every atom (`nodePaths atom #[]`) and makes a rule at each term "
+          "position, with no check on the path from the atom to the node. It therefore reaches nodes under a binder "
+          "(a `lam` body) of the H statement. The node's context (`blank`) keeps its non-term arguments as they are, "
+          "so a bound variable of the enclosing binder stays loose in it (`bvar:0`, the `i` of the H lemma's outer "
+          "`∃ i`). The compiler builds the rule's statement from the term and abstracts that variable as a clause "
+          "variable (`?i`), so the compiled clause differs from the selection's, and the shape check raises the "
+          "internal error. The rule is global (`local to none`), not local to a case.",
+          "- Strict selection never makes such a rule, as far as the code shows: a spine runs from an atom's root down "
+          "to a source symbol, and each step must be a term position of the node it leaves (`isTerm`, from the "
+          "node's signature). A binder node (`lam`, `pi`) has no signature, so a spine that passes one is counted as "
+          "broken and gives no rule. No strict rule is made below a binder.",
+          "- The fix belongs to the selection-breadth stage (owner, 1 December 2026); 9b-m changes nothing in "
+          "`SolveBySat/`.", ""]
     out = "\n".join(L) + "\n"
     open(os.path.join(HERE, "MEASURE.md"), "w").write(out)
     print(f"wrote eval/m9bm/MEASURE.md ({len(out.splitlines())} lines)")

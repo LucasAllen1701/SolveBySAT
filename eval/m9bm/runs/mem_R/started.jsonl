@@ -286,3 +286,10 @@
 {"N":7,"key":"main:A/Nat.toArray_roc_eq_singleton_iff"}
 {"N":8,"key":"main:A/Nat.toArray_roc_eq_singleton_iff"}
 {"N":9,"key":"main:A/Nat.toArray_roc_eq_singleton_iff"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem","phase":"sat"}
+{"N":1,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
+{"N":2,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
+{"N":3,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
+{"N":4,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
+{"N":5,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}

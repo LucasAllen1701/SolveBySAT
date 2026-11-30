@@ -1,0 +1,10 @@
+{"key":"main:A/USize.toUInt64_ofNatClamp_of_le|rwtrimcaseslib"}
+{"key":"main:A/List.IsInfix.sublist|rwtrimcaseslib"}
+{"key":"main:A/List.Sublist.middle|rwtrimcaseslib"}
+{"key":"main:A/Lean.Grind.Ring.intCast_mul_comm|rwtrimcaseslib"}
+{"key":"main:A/Lean.Grind.Linarith.zero_ne_one_of_field|rwtrimcaseslib"}
+{"key":"main:B/String.Pos.startPos_lt_iff/6|rwtrimcaseslib"}
+{"key":"main:B/Nat.le.intro/0|rwtrimcaseslib"}
+{"key":"main:B/Std.DHashMap.Raw.get?_inter_of_not_mem_left/50|rwtrimcaseslib"}
+{"key":"main:B/Std.DTreeMap.Internal.Impl.getKey?_inter_of_contains_eq_false_left/4|rwtrimcaseslib"}
+{"key":"main:A/Int16.or_not_self|rwtrimcaseslib"}

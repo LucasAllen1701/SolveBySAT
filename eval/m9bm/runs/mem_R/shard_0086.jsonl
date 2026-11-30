@@ -1,0 +1,1 @@
+{"H": ["Array.mkSlice_ric_eq_mkSlice_rco", "Array.toList_mkSlice_rco", "Eq.trans", "List.drop_zero", "congrArg", "congrFun'", "eq_self", "of_eq_true"], "H_main_size": 8, "baselines": false, "group": "R/rewrite_A", "id": "A/Array.toList_mkSlice_ric", "key": "main:A/Array.toList_mkSlice_ric", "run": "main", "thm": "Array.toList_mkSlice_ric", "tier": "A"}

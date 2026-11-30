@@ -129,3 +129,7 @@ shard 0: done; 40 results; 814 s
 crash(shard, oom) on main:B/Array.getElem_append_right'/24
 crash(shard, oom) on main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13
 shard 0: done; 55 results; 2268 s
+crash(shard, oom) on main:B/Array.toList_fst_unzip/4
+crash(shard, oom) on main:B/Std.DTreeMap.Internal.Impl.Const.get!ₘ_eq_getValue!/0
+crash(shard, oom) on main:A/List.append_right_le_iff_of_length_eq
+shard 1: done; 105 results; 4634 s

@@ -99,3 +99,10 @@
 {"N":4,"key":"main:B/Std.Do.WP.pure/6"}
 {"N":5,"key":"main:B/Std.Do.WP.pure/6"}
 {"N":6,"key":"main:B/Std.Do.WP.pure/6"}
+{"key":"main:B/Int32.xor_right_inj/1"}
+{"key":"main:B/Int32.xor_right_inj/1","phase":"sat"}
+{"N":1,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":2,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":3,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":4,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":5,"key":"main:B/Int32.xor_right_inj/1"}

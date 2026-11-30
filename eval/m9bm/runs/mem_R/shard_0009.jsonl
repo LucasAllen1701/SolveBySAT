@@ -1,0 +1,1 @@
+{"H": ["BitVec.xor_right_inj", "Eq.symm", "Eq.trans", "Int32.toBitVec_inj", "Int32.toBitVec_xor", "congr", "congrArg", "iff_self", "propext"], "H_main_size": 9, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/Int32.xor_right_inj/1", "key": "main:B/Int32.xor_right_inj/1", "nctx": 3, "pos": 1, "run": "main", "thm": "Int32.xor_right_inj", "tier": "B"}

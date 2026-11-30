@@ -382,3 +382,14 @@
 {"N":4,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_erase!_self"}
 {"N":5,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_erase!_self"}
 {"N":6,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_erase!_self"}
+{"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"key":"main:A/Std.Internal.List.getKey?_insertEntry_self","phase":"sat"}
+{"N":1,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":2,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":3,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":4,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":5,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":6,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":7,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":8,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":9,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}

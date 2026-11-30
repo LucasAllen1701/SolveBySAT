@@ -122,3 +122,6 @@ shard 84: done; 88 results; 7959 s
 shard 85: done; 89 results; 8078 s
 shard 86: done; 90 results; 8155 s
 shard 87: done; 91 results; 8196 s
+40 specs, 5 done, 35 to run
+crash(shard, oom) on bench:list_mem_append_comm
+shard 0: done; 40 results; 814 s

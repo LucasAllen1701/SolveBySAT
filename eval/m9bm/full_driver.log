@@ -34,3 +34,5 @@ shard 1: done; 5 results; 136 s
 shard 2: done; 6 results; 171 s
 shard 3: done; 7 results; 229 s
 shard 4: done; 8 results; 294 s
+crash(shard, oom) on main:B/List.find?_eq_some_iff_append/67
+shard 5: done; 9 results; 423 s

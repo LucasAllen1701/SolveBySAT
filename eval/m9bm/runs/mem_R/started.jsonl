@@ -68,3 +68,9 @@
 {"N":5,"key":"main:B/Int16.le_of_lt/2"}
 {"N":6,"key":"main:B/Int16.le_of_lt/2"}
 {"N":7,"key":"main:B/Int16.le_of_lt/2"}
+{"key":"main:B/List.find?_eq_some_iff_append/67"}
+{"key":"main:B/List.find?_eq_some_iff_append/67","phase":"sat"}
+{"N":1,"key":"main:B/List.find?_eq_some_iff_append/67"}
+{"N":2,"key":"main:B/List.find?_eq_some_iff_append/67"}
+{"N":3,"key":"main:B/List.find?_eq_some_iff_append/67"}
+{"N":4,"key":"main:B/List.find?_eq_some_iff_append/67"}

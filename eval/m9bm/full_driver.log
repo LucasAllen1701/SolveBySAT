@@ -152,3 +152,7 @@ crash(shard, oom) on main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26
 crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self
 crash(shard, oom) on main:A/Vector.mem_singleton
 shard 5: done; 305 results; 13383 s
+crash(shard, oom) on main:A/Std.DHashMap.Raw.isEmpty_erase
+crash(shard, oom) on main:A/Std.Rxi.LawfulHasSize.ofMap
+crash(shard, oom) on main:A/Array.toList_mkSlice_ric
+shard 6: done; 355 results; 16710 s

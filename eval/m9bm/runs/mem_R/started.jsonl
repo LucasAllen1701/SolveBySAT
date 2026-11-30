@@ -247,3 +247,15 @@
 {"N":2,"key":"main:A/Vector.right_distrib"}
 {"N":3,"key":"main:A/Vector.right_distrib"}
 {"N":4,"key":"main:A/Vector.right_distrib"}
+{"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback","phase":"sat"}
+{"N":1,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":2,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":3,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":4,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":5,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":6,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":7,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":8,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":9,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}
+{"N":10,"key":"main:A/Std.DHashMap.Raw.getKeyD_eq_fallback"}

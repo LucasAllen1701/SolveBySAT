@@ -8,3 +8,15 @@
 {"N":6,"key":"bench:list_mem_append_comm"}
 {"N":7,"key":"bench:list_mem_append_comm"}
 {"N":8,"key":"bench:list_mem_append_comm"}
+{"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"key":"bench:list_mem_of_mem_cons_of_ne","phase":"sat"}
+{"N":1,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":2,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":3,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":4,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":5,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":6,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":7,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":8,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":9,"key":"bench:list_mem_of_mem_cons_of_ne"}
+{"N":10,"key":"bench:list_mem_of_mem_cons_of_ne"}

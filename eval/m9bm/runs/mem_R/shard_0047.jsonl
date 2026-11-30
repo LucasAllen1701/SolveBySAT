@@ -1,0 +1,1 @@
+{"H": ["Eq.symm", "Int.lt_iff_le_and_ne", "Int8.le_iff_toInt_le", "Int8.lt_iff_toInt_lt", "Int8.toInt_inj", "congrArg", "implies_congr", "propext"], "H_main_size": 8, "baselines": false, "group": "R/g1_control", "id": "B/Int8.lt_of_le_of_ne/0", "key": "main:B/Int8.lt_of_le_of_ne/0", "nctx": 2, "pos": 0, "run": "main", "thm": "Int8.lt_of_le_of_ne", "tier": "B"}

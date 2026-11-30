@@ -1,0 +1,1 @@
+{"H": ["BitVec.toNat_ofNat", "BitVec.toNat_shiftLeft", "Eq.trans", "UInt8.toBitVec_shiftLeft", "congrArg", "congrFun'", "eq_self", "of_eq_true"], "H_main_size": 8, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/UInt8.toNat_shiftLeft", "key": "main:A/UInt8.toNat_shiftLeft", "run": "main", "thm": "UInt8.toNat_shiftLeft", "tier": "A"}

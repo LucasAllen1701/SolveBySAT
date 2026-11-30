@@ -575,3 +575,11 @@
 {"N":7,"key":"main:B/Int.mem_toNat?/1"}
 {"N":8,"key":"main:B/Int.mem_toNat?/1"}
 {"N":9,"key":"main:B/Int.mem_toNat?/1"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self","phase":"sat"}
+{"N":1,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":2,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":3,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":4,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":5,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":6,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}

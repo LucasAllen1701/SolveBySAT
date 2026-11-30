@@ -293,3 +293,14 @@
 {"N":3,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
 {"N":4,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
 {"N":5,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem"}
+{"key":"main:A/Int8.ofNat_div"}
+{"key":"main:A/Int8.ofNat_div","phase":"sat"}
+{"N":1,"key":"main:A/Int8.ofNat_div"}
+{"N":2,"key":"main:A/Int8.ofNat_div"}
+{"N":3,"key":"main:A/Int8.ofNat_div"}
+{"N":4,"key":"main:A/Int8.ofNat_div"}
+{"N":5,"key":"main:A/Int8.ofNat_div"}
+{"N":6,"key":"main:A/Int8.ofNat_div"}
+{"N":7,"key":"main:A/Int8.ofNat_div"}
+{"N":8,"key":"main:A/Int8.ofNat_div"}
+{"N":9,"key":"main:A/Int8.ofNat_div"}

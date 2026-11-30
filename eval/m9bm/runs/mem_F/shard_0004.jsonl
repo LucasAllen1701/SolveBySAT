@@ -1,0 +1,1 @@
+{"H": ["List.filterMap_append", "List.suffix_append", "congrArg"], "H_main_size": 3, "baselines": false, "group": "F_A", "id": "A/List.IsSuffix.filterMap", "key": "main:A/List.IsSuffix.filterMap", "run": "main", "thm": "List.IsSuffix.filterMap", "tier": "A"}

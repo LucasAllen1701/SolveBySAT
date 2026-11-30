@@ -102,3 +102,15 @@
 {"N":4,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
 {"N":5,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
 {"N":6,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
+{"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"key":"main:A/Int.natAbs_dvd_natAbs","phase":"sat"}
+{"N":1,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":2,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":3,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":4,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":5,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":6,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":7,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":8,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":9,"key":"main:A/Int.natAbs_dvd_natAbs"}
+{"N":10,"key":"main:A/Int.natAbs_dvd_natAbs"}

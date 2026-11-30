@@ -1,0 +1,1 @@
+{"H": ["Eq.refl", "Eq.symm", "Int.dvd_mul_right", "Int.mul_neg", "Int.natAbs_eq_natAbs_iff", "Int.natAbs_mul", "Int.natAbs_natCast", "congrArg", "propext"], "H_main_size": 9, "baselines": false, "group": "F_A", "id": "A/Int.natAbs_dvd_natAbs", "key": "main:A/Int.natAbs_dvd_natAbs", "run": "main", "thm": "Int.natAbs_dvd_natAbs", "tier": "A"}

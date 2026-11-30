@@ -34,3 +34,9 @@
 {"N":7,"key":"main:B/Std.DTreeMap.Raw.mem_of_mem_union_of_not_mem_left/0"}
 {"N":8,"key":"main:B/Std.DTreeMap.Raw.mem_of_mem_union_of_not_mem_left/0"}
 {"N":9,"key":"main:B/Std.DTreeMap.Raw.mem_of_mem_union_of_not_mem_left/0"}
+{"key":"main:B/List.mergeSort_pair/30"}
+{"key":"main:B/List.mergeSort_pair/30","phase":"sat"}
+{"N":1,"key":"main:B/List.mergeSort_pair/30"}
+{"N":2,"key":"main:B/List.mergeSort_pair/30"}
+{"N":3,"key":"main:B/List.mergeSort_pair/30"}
+{"N":4,"key":"main:B/List.mergeSort_pair/30"}

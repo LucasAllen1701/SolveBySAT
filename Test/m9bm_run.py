@@ -178,6 +178,7 @@ def runs(which, pub):
 
 
 SIZE_TIMING = ("encode_ms", "forest_ms", "hwm_mb")
+IE_LIMIT = 0.10
 
 
 def sizes(which, pub):
@@ -207,8 +208,22 @@ def sizes(which, pub):
                 continue
             cs = os.path.join(out, "chunks", f"{which}_{i // CHUNK:03d}.jsonl")
             jdump(cs, part)
-            rc, _ = capped_loop([EXE, "sizes9a", cs, results, started, "5", ",".join(settings)], results, started,
-                                want, f"sizes chunk {which} {i // CHUNK}")
+            while True:
+                ie0 = sum(1 for r in load(results) if r.get("status") == "internal_error")
+                rc, _ = capped_loop([EXE, "sizes9a", cs, results, started, "5", ",".join(settings)], results, started,
+                                    want, f"sizes chunk {which} {i // CHUNK}")
+                # owner, 1 December 2026 (PROMPT_m9bm_fix): an internal error is recorded (sizes9a writes its record,
+                # then exits 3) and the run goes on; none is skipped or retried. More than 10% of the liberal sizes
+                # specs with one stops it.
+                ie = sum(1 for r in load(results) if r.get("status") == "internal_error")
+                if rc == 3 and ie > ie0:
+                    print(f"sizes: internal error recorded ({ie} so far); continuing", flush=True)
+                    if which != "check" and ie > IE_LIMIT * len(specs9b("F") + specs9b("R")):
+                        print(f"sizes: STOP: {ie} internal errors, over {IE_LIMIT:.0%} of the liberal sizes specs",
+                              flush=True)
+                        break
+                    continue
+                break
             if pub:
                 publish(f"eval/m9bm: sizes {which}, {len(load(results))} records")
             if rc:

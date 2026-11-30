@@ -163,3 +163,4 @@ sizes chunk full 1: STOP (internal error): ero, c:Nat, c:instLTNat, bvar:0, c:Li
  c:Eq(lvl:succ(lvl:zero), pi(c:LT.lt(lvl:zero, c:Nat, c:instLTNat, bvar:0, c:List.length(?rw.Exists.congr.1@H#23.κ0, ?rw.Exists.congr.1@H#23.κ1, ?rw.Exists.congr.1@H#23.κ2)), sort(lvl:zero)), ?rw.Exists.congr.1@H#23.a, ?rw.Exists.congr.1@H#23.b)] (local to none) of the selection (M9_PLAN 3.1)
 [memrun] peak 753 MB, wall 49.7 s, status 3
 
+m9bm_full: STOP (sizes exited 3)

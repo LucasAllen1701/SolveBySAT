@@ -1,0 +1,1 @@
+{"H": ["Array.append_empty", "Eq.trans", "List.map_nil", "congrArg"], "H_main_size": 4, "baselines": false, "group": "R/rewrite_B", "id": "B/List.foldl_push_eq_append/4", "key": "main:B/List.foldl_push_eq_append/4", "nctx": 6, "pos": 4, "run": "main", "thm": "List.foldl_push_eq_append", "tier": "B"}

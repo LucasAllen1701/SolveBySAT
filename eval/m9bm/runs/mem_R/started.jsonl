@@ -523,3 +523,10 @@
 {"N":3,"key":"main:B/BitVec.neg_mul_neg/1"}
 {"N":4,"key":"main:B/BitVec.neg_mul_neg/1"}
 {"N":5,"key":"main:B/BitVec.neg_mul_neg/1"}
+{"key":"main:B/List.foldl_push_eq_append/4"}
+{"key":"main:B/List.foldl_push_eq_append/4","phase":"sat"}
+{"N":1,"key":"main:B/List.foldl_push_eq_append/4"}
+{"N":2,"key":"main:B/List.foldl_push_eq_append/4"}
+{"N":3,"key":"main:B/List.foldl_push_eq_append/4"}
+{"N":4,"key":"main:B/List.foldl_push_eq_append/4"}
+{"N":5,"key":"main:B/List.foldl_push_eq_append/4"}

@@ -9,3 +9,4 @@
 {"cap_mb": 10000, "keys": ["main:B/List.find?_eq_some_iff_append/67"], "peak_mb": 10000, "rc": -9}
 {"cap_mb": 10000, "keys": ["main:B/Array.getElem_append_right'/24"], "peak_mb": 6521, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Array.append_right_inj/0"], "peak_mb": 8039, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Std.Do.WP.pure/6"], "peak_mb": 4022, "rc": 0}

@@ -1,0 +1,1 @@
+{"H": ["Std.Do.WPMonad.wp_pure", "congrArg"], "H_main_size": 2, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/Std.Do.WP.pure/6", "key": "main:B/Std.Do.WP.pure/6", "nctx": 7, "pos": 6, "run": "main", "thm": "Std.Do.WP.pure", "tier": "B"}

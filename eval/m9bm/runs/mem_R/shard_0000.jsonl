@@ -1,0 +1,1 @@
+{"H": ["BitVec.toNat_ofNat", "BitVec.toNat_udiv", "Eq.trans", "Nat.zero_div", "congr", "congrArg", "congrFun'"], "H_main_size": 7, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/BitVec.zero_udiv/4", "key": "main:B/BitVec.zero_udiv/4", "nctx": 2, "pos": 4, "run": "main", "thm": "BitVec.zero_udiv", "tier": "B"}

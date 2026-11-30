@@ -22,3 +22,5 @@ sizes check: 40 of 40 records equal 9b's (fields encode_ms, forest_ms, hwm_mb as
 shard 0: done; 1 results; 134 s
 1 specs, 0 done, 1 to run
 shard 0: done; 1 results; 126 s
+3 specs, 0 done, 3 to run
+shard 0: done; 1 results; 39 s

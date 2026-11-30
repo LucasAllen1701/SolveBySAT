@@ -69,3 +69,4 @@
 {"cap_mb": 10000, "keys": ["main:A/Vector.mem_singleton"], "peak_mb": 9399, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/BitVec.DivModState.umod_eq_of_lawful"], "peak_mb": 4450, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Std.DTreeMap.Const.get!_diff_of_not_mem_left"], "peak_mb": 6766, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/BitVec.neg_mul_neg"], "peak_mb": 4185, "rc": 0}

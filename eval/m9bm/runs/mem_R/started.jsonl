@@ -613,3 +613,9 @@
 {"N":7,"key":"main:A/Std.DTreeMap.Const.get!_diff_of_not_mem_left"}
 {"N":8,"key":"main:A/Std.DTreeMap.Const.get!_diff_of_not_mem_left"}
 {"N":9,"key":"main:A/Std.DTreeMap.Const.get!_diff_of_not_mem_left"}
+{"key":"main:A/BitVec.neg_mul_neg"}
+{"key":"main:A/BitVec.neg_mul_neg","phase":"sat"}
+{"N":1,"key":"main:A/BitVec.neg_mul_neg"}
+{"N":2,"key":"main:A/BitVec.neg_mul_neg"}
+{"N":3,"key":"main:A/BitVec.neg_mul_neg"}
+{"N":4,"key":"main:A/BitVec.neg_mul_neg"}

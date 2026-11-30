@@ -66,3 +66,4 @@
 {"cap_mb": 10000, "keys": ["main:B/UInt16.lt_iff_le_and_ne/0"], "peak_mb": 4864, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Int.mem_toNat?/1"], "peak_mb": 3800, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"], "peak_mb": 6316, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:A/Vector.mem_singleton"], "peak_mb": 9399, "rc": 0}

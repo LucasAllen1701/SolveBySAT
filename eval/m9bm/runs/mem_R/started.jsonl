@@ -583,3 +583,11 @@
 {"N":4,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
 {"N":5,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
 {"N":6,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"key":"main:A/Vector.mem_singleton"}
+{"key":"main:A/Vector.mem_singleton","phase":"sat"}
+{"N":1,"key":"main:A/Vector.mem_singleton"}
+{"N":2,"key":"main:A/Vector.mem_singleton"}
+{"N":3,"key":"main:A/Vector.mem_singleton"}
+{"N":4,"key":"main:A/Vector.mem_singleton"}
+{"N":5,"key":"main:A/Vector.mem_singleton"}
+{"N":6,"key":"main:A/Vector.mem_singleton"}

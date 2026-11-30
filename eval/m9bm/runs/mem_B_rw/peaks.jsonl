@@ -1,3 +1,4 @@
 {"cap_mb": 10000, "keys": ["bench:list_mem_append_comm"], "peak_mb": 6051, "rc": 0}
 {"cap_mb": 10000, "keys": ["bench:list_mem_of_mem_cons_of_ne"], "peak_mb": 4716, "rc": 0}
 {"cap_mb": 10000, "keys": ["bench:list_cons_subset_cons"], "peak_mb": 6433, "rc": 0}
+{"cap_mb": 10000, "keys": ["bench:list_forall_mem_cons"], "peak_mb": 3048, "rc": 0}

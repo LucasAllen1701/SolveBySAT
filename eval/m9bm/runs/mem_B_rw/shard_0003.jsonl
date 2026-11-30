@@ -1,0 +1,1 @@
+{"H": ["List.mem_cons"], "area": "lists", "baselines": false, "group": "B", "id": "list_forall_mem_cons", "key": "bench:list_forall_mem_cons", "label": "both", "run": "bench", "thm": "MathBench.list_forall_mem_cons", "tier": "A"}

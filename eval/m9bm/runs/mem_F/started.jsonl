@@ -9,3 +9,12 @@
 {"N":7,"key":"main:A/List.getElem?_of_mem"}
 {"N":8,"key":"main:A/List.getElem?_of_mem"}
 {"N":9,"key":"main:A/List.getElem?_of_mem"}
+{"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"key":"main:A/Int.natAbs_eq_natAbs_iff","phase":"sat"}
+{"N":1,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"N":2,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"N":3,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"N":4,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"N":5,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"N":6,"key":"main:A/Int.natAbs_eq_natAbs_iff"}
+{"N":7,"key":"main:A/Int.natAbs_eq_natAbs_iff"}

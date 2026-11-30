@@ -208,3 +208,12 @@
 {"N":2,"key":"main:B/Std.ExtTreeMap.eq_empty_iff_erase_eq_empty_and_not_mem/2"}
 {"N":3,"key":"main:B/Std.ExtTreeMap.eq_empty_iff_erase_eq_empty_and_not_mem/2"}
 {"N":4,"key":"main:B/Std.ExtTreeMap.eq_empty_iff_erase_eq_empty_and_not_mem/2"}
+{"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul","phase":"sat"}
+{"N":1,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"N":2,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"N":3,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"N":4,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"N":5,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"N":6,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"N":7,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}

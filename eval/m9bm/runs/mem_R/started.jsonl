@@ -267,3 +267,11 @@
 {"N":4,"key":"main:A/BitVec.allOnes_or"}
 {"N":5,"key":"main:A/BitVec.allOnes_or"}
 {"N":6,"key":"main:A/BitVec.allOnes_or"}
+{"key":"main:A/String.revSkip?_toSlice"}
+{"key":"main:A/String.revSkip?_toSlice","phase":"sat"}
+{"N":1,"key":"main:A/String.revSkip?_toSlice"}
+{"N":2,"key":"main:A/String.revSkip?_toSlice"}
+{"N":3,"key":"main:A/String.revSkip?_toSlice"}
+{"N":4,"key":"main:A/String.revSkip?_toSlice"}
+{"N":5,"key":"main:A/String.revSkip?_toSlice"}
+{"N":6,"key":"main:A/String.revSkip?_toSlice"}

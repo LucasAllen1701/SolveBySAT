@@ -1,0 +1,9 @@
+{"key":"bench:list_mem_append_comm"}
+{"key":"bench:list_mem_append_comm","phase":"sat"}
+{"N":1,"key":"bench:list_mem_append_comm"}
+{"N":2,"key":"bench:list_mem_append_comm"}
+{"N":3,"key":"bench:list_mem_append_comm"}
+{"N":4,"key":"bench:list_mem_append_comm"}
+{"N":5,"key":"bench:list_mem_append_comm"}
+{"N":6,"key":"bench:list_mem_append_comm"}
+{"N":7,"key":"bench:list_mem_append_comm"}

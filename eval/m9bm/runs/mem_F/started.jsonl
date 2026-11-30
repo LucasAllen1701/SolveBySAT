@@ -94,3 +94,11 @@
 {"N":4,"key":"main:A/String.eq_singleton_append"}
 {"N":5,"key":"main:A/String.eq_singleton_append"}
 {"N":6,"key":"main:A/String.eq_singleton_append"}
+{"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
+{"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd","phase":"sat"}
+{"N":1,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
+{"N":2,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
+{"N":3,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
+{"N":4,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
+{"N":5,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}
+{"N":6,"key":"main:A/Lean.Grind.Field.intCast_div_of_dvd"}

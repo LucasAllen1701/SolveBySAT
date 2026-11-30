@@ -106,3 +106,10 @@
 {"N":3,"key":"main:B/Int32.xor_right_inj/1"}
 {"N":4,"key":"main:B/Int32.xor_right_inj/1"}
 {"N":5,"key":"main:B/Int32.xor_right_inj/1"}
+{"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13","phase":"sat"}
+{"N":1,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":2,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":3,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":4,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":5,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}

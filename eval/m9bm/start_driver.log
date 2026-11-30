@@ -45,3 +45,4 @@ sizes chunk pilot 0: 10 records, 277 s
 - Runs: 9.45 h projected (the driver adds a few seconds per shard; the memory reruns run one per shard, so each also pays the import, about 10 s).
 - Sizes (N = 5, rwtrimcaseslib): 279 s for the pilot's 10 specs, 27.9 s per spec, 439 specs left: 3.40 h projected.
 - **Total: 12.9 h** (the bound of 6.6 is about 24 h).
+m9bm_start: done

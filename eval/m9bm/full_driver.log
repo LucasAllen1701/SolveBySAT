@@ -159,3 +159,7 @@ shard 6: done; 355 results; 16710 s
 shard 7: done; 400 results; 16872 s
 2 specs, 2 done, 0 to run
 sizes chunk full 0: 27 records, 56 s
+sizes chunk full 1: STOP (internal error): ero, c:Nat, c:instLTNat, bvar:0, c:List.length(?rw.Exists.congr.1@H#23.κ0, ?rw.Exists.congr.1@H#23.κ1, ?rw.Exists.congr.1@H#23.κ2)), ?rw.Exists.congr.1@H#23.b)),
+ c:Eq(lvl:succ(lvl:zero), pi(c:LT.lt(lvl:zero, c:Nat, c:instLTNat, bvar:0, c:List.length(?rw.Exists.congr.1@H#23.κ0, ?rw.Exists.congr.1@H#23.κ1, ?rw.Exists.congr.1@H#23.κ2)), sort(lvl:zero)), ?rw.Exists.congr.1@H#23.a, ?rw.Exists.congr.1@H#23.b)] (local to none) of the selection (M9_PLAN 3.1)
+[memrun] peak 753 MB, wall 49.7 s, status 3
+

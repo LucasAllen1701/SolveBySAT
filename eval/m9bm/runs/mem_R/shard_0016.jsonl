@@ -1,0 +1,1 @@
+{"H": ["Array.fst_unzip", "Array.toList_map", "Eq.trans", "congrArg"], "H_main_size": 4, "baselines": false, "group": "R/g1_rewrite_B", "id": "B/Array.toList_fst_unzip/4", "key": "main:B/Array.toList_fst_unzip/4", "nctx": 3, "pos": 4, "run": "main", "thm": "Array.toList_fst_unzip", "tier": "B"}

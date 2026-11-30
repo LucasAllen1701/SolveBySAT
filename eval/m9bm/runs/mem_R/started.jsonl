@@ -150,3 +150,10 @@
 {"N":3,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
 {"N":4,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
 {"N":5,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
+{"key":"main:B/Array.toList_fst_unzip/4"}
+{"key":"main:B/Array.toList_fst_unzip/4","phase":"sat"}
+{"N":1,"key":"main:B/Array.toList_fst_unzip/4"}
+{"N":2,"key":"main:B/Array.toList_fst_unzip/4"}
+{"N":3,"key":"main:B/Array.toList_fst_unzip/4"}
+{"N":4,"key":"main:B/Array.toList_fst_unzip/4"}
+{"N":5,"key":"main:B/Array.toList_fst_unzip/4"}

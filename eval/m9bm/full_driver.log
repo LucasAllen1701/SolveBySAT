@@ -164,3 +164,5 @@ sizes chunk full 1: STOP (internal error): ero, c:Nat, c:instLTNat, bvar:0, c:Li
 [memrun] peak 753 MB, wall 49.7 s, status 3
 
 m9bm_full: STOP (sizes exited 3)
+== relaunch Tue Dec  1 10:52:24 AM AEDT 2026
+1 specs, 1 done, 0 to run

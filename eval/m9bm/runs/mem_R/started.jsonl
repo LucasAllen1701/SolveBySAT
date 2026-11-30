@@ -543,3 +543,12 @@
 {"N":1,"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"}
 {"N":2,"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"}
 {"N":3,"key":"main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"}
+{"key":"main:B/Nat.zero_or/6"}
+{"key":"main:B/Nat.zero_or/6","phase":"sat"}
+{"N":1,"key":"main:B/Nat.zero_or/6"}
+{"N":2,"key":"main:B/Nat.zero_or/6"}
+{"N":3,"key":"main:B/Nat.zero_or/6"}
+{"N":4,"key":"main:B/Nat.zero_or/6"}
+{"N":5,"key":"main:B/Nat.zero_or/6"}
+{"N":6,"key":"main:B/Nat.zero_or/6"}
+{"N":7,"key":"main:B/Nat.zero_or/6"}

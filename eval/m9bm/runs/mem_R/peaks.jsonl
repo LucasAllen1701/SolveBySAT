@@ -62,3 +62,4 @@
 {"cap_mb": 10000, "keys": ["main:B/List.foldl_push_eq_append/4"], "peak_mb": 3923, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/UInt64.toUInt16_xor/3"], "peak_mb": 4107, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5"], "peak_mb": 3291, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/Nat.zero_or/6"], "peak_mb": 4959, "rc": 0}

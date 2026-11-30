@@ -1,0 +1,1 @@
+{"H": ["Bool.or_true", "Eq.trans", "congrArg", "congrFun'", "eq_self", "ite_eq_left_of_eq_true", "of_eq_true"], "H_main_size": 7, "baselines": false, "group": "R/rewrite_B", "id": "B/Nat.zero_or/6", "key": "main:B/Nat.zero_or/6", "nctx": 1, "pos": 6, "run": "main", "thm": "Nat.zero_or", "tier": "B"}

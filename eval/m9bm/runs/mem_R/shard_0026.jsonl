@@ -1,0 +1,1 @@
+{"H": ["Eq.trans", "Vector.getElem?_setIfInBounds", "congrArg", "congrFun'", "eq_false", "eq_self", "ite_eq_right_of_eq_false", "of_eq_true"], "H_main_size": 8, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/Vector.getElem?_setIfInBounds_ne", "key": "main:A/Vector.getElem?_setIfInBounds_ne", "run": "main", "thm": "Vector.getElem?_setIfInBounds_ne", "tier": "A"}

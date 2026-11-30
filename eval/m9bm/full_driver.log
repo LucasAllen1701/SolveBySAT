@@ -57,3 +57,4 @@ shard 23: done; 27 results; 1827 s
 crash(shard, oom) on main:A/List.append_right_le_iff_of_length_eq
 shard 24: done; 28 results; 1982 s
 shard 25: done; 29 results; 2058 s
+shard 26: done; 30 results; 2108 s

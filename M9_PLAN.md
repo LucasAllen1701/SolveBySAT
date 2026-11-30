@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9a-4 are complete (sections 2 to 4, amendments 6.1 to 6.4). 9b (family 1) has started (section 5, amendment 6.4). 9b-2, 9c, selection breadth and 9d follow (5.6).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9b are complete (sections 2 to 5, amendments 6.1 to 6.6). 9b-m, a measurement of the liberal variant and the memory reruns on a new test machine, has started (6.6). Selection breadth comes next, then 9b-2, 9c and 9d (5.6, 6.6).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -510,3 +510,68 @@ In both cases, one slot of the case child gets two links that can require differ
 - **No elimination clause for a head `∃ x : P, A` over a proposition `P`,** with a note. This follows SPEC 2.1, which rejects a target `∃` over a proposition.
 
 The argument of step 4, with both fixes, is recorded in NOTES.md ("9b: family 1") and committed before step 5.
+
+### 6.6 After 9b: a new test machine, the memory reruns, and selection measured first (30 November 2026)
+
+**9b record.** NOTES.md ("9b: family 1") and `eval/m9b/EVAL9B.md` have the details. The stage was checked independently:
+
+- M9_PLAN.md and M9_DESIGN.md on `m9` have the md5 sums given;
+- the benchmark was committed (`87412f5`) before the argument and the code, and is unchanged;
+- EVAL9B.md regenerates byte-identically;
+- the outcomes recount per setting;
+- group R recomputes against 9a-4: no proof lost, every proof at 9a-4's N, and 4 gained.
+
+What it found:
+
+- **The tests:**
+  - the off-switches gave 54 of 54 and 20 of 20 identical encodings;
+  - the differentials gave 0 mismatches over 3,000 comparisons, with 251 proofs using an elimination clause and 73 nesting two;
+  - fix 1's forest loses its proof without the fresh copies;
+  - the four mutation checks fire;
+  - the Lean suite gave 212 equal calls.
+- **The benchmark**, proved per setting: every option off 7, `cases` 24, `iffEq` and `rewrite` 9, all three 30. Of the 10 goals not proved with all three:
+  - three exceed 10 nodes or time out;
+  - three end at the memory cap;
+  - three rewrite with an equation whose two sides are clause variables, so strict selection makes no rule for it (`list_mem_singleton`, `order_ge_or_lt_of_le`, `list_forall_mem_cons`);
+  - one needs `List.mem_map`, which is rejected as not first order.
+- **Group F:** 2 of 49 proved. **Group R:** 198 against 194, with no proof lost.
+- **Sizes.** Pooled, `cases` adds 7% to group R's clauses and 60% to group F's.
+
+**Decisions** (the owner, 30 November 2026):
+
+1. **9b is accepted,** with its deviations:
+   - the nested split's least N is 9;
+   - `outcomeLog` can exceed the heartbeat limit with `cases`;
+   - `report.py` was changed after the data, in what it prints only.
+
+   From now on, every end record states `run_all`'s exit status.
+2. **Selection breadth comes before 9b-2 and 9c.** It starts with a measurement, 9b-m below, of what the liberal variant gains and costs. The middle variant is designed from it. For a polymorphic lemma, the sides' types are clause variables too, so a variant restricted by type would select as the liberal one does.
+3. **A new test machine.** From 9b-m on, the work runs on a second computer used only for computation:
+   - CPU: an Intel Core i7-3930K, 6 cores and 12 threads, 3.2 to 3.8 GHz;
+   - 15 GiB of memory and 2 GiB of swap;
+   - Arch Linux.
+
+   While runs are going, only Firefox, htop and Claude Code run alongside them. Results from the two machines are compared only through the calibration of 9b-m, because the solver's time limits depend on the machine.
+4. **The memory reruns.** Every run of 9b that ended at the 2.5 GB cap is repeated on the new machine under a 10 GB cap, with every other setting and limit unchanged. This leaves about 5 GiB for the system and the other programs. Swap is disabled for the runs, so that a run either fits in memory or is stopped.
+   - The 2.5 GB results stay as recorded, and the reruns are reported beside them.
+   - Whether 10 GB becomes the cap for later stages is decided after 9b-m.
+
+**9b-m, pre-registered.**
+
+- **Calibration** on the new machine, at the old limits (2.5 GB cap, solver 20 s per call, N loop 120 s, watchdog 300 s, P = 1):
+  - the full suite, with its exit status;
+  - group B with all three options (40 runs);
+  - the first 50 specs of group R in spec order.
+  - **Stop rule.** Where 9b and the new machine both answered an N, the answers must agree, and every goal proved in both must be proved at the same N.
+  - Also report the median ratio of solve times to 9b's, on N that both answered in over 1 s.
+- **The memory reruns** (decision 4): every 9b run whose outcome was `crash` with cause `oom`, in groups B (all four settings), F and R, with its own spec and setting, under the 10 GB cap.
+  - **Stop rules:** a decoder failure; or a proof at an N where 9b's answer was UNSAT.
+  - **The report** gives the transitions from the crash: proved, certified "no proof ≤ 10", solver timeout, or still a crash. It also gives the peak memory.
+- **The liberal variant** (decision 2), under the 10 GB cap:
+  - group B with all three options and `rewriteLiberal` (40 runs);
+  - group R with `cases` and `rewriteLiberal` added to 9a-4's settings (400 runs).
+  - **Sizes.** The `countOnly` counts per family at N = 5, for groups R and F with `rewriteLiberal`. With `rewriteLiberal` off, the counts must equal 9b's sizes for 20 fixed specs, as a consistency check.
+  - **Stop rule:** a goal that strict selection proved, in 9b or in its memory rerun, that the liberal run does not prove at or below that N, although it answered that N. Adding rules cannot remove a proof.
+  - **Recorded:** the goals proved only with `rewriteLiberal`, with the rules their proofs use, and the rules made, by variant.
+- **Pilot and projection.** Run 5 runs of each part first, then project the time. If the projection exceeds about 24 hours, propose a reduction and wait.
+- **Report.** `eval/m9bm/MEASURE.md`, from the data files alone, with a data guard, regenerating byte-identically. It states facts.

@@ -673,3 +673,11 @@
 {"N":4,"key":"main:A/Vector.toArray_iterFromIdx"}
 {"N":5,"key":"main:A/Vector.toArray_iterFromIdx"}
 {"N":6,"key":"main:A/Vector.toArray_iterFromIdx"}
+{"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
+{"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite","phase":"sat"}
+{"N":1,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
+{"N":2,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
+{"N":3,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
+{"N":4,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
+{"N":5,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}
+{"N":6,"key":"main:A/Std.Iter.toListRev_dropWhile_of_finite"}

@@ -1,0 +1,1 @@
+{"H": ["Eq.refl", "Std.Iter.toListRev_eq", "Std.Iter.toList_dropWhile_of_finite", "congrArg"], "H_main_size": 4, "baselines": false, "group": "R/rewrite_A", "id": "A/Std.Iter.toListRev_dropWhile_of_finite", "key": "main:A/Std.Iter.toListRev_dropWhile_of_finite", "run": "main", "thm": "Std.Iter.toListRev_dropWhile_of_finite", "tier": "A"}

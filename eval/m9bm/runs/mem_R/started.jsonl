@@ -143,3 +143,10 @@
 {"N":3,"key":"main:B/String.Slice.sliceTo_sliceTo/12"}
 {"N":4,"key":"main:B/String.Slice.sliceTo_sliceTo/12"}
 {"N":5,"key":"main:B/String.Slice.sliceTo_sliceTo/12"}
+{"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
+{"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5","phase":"sat"}
+{"N":1,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
+{"N":2,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
+{"N":3,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
+{"N":4,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}
+{"N":5,"key":"main:B/Std.DHashMap.Raw.Equiv.inter_congr/5"}

@@ -195,3 +195,10 @@
 {"N":5,"key":"main:B/Fin.add_one_pos/81"}
 {"N":6,"key":"main:B/Fin.add_one_pos/81"}
 {"N":7,"key":"main:B/Fin.add_one_pos/81"}
+{"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"}
+{"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10","phase":"sat"}
+{"N":1,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"}
+{"N":2,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"}
+{"N":3,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"}
+{"N":4,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"}
+{"N":5,"key":"main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"}

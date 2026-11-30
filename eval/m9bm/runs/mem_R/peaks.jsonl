@@ -22,3 +22,4 @@
 {"cap_mb": 10000, "keys": ["main:B/Std.DTreeMap.Internal.Impl.Const.get!\u2098_eq_getValue!/0"], "peak_mb": 2878, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq/3"], "peak_mb": 4938, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:B/Fin.add_one_pos/81"], "peak_mb": 8381, "rc": 0}
+{"cap_mb": 10000, "keys": ["main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"], "peak_mb": 1756, "rc": 0}

@@ -2,3 +2,4 @@
 {"cap_mb": 10000, "keys": ["main:A/Int.natAbs_eq_natAbs_iff"], "peak_mb": 1403, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/BitVec.getElem_fill"], "peak_mb": 4339, "rc": 0}
 {"cap_mb": 10000, "keys": ["main:A/Std.Iterators.Types.Flatten.ext_iff"], "peak_mb": 10000, "rc": -9}
+{"cap_mb": 10000, "keys": ["main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"], "peak_mb": 5092, "rc": 0}

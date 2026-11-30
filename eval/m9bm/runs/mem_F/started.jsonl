@@ -38,3 +38,14 @@
 {"N":4,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
 {"N":5,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
 {"N":6,"key":"main:A/Std.Iterators.Types.Flatten.ext_iff"}
+{"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos","phase":"sat"}
+{"N":1,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":2,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":3,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":4,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":5,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":6,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":7,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":8,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}
+{"N":9,"key":"main:A/Int.ediv_le_ediv_iff_of_dvd_of_pos_of_pos"}

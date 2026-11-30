@@ -217,3 +217,12 @@
 {"N":5,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
 {"N":6,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
 {"N":7,"key":"main:A/Lean.Grind.CommRing.Poly.denote_mul"}
+{"key":"main:A/List.append_right_le_iff_of_length_eq"}
+{"key":"main:A/List.append_right_le_iff_of_length_eq","phase":"sat"}
+{"N":1,"key":"main:A/List.append_right_le_iff_of_length_eq"}
+{"N":2,"key":"main:A/List.append_right_le_iff_of_length_eq"}
+{"N":3,"key":"main:A/List.append_right_le_iff_of_length_eq"}
+{"N":4,"key":"main:A/List.append_right_le_iff_of_length_eq"}
+{"N":5,"key":"main:A/List.append_right_le_iff_of_length_eq"}
+{"N":6,"key":"main:A/List.append_right_le_iff_of_length_eq"}
+{"N":7,"key":"main:A/List.append_right_le_iff_of_length_eq"}

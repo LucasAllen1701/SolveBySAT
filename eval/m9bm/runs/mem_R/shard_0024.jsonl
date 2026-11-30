@@ -1,0 +1,1 @@
+{"H": ["Eq.symm", "List.append_right_lt_iff_of_length_eq", "not_congr"], "H_main_size": 3, "baselines": false, "group": "R/g1_rewrite_A", "id": "A/List.append_right_le_iff_of_length_eq", "key": "main:A/List.append_right_le_iff_of_length_eq", "run": "main", "thm": "List.append_right_le_iff_of_length_eq", "tier": "A"}

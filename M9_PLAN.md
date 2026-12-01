@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9b are complete (sections 2 to 5, amendments 6.1 to 6.6). 9b-m, a measurement of the liberal variant and the memory reruns on a new test machine, has started (6.6). Selection breadth comes next, then 9b-2, 9c and 9d (5.6, 6.6).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9b-m are complete (sections 2 to 5, amendments 6.1 to 6.7). 9a-5, selection breadth (the fix to the liberal variant and the middle variant), is pre-registered in 6.7. Then 9b-2, 9c and 9d (5.6, 6.6).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -575,3 +575,105 @@ What it found:
   - **Recorded:** the goals proved only with `rewriteLiberal`, with the rules their proofs use, and the rules made, by variant.
 - **Pilot and projection.** Run 5 runs of each part first, then project the time. If the projection exceeds about 24 hours, propose a reduction and wait.
 - **Report.** `eval/m9bm/MEASURE.md`, from the data files alone, with a data guard, regenerating byte-identically. It states facts.
+
+### 6.7 After 9b-m: the cap, the machine, and the middle variant (2 December 2026)
+
+**9b-m record.** NOTES.md ("9b-m") and `eval/m9bm/MEASURE.md` have the details. The stage was checked independently:
+
+- `SolveBySat/` is unchanged since 9b;
+- M9_PLAN.md and M9_DESIGN.md on `m9` have the md5 sums given;
+- MEASURE.md regenerates byte-identically;
+- `run_all` exited with status 0;
+- the liberal stop rule and the size ratios recompute from the data files.
+
+What it found:
+
+- **Calibration.** The stop rule holds: the answers agree on all 415 N that both machines answered, and the 46 goals proved on both are proved at the same N. The new machine is slower for one run: solving takes 1.545 times as long as on the old one, and encoding 1.562 times.
+- **The memory reruns** (117, at 10 GB):
+  - 3 proved, 6 certified "no proof ≤ 10", 102 solver timeouts, and 6 still stopped by the cap;
+  - the median peak is 5.7 GB;
+  - with the reruns, B_all proves 31 (9b: 30) and R proves 200 (198).
+
+  Most runs that crashed at 2.5 GB now end at the solver's time limit.
+- **The liberal variant** (10 GB):
+  - group B 30, against strict selection's 31; group R 188, against 200.
+  - **5 goals are proved only with it:** `list_mem_singleton` (N = 4), `order_ge_or_lt_of_le` (8), `A/Int.le_of_add_le_add_left` (8), `A/Int.lt_add_of_sub_left_lt` (7) and `B/Option.choice_eq_some/9` (3).
+  - **18 goals proved strictly are not proved with it,** each at a limit before strict selection's N. No stop rule fired.
+  - **Sizes** at N = 5, liberal over strict: group R 6.62 pooled (median 3.47, 91 of 400 specs over 10 times), group F 1.81.
+- **An internal error.** One liberal sizes spec (`main:A/List.getElem?_of_mem`, group F) raised the shape check of `installRule`. The liberal variant made a rule at a node under a binder of an H statement. The selection's clause kept the bound variable loose, where the compiled statement abstracts it as a clause variable.
+  - No finished run had an internal error, and the shape check runs on every rule.
+  - The owner decided (1 December 2026) to record it and continue, and to fix it first in the next stage. 9b-m forbade changes to `SolveBySat/`.
+- **An owner decision during 9b-m** (recorded in NOTES): go on to the full run whatever the projection. The projection was 12.9 hours, so it was not needed.
+
+**Decisions** (the owner, 2 December 2026):
+
+1. **9b-m is accepted.**
+2. **The cap is 10 GB** for every later evaluation on the new machine. As before, swap is off, one run per shard.
+3. **The time limits stay as they are** (solver 20 s per call, N loop 120 s, watchdog 300 s). Results are compared only within one machine. A stage that compares with an earlier one reruns its baseline on the new machine, at the same limits and cap.
+4. **`rewriteLiberal` stays a user option, off by default.** Its fix comes first in 9a-5.
+5. **The middle variant is designed (M9_DESIGN 6.5) and built in 9a-5**, pre-registered below. Whether `rewrite` uses it by default is decided at the end of milestone 9, with the other defaults.
+
+**9a-5, selection breadth, pre-registered.**
+
+**Step 1: the fix to the liberal variant.**
+
+- The liberal variant makes no rule at an occurrence whose context contains a bound variable with its binder outside the context. Such a rule could not be built (each raised the shape check), so no finished result had one.
+- **Tests:**
+  - a regression test in Lean, with an H lemma of the form `∃ i, ∃ h : i < l.length, …`, and `cases`, `rewrite` and `rewriteLiberal`. It must compile without an internal error;
+  - a mutation check: with the fix reverted, the test raises the internal error.
+- **The sweep.** Compile, without solving, every spec of 9a-3, 9b and 9b-m, in every setting it was run in, before and after the fix.
+  - The rule sets must be identical wherever compilation succeeded before: names, keys, contexts, rows and compiled clauses.
+  - Report every spec that failed to compile before; 9b-m found one.
+  - Then measure the liberal sizes of each such spec again.
+
+**Step 2: the middle variant** (M9_DESIGN 6.5).
+
+- **Three versions** are built, behind a testing option: `typed`, `untyped` and `reach`.
+- **The user option `rewriteMiddle`** (off by default) uses the version chosen below. With `rewriteLiberal` on as well, the liberal variant is used, since it contains the middle one.
+- **Tests:**
+  - hand-made forests for each condition of the definition: reachability through a non-term position and through a binder, an open side with a type that unifies and one that does not, a clause-variable leaf, and strict selection unchanged. Each condition gets a mutation check: removing or inverting it makes a hand test fail;
+  - the off-switch: with `rewriteMiddle` off, the 54 and 20 encodings are identical;
+  - the differentials, encoder against reference prover, with each version's rules on random forests: 0 mismatches;
+  - Lean tests: at least two of the five goals below, proved with `rewriteMiddle` and checked by the kernel.
+- **Reported, not a test:** on the same random forests, how often the reference prover with the liberal rules finds a proof at a lower N than with each version's.
+
+**Step 3: selection, before any run.**
+
+- **The invariant.** For every spec of groups B, F and R, in every setting, before trimming and by key: strict ⊆ `typed` ⊆ `untyped` ⊆ `reach` ⊆ liberal (fixed). A violation stops the stage.
+- **Qualification.** Use the recorded proofs of the 5 goals proved only with the liberal variant: 7 proofs in all (`lib_B` 2, `lib_R` 3, `lib_named` 2).
+  - A goal qualifies for a version if, for at least one of its recorded proofs, every rule the proof uses (by key, the equality core included) is in that version's rules before trimming, for that proof's spec and setting. 9a-4's trimming keeps every proof, so the proof is then available at the same N.
+  - A goal that fails this check is run once with that version, in the setting of its proof, at 10 GB. It qualifies if it is proved at or below the liberal proof's N.
+- **Sizes.** The `countOnly` counts per family at N = 5, for groups R and F, with each version. Report rules by kind and row, and the ratios to strict and to liberal.
+- **The choice:**
+  - `typed` if all 5 goals qualify for it;
+  - otherwise `untyped`, if all 5 qualify for it;
+  - otherwise `reach`, if all 5 qualify for it;
+  - otherwise stop, and report which goals each version misses.
+
+  The choice is recorded in NOTES.md and committed before any run.
+
+**Step 4: the runs** (10 GB, the limits of decision 3):
+
+- **Strict selection, the same-machine baseline:** group B with all three options (40 runs), and group R in its 9b settings (400 runs). These become the reference on the new machine for 9b-2 and 9c.
+- **The chosen version:** the same 440 runs with `rewriteMiddle`.
+
+**Stop rules:**
+
+- a decoder failure;
+- an internal error anywhere after step 1;
+- a violation of the invariant;
+- a sweep difference in step 1;
+- at an N that both strict selection and the chosen version answered, strict SAT and middle UNSAT. A goal strict selection proved must be proved at or below that N whenever the middle run answered that N. Adding rules cannot remove a proof.
+
+**Pilot and projection.** Run 5 runs of each part of step 4 first, then project the whole stage. If the projection exceeds 48 hours, propose a reduction and wait.
+
+**Report.** `eval/m9a5/SELECT.md`, from the data files alone, with a data guard, regenerating byte-identically. It covers:
+
+- the fix and the sweep;
+- the invariant;
+- the qualification of each version, goal by goal;
+- the sizes per version;
+- the outcomes of the chosen version against same-machine strict selection, goal by goal where they differ, with the 5 goals and the rules their proofs use;
+- the random-forest measurement against the liberal variant.
+
+It states facts.

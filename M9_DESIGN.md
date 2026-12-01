@@ -1,6 +1,6 @@
 # Solve By SAT: milestone 9 design note
 
-Lucas Allen · 21 November 2026; renumbered and revised 24 November 2026; revised after milestone 8, 27 November 2026
+Lucas Allen · 21 November 2026; renumbered and revised 24 November 2026; revised after milestone 8, 27 November 2026; 6.5 and 6.7 revised after 9b-m, 2 December 2026
 
 **Status: accepted (27 November 2026), with the owner's decisions in section 10.** `M9_PLAN.md` in the repository plans and pre-registers the stages, and records what is built (9a-1 and 9a-2 by 28 November). A copy of this note is kept at the root of the repository on branch `m9`, identical to the claude.ai project's, so that Claude Code can read it. The two are changed together.
 
@@ -240,7 +240,42 @@ The **source symbols** are the head symbols of each side `l` and `r` that is not
 
 Each rule is generated once per (symbol, position, context), however many paths pass through it.
 
-**Strict and liberal.** This rule is strict: a variable leaf in a term of interest is not treated as a possible occurrence. The liberal variant also lets a variable leaf count, and then selects every eligible position above it. 9a-2 counts the rules each variant would generate, but builds only the strict one. From 9a-4 the liberal variant is also a documented user option, `rewriteLiberal`, off by default (M9_PLAN amendment 6.3). Adding rules can only add proofs, so the option loses none; it costs CNF size. The substitution and congruence rules that 8a's 11 proofs with such rules used should all sit on spines down to a symbol of the equation each proof rewrote with. 9a-2 checks this from their forests, and any exception is reported.
+**Strict selection.** This rule is strict: a variable leaf in a term of interest is not treated as a possible occurrence, and a side that is a variable adds nothing. The substitution and congruence rules that 8a's 11 proofs with such rules used should all sit on spines down to a symbol of the equation each proof rewrote with. 9a-2 checks this from their forests, and any exception is reported.
+
+What strict selection misses was shown by 9b's benchmark and measured in 9b-m (M9_PLAN 6.6 and 6.7). It misses rewriting with an equation whose matching side is a variable, such as a case hypothesis `a = b`, or an `↔` path from a lemma in H.
+
+**The liberal variant,** as built in 9a-2, makes a rule at every term position of every node of every atom: the targets, and the heads of all clauses. It places no condition on the path from the atom's root to the node. This is broader than this note first described, which was spines from the terms of interest down to variable leaves.
+
+- It is a documented user option, `rewriteLiberal`, off by default (M9_PLAN 6.3).
+- 9b-m measured it at N = 5 on 9a-4's specs:
+  - it proves the 5 goals strict selection missed;
+  - its CNF is 6.6 times strict selection's (median 3.5 times);
+  - 18 strict proofs were lost to the time limits.
+- It makes no rule whose context has a variable bound outside it (9a-5's fix, 6.7).
+
+**The middle variant** (9a-5). It keeps strict selection's terms of interest and spines, and adds only the spines an equation could use at the occurrence where the rule is made. Two facts give the conditions:
+
+1. **A rule made at a node can be used there only if each node above it can pass the rewrite up,** up to the root of its term of interest, by a rule at a term position. So the node must be *reachable*: every step of the path from that root down to it is a term position. Nodes inside a type, an instance or a level argument, or under a binder, are not reachable.
+2. **The chain ends at a node that a source side rewrites.** So below the position there must be a node that some source side can match.
+
+The node can be an *endpoint*, any reachable node other than the root of its term, in three ways:
+
+- **Strict:** a rigid occurrence of a source symbol, as in strict selection.
+- **Leaf:** a variable of a clause. A proof can instantiate it to a term that a source side matches.
+- **Open:** some source has an *open side*, a side that is a variable of the source's own clause. Such a side matches any term.
+
+The middle variant is strict selection plus the spines from the root of each term of interest down to every endpoint. It comes in three versions, from narrowest to broadest:
+
+- **`typed`.** A leaf or open endpoint counts only if its type unifies with the type of a source side: any source's for a leaf, an open side's for an open endpoint.
+  - The type of a side is its source's `Eq` type argument. The type of a node is computed by the compiler.
+  - Unification is syntactic, with clause variables renamed apart, eigenvariables rigid, and levels as terms. A type that is not known counts as unifying.
+  - For a polymorphic lemma, the side's type is a clause variable, so the filter does nothing (M9_PLAN 6.6). For a monomorphic one, it keeps only positions of the side's type.
+- **`untyped`:** the same without the type condition.
+- **`reach`:** every term position of every reachable node of every term of interest.
+
+Each version contains strict selection's rules and is contained in the liberal variant's. So each can only add proofs at a given N, and can lose them only to the time and memory limits.
+
+The narrowing against the liberal variant is a stated choice. A rule made at an occurrence that fails the conditions cannot be used there. It could be used elsewhere, by unification with an occurrence whose own context gives no rule. 9a-5 measures how often that happens. It chooses the narrowest version that keeps the 5 proofs that only the liberal variant found in 9b-m (M9_PLAN 6.7). The user option `rewriteMiddle` is off by default, and the defaults are decided at the end of milestone 9.
 
 **User override.** `rewriteSymbols := [f, g, …]` replaces the automatic choice of symbols, but keeps the eligibility, context and spine rules.
 
@@ -257,7 +292,7 @@ Each rule is generated once per (symbol, position, context), however many paths 
 
 ### 6.7 What stays out
 
-- **Rewriting under binders** (`fun`, `∀`, `∃` in terms): congruence under a binder is higher order.
+- **Rewriting under binders** (`fun`, `∀`, `∃` in terms): congruence under a binder is higher order. Strict selection and the middle variant never reach a node under a binder. The liberal variant makes no rule whose context has a variable bound outside it (6.5).
 - **`Decidable`-dependent positions** (`decide p`, `if p then … else …`). Their instance depends on the rewritten argument, so those positions are not eligible. The generated `congr_simp` lemmas, which oracle H often contains, still cover them as ordinary clauses.
 - **`simp`'s own steps** (`of_eq_true`, `eq_true`, `eq_false`, `congrFun'`). A user's rewriting proof does not need them.
 - **Rewriting at a Prop position with a Prop variable** as the rewritten side. The sources' sides may be propositions (6.3), but a rule never has a Prop variable as its head.

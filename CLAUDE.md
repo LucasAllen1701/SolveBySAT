@@ -118,7 +118,10 @@ Requirements:
   4.36.0, and its bundled `cadical` (2.1.2) is used.
 - The memory cap is for the whole run (one slice, `--cap-mb`), with `MemorySwapMax=0` so no run swaps:
   - 2.5 GB up to 9b, and for 9b-m's calibration (M9_PLAN 6.6);
-  - 10 GB for 9b-m's memory reruns and liberal runs. Whether 10 GB is the cap for later stages is decided after 9b-m.
+  - 10 GB for 9b-m's memory reruns and liberal runs, and **10 GB for every later evaluation on the new machine**
+    (M9_PLAN 6.7, decision 2), swap off, one run per shard. The time limits are unchanged (solver 20 s per call,
+    N loop 120 s, watchdog 300 s), and results are compared only within one machine: a stage that compares with an
+    earlier one reruns its baseline here, at the same limits and cap (decision 3).
   Leave at least 3 GB more for everything else on the machine (1.5 GB on the old one), so on the current machine
   (15 GiB) never raise the cap above 10 GB. Set `vm.overcommit_memory = 1` (NOTES.md, "7b: full run on the test
   machine"): in heuristic mode, forks of `lake` and of the shard are refused with ENOMEM.
@@ -203,8 +206,9 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
     `SOLVE_BY_SAT_EVAL_M9BM=<expect.jsonl>` (exit 13; modes calib, mem, lib); the driver writes the slice's `memory.peak` per shard to
     `OUTDIR/peaks.jsonl`. One known bug, recorded and not fixed: the liberal selection can leave a bound variable
     loose (one internal error in the liberal sizes).
-  - **Next: selection breadth** (M9_PLAN 6.6), whose first item is the fix of that bug (the owner writes its plan);
-    then 9b-2, 9c and 9d. Whether 10 GB stays the cap is the owner's decision after 9b-m.
+  - **9b-m is accepted** (M9_PLAN 6.7). **Now: 9a-5, selection breadth** (M9_PLAN 6.7): the fix to the liberal
+    variant, then the middle variant (`rewriteMiddle`, off by default; M9_DESIGN 6.5); then 9b-2, 9c and 9d.
+    The cap is 10 GB for every evaluation on the new machine (6.7, decision 2).
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.
 

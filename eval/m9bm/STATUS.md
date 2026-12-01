@@ -1,6 +1,6 @@
 # eval/m9bm: status of stage 9b-m (M9_PLAN 6.6)
 
-Updated 2026-12-01 12:28:40.
+Updated 2026-12-01 12:42:12.
 
 - calib_B: 40 of 40 results: crash/oom 3, no_proof_le_Nmax 4, proved 29, timeout 4
 - calib_R: 50 of 50 results: crash/oom 10, no_proof_le_Nmax 4, proved 17, timeout 19
@@ -20,4 +20,4 @@ Updated 2026-12-01 12:28:40.
 - lib_R: 400 of 400 results: crash/oom 23, no_proof_le_Nmax 11, proved 188, timeout 178
 - lib_named: 2 of 2 results: proved 2
 - sizes_check: 40 records: ok 40
-- sizes_N5: 361 records: internal_error 1, ok 360
+- sizes_N5: 380 records: internal_error 1, ok 379

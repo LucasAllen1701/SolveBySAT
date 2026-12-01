@@ -4650,3 +4650,86 @@ unchanged.
   - `OUTDIR/peaks.jsonl`: the slice's `memory.peak` for each shard attempt, reset through the driver's descriptor
     before it, with the keys started. With one run per shard it is the run's peak.
 - `Test/m9bm_run.py` (the stage's steps), `Test/m9bm_start.sh` (suite, calibration, pilot) and `Test/m9bm_full.sh`.
+
+#### What was run
+
+- `Test/m9bm_start.sh` (30 November 19:48 to 1 December 01:31): the full suite, the calibration at 2.5 GB, the sizes
+  consistency check, the pilot (5 memory reruns, 5 + 5 liberal runs and the 2 named goals, 10 liberal sizes specs) and
+  the projection: **12.9 h** (memory reruns 3.4, liberal group R 6.0, liberal sizes 3.4).
+- `Test/m9bm_full.sh` (01:31 to 12:50, with the stop below in between): every run, then the liberal sizes, then
+  `m9bm_run.py check`, all stop rules again against the final references: **649 results, 0 stops**. No stop rule
+  fired during the runs either (no exit 12 or 13, no decoder failure).
+- The report, `eval/m9bm/MEASURE.md` from `eval/m9bm/report.py`, regenerates byte-identically (three runs, hash
+  seeds 1, 999 and 12345).
+
+#### Results (MEASURE.md has the tables)
+
+- **The suite at the start:** exit status 0, 292 min (`eval/m9bm/run_all_start.log`). It took 166 min on the old
+  machine.
+- **Calibration** (2.5 GB): the stop rule holds. Answers agree on all 415 N that both machines answered; the 46 goals
+  proved on both are proved at the same N. **This machine is slower:** median ratio to 9b's times 1.545 for solving
+  (49 N over 1 s; quartiles 1.440 and 1.684) and 1.562 for encoding (10 N). Nine outcomes differ, all at a limit:
+  two proofs of 9b become timeouts (`bench:div_trans` N = 9, `main:B/UInt32.toUInt16_sub/0` N = 9), six timeouts
+  end one N lower, and one 2.5 GB crash is a timeout at the same N.
+- **The memory reruns** (117 at 10 GB, one per shard): 3 proved, 6 no proof ≤ 10, 102 solver timeouts, 6 still at the
+  10 GB cap, no watchdog. Peaks: median 5,745 MB; 10 under 2.5 GB, 45 from 2.5 to 5 GB, 40 from 5 to 7.5 GB, 22 over.
+  76 ended at a higher N than 9b's crash, 30 at the same N, 11 lower. The proofs: `bench:list_cons_subset_cons`
+  (B_all, N = 8), `main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!` (R, N = 10),
+  `main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5` (R, N = 3). Proved per setting with the reruns in place of
+  9b's crashes: B_all 31 (9b 30), R 200 (198); the other settings unchanged.
+- **The liberal variant** (10 GB), against strict (9b's, or its rerun's): group B 30 against 31, group R 188 against
+  200. **5 goals are proved only with `rewriteLiberal`:** `bench:list_mem_singleton` (N = 4), `bench:order_ge_or_lt_of_le`
+  (N = 8), `main:A/Int.le_of_add_le_add_left` (N = 8), `main:A/Int.lt_add_of_sub_left_lt` (N = 7),
+  `main:B/Option.choice_eq_some/9` (N = 3). **18 goals proved strictly are not proved liberally**, each at a limit
+  before strict's N (17 timeouts, 1 crash at 10 GB); no proof is found at a higher N. Timeouts rise from 162 to 178 in
+  group R, crashes at 10 GB from 5 to 23. Strict's results of the runs 9b finished come from the faster machine: of
+  the 18, 4 are in the calibration, and strict selection proved only one of them on this machine
+  (`bench:list_mem_of_mem_cons_of_ne`, N = 6).
+- **The five named goals:** proved with `rewriteLiberal`: `B/Option.choice_eq_some/9`, `A/Int.le_of_add_le_add_left`
+  (both in `lib_named`, 9a-3's setting with cases, and in `lib_R`), `list_mem_singleton`, `order_ge_or_lt_of_le`. Not
+  proved: `list_forall_mem_cons` (timeout at N = 7; strictly a timeout at N = 10).
+- **Sizes at N = 5:** the consistency check gave 40 of 40 records equal to 9b's. Liberal over strict, pooled clauses:
+  F 1.805 (48 pairs), R 6.622 (400 pairs); median per spec F 1.787, R 3.472; most of the growth is in decomposition
+  (R 7.350) and groundness (R 4.547). Rules made before trimming: F 507 → 1,255, R 4,610 → 12,697; kept: F 373 → 829,
+  R 3,220 → 8,548. One spec raised an internal error (below).
+
+#### Owner decisions during the run (1 December 2026)
+
+- Before the pilot: go on to the full run whatever the projection, without waiting for approval (6.6 said to
+  propose a reduction and wait above about 24 h). The projection was 12.9 h, so the decision was not needed.
+  `Test/m9bm_chain.sh` started the full run when the start script ended with "done".
+- After the internal error below: record it and go on (`PROMPT_m9bm_fix.md`). Every internal error is recorded
+  with its point, setting, rule name and message, and none is skipped or retried with other settings. It is not a
+  stop rule, but more than 10% of the liberal sizes specs with one stops the sizes (`Test/m9bm_run.py`, `IE_LIMIT`).
+  Liberal and strict sizes are compared only on the specs that compiled in both. The fix is the first item of the
+  selection-breadth stage, with a regression test on this spec, a mutation check, a sweep showing that strict
+  selection's rule sets are unchanged, and a rerun of every liberal result the error affected.
+
+### 9b-m: a loose bound variable in the liberal selection (1 December 2026)
+
+- **The record.** The liberal sizes (`eval_run sizes9a … rwtrimcaseslib`, N = 5) stopped at 09:27 with exit 3 on the
+  group F spec `main:A/List.getElem?_of_mem` (`eval/m9bm/sizes_N5/results.jsonl`, key
+  `main:A/List.getElem?_of_mem|rwtrimcaseslib`, status `internal_error`), after 44 specs had been measured. The message:
+  the compiled rule `rw.Exists.congr.1@H#23` (local to none) is
+  `[Eq (∃ (_ : LT.lt ?i#102 (List.length ?u_1#99 ?α#100 ?l#101)), ?a#103) (∃ (_ : …), ?b#104), Eq ?a#103 ?b#104]`,
+  not the selection's clause, which has `bvar:0` where the compiled one has `?i#102` (and `κ0, κ1, κ2` for `u_1, α, l`).
+  The full message is in MEASURE.md, section 5.
+- **Diagnosis.** `Rules.select` (`SolveBySat/Forest.lean`) makes the liberal variant by visiting every node of every
+  atom (`nodePaths atom #[]`) and making a rule at each term position, with no check on the path from the atom to the
+  node. It therefore reaches nodes under a binder (a `lam` body) of an H statement: here the inner `∃ (h : i <
+  l.length), …` under the H lemma's outer `∃ i`. The node's context (`blank`) keeps the node's non-term arguments as
+  they are, so the outer binder's variable stays loose in it (`bvar:0`). The compiler builds the rule's statement
+  from the term and abstracts that variable as a clause variable (`?i`), so the compiled clause is not the
+  selection's, and the shape check (`installRule`, `Compile.lean`) raises the internal error. The rule is global, not
+  local to a case (the owner's first guess, a case eigenvariable, was wrong, as they noted).
+- **Why strict selection never makes such a rule** (from the code): a strict spine runs from an atom's root down to
+  an occurrence of a source symbol, and each step must be a term position of the node it leaves (`isTerm`, from the
+  node's signature, `sigKey`). A binder node (`lam`, `pi`) has no signature, so a spine that passes one is counted in
+  `broken` and gives no rule. So no strict rule is made below a binder, and no strict rule can have a loose bound
+  variable in its context.
+- **No finished run is affected.** The shape check runs on every rule the compiler installs, so every rule of a
+  finished run matched its selection. Of the 649 results of the runs (calibration, memory reruns, liberal), none has
+  an outcome other than proved, no proof ≤ 10, timeout or crash, and none is an internal error. 9b's strict sizes
+  (898 records) and the sizes check (40) are all `ok`. The liberal runs covered groups B and R only; group F is in the
+  liberal sizes alone.
+- Nothing in `SolveBySat/` changed.

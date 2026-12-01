@@ -294,7 +294,10 @@ def main():
     # ---- liberal
     L += ["## 4. The liberal variant (10 GB)", "",
           "Strict selection's result for a spec is 9b's, or its memory rerun's where 9b crashed at 2.5 GB. "
-          "`lib_B` has B_all's setting with `rewriteLiberal`, `lib_R` group R's (9a-4's settings with cases) with it.", ""]
+          "`lib_B` has B_all's setting with `rewriteLiberal`, `lib_R` group R's (9a-4's settings with cases) with it.",
+          "", "Strict selection's results of the runs that 9b finished come from 9b's machine, and the liberal results "
+          "from this one, whose solve and encode times are about 1.55 times 9b's (section 2). Every group B spec and the "
+          "first 50 of group R also have a strict result on this machine, from the calibration.", ""]
 
     def strict(run, k):
         x = b9[run][k]
@@ -333,7 +336,10 @@ def main():
     L += [f"**Proved strictly and not with `rewriteLiberal`: {len(lost)}** (each at a limit before strict's N, or the "
           f"stop rule would have fired).", ""]
     if lost:
-        L += table(["part", "goal", "strict", "liberal"], [[p, k, cell(s), cell(lv)] for p, k, s, lv in sorted(lost)])
+        cal = {"lib_B": res["calib_B"], "lib_R": res["calib_R"]}
+        L += table(["part", "goal", "strict", "liberal", "strict on this machine (calibration, 2.5 GB)"],
+                   [[p, k, cell(s), cell(lv), cell(cal[p][k]) if k in cal[p] else "not in the calibration"]
+                    for p, k, s, lv in sorted(lost)])
         L += [""]
     diff_other = []
     for p, run in (("lib_B", "B_all"), ("lib_R", "R")):

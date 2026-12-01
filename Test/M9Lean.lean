@@ -1069,3 +1069,42 @@ set_option solve_by_sat.verbose true in
 example (A : Prop) : A ∨ ¬A := by solve_by_sat [Classical.em] (nodes := 0) (cases := true)
 
 end cases9b
+
+/-! ## 9a-5 (M9_PLAN 6.7, step 1): the fix to the liberal variant
+
+9b-m found an internal error: with `cases`, `rewrite` and `rewriteLiberal`, the liberal variant made a rule
+at a node under a binder of the H lemma `List.getElem_of_mem` (`∃ i, ∃ h : i < l.length, l[i] = a`): the
+context of `Exists (fun h : i < l.length => □)` has the bound `i` loose, and the shape check of `installRule`
+raised. With the fix, the liberal variant makes no rule whose context has a variable bound outside it, and
+the call compiles (no proof at N = 1: the error below is the search's, not the compiler's). The mutation
+check: with the fix reverted (`solve_by_sat.rewriteLiberalFixMutant`, testing only), compiling the same goal
+and H raises the internal error. -/
+
+namespace liberalFix9a5
+
+/-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
+#guard_msgs in
+example {α} {a : α} {l : List α} (h : a ∈ l) : ∃ n : Nat, l[n]? = some a := by
+  solve_by_sat [List.getElem?_eq_getElem, List.getElem_of_mem] (nodes := 1) (iffEq := true) (rewrite := true)
+    (rewriteLiberal := true) (cases := true)
+
+open Lean Meta SolveBySat in
+/-- info: compiled; with the fix reverted: the internal error -/
+#guard_msgs in
+#eval show MetaM Unit from do
+  let goal := (← getConstInfo ``List.getElem?_of_mem).type
+  let H := #[``List.getElem?_eq_getElem, ``List.getElem_of_mem]
+  let o : CompileOptions := { iffEq := true, rewrite := true, cases := true, rewriteLiberal := true }
+  -- with the fix: compiles, and some rule is made at an `Exists` node (strict selection makes none there)
+  let C ← compile goal H o
+  unless C.rules.size > 0 do throwError "no rules"
+  let r ← try discard <| compile goal H { o with rewriteLiberalFixMutant := true }; pure none
+    catch e => pure (some (← e.toMessageData.toString))
+  match r with
+  | some m =>
+    unless (m.splitOn "solve_by_sat: internal: the compiled rule").length > 1 do
+      throwError "the mutant failed otherwise: {m}"
+    IO.println "compiled; with the fix reverted: the internal error"
+  | none => throwError "the mutation was not caught: the mutant compiled"
+
+end liberalFix9a5

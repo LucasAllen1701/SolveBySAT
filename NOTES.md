@@ -4737,3 +4737,40 @@ unchanged.
 Regression: `Test/run_all.sh` exit 0 at `29a1c1b` (milestones 0 to 9b-m, with the 9b-m stop rules: 25 passed, 0
 failed), started 1 December 2026 12:52:47, ended 18:31:56, 339 min, on the new machine (`eval/m9bm/run_all_end.log`;
 166 PASS lines, as in the start record `eval/m9bm/run_all_start.log`, exit 0 in 292 min). `SolveBySat/` is unchanged.
+
+### 9a-5: selection breadth (M9_PLAN 6.7; 2 December 2026)
+
+M9_PLAN amendment 6.7 and M9_DESIGN 6.5 (revised 2 December 2026) are the specification; both were edited as the owner
+wrote them (md5 `f3e33687c9ea…` and `6c59a2447dc8…`) and committed first. CLAUDE.md records the 10 GB cap for every
+evaluation on the new machine (decision 2) and that results are compared only within one machine (decision 3).
+
+#### Step 1: the fix to the liberal variant
+
+- **The fix** (`Rules.select`, `SolveBySat/Forest.lean`): in the liberal loop, a node whose context (`blank node sig`)
+  is open (`Term.isOpen`: a `bvar:i` whose binder is outside it) gives no rule at any of its positions. Nothing else in
+  the selection changed: strict selection, the spines and the keys are as before. `liberalExtra` (a count recorded by
+  strict runs) is derived from the liberal candidates, so it falls where such a candidate existed (2 specs, below).
+- **Testing-only option** `solve_by_sat.rewriteLiberalFixMutant` (`CompileOptions.rewriteLiberalFixMutant`, passed to
+  `Rules.select` as `fixMutant`): the fix reverted. A call under it is marked `mutant` in the outcome log.
+- **Tests** (`Test/M9Lean.lean`, section `liberalFix9a5`, in `run_all.sh` with the file): the goal
+  `List.getElem?_of_mem` with H = `List.getElem?_eq_getElem, List.getElem_of_mem` (whose statement is
+  `∃ i, ∃ h : i < l.length, l[i] = a`), `iffEq`, `rewrite`, `rewriteLiberal` and `cases`: the tactic call compiles and
+  reports no proof at N = 1 (the search's message), and a `MetaM` check compiles it (28 rules) and, with
+  `rewriteLiberalFixMutant`, gets the internal error `the compiled rule rw.Exists.congr.1@H#23 …` (the mutation
+  check). The same internal error is what the code before the fix gives (the sweep's "before", below).
+- **The sweep** (`Test/m9a5_sweep.py`, `eval_run rules9a5 SPECS RESULTS FLAGS`, a harness command that compiles without
+  encoding and records each rule's name, kind, row, position, context, compiled clause (head, premises, variables,
+  locality), and the rules dropped and trimmed). The (spec file, flags) pairs are those of the runs and sizes:
+  9a-3's 400 specs with `iffEq,rewrite`; 9b's group B in its four settings, F and R with `rewriteTrim,iffEq,rewrite`
+  (9b's `rwtrim` sizes) and with `cases` (runs and `rwtrimcases`); 9b-m's `lib_B`, `lib_R` and the liberal sizes of R
+  and F (`…,cases,rewriteLiberal`), and `lib_named` (9a-3's flags with `cases,rewriteLiberal`, no trimming). 1949
+  compilations, run with the binary before the fix (`.lake/build/bin/eval_run_9a5_before`, not committed) and after.
+  - 1948 compiled before; their rule sets after the fix are identical (names, keys, contexts, rows, compiled clauses,
+    and the dropped and trimmed lists): **0 differences**.
+  - One failed before, the one 9b-m found: `main:A/List.getElem?_of_mem` with `…,cases,rewriteLiberal`, internal
+    error. After the fix it compiles, with 28 rules.
+  - `liberal_extra_total` fell from 24 to 23 for that spec in the two strict settings (`rwtrim`, `rwtrimcases`).
+  - The comparison is `eval/m9a5/sweep/SWEEP.md`; the records are in `eval/m9a5/sweep/{before,after}/results.jsonl`.
+- **The liberal sizes of that spec again** (`eval_run sizes9a … 5 rwtrimcaseslib` at 10 GB, `eval/m9a5/sizes_fix/`):
+  status ok, 3,236,376 variables, 19,753,693 clauses, 28 rules (subst 5, congr 10, core 13), encoding 10.8 s, peak
+  740 MB. Strict (9b's `rwtrimcases`): 775,567 variables, 3,973,862 clauses, 5 rules; ratio 4.97 in clauses.

@@ -816,6 +816,43 @@ unsafe def runRules9a (specsPath results : System.FilePath) : IO UInt32 := do
       (Json.mkObj [("ms", toJson (← msSince t0))])).compress
   return 0
 
+/-- 9a-5 (M9_PLAN 6.7, step 1, the sweep): compile each spec, without encoding or solving, with the compiler
+options of the comma list `flags` (as `SOLVE_BY_SAT_EVAL_FLAGS`, `evalCompileOptions`), and record the rules
+made: for each, its name, kind, row, position, context (the key's template) and compiled clause (head,
+premises' targets, variables, locality), and the rules dropped and trimmed. A compile failure is recorded with
+its message and whether it is an internal error (`solve_by_sat: internal`); the sweep goes on. One line per
+spec, keyed `<spec>|<flags>`. -/
+unsafe def runRules9a5 (specsPath results : System.FilePath) (flags : String) : IO UInt32 := do
+  let (env, specs) ← specsEnv specsPath
+  let done ← readKeys results
+  let copts := evalCompileOptions ((flags.splitOn ",").filter (· != ""))
+  for s in specs do
+    let key := s!"{s.key}|{flags}"
+    if done.contains key then continue
+    let t0 ← IO.monoMsNow
+    let r ← (runMeta env do
+      let (_, C) ← specForest s copts
+      let F := C.forest
+      let rules := C.rules.map fun R =>
+        let cl := F.clauses[R.clause]!
+        Json.mkObj [("name", jStr R.name), ("kind", jStr R.key.kind.name), ("row", jStr R.key.row.name),
+          ("pos", toJson R.key.pos), ("ctx", toJson (R.key.tmpl.map toString)),
+          ("head", jStr (toString cl.head)), ("prems", toJson (cl.prems.map fun g => toString F.goals[g]!.tgt)),
+          ("vars", toJson cl.vars), ("local", toJson cl.localOf)]
+      return Json.mkObj [("status", jStr "ok"), ("rules", Json.arr rules),
+        ("dropped", toJson (C.ruleStats.dropped.map (·.1))),
+        ("trimmed", toJson (C.ruleStats.trimmed.map (·.1))),
+        ("liberal_extra_total", toJson C.ruleStats.liberalExtra.size)]).toBaseIO
+    let j := match r with
+      | .ok j => j
+      | .error e =>
+        let bug := ((toString e).splitOn "solve_by_sat: internal").length > 1
+        Json.mkObj [("status", jStr (if bug then "internal_error" else "compile_error")),
+          ("reason", jStr ((toString e).take 2000).toString)]
+    appendLine results ((Json.mkObj [("key", jStr key), ("point", jStr s.key), ("flags", jStr flags)]).mergeObj j
+      |>.mergeObj (Json.mkObj [("ms", toJson (← msSince t0))])).compress
+  return 0
+
 /-- 8c-1 (M8_PLAN 4.4): the three settings of the size measurements, with `countOnly`: both
 milestone 8 flags off, R1 on, R1 and R2 on; every other option at its default. -/
 def settingOpts : String → Option EncodeOptions
@@ -1078,6 +1115,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   | ["diag", specs, results, started, n] => runDiag specs results started n.toNat!
   | ["diag", specs, results, started, n, setting] => runDiag specs results started n.toNat! setting
   | ["rules9a", specs, results] => runRules9a specs results
+  | ["rules9a5", specs, results, flags] => runRules9a5 specs results flags
   | ["sizes9a", specs, results, started, n, settings] =>
     runSizes9a specs results started n.toNat! (settings.splitOn ",")
   | ["sizes8c", specs, results, started, n, settings] =>

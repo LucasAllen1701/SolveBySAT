@@ -107,6 +107,12 @@ register_option solve_by_sat.rewriteContextMutant : Bool := {
     from a rule of the same kind, symbol and position in another context"
 }
 
+register_option solve_by_sat.rewriteLiberalFixMutant : Bool := {
+  defValue := false
+  descr := "solve_by_sat (testing only): the mutation check of M9_PLAN 6.7, step 1, the fix to the \
+    liberal variant reverted (rules again at occurrences whose context has a loose bound variable)"
+}
+
 register_option solve_by_sat.rewriteLiberal : Bool := {
   defValue := ({} : CompileOptions).rewriteLiberal
   descr := "solve_by_sat: with solve_by_sat.rewrite, the liberal variant of selection (M9_DESIGN 6.5, \
@@ -155,7 +161,8 @@ def logOutcome (what : String) : MetaM Unit := do
   -- a call under a testing mutation is marked: its decoder errors are the mutation check's, not bugs
   let o ← getOptions
   let mutant := solve_by_sat.iffEqMutant.get o || solve_by_sat.rewriteContextMutant.get o ||
-    solve_by_sat.rewriteIneligibleMutant.get o || !(solve_by_sat.casesMutant.get o).isEmpty
+    solve_by_sat.rewriteIneligibleMutant.get o || !(solve_by_sat.casesMutant.get o).isEmpty ||
+    solve_by_sat.rewriteLiberalFixMutant.get o
   let h ← IO.FS.Handle.mk path .append
   h.putStrLn s!"{← getFileName}:{pos.line}:{pos.column} {if mutant then "mutant " else ""}{what}"
 
@@ -172,6 +179,7 @@ def compileOptionsOf (opts : Options) : CompileOptions :=
     rewriteIneligibleMutant := solve_by_sat.rewriteIneligibleMutant.get opts,
     rewriteContextMutant := solve_by_sat.rewriteContextMutant.get opts,
     rewriteLiberal := solve_by_sat.rewriteLiberal.get opts,
+    rewriteLiberalFixMutant := solve_by_sat.rewriteLiberalFixMutant.get opts,
     rewriteTrim := solve_by_sat.rewriteTrim.get opts,
     cases := solve_by_sat.cases.get opts }
 

@@ -134,6 +134,9 @@ structure CompileOptions where
   /-- The liberal variant of selection (M9_DESIGN 6.5): every liberal candidate built. The selection
   mutation of M9_PLAN 3.2, and from 9a-4 a user option (M9_PLAN 6.3, decision 3), off by default. -/
   rewriteLiberal : Bool := false
+  /-- Mutation check of M9_PLAN 6.7, step 1 (testing only): the fix to the liberal variant reverted, so
+  candidates whose context has a loose bound variable are made again (`Rules.select`'s `fixMutant`). -/
+  rewriteLiberalFixMutant : Bool := false
   /-- M9_PLAN 6.3 (9a-4): with `rewrite`, generated rules that another kept clause duplicates or covers
   are left out (`Rules.trim`); every proof stays, at the same N. On by default since 9a-4 accepted it (as
   milestone 8 did for its exact reductions); meaningful only with `rewrite`. -/
@@ -1151,6 +1154,7 @@ def addRules (H : Array Name) : CompileM Unit := do
   let F0 : Forest := { goals := s.goals, clauses := s.clauses }
   let syms := opts.rewriteSymbols.map (·.map fun n => s!"c:{n}")
   let sel := Rules.select F0 s.sigs syms (liberal := opts.rewriteLiberal) (mutant := opts.rewriteIneligibleMutant)
+    (fixMutant := opts.rewriteLiberalFixMutant)
   let st0 : RuleStats := { sources := sel.sources.size, symbols := sel.symbols, liberalExtra := sel.liberalExtra,
                            broken := sel.broken, noRow := sel.noRow, sigs := s.sigs,
                            liberal := sel.liberal.map (·.1) }

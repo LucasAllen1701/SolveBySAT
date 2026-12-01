@@ -1,0 +1,1 @@
+{"H": ["List.getElem?_eq_getElem", "List.getElem_of_mem"], "H_main_size": 2, "baselines": false, "group": "F_A", "id": "A/List.getElem?_of_mem", "key": "main:A/List.getElem?_of_mem", "run": "main", "thm": "List.getElem?_of_mem", "tier": "A"}

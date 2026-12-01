@@ -558,9 +558,11 @@ where
     (Array.range u.args.size).foldl (fun acc i => go u.args[i]! (p.push i) acc) acc
 
 /-- Strict selection (and the liberal count). `symbols` replaces the automatic choice of source
-symbols (`rewriteSymbols`); `liberal` builds the liberal variant instead (the selection mutation). -/
+symbols (`rewriteSymbols`); `liberal` builds the liberal variant instead (the selection mutation).
+`fixMutant` (testing only, 9a-5) reverts the fix to the liberal variant: candidates whose context has a
+loose bound variable are made again. -/
 def select (F : Forest) (sigs : Sigs) (symbols : Option (Array String) := none) (liberal : Bool := false)
-    (mutant : Bool := false) : Selection := Id.run do
+    (mutant : Bool := false) (fixMutant : Bool := false) : Selection := Id.run do
   let own := owners F
   -- an eigenvariable is rigid: a side or an occurrence that is one has the symbol `eig:<name>`
   let sym? := fun (t : Term) => match t with
@@ -619,6 +621,12 @@ def select (F : Forest) (sigs : Sigs) (symbols : Option (Array String) := none) 
     let atom := atomAt F loc
     for p in nodePaths atom #[] do
       let node := (subtermAt atom p).get!
+      -- 9a-5 (M9_PLAN 6.7, step 1): no rule at an occurrence whose context, the blanked node, has a bound
+      -- variable whose binder is outside it (such a rule's clause cannot be built: the compiled statement
+      -- abstracts the variable, the selection's clause keeps it loose)
+      if !fixMutant && (match sigKey node >>= (sigs[·]?) with
+          | some sig => (blank node sig).isOpen
+          | none => false) then continue
       for k in [0:node.args.size] do
         unless isTerm node k do continue
         let o : Occ := { loc, path := p, pos := k, kind := if p.isEmpty then .subst else .congr }

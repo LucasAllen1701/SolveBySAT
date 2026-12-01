@@ -4733,3 +4733,7 @@ unchanged.
   (898 records) and the sizes check (40) are all `ok`. The liberal runs covered groups B and R only; group F is in the
   liberal sizes alone.
 - Nothing in `SolveBySat/` changed.
+
+Regression: `Test/run_all.sh` exit 0 at `29a1c1b` (milestones 0 to 9b-m, with the 9b-m stop rules: 25 passed, 0
+failed), started 1 December 2026 12:52:47, ended 18:31:56, 339 min, on the new machine (`eval/m9bm/run_all_end.log`;
+166 PASS lines, as in the start record `eval/m9bm/run_all_start.log`, exit 0 in 292 min). `SolveBySat/` is unchanged.

@@ -40,7 +40,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9b acceptance (about 5 h)
+Test/run_all.sh                    # milestones 0 to 9b-m acceptance (about 5 to 6 h)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -78,6 +78,12 @@ python3 Test/m9b_setup.py inputs ../m7-data; python3 Test/m9b_setup.py specs   #
 python3 Test/m9b_run.py runs|sizes pilot|full; … project|status   # 9b: the steps of the run
 setsid nohup Test/m9b_full.sh > eval/m9b/full_driver.log 2>&1 &   # 9b: the full run
 python3 eval/m9b/report.py                # 9b: eval/m9b/EVAL9B.md
+python3 Test/eval_driver.py m9bm-selftest  # 9b-m: the driver's 9b-m stop rules, exit 13 (in run_all.sh)
+python3 Test/m9bm_run.py setup; … runs|sizes calib|pilot|full; … project|check|status   # 9b-m: the steps
+setsid nohup Test/m9bm_start.sh > eval/m9bm/start_driver.log 2>&1 &   # 9b-m: start record, calibration, pilot
+setsid nohup Test/m9bm_full.sh > eval/m9bm/full_driver.log 2>&1 &     # 9b-m: the full runs and sizes
+setsid nohup Test/m9bm_end.sh > /dev/null 2>&1 &   # end record eval/m9bm/run_all_end.log, with run_all's exit status
+python3 eval/m9bm/report.py               # 9b-m: eval/m9bm/MEASURE.md
 ```
 
 ## Layout and where the data lives
@@ -133,7 +139,7 @@ elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `
 and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
 (`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
 
-## Status (30 November 2026)
+## Status (1 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -189,7 +195,16 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
     With `cases` off the CNF is unchanged (54/54, 20/20). Testing-only option `solve_by_sat.casesMutant`. Driver stop
     rules with `SOLVE_BY_SAT_EVAL_M9B=eval/m9b/expect.jsonl` (exit 12). Benchmark `Test/MathBench.lean`: 7 proved with
     every option off, 24 with `cases`, 30 with `cases`, `iffEq` and `rewrite`; group R no proof lost, 4 gained.
-  - **Next: 9b-2** (`byContradiction`, `byCases`), only after the owner has checked 9b.
+  - **9b-m is done** (NOTES.md, "9b-m: the new machine, memory reruns and the liberal variant" and "9b-m: a loose bound
+    variable in the liberal selection"; `eval/m9bm/MEASURE.md`): M9_PLAN 6.6, measurement only, on the new machine.
+    Calibration at 2.5 GB agreed with 9b (0 disagreements); the 117 oom crashes rerun at 10 GB (3 proved, 6 still oom);
+    the liberal variant (`rewriteLiberal` in `SOLVE_BY_SAT_EVAL_FLAGS`, settings `rwtrimlib`, `rwtrimcaseslib`) on
+    groups B and R, its sizes on R and F, and the five named goals. Driver stop rules with
+    `SOLVE_BY_SAT_EVAL_M9BM=<expect.jsonl>` (exit 13; modes calib, mem, lib); the driver writes the slice's `memory.peak` per shard to
+    `OUTDIR/peaks.jsonl`. One known bug, recorded and not fixed: the liberal selection can leave a bound variable
+    loose (one internal error in the liberal sizes).
+  - **Next: selection breadth** (M9_PLAN 6.6), whose first item is the fix of that bug (the owner writes its plan);
+    then 9b-2, 9c and 9d. Whether 10 GB stays the cap is the owner's decision after 9b-m.
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.
 

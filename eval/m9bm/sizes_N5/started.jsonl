@@ -438,3 +438,12 @@
 {"key":"main:A/Lean.Order.meet_join_le_right|rwtrimcaseslib"}
 {"key":"main:B/Array.mkSlice_rio_eq_mkSlice_rio_min/46|rwtrimcaseslib"}
 {"key":"main:B/Std.DTreeMap.Internal.Impl.getD_insertMany_empty_list_of_contains_eq_false/2|rwtrimcaseslib"}
+{"key":"main:B/Lean.Sym.String.lt_eq_true/7|rwtrimcaseslib"}
+{"key":"main:B/List.IsInfix.le_count/1|rwtrimcaseslib"}
+{"key":"main:B/Array.le_toList/0|rwtrimcaseslib"}
+{"key":"main:A/Std.Tactic.BVDecide.Normalize.BitVec.ite_else_not_ite'|rwtrimcaseslib"}
+{"key":"main:B/String.foldl_eq_foldl_toList/9|rwtrimcaseslib"}
+{"key":"main:B/Std.DHashMap.Const.size_insertMany_list/1|rwtrimcaseslib"}
+{"key":"main:B/List.max_eq_max_toArray/4|rwtrimcaseslib"}
+{"key":"main:B/Std.Sat.AIG.RefVec.get_cast/2|rwtrimcaseslib"}
+{"key":"main:A/Nat.le_lt_asymm|rwtrimcaseslib"}

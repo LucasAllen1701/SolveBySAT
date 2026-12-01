@@ -137,6 +137,14 @@ structure CompileOptions where
   /-- Mutation check of M9_PLAN 6.7, step 1 (testing only): the fix to the liberal variant reverted, so
   candidates whose context has a loose bound variable are made again (`Rules.select`'s `fixMutant`). -/
   rewriteLiberalFixMutant : Bool := false
+  /-- 9a-5 (M9_PLAN 6.7, M9_DESIGN 6.5): the middle variant of selection, off by default: strict selection plus
+  the spines down to every endpoint (`Rules.select`'s `middle`). With `rewriteLiberal` also on, the liberal
+  variant is used. -/
+  rewriteMiddle : Bool := false
+  /-- 9a-5 (testing only): the version `rewriteMiddle` uses; `none` is `Rules.Middle.chosen`. -/
+  rewriteMiddleVersion : Option Rules.Middle := none
+  /-- 9a-5 (testing only): a mutation of the middle variant's conditions (`Rules.select`'s `middleMutant`). -/
+  rewriteMiddleMutant : String := ""
   /-- M9_PLAN 6.3 (9a-4): with `rewrite`, generated rules that another kept clause duplicates or covers
   are left out (`Rules.trim`); every proof stays, at the same N. On by default since 9a-4 accepted it (as
   milestone 8 did for its exact reductions); meaningful only with `rewrite`. -/
@@ -226,6 +234,10 @@ structure RuleStats where
   trimmed : Array (String × Rules.Key × Rules.TrimReason × String) := #[]
   /-- 9a-4: rules some clause matches in shape but that are kept, as (rule, clause, failing condition). -/
   trimSkipped : Array (String × String × String) := #[]
+  /-- 9a-5: the keys the selection made (substitution and congruence, before building and trimming), and the
+  middle variant's version when it was used. -/
+  selected : Array Rules.Key := #[]
+  middle : Option Rules.Middle := none
   deriving Inhabited
 
 structure Compiled where
@@ -1146,6 +1158,31 @@ def installRule (key : Rules.Key) (name : String) (b : BuiltRule) (pureC : Claus
   modify fun s => { s with rules := s.rules.push { key, name, clause := cid, stmt, proof, levelParams := lps,
                                                     rootLocal := root, pos8a } }
 
+/-- 9a-5 (M9_PLAN 6.7, M9_DESIGN 6.5): the types of the middle variant's candidate endpoints, for `typed`. A
+node's type is that of its parent's argument (the parent is a recorded rigid node): `inferType` in the
+parent's local context, preprocessed, compiled under the atom's level variables, the state restored. A node
+whose type cannot be had is left out of the map (its type is unknown, and unifies). -/
+def middleNodeTypes (F : Forest) : CompileM (Std.HashMap (Rules.Loc × Array Nat) Term) := do
+  let s ← get
+  let mut out : Std.HashMap (Rules.Loc × Array Nat) Term := {}
+  for (loc, q) in Rules.middleCandidates F s.sigs s.opts.rewriteIneligibleMutant do
+    let p := q.pop
+    let some (e, lctx, linst) := s.nodes[(loc, p)]? | continue
+    let some parent := Rules.subtermAt (Rules.atomAt F loc) p | continue
+    let some sig := (Rules.sigKey parent) >>= (s.sigs[·]?) | continue
+    if q.back! < sig.offset then continue
+    let some arg := e.consumeMData.getAppArgs[q.back! - sig.offset]? | continue
+    let saved ← get
+    let ty? ← try
+        withLCtx lctx linst do
+          let τ ← preprocess (← instantiateMVars (← inferType arg))
+          modify fun st => { st with levelMap := (saved.atomLevels.get? loc).getD {} }
+          some <$> compileTerm τ #[]
+      catch _ => pure none
+      finally set saved
+    if let some ty := ty? then out := out.insert (loc, q) ty
+  return out
+
 /-- Add the equality rules (M9_PLAN 3.1) to the compiled forest. `H` decides which core kinds are
 left out (a polymorphic `Eq.refl`, `Eq.symm` or `Eq.trans` that H already has). -/
 def addRules (H : Array Name) : CompileM Unit := do
@@ -1153,11 +1190,16 @@ def addRules (H : Array Name) : CompileM Unit := do
   let opts := s.opts
   let F0 : Forest := { goals := s.goals, clauses := s.clauses }
   let syms := opts.rewriteSymbols.map (·.map fun n => s!"c:{n}")
+  -- 9a-5: the middle variant (the liberal one when both are on)
+  let middle : Option Rules.Middle := if opts.rewriteMiddle && !opts.rewriteLiberal then
+      some (opts.rewriteMiddleVersion.getD Rules.Middle.chosen) else none
+  let nodeTypes ← if middle == some .typed then middleNodeTypes F0 else pure {}
   let sel := Rules.select F0 s.sigs syms (liberal := opts.rewriteLiberal) (mutant := opts.rewriteIneligibleMutant)
-    (fixMutant := opts.rewriteLiberalFixMutant)
+    (fixMutant := opts.rewriteLiberalFixMutant) (middle := middle) (nodeTypes := nodeTypes)
+    (middleMutant := opts.rewriteMiddleMutant)
   let st0 : RuleStats := { sources := sel.sources.size, symbols := sel.symbols, liberalExtra := sel.liberalExtra,
                            broken := sel.broken, noRow := sel.noRow, sigs := s.sigs,
-                           liberal := sel.liberal.map (·.1) }
+                           liberal := sel.liberal.map (·.1), selected := sel.rules.map (·.1), middle }
   modify fun s => { s with ruleStats := st0 }
   let mut idx := 0
   let mut congrIds : Array Nat := #[]

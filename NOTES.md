@@ -4774,3 +4774,113 @@ evaluation on the new machine (decision 2) and that results are compared only wi
 - **The liberal sizes of that spec again** (`eval_run sizes9a … 5 rwtrimcaseslib` at 10 GB, `eval/m9a5/sizes_fix/`):
   status ok, 3,236,376 variables, 19,753,693 clauses, 28 rules (subst 5, congr 10, core 13), encoding 10.8 s, peak
   740 MB. Strict (9b's `rwtrimcases`): 775,567 variables, 3,973,862 clauses, 5 rules; ratio 4.97 in clauses.
+
+#### Step 2: the middle variant, the argument (written before the code)
+
+**Definitions as built** (`Rules.select`, `SolveBySat/Forest.lean`). Sources, source symbols (or `rewriteSymbols`),
+terms of interest and the predicate `isTerm node k` are strict selection's: the terms of interest are the target of
+every goal position that is not a data position (root path `[]`) and both sides of every source (paths `[2]`, `[3]`
+of its `Eq` head).
+
+- A node at path `q` of a term of interest with root `r` (`q` extends `r`, `q ≠ r`) is **reachable** if every step
+  from `r` down to `q` is a term position: `isTerm (node at q[0:d]) q[d]` for every `d` from `|r|` to `|q| - 1`. This
+  is the test a strict spine makes. A binder (`lam`, `pi`) has no signature, so `isTerm` is false there, and nothing
+  under a binder is reachable; nor is anything inside a type, an instance or a level argument.
+- An **open side** is a source side that is a variable owned by the source's own clause (`owners`).
+- A reachable node `t` at `q` is an **endpoint** if it is
+  - *strict*: `sym? t` is a source symbol (strict selection's condition, eigenvariables as `eig:v`);
+  - *leaf*: a variable owned by a clause;
+  - *open*: any node, when some source has an open side.
+- **Types** (`typed` only): the type of a source side is its source's `Eq` type argument (`as[1]` of the head). The
+  type of a node is given by the map `nodeTypes : (Loc × path) → Term` that the compiler passes in; a node not in
+  the map has an unknown type. Two types *unify* if `Term.unifiableApart` succeeds after every eigenvariable is
+  replaced by a constant `eig:v` on both sides: clause variables (term and level) are renamed apart and unify,
+  eigenvariables are rigid, levels are terms. An unknown type unifies with everything.
+- **`typed`**: the endpoints are the strict ones, the leaves whose type unifies with the type of some source (either
+  side; both sides have the source's type), and, for each open side, the reachable nodes whose type unifies with
+  that side's type.
+- **`untyped`**: strict endpoints, every leaf, and every reachable node when some source has an open side.
+- **`reach`**: every reachable node.
+- **The rules** of a version: for each endpoint `q` (terms of interest in strict selection's order, nodes in
+  pre-order), the occurrences of its spine, `(loc, q[0:d], q[d])` for `d` from `|r|` to `|q| - 1`, of kind `subst` at
+  the atom's root (`d = 0`) and `congr` below, each keyed by `occKey?` (a context that fits no row gives none),
+  deduplicated by key in order of first occurrence. Strict selection's loop and its records (`broken`, `noRow`,
+  `liberalExtra`) are left as they are; the middle variant is a separate loop.
+- **Options.** `CompileOptions.rewriteMiddle` (user option `solve_by_sat.rewriteMiddle`, `(rewriteMiddle := b)` in the
+  call), off by default, uses `rewriteMiddleVersion` if set (testing option `solve_by_sat.rewriteMiddleVersion`,
+  `typed`, `untyped` or `reach`), else the version chosen in step 3. With `rewriteLiberal` also on, the liberal
+  variant is used.
+
+**Containments, by key (before trimming).**
+
+- *strict ⊆ `typed`*: strict selection's rules are exactly the spines to strict endpoints. Its loop takes the same
+  terms of interest, the same nodes `q ≠ r` with `sym? t` a source symbol, and keeps a spine only when every step is a
+  term position, which is reachability; the occurrences and `occKey?` are the same functions, so the keys are the
+  same. Every strict endpoint is an endpoint of `typed`, whatever the types.
+- *`typed` ⊆ `untyped`*: the endpoints of `typed` are those of `untyped` with a condition added, and the rules are a
+  function of the endpoint set (a union of spines), so fewer endpoints give a subset of keys.
+- *`untyped` ⊆ `reach`*: every endpoint is a reachable node.
+- *`reach` ⊆ liberal (fixed)*: a rule of `reach` is an occurrence `(loc, p, k)` with `p` a node of an atom at `loc` and
+  `k` a term position of it. Every `loc` is in `atomLocs`: a target of a goal position that is not a data position,
+  or the head of a source, which is neither built in nor a data clause and, having an `Eq` head, is not an
+  elimination clause. The liberal loop visits every node `p` of such an atom and every `k` with `isTerm`, with the
+  same kind (`subst` iff `p = []`) and the same `occKey?`, so the key is in the liberal set unless the fix removes
+  `p`. It does not: the path from the atom's root to `p` passes no binder (a binder has no signature, so `isTerm`
+  fails at it; the step from an `Eq` head to its side is at the `Eq` node, which is not a binder), and an atom has no
+  loose bound variable, so every `bvar:i` in `blank p` is bound inside `p`: the context is closed.
+- These are containments of the selected keys. The rules built are the selected ones that pass the static motive
+  check and compile; a key is built from its first occurrence, and occurrences with the same key have the same
+  context, so whether it is built does not depend on the version. Step 3 checks the invariant on both the selected
+  and the built keys.
+- So each version can only add proofs at a given N (adding clauses removes no model of a smaller clause set's proof),
+  and can lose them only to the limits.
+
+**Node types for `typed`.** For a candidate endpoint at `q` (a reachable leaf, or any reachable node when some source
+has an open side), its parent `p = q.pop` is a rigid node with a signature (the step from `p` passed `isTerm`), so the
+compiler recorded it (`recordOcc`: expression, local context, instances). The node's expression is the parent's
+argument `getAppArgs[q.back - sig.offset]`; its type is `inferType` in that context, instantiated and preprocessed,
+compiled with `compileTerm` under the atom's level variables (`atomLevels`), with the compiler state saved and
+restored, as `RuleTypes` are. This is computed only with `typed`, in `addRules`, and passed to the pure selection as the
+map. A node whose parent was not recorded, or whose type fails to infer or to compile, is absent from the map.
+
+**Why an unknown type counts as unifying.** The type condition removes an endpoint only when it is certain that no
+instance of the node can be an instance of the side: equal terms have equal types, and two compiled type templates
+that do not unify (clause variables renamed apart, since each use takes fresh copies; eigenvariables fixed) have no
+common instance. Without a type there is no such certainty, so the endpoint is kept, as `untyped` keeps it. This
+keeps `typed` ⊆ `untyped` without assuming anything about the missing type, and keeps strict ⊆ `typed`, since strict
+endpoints never depend on types.
+
+#### Step 2: the middle variant, built and tested
+
+- **Code.** `Rules.Middle` (`typed`, `untyped`, `reach`), `Rules.Middle.chosen` (the version `rewriteMiddle` uses;
+  `typed` until step 3 decides), `isTermPos`, `termRoots`, `spineTo`, `openSources`, `middleCandidates`,
+  `typesUnify` and the middle loop in `Rules.select` (parameters `middle`, `nodeTypes`, `middleMutant`), all in
+  `SolveBySat/Forest.lean`. Strict selection's loop, the liberal loop and the records are unchanged. In the compiler:
+  `CompileOptions.rewriteMiddle`, `rewriteMiddleVersion` (testing), `rewriteMiddleMutant` (testing),
+  `middleNodeTypes` (the node types for `typed`, computed only then), and `RuleStats.selected` / `middle` (the keys
+  selected before building and trimming, for the invariant of step 3). The tactic: `solve_by_sat.rewriteMiddle`,
+  `(rewriteMiddle := b)` after `(rewriteLiberal := b)` and before `(cases := b)`, and the testing options
+  `solve_by_sat.rewriteMiddleVersion` and `solve_by_sat.rewriteMiddleMutant` (a call under the latter is marked
+  `mutant` in the outcome log). The shape check, the static motive check and trimming are unchanged.
+- **Hand-made forests** (`test_m9a5diff`, `Test/M9a5Diff.lean`, in `run_all.sh`): 24 assertions over 7 forests —
+  `nonterm` (a leaf at `Q`'s context position gives no rule), `binder` (a source symbol under `lam` gives no rule, in
+  strict selection either), `openTyped` (an open side of type `T`: a node of type `T` gets its rule in `typed`, one of
+  type `U` only in `untyped`), `openPoly` (a polymorphic open side keeps it), `openEig` (an eigenvariable type is
+  rigid), `leaf` (a clause-variable leaf of type `T` is an endpoint in `typed`, not in strict selection; of type `U`
+  only in `untyped`), `strict` (strict selection is exactly the two expected rules, and `typed` contains them), and the
+  chain strict ⊆ `typed` ⊆ `untyped` ⊆ `reach` ⊆ liberal on each. All pass. **Mutation checks**, each caught:
+  `noReach` by 8 assertions, `noStrict` 2, `noLeaf` 2, `noOpen` 4, `typeOff` 3, `typeInvert` 6.
+- **Differentials** (same executable, 600 random forests of `Test/M9Diff.lean`'s generator, N = 1 to 5, node types
+  from its typing oracle): `typed` 6076 rules, 3000 comparisons, 795 provable, 453 proofs using a generated rule;
+  `untyped` 6796 rules, 453; `reach` 7003 rules, 455; **0 mismatches** in each. The chain holds on all 600 forests.
+- **Reported, not a test**: the reference with the liberal rules has a proof at a lower N (≤ 5) than with strict
+  selection's on 12 of the 600 forests, and than with `typed`'s, `untyped`'s or `reach`'s on **0**; each version is
+  lower than strict selection on the same 12.
+- **Off-switch** (`Test/m9a5_offswitch.sh`, in `run_all.sh`): with `rewriteMiddle` off, the 20 off-switch specs in
+  `rwtrimcases` give DIMACS byte-identical to the code before 9a-5 (`eval/m9a5/offswitch_md5.txt`, written with the
+  binary built before the fix); `Test/m9b_offswitch.sh` (the 20 in `rwtrim`) and `Test/m8c1_offswitch.sh` (the 54,
+  every option off) pass too: 20/20, 20/20, 54/54.
+- **Lean tests** (`Test/M9a5Lean.lean`, in `run_all.sh` on its own: about 3.5 min): `MathBench`'s
+  `list_mem_singleton` (N = 4) and `order_ge_or_lt_of_le` (N = 8), with 9b-m's H and `iffEq`, `rewrite`, `cases`, are
+  proved as theorems (kernel-checked) with `rewriteMiddle` in `typed`, and `#print` shows the proofs; with
+  `rewriteMiddle` off, no proof at the same N. `Test/M9Lean.lean` passes with the new code.

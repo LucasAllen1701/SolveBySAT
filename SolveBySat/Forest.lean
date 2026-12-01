@@ -557,12 +557,96 @@ where
     let acc := acc.push p
     (Array.range u.args.size).foldl (fun acc i => go u.args[i]! (p.push i) acc) acc
 
+/-- 9a-5 (M9_PLAN 6.7, M9_DESIGN 6.5): the three versions of the middle variant, narrowest first. -/
+inductive Middle where
+  | typed | untyped | reach
+  deriving BEq, Hashable, Repr, Inhabited
+
+def Middle.name : Middle → String
+  | .typed => "typed" | .untyped => "untyped" | .reach => "reach"
+
+def Middle.ofString? : String → Option Middle
+  | "typed" => some .typed | "untyped" => some .untyped | "reach" => some .reach
+  | _ => none
+
+/-- The version `rewriteMiddle` uses when no other is given (M9_PLAN 6.7, step 3: the narrowest version for
+which the 5 goals qualify). -/
+def Middle.chosen : Middle := .typed
+
+/-- Is template argument `k` of `node` a term position (strict selection's test, with the ineligible
+mutation's extra positions when `mutant`)? -/
+def isTermPos (sigs : Sigs) (mutant : Bool) (node : Term) (k : Nat) : Bool :=
+  match sigKey node >>= (sigs[·]?) with
+  | some sig => sig.mask[k]?.getD false || (mutant && sig.mutantMask[k]?.getD false)
+  | none => false
+
+/-- The terms of interest (strict selection's): the target of every goal position that is not a data
+position, then both sides of every source, as (location, root path). -/
+def termRoots (F : Forest) (sources : Array Nat) : Array (Loc × Array Nat) := Id.run do
+  let mut roots : Array (Loc × Array Nat) := #[]
+  for h : g in [0:F.goals.size] do
+    if F.goals[g].dataVar.isNone then roots := roots.push (.goal g, #[])
+  for c in sources do
+    roots := roots.push (.clause c, #[2])
+    roots := roots.push (.clause c, #[3])
+  return roots
+
+/-- 9a-5: is `q` (below `root` in `atom`) reachable, every step from `root` down to it a term position? With
+the spine's occurrences (substitution at the atom's root, congruence below). `noReach` (testing only) drops
+the condition. -/
+def spineTo (sigs : Sigs) (mutant noReach : Bool) (loc : Loc) (atom : Term) (root q : Array Nat) :
+    Option (Array Occ) := Id.run do
+  let mut occs := #[]
+  for d in [root.size:q.size] do
+    let p := q.extract 0 d
+    let node := (subtermAt atom p).get!
+    let k := q[d]!
+    unless noReach || isTermPos sigs mutant node k do return none
+    occs := occs.push { loc, path := p, pos := k, kind := if p.isEmpty then .subst else .congr : Occ }
+  return some occs
+
+/-- 9a-5: the open sides' sources: a source with a side that is a variable of its own clause. -/
+def openSources (F : Forest) (own : HashMap String Loc) (sources : Array Nat) : Array Nat :=
+  sources.filter fun c =>
+    let as := F.clauses[c]!.head.args
+    #[as[2]!, as[3]!].any fun t => match t with
+      | .var v => own[v]? == some (.clause c)
+      | _ => false
+
+/-- 9a-5: the nodes whose type `typed` may need: the reachable nodes of the terms of interest (other than
+their roots) that are clause-variable leaves, or all of them when some source has an open side. -/
+def middleCandidates (F : Forest) (sigs : Sigs) (mutant : Bool := false) : Array (Loc × Array Nat) := Id.run do
+  let own := owners F
+  let sources := (Array.range F.clauses.size).filter (isSource F)
+  let anyOpen := !(openSources F own sources).isEmpty
+  let mut out := #[]
+  for (loc, root) in termRoots F sources do
+    let atom := atomAt F loc
+    for q in nodePaths atom root do
+      if q == root then continue
+      let leaf := match subtermAt atom q with
+        | some (.var v) => (own[v]? matches some (.clause _))
+        | _ => false
+      unless leaf || anyOpen do continue
+      if (spineTo sigs mutant false loc atom root q).isSome then out := out.push (loc, q)
+  return out
+
+/-- 9a-5: do two type templates unify (clause variables renamed apart, eigenvariables rigid)? -/
+def typesUnify (own : HashMap String Loc) (a b : Term) : Bool :=
+  let rigid := fun (t : Term) => t.subst fun v =>
+    if (own[v]? matches some (.goal _)) then some (.const s!"eig:{v}") else none
+  Term.unifiableApart (rigid a) (rigid b)
+
 /-- Strict selection (and the liberal count). `symbols` replaces the automatic choice of source
 symbols (`rewriteSymbols`); `liberal` builds the liberal variant instead (the selection mutation).
 `fixMutant` (testing only, 9a-5) reverts the fix to the liberal variant: candidates whose context has a
-loose bound variable are made again. -/
+loose bound variable are made again. `middle` (9a-5) builds that version of the middle variant instead
+(unless `liberal`), with the node types `nodeTypes` for `typed` (a node not in the map has an unknown type,
+which unifies); `middleMutant` (testing only) removes or inverts one of its conditions: `noReach`,
+`noStrict`, `noLeaf`, `noOpen`, `typeOff`, `typeInvert`. -/
 def select (F : Forest) (sigs : Sigs) (symbols : Option (Array String) := none) (liberal : Bool := false)
-    (mutant : Bool := false) (fixMutant : Bool := false) : Selection := Id.run do
+    (mutant : Bool := false) (fixMutant : Bool := false) (middle : Option Middle := none)
+    (nodeTypes : HashMap (Loc × Array Nat) Term := {}) (middleMutant : String := "") : Selection := Id.run do
   let own := owners F
   -- an eigenvariable is rigid: a side or an occurrence that is one has the symbol `eig:<name>`
   let sym? := fun (t : Term) => match t with
@@ -635,7 +719,40 @@ def select (F : Forest) (sigs : Sigs) (symbols : Option (Array String) := none) 
           libSeen := libSeen.insert key
           lib := lib.push (key, o)
   let extra := (lib.filter fun (k, _) => !seen.contains k).map (·.1)
-  return { rules := if liberal then lib else strict, liberalExtra := extra, broken, noRow, sources,
+  -- 9a-5 (M9_DESIGN 6.5): the middle variant, the spines from each term of interest down to every endpoint
+  let mut mid : Array (Key × Occ) := #[]
+  if let some ver := middle then
+    let mm := middleMutant
+    let opens := openSources F own sources
+    let srcTys : Array Term := sources.map fun c => F.clauses[c]!.head.args[1]!
+    let openTys : Array Term := opens.map fun c => F.clauses[c]!.head.args[1]!
+    let tyOk := fun (loc : Loc) (q : Array Nat) (tys : Array Term) =>
+      if mm == "typeOff" then true else
+      match nodeTypes[(loc, q)]? with
+      | none => true
+      | some ty => let r := tys.any (typesUnify own ty ·); if mm == "typeInvert" then !r else r
+    let mut midSeen : HashSet Key := {}
+    for (loc, root) in termRoots F sources do
+      let atom := atomAt F loc
+      for q in nodePaths atom root do
+        if q == root then continue
+        let some occs := spineTo sigs mutant (mm == "noReach") loc atom root q | continue
+        let t := (subtermAt atom q).get!
+        let strictE := mm != "noStrict" && (match sym? t with | some s => syms.contains s | none => false)
+        let leaf := mm != "noLeaf" && (match t with | .var v => (own[v]? matches some (.clause _)) | _ => false)
+        let openE := mm != "noOpen" && !opens.isEmpty
+        let isEnd := match ver with
+          | .reach => true
+          | .untyped => strictE || leaf || openE
+          | .typed => strictE || (leaf && tyOk loc q srcTys) || (openE && tyOk loc q openTys)
+        unless isEnd do continue
+        for o in occs do
+          if let some key := occKey? F own sigs o then
+            unless midSeen.contains key do
+              midSeen := midSeen.insert key
+              mid := mid.push (key, o)
+  let chosen := if liberal then lib else if middle.isSome then mid else strict
+  return { rules := chosen, liberalExtra := extra, broken, noRow, sources,
            symbols := syms, liberal := lib }
 
 /-- The `Eq` atoms at which the equality core is made (6.1, clarification 1), in a forest with the

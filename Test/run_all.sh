@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
-if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff >"$log" 2>&1; then
+if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff >"$log" 2>&1; then
   grep -v '^trace' "$log"; rm -f "$log"; exit 1
 fi
 grep -v '^trace' "$log" | tail -1; rm -f "$log"
@@ -75,4 +75,14 @@ Test/m9b_stopcheck.sh | grep -E "^FAIL|^PASS" || status=1
 # 9b-m (M9_PLAN 6.6): the driver's 9b-m stop rules (exit 13) by hand-made cases
 echo "== 9b-m stop rules"
 python3 Test/eval_driver.py m9bm-selftest | grep -E "^FAIL|^driver 9b-m" || status=1
+# 9a-5 (M9_PLAN 6.7): the fix to the liberal variant (its regression test and mutation check are in Test/M9Lean.lean
+# above); the middle variant: hand-made forests with a mutation check per condition, the differentials with each
+# version and the containments, the off-switch (rewriteMiddle off; the 54 and the 20 in rwtrim are above), and the
+# Lean tests (two of the five goals, kernel-checked)
+echo "== test_m9a5diff"
+.lake/build/bin/test_m9a5diff 600 4 || status=1
+echo "== 9a-5 off-switch (rewriteMiddle off)"
+Test/m9a5_offswitch.sh || status=1
+echo "== Test/M9a5Lean.lean"
+lake env lean Test/M9a5Lean.lean || status=1
 exit $status

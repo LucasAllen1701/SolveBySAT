@@ -121,6 +121,28 @@ register_option solve_by_sat.rewriteLiberal : Bool := {
     in the tactic call"
 }
 
+register_option solve_by_sat.rewriteMiddle : Bool := {
+  defValue := ({} : CompileOptions).rewriteMiddle
+  descr := "solve_by_sat: with solve_by_sat.rewrite, the middle variant of selection (M9_DESIGN 6.5, \
+    M9_PLAN 6.7): strict selection plus the spines from each term of interest down to every node an \
+    equation could rewrite there (a clause variable, or any node when an equation's side is a variable), \
+    so an equation whose matching side is a variable can be used, with fewer rules than \
+    solve_by_sat.rewriteLiberal; with rewriteLiberal also on, the liberal variant is used; also \
+    `(rewriteMiddle := true)` in the tactic call"
+}
+
+register_option solve_by_sat.rewriteMiddleVersion : String := {
+  defValue := ""
+  descr := "solve_by_sat (testing only): the version of the middle variant solve_by_sat.rewriteMiddle uses, \
+    `typed`, `untyped` or `reach` (M9_PLAN 6.7); empty: the chosen one"
+}
+
+register_option solve_by_sat.rewriteMiddleMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat (testing only): a mutation of the middle variant's conditions (M9_PLAN 6.7, step 2): \
+    `noReach`, `noStrict`, `noLeaf`, `noOpen`, `typeOff` or `typeInvert`"
+}
+
 register_option solve_by_sat.rewriteTrim : Bool := {
   defValue := ({} : CompileOptions).rewriteTrim
   descr := "solve_by_sat: with solve_by_sat.rewrite, generated rules that another kept clause \
@@ -162,7 +184,7 @@ def logOutcome (what : String) : MetaM Unit := do
   let o ← getOptions
   let mutant := solve_by_sat.iffEqMutant.get o || solve_by_sat.rewriteContextMutant.get o ||
     solve_by_sat.rewriteIneligibleMutant.get o || !(solve_by_sat.casesMutant.get o).isEmpty ||
-    solve_by_sat.rewriteLiberalFixMutant.get o
+    solve_by_sat.rewriteLiberalFixMutant.get o || !(solve_by_sat.rewriteMiddleMutant.get o).isEmpty
   let h ← IO.FS.Handle.mk path .append
   h.putStrLn s!"{← getFileName}:{pos.line}:{pos.column} {if mutant then "mutant " else ""}{what}"
 
@@ -180,6 +202,9 @@ def compileOptionsOf (opts : Options) : CompileOptions :=
     rewriteContextMutant := solve_by_sat.rewriteContextMutant.get opts,
     rewriteLiberal := solve_by_sat.rewriteLiberal.get opts,
     rewriteLiberalFixMutant := solve_by_sat.rewriteLiberalFixMutant.get opts,
+    rewriteMiddle := solve_by_sat.rewriteMiddle.get opts,
+    rewriteMiddleVersion := Rules.Middle.ofString? (solve_by_sat.rewriteMiddleVersion.get opts),
+    rewriteMiddleMutant := solve_by_sat.rewriteMiddleMutant.get opts,
     rewriteTrim := solve_by_sat.rewriteTrim.get opts,
     cases := solve_by_sat.cases.get opts }
 
@@ -297,23 +322,25 @@ syntax solveBySatRewrite := "(" &"rewrite" " := " (&"true" <|> &"false") ")"
 syntax solveBySatEqTrans := "(" &"eqTrans" " := " (&"true" <|> &"false") ")"
 syntax solveBySatRewriteSymbols := "(" &"rewriteSymbols" " := " "[" ident,* "]" ")"
 syntax solveBySatRewriteLiberal := "(" &"rewriteLiberal" " := " (&"true" <|> &"false") ")"
+syntax solveBySatRewriteMiddle := "(" &"rewriteMiddle" " := " (&"true" <|> &"false") ")"
 syntax solveBySatCases := "(" &"cases" " := " (&"true" <|> &"false") ")"
 
 /-- `solve_by_sat [h₁, …] (nodes := N) (iffEq := b) (rewrite := b) (eqTrans := b)
-(rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (cases := b)` searches for a backward-chaining proof of at most
+(rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b)` searches for a backward-chaining proof of at most
 `N` nodes (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every
 argument is optional, and they come in this order. `(iffEq := b)` sets the option `solve_by_sat.iffEq`
 (M9_PLAN 2.1) for this call; `(rewrite := b)`, `(eqTrans := b)` and `(rewriteSymbols := […])` set
 `solve_by_sat.rewrite`, `solve_by_sat.eqTrans` and `solve_by_sat.rewriteSymbols` (M9_PLAN 3.1);
-`(rewriteLiberal := b)` sets `solve_by_sat.rewriteLiberal` (M9_PLAN 6.3); `(cases := b)` sets
+`(rewriteLiberal := b)` sets `solve_by_sat.rewriteLiberal` (M9_PLAN 6.3); `(rewriteMiddle := b)` sets
+`solve_by_sat.rewriteMiddle` (M9_PLAN 6.7); `(cases := b)` sets
 `solve_by_sat.cases` (M9_PLAN 5.1). -/
 syntax (name := solveBySat) "solve_by_sat" " [" ident,* "]" (ppSpace atomic(solveBySatNodes))?
   (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
   (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?
-  (ppSpace solveBySatCases)? : tactic
+  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace solveBySatCases)? : tactic
 
 elab_rules : tactic
-  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$cs]?) => do
+  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]?) => do
     let N ← match cfg with
       | some c => match c with
         | `(solveBySatNodes| (nodes := $k)) => pure k.getNat
@@ -325,6 +352,7 @@ elab_rules : tactic
     let rewrite? : Option Bool := rw.map (boolOf ·.raw)
     let eqTrans? : Option Bool := et.map (boolOf ·.raw)
     let liberal? : Option Bool := rl.map (boolOf ·.raw)
+    let middle? : Option Bool := rm.map (boolOf ·.raw)
     let cases? : Option Bool := cs.map (boolOf ·.raw)
     let syms? : Option String ← match rs with
       | some s => match s with
@@ -339,6 +367,7 @@ elab_rules : tactic
       let o := match rewrite? with | some b => solve_by_sat.rewrite.set o b | none => o
       let o := match eqTrans? with | some b => solve_by_sat.eqTrans.set o b | none => o
       let o := match liberal? with | some b => solve_by_sat.rewriteLiberal.set o b | none => o
+      let o := match middle? with | some b => solve_by_sat.rewriteMiddle.set o b | none => o
       let o := match cases? with | some b => solve_by_sat.cases.set o b | none => o
       match syms? with | some v => solve_by_sat.rewriteSymbols.set o v | none => o) <|
     liftMetaTactic fun g => do

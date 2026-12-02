@@ -21,3 +21,4 @@ crash(shard, oom) on main:A/String.revSkip?_toSlice
 crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem
 crash(shard, oom) on main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains
 shard 2: done; 155 results; 8668 s
+shard 3: done; 205 results; 9187 s

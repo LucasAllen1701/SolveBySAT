@@ -4916,3 +4916,66 @@ endpoints never depend on types.
 
   No spec of any version is smaller than strict selection's or larger than liberal's (in clauses). The peak resident
   memory of a sizes process was at most 809 MB. SELECT.md has the counts by family and the rules by kind and row.
+
+#### Step 4: the runs (10 GB, milestone 7's limits)
+
+- **Pilot** (`python3 Test/m9a5_run.py runs pilot --publish`, then `project`): 5 runs per part, 0 stops; the projection
+  for the rest was 7.3 h (`eval/m9a5/pilot/PROJECTION.md`), under 6.7's bound of 48 h, so the full runs went ahead.
+- **Full runs** (`setsid nohup Test/m9a5_full.sh > eval/m9a5/full_driver.log 2>&1 &`; `eval/m9a5/runs/`): strict_B and
+  strict_R (9b's B_all and R settings, `nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases`), then mid_B and
+  mid_R (the same with `rewriteMiddle`, `typed`). 880 results, **0 stops** in the driver and in `check` afterwards (each
+  mid result against the same spec's strict result), no decoder failure, no internal error. About 7 h.
+
+  | part | results | proved | no proof ≤ 10 | solver timeout | crash (oom) |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | strict_B | 40 | 29 | 4 | 7 | 0 |
+  | mid_B | 40 | 30 | 2 | 8 | 0 |
+  | strict_R | 400 | 196 | 27 | 176 | 1 |
+  | mid_R | 400 | 194 | 15 | 185 | 6 |
+
+- **The 5 goals** that 9b-m proved only with the liberal variant are all proved with `typed`, each at the liberal N
+  (4, 8, 8, 7, 3). Strict selection on this machine proves none of them: 4 are "no proof ≤ 10", and
+  `B/Option.choice_eq_some/9` is a timeout at N = 7.
+- **Lost to `typed`:** proofs that strict selection finds and `typed` does not, each ending at the solver's limit at
+  or before strict selection's N. B has 1 (`list_mem_of_mem_cons_of_ne`, N = 6). R has 5
+  (`Std.DTreeMap.Internal.Impl.Const.get!_erase!_self/10` N = 3, `Std.HashMap.Raw.getElem!_eq_getD_default/0` 5,
+  `Std.Internal.List.getValue?_eq_some_getValueD` 6, `String.Pos.prevn_zero` 6, `Nat.add_right_comm` 6). No stop
+  rule fires: the middle runs did not answer at those N. Every goal proved by both variants is proved at the same N
+  (28 in B, 191 in R). On those goals, the time of a `typed` run over strict's is median 0.96 and pooled 1.16 in B,
+  and median 1.13 and pooled 1.96 in R.
+- **Elsewhere in R:**
+  - 10 goals certified "no proof ≤ 10" with strict selection become timeouts with `typed`;
+  - 5 timeouts become oom crashes at 10 GB;
+  - of the 127 goals whose outcome class is the same at a different last N, 123 stop at a lower N with `typed`.
+- These are the 9a-5 results on the new machine. strict_B and strict_R are the same-machine baseline for 9b-2 and 9c
+  (decision 3).
+
+#### Step 5: the report
+
+`python3 eval/m9a5/report.py` writes `eval/m9a5/SELECT.md` from the data files alone. It covers the fix and the
+sweep, the invariant, qualification, the sizes per version, the runs, and the random forests. It regenerates
+byte-identically, twice under `PYTHONHASHSEED=1` and once under 777. The data guard was checked by removing
+mid_R's results and one result of strict_B: each time it exits 1 and writes nothing. `--draft` prints a partial
+report to stdout without the runs' guard and never writes SELECT.md.
+
+#### Deviations
+
+- The sizes' strict and liberal columns are not remeasured: clause counts do not depend on the machine. Strict is
+  9b's `rwtrimcases`; liberal is 9b-m's `rwtrimcaseslib`, with step 1's record for the one spec it lacked. Only the
+  three versions were measured here.
+- `Test/M9a5Lean.lean` pins `rewriteMiddleVersion := typed`, which is also `rewriteMiddle`'s version (`Middle.chosen`).
+- `Test/m9a5_full.sh` and `Test/m9a5_end.sh` are the detached wrappers, as in 9b-m.
+- **The first end record failed** (`eval/m9a5/run_all_end_fail1.log`: exit 1, 410 min, tree `ca7370c`). One test
+  failed: step 1's regression test in `Test/M9Lean.lean` (`liberalFix9a5`), in `Test/m8c1_lean.sh`'s `off`
+  setting (`nodeBounds` and `exclusivePairs` off). It hit the default heartbeat limit (200000) instead of giving its
+  expected message. It passed in the plain run and in the r1 and r1r2 settings; it had not been run in `off` before.
+  - The cause: without R1 there is no early exit at N = 1. The liberal compilation of `List.getElem?_of_mem` is
+    large (section "Step 1"), and the same answer, "no proof with at most 1 nodes", with no internal error, takes about
+    2 min 13 s (1.5 s with R1).
+  - The fix is `set_option maxHeartbeats 0 in` for that call only, so it asserts the same message in all three
+    settings. It is not pinned to R1, because `off` would then go unchecked. With it, `Test/M9Lean.lean` passes
+    with the flags off (6 min 52 s) and with R1 (1 min 37 s).
+  - `SolveBySat/` is unchanged. The end record was then taken again.
+- Nothing else deviates: no default changed except adding `rewriteMiddle` (off), and no pre-registered spec, setting
+  or limit changed.
+

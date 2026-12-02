@@ -1082,8 +1082,11 @@ and H raises the internal error. -/
 
 namespace liberalFix9a5
 
+-- (The heartbeat limit is lifted for this call only: with `nodeBounds` off, as in `Test/m8c1_lean.sh`'s `off`
+-- setting, there is no early exit at N = 1, and the same answer takes about 2 minutes, past the default limit.)
 /-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
 #guard_msgs in
+set_option maxHeartbeats 0 in
 example {α} {a : α} {l : List α} (h : a ∈ l) : ∃ n : Nat, l[n]? = some a := by
   solve_by_sat [List.getElem?_eq_getElem, List.getElem_of_mem] (nodes := 1) (iffEq := true) (rewrite := true)
     (rewriteLiberal := true) (cases := true)

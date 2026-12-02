@@ -1,9 +1,9 @@
 # eval/m9a5: status of stage 9a-5 (M9_PLAN 6.7)
 
-Updated 2026-12-02 17:42:41.
+Updated 2026-12-02 18:16:05.
 
 - strict_B: 40 of 40 results: no_proof_le_Nmax 4, proved 29, timeout 7
-- strict_R: 255 of 400 results: crash/oom 1, no_proof_le_Nmax 16, proved 117, timeout 121
+- strict_R: 305 of 400 results: crash/oom 1, no_proof_le_Nmax 21, proved 137, timeout 146
 - mid_B: 5 of 40 results: proved 4, timeout 1
 - mid_R: 5 of 400 results: no_proof_le_Nmax 1, proved 2, timeout 2
 - sizes_N5: 1347 records: ok 1347

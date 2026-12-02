@@ -4853,7 +4853,7 @@ endpoints never depend on types.
 #### Step 2: the middle variant, built and tested
 
 - **Code.** `Rules.Middle` (`typed`, `untyped`, `reach`), `Rules.Middle.chosen` (the version `rewriteMiddle` uses;
-  `typed` until step 3 decides), `isTermPos`, `termRoots`, `spineTo`, `openSources`, `middleCandidates`,
+  `typed`, chosen in step 3), `isTermPos`, `termRoots`, `spineTo`, `openSources`, `middleCandidates`,
   `typesUnify` and the middle loop in `Rules.select` (parameters `middle`, `nodeTypes`, `middleMutant`), all in
   `SolveBySat/Forest.lean`. Strict selection's loop, the liberal loop and the records are unchanged. In the compiler:
   `CompileOptions.rewriteMiddle`, `rewriteMiddleVersion` (testing), `rewriteMiddleMutant` (testing),
@@ -4884,3 +4884,35 @@ endpoints never depend on types.
   `list_mem_singleton` (N = 4) and `order_ge_or_lt_of_le` (N = 8), with 9b-m's H and `iffEq`, `rewrite`, `cases`, are
   proved as theorems (kernel-checked) with `rewriteMiddle` in `typed`, and `#print` shows the proofs; with
   `rewriteMiddle` off, no proof at the same N. `Test/M9Lean.lean` passes with the new code.
+
+#### Step 3: selection, before any run
+
+- **The invariant** (`python3 Test/m9a5_run.py keys`, then `invariant`; `eval_run keys9a5`, every version with
+  trimming off; `eval/m9a5/selection/keys.jsonl`, `INVARIANT.md`): strict ⊆ `typed` ⊆ `untyped` ⊆ `reach` ⊆ liberal
+  (fixed), by key, before trimming, on the keys selected and on the keys of the rules built (the equality core
+  included). It was checked for every spec of groups B (40), F (49) and R (400), in both of 9b's settings with rewrite,
+  and for `lib_named`'s two specs: 980 records, **0 violations, 0 internal errors**.
+- **Qualification** (`qualify`; `eval/m9a5/selection/qualify.json`): all 7 recorded liberal proofs (`lib_B` 2,
+  `lib_R` 3, `lib_named` 2) use only rules that are in `typed`'s, `untyped`'s and `reach`'s rules for their spec and
+  setting. Strict selection misses 1 or 2 keys of each. **All 5 goals qualify for every version by the check**, so the
+  qualification runs of 6.7 were not needed (`qualify-runs` ran none).
+- **The choice: `typed`** (`eval/m9a5/selection/CHOICE.md`), the first rule of 6.7: all 5 goals qualify for it.
+  `Rules.Middle.chosen` is `typed`, the version `rewriteMiddle` uses (`rewriteMiddleVersion` stays testing-only).
+- **Sizes at N = 5** (`countOnly`; `Test/m9a5_sizes.sh` → `eval/m9a5/sizes_N5/`; settings
+  `rwtrimcasesmid{typed,untyped,reach}`, which are 9b's `rwtrimcases` with `rewriteMiddle` and the version; 10 GB):
+  all 1347 records were ok, with no internal error. Strict is 9b's `rwtrimcases` (`eval/m9b/sizes_N5`; clause counts
+  do not depend on the machine). Liberal is 9b-m's `rwtrimcaseslib`, with step 1's record for
+  `main:A/List.getElem?_of_mem`, so F's liberal ratio is now 1.853 (9b-m: 1.81, without that spec). Clauses pooled,
+  with the median per spec in brackets; rules are those kept after trimming:
+
+  | group | version | / strict | / liberal | specs over 10× strict | rules kept (strict, liberal) |
+  | --- | --- | ---: | ---: | ---: | ---: |
+  | F | `typed` | 1.582 (1.555) | 0.854 (0.944) | 1 | 679 (378, 857) |
+  | F | `untyped` | 1.663 (1.688) | 0.897 (0.944) | 1 | 708 |
+  | F | `reach` | 1.667 (1.694) | 0.900 (0.947) | 1 | 731 |
+  | R | `typed` | 3.893 (1.844) | 0.588 (0.789) | 18 | 5788 (3220, 8548) |
+  | R | `untyped` | 4.539 (2.639) | 0.685 (0.883) | 37 | 6549 |
+  | R | `reach` | 5.053 (3.083) | 0.763 (0.930) | 67 | 7428 |
+
+  No spec of any version is smaller than strict selection's or larger than liberal's (in clauses). The peak resident
+  memory of a sizes process was at most 809 MB. SELECT.md has the counts by family and the rules by kind and row.

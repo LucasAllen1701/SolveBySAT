@@ -85,4 +85,7 @@ echo "== 9a-5 off-switch (rewriteMiddle off)"
 Test/m9a5_offswitch.sh || status=1
 echo "== Test/M9a5Lean.lean"
 lake env lean Test/M9a5Lean.lean || status=1
+# 9a-5 (M9_PLAN 6.7, step 4): the driver's 9a-5 stop rules (exit 14) by hand-made cases
+echo "== 9a-5 stop rules"
+python3 Test/eval_driver.py m9a5-selftest | grep -E "^FAIL|^driver 9a-5" || status=1
 exit $status

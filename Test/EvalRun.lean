@@ -136,7 +136,12 @@ def evalCompileOptions (fl : List String) : CompileOptions :=
     -- 9b-m (M9_PLAN 6.6): the liberal variant, `rewriteLiberal` in the flags (absent: off, the harness's default)
     rewriteLiberal := fl.contains "rewriteLiberal",
     -- 9b (M9_PLAN 5.1): `cases` in the flags
-    cases := fl.contains "cases" }
+    cases := fl.contains "cases",
+    -- 9a-5 (M9_PLAN 6.7): the middle variant, `rewriteMiddle` in the flags, its version by `middleTyped`,
+    -- `middleUntyped` or `middleReach` (absent: `Rules.Middle.chosen`)
+    rewriteMiddle := fl.contains "rewriteMiddle",
+    rewriteMiddleVersion := if fl.contains "middleTyped" then some .typed else if fl.contains "middleUntyped" then
+      some .untyped else if fl.contains "middleReach" then some .reach else none }
 
 /-- 9b: counts of elimination clauses by kind, `{kind: n}`, kinds with none left out. -/
 def elimCounts (ks : Array ElimKind) : Json :=
@@ -178,6 +183,8 @@ def rulesJson (C : Compiled) : List (String × Json) :=
    ("rules_dropped", toJson (C.ruleStats.dropped.map fun (n, m) => Json.arr #[Json.str n, Json.str (m.take 300).toString])),
    ("rewrite_sources", toJson C.ruleStats.sources), ("rewrite_symbols", toJson C.ruleStats.symbols.size),
    ("spines_broken", toJson C.ruleStats.broken), ("spine_nodes_no_row", toJson C.ruleStats.noRow)] ++
+  -- 9a-5: the middle variant's version, when it was used
+  (match C.ruleStats.middle with | some m => [("rewrite_middle", Json.str m.name)] | none => []) ++
   -- 9a-4 (M9_PLAN 6.3): with rewriteTrim, `rules` counts the rules kept; the rules left out by reason,
   -- kind and row, each with its covering clause, and the shape matches that were kept (first failing condition)
   (if !C.opts.rewriteTrim then [] else
@@ -853,6 +860,51 @@ unsafe def runRules9a5 (specsPath results : System.FilePath) (flags : String) : 
       |>.mergeObj (Json.mkObj [("ms", toJson (← msSince t0))])).compress
   return 0
 
+/-- 9a-5: a key as one string, `kind|row|pos|context`. -/
+def keyStr (k : Rules.Key) : String :=
+  s!"{k.kind.name}|{k.row.name}|{k.pos}|{";".intercalate (k.tmpl.map toString).toList}"
+
+/-- 9a-5 (M9_PLAN 6.7, step 3): for each spec, compiled with the compiler options of `flags` but trimming off and
+neither `rewriteLiberal` nor `rewriteMiddle` from the flags, the five selections: strict, the middle variant's
+`typed`, `untyped` and `reach`, and the liberal variant. For each: the keys selected (substitution and
+congruence, before building) and the keys of the rules built (the equality core included), as `keyStr`; for the
+liberal variant also each rule's name with its key (to map a recorded proof's rules to keys). A compile failure
+is recorded per variant. One line per spec, keyed `<spec>|<flags>`. -/
+unsafe def runKeys9a5 (specsPath results : System.FilePath) (flags : String) : IO UInt32 := do
+  let (env, specs) ← specsEnv specsPath
+  let done ← readKeys results
+  let base := { evalCompileOptions ((flags.splitOn ",").filter (· != "")) with
+    rewriteTrim := false, rewriteLiberal := false, rewriteMiddle := false, rewriteMiddleVersion := none }
+  let variants : List (String × CompileOptions) := [("strict", base),
+    ("typed", { base with rewriteMiddle := true, rewriteMiddleVersion := some .typed }),
+    ("untyped", { base with rewriteMiddle := true, rewriteMiddleVersion := some .untyped }),
+    ("reach", { base with rewriteMiddle := true, rewriteMiddleVersion := some .reach }),
+    ("liberal", { base with rewriteLiberal := true })]
+  for s in specs do
+    let key := s!"{s.key}|{flags}"
+    if done.contains key then continue
+    let t0 ← IO.monoMsNow
+    let mut fields : List (String × Json) := []
+    for (name, copts) in variants do
+      let r ← (runMeta env do
+        let (_, C) ← specForest s copts
+        let mut j := [("status", jStr "ok"), ("selected", toJson (C.ruleStats.selected.map keyStr)),
+          ("built", toJson (C.rules.map (keyStr ·.key))), ("rules", ruleCounts (C.rules.map (·.key))),
+          ("dropped", toJson (C.ruleStats.dropped.map (·.1)))]
+        if name == "liberal" then
+          j := j ++ [("names", Json.mkObj (C.rules.toList.map fun R => (R.name, jStr (keyStr R.key))))]
+        return Json.mkObj j).toBaseIO
+      let j := match r with
+        | .ok j => j
+        | .error e =>
+          let bug := ((toString e).splitOn "solve_by_sat: internal").length > 1
+          Json.mkObj [("status", jStr (if bug then "internal_error" else "compile_error")),
+            ("reason", jStr ((toString e).take 2000).toString)]
+      fields := fields ++ [(name, j)]
+    appendLine results (Json.mkObj ([("key", jStr key), ("point", jStr s.key), ("flags", jStr flags)] ++ fields ++
+      [("ms", toJson (← msSince t0))])).compress
+  return 0
+
 /-- 8c-1 (M8_PLAN 4.4): the three settings of the size measurements, with `countOnly`: both
 milestone 8 flags off, R1 on, R1 and R2 on; every other option at its default. -/
 def settingOpts : String → Option EncodeOptions
@@ -917,6 +969,13 @@ def settings9a : String → Option CompileOptions
   -- 9b-m (M9_PLAN 6.6): the same two settings with the liberal variant
   | "rwtrimlib" => some { iffEq := true, rewrite := true, rewriteTrim := true, rewriteLiberal := true }
   | "rwtrimcaseslib" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, rewriteLiberal := true }
+  -- 9a-5 (M9_PLAN 6.7, step 3): 9b's `rwtrimcases` with each version of the middle variant
+  | "rwtrimcasesmidtyped" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true,
+                                    rewriteMiddle := true, rewriteMiddleVersion := some .typed }
+  | "rwtrimcasesmiduntyped" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true,
+                                      rewriteMiddle := true, rewriteMiddleVersion := some .untyped }
+  | "rwtrimcasesmidreach" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true,
+                                    rewriteMiddle := true, rewriteMiddleVersion := some .reach }
   | _ => none
 
 /-- 9a-2 (M9_PLAN 3.3): `countOnly` sizes per family at node bound `N`, R1 and R2 on, in each of
@@ -1116,6 +1175,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   | ["diag", specs, results, started, n, setting] => runDiag specs results started n.toNat! setting
   | ["rules9a", specs, results] => runRules9a specs results
   | ["rules9a5", specs, results, flags] => runRules9a5 specs results flags
+  | ["keys9a5", specs, results, flags] => runKeys9a5 specs results flags
   | ["sizes9a", specs, results, started, n, settings] =>
     runSizes9a specs results started n.toNat! (settings.splitOn ",")
   | ["sizes8c", specs, results, started, n, settings] =>

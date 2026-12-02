@@ -1,0 +1,40 @@
+PASS hand nonterm: no rule at Q position 0 (untyped)
+PASS hand nonterm: no rule at Q position 0 (reach)
+PASS hand nonterm: chain
+PASS hand binder: no rule at P (untyped)
+PASS hand binder: no rule at P (strict)
+PASS hand binder: chain
+PASS hand openTyped: P subst 0 in typed (type T unifies)
+PASS hand openTyped: no Q subst 1 in typed (type U does not)
+PASS hand openTyped: Q subst 1 in untyped
+PASS hand openTyped: nothing in strict
+PASS hand openTyped: chain
+PASS hand openPoly: Q subst 1 in typed (a clause-variable type unifies)
+PASS hand openPoly: chain
+PASS hand openEig: no Q subst 1 in typed (rT is rigid)
+PASS hand openEig: Q subst 1 in untyped
+PASS hand openEig: chain
+PASS hand leaf: P subst 0 in typed (type T)
+PASS hand leaf: not in strict
+PASS hand leaf: no P subst 0 in typed (type U)
+PASS hand leaf: P subst 0 in untyped (type U)
+PASS hand leaf: chain
+PASS hand strict: strict selection is exactly the spine's two rules
+PASS hand strict: typed contains them
+PASS hand strict: chain
+PASS mutation noReach caught by 8 assertions (first: nonterm: no rule at Q position 0 (untyped))
+PASS mutation noStrict caught by 2 assertions (first: strict: typed contains them)
+PASS mutation noLeaf caught by 2 assertions (first: leaf: P subst 0 in typed (type T))
+PASS mutation noOpen caught by 4 assertions (first: openTyped: P subst 0 in typed (type T unifies))
+PASS mutation typeOff caught by 3 assertions (first: openTyped: no Q subst 1 in typed (type U does not))
+PASS mutation typeInvert caught by 6 assertions (first: openTyped: P subst 0 in typed (type T unifies))
+solver: /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical
+PASS differential typed: 600 forests, 6076 rules, 3000 comparisons, 795 provable, 453 proofs use a generated rule, 0 mismatches (need ≥ 2500 comparisons, ≥ 100 using a rule, 0 mismatches)
+PASS differential untyped: 600 forests, 6796 rules, 3000 comparisons, 795 provable, 453 proofs use a generated rule, 0 mismatches (need ≥ 2500 comparisons, ≥ 100 using a rule, 0 mismatches)
+PASS differential reach: 600 forests, 7003 rules, 3000 comparisons, 795 provable, 455 proofs use a generated rule, 0 mismatches (need ≥ 2500 comparisons, ≥ 100 using a rule, 0 mismatches)
+PASS strict ⊆ typed ⊆ untyped ⊆ reach ⊆ liberal on 600 random forests
+reported: liberal rules give a proof at a lower N (≤ 5) than strict selection's on 12 of 600 forests
+reported: liberal rules give a proof at a lower N (≤ 5) than typed's on 0 of 600 forests; typed lower than strict on 12
+reported: liberal rules give a proof at a lower N (≤ 5) than untyped's on 0 of 600 forests; untyped lower than strict on 12
+reported: liberal rules give a proof at a lower N (≤ 5) than reach's on 0 of 600 forests; reach lower than strict on 12
+[302s]

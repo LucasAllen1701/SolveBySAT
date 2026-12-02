@@ -569,8 +569,8 @@ def Middle.ofString? : String → Option Middle
   | "typed" => some .typed | "untyped" => some .untyped | "reach" => some .reach
   | _ => none
 
-/-- The version `rewriteMiddle` uses when no other is given (M9_PLAN 6.7, step 3: the narrowest version for
-which the 5 goals qualify). -/
+/-- The version `rewriteMiddle` uses when no other is given: `typed`, chosen in 9a-5 by M9_PLAN 6.7, step 3 (the
+narrowest version for which the 5 goals qualify; all 5 qualify for `typed`, `eval/m9a5/selection/CHOICE.md`). -/
 def Middle.chosen : Middle := .typed
 
 /-- Is template argument `k` of `node` a term position (strict selection's test, with the ineligible

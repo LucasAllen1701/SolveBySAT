@@ -26,3 +26,4 @@ shard 4: done; 255 results; 11010 s
 crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self
 shard 5: done; 305 results; 13318 s
 shard 6: done; 355 results; 16971 s
+shard 7: done; 400 results; 17062 s

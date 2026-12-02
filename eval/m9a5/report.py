@@ -418,10 +418,22 @@ def main(draft):
         if sol:
             L += [f"- Total time of a run proved by both, `{chosen}` over strict: median "
                   f"{med([b / a for a, b in sol]):.2f}, pooled {sum(b for _, b in sol) / sum(a for a, _ in sol):.2f}."]
-        diff = [k for k in ks if cell(res[sp][k]) != cell(res[mp][k])]
-        L += [f"- Specs whose outcome or N differs: {len(diff)}.", ""]
+        same_kind = [k for k in ks if kind(res[sp][k]) == kind(res[mp][k]) and cell(res[sp][k]) != cell(res[mp][k])]
+
+        def last_n(r):
+            return int(cell(r).rsplit("= ", 1)[1])
+        earlier = sum(1 for k in same_kind if last_n(res[mp][k]) < last_n(res[sp][k]))
+        later = len(same_kind) - earlier
+        L += [f"- Same outcome class, at a different N (a solver timeout or a crash, each at its last N): "
+              f"{len(same_kind)} specs, {earlier} at a lower N with `{chosen}`, {later} at a higher N."]
+        diff = [k for k in ks if kind(res[sp][k]) != kind(res[mp][k])]
+        L += [f"- Specs whose outcome class differs: {len(diff)}"
+              + (" (proved by one variant only: " + ", ".join(
+                  f"{n} by {v}" for v, n in ((chosen, sum(1 for k in diff if kind(res[mp][k]) == "proved")),
+                                             ("strict", sum(1 for k in diff if kind(res[sp][k]) == "proved")))) + ")"
+                 if diff else "") + ":", ""]
         if diff:
-            L += table(["spec", "strict", str(chosen), "rules used by the middle proof"],
+            L += table(["spec", "strict", str(chosen), "rules used by the middle proof (each use)"],
                        [[f"`{k}`", cell(res[sp][k]), cell(res[mp][k]),
                          ", ".join(f"`{x}`" for x in res[mp][k].get("rules_used") or []) or "—"] for k in diff])
             L += [""]
@@ -434,7 +446,7 @@ def main(draft):
         rows.append([gl, g, libN, cell(s), cell(m),
                      ", ".join(f"`{x}`" for x in (m or {}).get("rules_used") or []) or "—"])
     L += table(["goal", "group", "liberal N (9b-m)", "strict (here)", f"{chosen} (here)",
-                f"rules used by the {chosen} proof"], rows)
+                f"rules used by the {chosen} proof (each use)"], rows)
     L += [""]
 
     # ================= 6. random forests

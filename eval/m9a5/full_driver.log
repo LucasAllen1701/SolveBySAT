@@ -23,3 +23,5 @@ crash(shard, oom) on main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains
 shard 2: done; 155 results; 8668 s
 shard 3: done; 205 results; 9187 s
 shard 4: done; 255 results; 11010 s
+crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self
+shard 5: done; 305 results; 13318 s

@@ -16,3 +16,8 @@ shard 0: done; 40 results; 681 s
 shard 0: done; 55 results; 2008 s
 crash(shard, oom) on main:A/List.append_right_le_iff_of_length_eq
 shard 1: done; 105 results; 4436 s
+crash(shard, oom) on main:A/Vector.right_distrib
+crash(shard, oom) on main:A/String.revSkip?_toSlice
+crash(shard, oom) on main:A/Std.DTreeMap.Internal.Impl.Const.find?_toList_eq_none_iff_not_mem
+crash(shard, oom) on main:A/Std.DHashMap.Raw.Const.get?_eq_some_get!_of_contains
+shard 2: done; 155 results; 8668 s

@@ -5355,3 +5355,148 @@ amendment 6.9, 3 December 2026):
 
 Everything else in 6.8 holds as written, with the choices above: the u rule of 6.3 (either introducer), sb for
 "where a rule applies", the extra condition on the resume links, t_j as a per-node object, and the weak bounds.
+
+#### Step 5: the build (commit `1f428cd`)
+
+What was built follows the argument above; the names and the places it deviates or adds:
+- **Options.** `CompileOptions.induction` (option `solve_by_sat.induction`, or `(induction := b)` last in the call,
+  after `(cases := b)`), off by default. Testing only: `solve_by_sat.inductionRaw` (the raw `T.rec` / `T.casesOn` in
+  place of the registered eliminators, for M9_DESIGN 5.4's test) and `solve_by_sat.inductionMutant` (`link`, `ih`,
+  `fresh`, `subst`: the four mutations of 6.8; a call under one is marked `mutant` in the outcome log). The encoder's
+  mutation switches are `EncodeOptions.reentryLinkMutant`, `reentryFreshMutant`, `substMutant`; the `ih` mutation is
+  the compiler's (`CompileOptions.ihMutant`: each induction hypothesis states the goal at b, not at its field).
+- **Forest.** `GoalPos.eigPos` and `Clause.hypPos` (the binder order of 6.3, set only with `induction`), `ElimKind.induct`,
+  `Clause.induct = some (g, b)`, `CasePos.reentry` (goal, binder, the case term t_j, renv, the term's types),
+  `Forest.eigIndex` and `Forest.reentries`; `Forest.check` checks the re-entry positions, and `dropClauses` (9a-4's
+  trimming) remaps them.
+- **Encoder.** The new family is "14 induction (re-entry, substituted slots)": the substituted slot (b's slot equal to
+  t_j under zc), the codes of the binders after b, and the sb clauses. t_j is a rigid object per node with type index
+  G + j. The resume links get the extra condition of the argument; family 3 gets the "again" disjunct.
+- **Compiler.** `compileInductions` (after the built-ins, per goal position, per binder): the candidate test of 6.9
+  (the reason for a rejection goes to `verbose` and `Compiled.inductLeftOut`), the eliminators by `getCustomEliminator?`
+  on the target expression (`induction_eliminator`, `cases_eliminator`) else `T.rec` / `T.casesOn`, the static motive
+  check, the rule (`{elim}.{binder}`, origin `.induct g i elim`), one case position per alternative, and the induction
+  hypotheses (`ih.{b}.{case}.{k}`, origin `.indHyp j k`, local to the case). **Deviation:** a binder whose type is not
+  an inductive type at all (a predicate, a type, a function) is not reported by `verbose`; only inductive types the
+  test rejects are. Otherwise every goal with a `P : Nat → Prop` binder would print a line per binder.
+- **Decoder.** The motive is the statement as the node entered g (`stmtOf`), abstracted at b, instantiated at α's
+  values of the binders before b. It is built from the eliminator's own `getElimInfo`. The alternatives are opened
+  with `forallMetaTelescope` and their shapes are checked against the case terms. The fields and induction hypotheses
+  become the minor's lambda binders.
+- **Lean API, checked on 4.36.0.** `Lean.Meta.getCustomEliminator?` takes the targets (expressions), not their types.
+  `getElimInfo` gives `motivePos`, `targetsPos` and `altsInfo` (`name`, `numFields`, no positions). `getConstInfoInduct`
+  gives `numIndices`, `all`, `isNested`, `isReflexive`. The eliminators are `Nat.rec` / `Nat.casesOn` with the
+  registered `Nat.recAux` / `Nat.casesAuxOn`, and `List.rec` / `List.casesOn`.
+- **Off-switch.** With `induction` off nothing changes: the 54 encodings and the 20 specs in `rwtrimcases` are
+  byte-identical (below).
+
+#### Step 6: the tests
+
+- **Off-switch** (`Test/m9c_offswitch.sh`, in `run_all.sh`): with `induction` off, the 54 encodings
+  (`eval/m8b/dimacs_md5.txt`) and the 20 fixed specs at N = 3 in `rwtrimcases` (`iffEq`, `rewrite`, `rewriteTrim`,
+  `cases`), against 9b's code (`eval/m9a5/offswitch_md5.txt`, recorded before 9a-5 and unchanged by it, so before any
+  9c code): 54 of 54 and 20 of 20 byte-identical.
+- **Lean tests** (`Test/M9cLean.lean`, in `run_all.sh`), each at its least N, with the bounds model check, no proof
+  at N − 1, and no proof with `induction` off:
+
+  | test | least N |
+  | --- | ---: |
+  | `∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1` (6.8's case-analysis test, through the induction rule, kept as written) | 6 |
+  | `∀ n, P n` from `P 0`, `∀ k, P k → P (k + 1)` (default eliminator `Nat.recAux`) | 4 |
+  | a generalised hypothesis: `∀ n m, P n m` from `∀ m, P 0 m` and `∀ k m, P k (m + 1) → P (k + 1) m` | 4 |
+  | with `rewrite`: `∀ n, 0 + n = n` from `Nat.add_zero`, `Nat.add_assoc` | 7 |
+  | `List`: `∀ l, P l` from `P []`, `∀ a l, P l → P (a :: l)` | 4 |
+  | a user type `Tree` (`leaf`, `node : Tree → Tree → Tree`), two hypotheses in one case | 5 |
+  | nested induction: `∀ n m, P n m` from `P 0 0`, `∀ m, P 0 m → P 0 (m + 1)`, `∀ n m, P n m → P (n + 1) m` | 7 |
+  | 6.9: a type with no recursive field, by case analysis (`Bool.casesOn`) | 3 |
+
+  With the raw `Nat.rec` (`inductionRaw`), `∀ n, P n` has no proof up to N = 6 (its cases are `Nat.zero` and
+  `Nat.succ n`, not `0` and `n + 1`). Escape: `(hc : ∀ x : Nat, (∀ n : Nat, n = 0 ∨ n = x) → R) ⊢ R` has no proof up to
+  N = 6 (`x` would have to be the case's field). 6.9: a goal over `Fin 2` gets no rule, and `verbose` says
+  "no rule on x: the field isLt of Fin.mk is a proof". `#print` shows `Nat.recAux h0 (fun n a => hs n a) n` and
+  `Bool.casesOn b h0 h1`.
+  **Deviation:** the `List` test is an induction with local hypotheses, not with listed lemmas. `∀ l : List Nat,
+  l ++ [] = l` from `List.nil_append`, `List.cons_append`, `Eq.trans` with `rewrite` is proved at N = 6, but its CNF
+  has 3.1 million variables and 19.6 million clauses (about 15 minutes), too slow for `run_all`. It was proved once, in a
+  probe with the bounds model check (`List.rec` with `List.nil_append` and `Eq.trans(List.cons_append, congruence(IH))`);
+  the benchmark's `list_append_nil` is the same goal.
+- **Differentials** (`test_m9cdiff 600 4`, `Test/M9cDiff.lean`, in `run_all.sh`). `Reference` is extended with the
+  rules: an induction clause applies only at its goal, where its binder holds a variable; a re-entry child takes the
+  renv values, the case term for b, fresh values after b, and re-introduces g's hypotheses after b and the case's
+  hypotheses. The generator has three data types: a `Nat`-like `N` (`z`, `s`), a `List`-like `L(rT)` with the root's
+  type binder `rT` as its parameter (`nil`, `cons`), and `B` (`tt`, `ff`, no recursive field: case analysis). The root
+  interleaves data binders and hypotheses. With probability 3/4, H gets clauses for the target's cases on one binder,
+  sometimes nested on a second, sometimes with a generalised premise. Result: 600 forests, 3000 comparisons at N from 1
+  to 5, 705 provable, **0 mismatches**. 615 proofs use a rule (rule nodes: N 208, L 107, B 318), 110 use an induction
+  hypothesis, 18 nest two rules. The bounds model check finds 0 violations.
+- **Mutations** (the same forests): b's slot linked instead of substituted, 612 mismatches; the induction hypothesis
+  at b itself, 189; the binders after b keeping α's values (6.8's "β's fresh eigenvariables replaced by α's"), 13; a
+  rule allowed at a substituted slot, 181 instances whose CNF, required to apply a rule at a re-entry child of the same
+  binder, is satisfiable with the mutation and unsatisfiable without it (the decoder rejects such a model: the major
+  premise is not a variable).
+- **The Lean suite with `induction` off and on** (`Test/m9c_lean.sh`, in `run_all.sh`; 9b's files and
+  `Test/M9a5Lean.lean`, with the bounds model check): 217 calls; **no proof lost**, 81 proved at the same least size,
+  1 lower, 3 expected failures that became proofs (their expectations in the files unchanged), 120 no proof in both,
+  10 other errors in both; no decoder, internal or model-check error. The gains, all in `Test/M9Lean.lean`, are real
+  new proofs:
+  - `f a = f c` from `a = b`, `b = c` with `rewrite` and `eqTrans := false`, at N = 4 (lines 347, 385);
+  - its N = 5 twin at N = 4 (line 350, the one "lower");
+  - `P y` from `P x` over `Unit` (line 919, strict selection, no proof up to 8 before) at N = 3, by case analysis on
+    `x` and `y`. `Unit` is `PUnit.{1}`, so its level is known and it lies in `Type`; the argument's rejection of `PUnit`
+    is of `PUnit.{u}` in `Sort u`.
+  The 2 "other outcomes changed" are in `Test/M2.lean` (lines 127, 134). They are the same "not first order" error,
+  with the clause variable's number shifted (`f#1` → `f#2`, `f#8` → `f#11`), because the induction pass compiles first.
+  This is not a change of outcome.
+- **Driver** (`python3 Test/eval_driver.py m9c-selftest`, in `run_all.sh`): the 9c stop rules (`m9c_stop`, with
+  `SOLVE_BY_SAT_EVAL_M9C=<expect.jsonl>`, **exit 16**; 15 is the exit of `Test/m9a5_run.py`'s own checks) flag a
+  hand-made case of each stop and nothing else, 28 of 28.
+
+#### Step 7: the evaluation's inputs, before any run
+
+- **Harness.** `induction` and `inductionRaw` in `SOLVE_BY_SAT_EVAL_FLAGS`. With `induction`, a run records
+  `induct_rules`, `induct_rules_total`, `induct_ihs`, `induct_reentries` and `induct_left_out`, and when proved
+  `induct_used`, `ih_used` and `induct_nesting`. 9b's `elim_nesting` now counts only elimination clauses (no
+  change without induction). Spec kind `run: "bench2"` imports `Test.MathBench2`, and the sizes setting `rwtrimcasesind`
+  is `rwtrimcases` with induction. Scripts: `Test/m9c_setup.py` (inputs, specs), `Test/m9c_run.py` (runs, project,
+  sizes, check, status).
+- **Group F2's population** (E5's own code on `m7-data`: `report.py` md5 `2eb319c3b889dfb73baa035fb4a98713`, final
+  results `944cc58e53ee2b4ce17ee1e83d29bab1`). The same code reproduces E5's 3A-only population (522, 946) and 9b's
+  group F (43, 6). Goals whose obstacles all lie in families 3A, 1 and 2, with at least one in family 2:
+  - **Tier A: 157** of a population of 2588 (family 2 only: 53; with a family 1 obstacle too: 13);
+  - **Tier B: 39** of 1867 (family 2 only: 12; with family 1: 1).
+
+  The sample, up to 100 per tier ranked by the SHA-256 of `"90501:<key>"`, is **Tier A 100, Tier B 39 (all), 139 goals**.
+  `eval/m9c/sample_F2.tsv` md5 **`f6261fc50452c36841fcb74f1998ed3c`**. The inputs (`eval/m9c/inputs/MD5SUMS`):
+  `final_m7_F2.jsonl` `c402e9456be101d04d7539c2ad9738d6`, `population_F2.json` `361eafce8e000f4c037b3075495932b4`,
+  `population_F2.jsonl` `d6fa17e9a9c5de4bb8a99aef0af0dd4d`, `specs_m7_F2.jsonl` `2593c3e9329073f35e2ef2179aef6546`.
+- **Specs and expectations:**
+
+  | file | md5 |
+  | --- | --- |
+  | `specs_B2.jsonl` | `cb54d950f145e45ca7eebf991ba43909` |
+  | `specs_F2.jsonl` | `d391c3b4d275da3bcd65563aae09ad26` |
+  | `specs_B.jsonl` | `e8878e087e07f65ca3260196fbb072fa` |
+  | `specs_R.jsonl` | `2002f1dd3d2bf14db4c7c4b8b9f5d942` |
+  | `expect_B2.jsonl` | `fd6acf931b5f2b4736681d1b8aceadf9` |
+  | `expect_F2.jsonl` | `9fe1ac8475259cf49fae1dcfbf3d5c5a` |
+  | `expect_B.jsonl` | `eb84dbe28412a2ad0b4c74dc93f8fe55` |
+  | `expect_R.jsonl` | `8948c35aed6f98801b94508e7a6ac3f6` |
+
+  Group B is 9b's `specs_B.jsonl` and group R 9b's `specs_R.jsonl`. Their references are the records of 9a-5's
+  `strict_B` and `strict_R` (this machine, the same limits and cap).
+- **Parts**: all at 10 GB, with solver 20 s, N loop 120 s, watchdog 300 s, N from 1 to 10, and `nodeBounds`,
+  `exclusivePairs`, `rewriteTrim` on. The settings are 6.8's:
+
+  | part | group | settings | runs |
+  | --- | --- | --- | ---: |
+  | `B2_off` | B2 | every milestone 9 option off | 40 |
+  | `B2_ind` | B2 | `induction` | 40 |
+  | `B2_rwc` | B2 | `iffEq`, `rewrite`, `cases` | 40 |
+  | `B2_rwci` | B2 | the same with `induction` | 40 |
+  | `B2_rwcim` | B2 | the same with `rewriteMiddle` (`typed`) | 40 |
+  | `F2` | F2 | `iffEq`, `rewrite`, `cases`, `induction` | 139 |
+  | `B` | B | 9b's `B_all` with `induction` | 40 |
+  | `R` | R | 9b's setting with `induction` | 400 |
+
+  That is 779 runs. Sizes: `countOnly` at N = 5 for groups R and F2 (539 specs) in `rwtrimcases` and
+  `rwtrimcasesind`.

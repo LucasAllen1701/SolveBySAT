@@ -92,3 +92,7 @@ root = "Test.M9bDiff"
 [[lean_exe]]
 name = "test_m9a5diff"
 root = "Test.M9a5Diff"
+
+[[lean_exe]]
+name = "test_m9cdiff"
+root = "Test.M9cDiff"

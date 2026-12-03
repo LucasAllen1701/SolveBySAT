@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
-if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 >"$log" 2>&1; then
+if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 test_m9cdiff >"$log" 2>&1; then
   grep -v '^trace' "$log"; rm -f "$log"; exit 1
 fi
 grep -v '^trace' "$log" | tail -1; rm -f "$log"
@@ -88,4 +88,17 @@ lake env lean Test/M9a5Lean.lean || status=1
 # 9a-5 (M9_PLAN 6.7, step 4): the driver's 9a-5 stop rules (exit 14) by hand-made cases
 echo "== 9a-5 stop rules"
 python3 Test/eval_driver.py m9a5-selftest | grep -E "^FAIL|^driver 9a-5" || status=1
+# 9c (M9_PLAN 6.8, amendment 6.9): induction off changes nothing (the 54, and the 20 in rwtrimcases against 9b's code);
+# the differentials with induction rules (Reference extended, Nat-, List- and Bool-like types) and the four mutation
+# checks; the Lean tests; the Lean suite with induction off and on; the driver's 9c stop rules (exit 16)
+echo "== 9c off-switch (induction off)"
+Test/m9c_offswitch.sh || status=1
+echo "== test_m9cdiff"
+.lake/build/bin/test_m9cdiff 600 4 || status=1
+echo "== Test/M9cLean.lean"
+lake env lean Test/M9cLean.lean || status=1
+echo "== the Lean suite with induction off and on"
+Test/m9c_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
+echo "== 9c stop rules"
+python3 Test/eval_driver.py m9c-selftest | grep -E "^FAIL|^driver 9c" || status=1
 exit $status

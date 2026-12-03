@@ -1,0 +1,19 @@
+{
+ "code": "m7-data eval/report.py: m8_population, m8_obstacles, m8_family",
+ "final_results_md5": "944cc58e53ee2b4ce17ee1e83d29bab1",
+ "report_py_md5": "2eb319c3b889dfb73baa035fb4a98713",
+ "sizes": {
+  "A": {
+   "family_2_only": 53,
+   "group_F2": 157,
+   "population": 2588,
+   "with_family_1": 13
+  },
+  "B": {
+   "family_2_only": 12,
+   "group_F2": 39,
+   "population": 1867,
+   "with_family_1": 1
+  }
+ }
+}

@@ -137,6 +137,8 @@ def evalCompileOptions (fl : List String) : CompileOptions :=
     rewriteLiberal := fl.contains "rewriteLiberal",
     -- 9b (M9_PLAN 5.1): `cases` in the flags
     cases := fl.contains "cases",
+    -- 9c (M9_PLAN 6.8, 6.9): `induction` in the flags, `inductionRaw` for the raw `T.rec`/`T.casesOn` (absent: off)
+    induction := fl.contains "induction", inductionRaw := fl.contains "inductionRaw",
     -- 9a-5 (M9_PLAN 6.7): the middle variant, `rewriteMiddle` in the flags, its version by `middleTyped`,
     -- `middleUntyped` or `middleReach` (absent: `Rules.Middle.chosen`)
     rewriteMiddle := fl.contains "rewriteMiddle",
@@ -162,9 +164,33 @@ def casesUsedJson (C : Compiled) (sk : Array SkelNode) : List (String × Json) :
   let kidsOf := fun (n : SkelNode) => n.children ++ n.dataChildren.filterMap id ++ n.caseChildren
   -- depth in elimination nodes, by node order (parents first)
   let depth := sk.foldl (init := (Array.replicate sk.size 0 : Array Nat)) fun d n =>
-    let mine := d[n.node]! + (if C.forest.clauses[n.clause]!.elim.isSome then 1 else 0)
+    -- 9c: the induction rules are counted by `inductUsedJson`, not here
+    let isCase := match C.forest.clauses[n.clause]!.elim with | some .induct | none => false | some _ => true
+    let mine := d[n.node]! + (if isCase then 1 else 0)
     (kidsOf n).foldl (fun d β => if β < d.size then d.set! β mine else d) (d.set! n.node mine)
   [("elims_used", elimCounts used), ("elim_nesting", toJson (depth.foldl max 0))]
+
+/-- 9c: the induction rules a compilation made (by eliminator: structural induction or case analysis), the
+induction hypotheses, and the binders left out with the reason. -/
+def inductJson (C : Compiled) : List (String × Json) :=
+  let rules := C.forest.clauses.filter (·.induct.isSome)
+  let ihs := C.clauseInfo.filter fun ci => match ci.origin with | .indHyp .. => true | _ => false
+  [("induct_rules", toJson (rules.map (·.name))), ("induct_rules_total", toJson rules.size),
+   ("induct_ihs", toJson ihs.size), ("induct_reentries", toJson C.forest.reentries.size),
+   ("induct_left_out", toJson (C.inductLeftOut.map fun (b, w) => Json.arr #[Json.str b, Json.str w]))]
+
+/-- 9c: the induction rules a decoded proof uses, the induction hypotheses it uses, and how many rules nest on one
+branch. -/
+def inductUsedJson (C : Compiled) (sk : Array SkelNode) : List (String × Json) :=
+  let isRule := fun (n : SkelNode) => C.forest.clauses[n.clause]!.induct.isSome
+  let isIH := fun (n : SkelNode) => match C.clauseInfo[n.clause]!.origin with
+    | .indHyp .. => true | _ => false
+  let kidsOf := fun (n : SkelNode) => n.children ++ n.dataChildren.filterMap id ++ n.caseChildren
+  let depth := sk.foldl (init := (Array.replicate sk.size 0 : Array Nat)) fun d n =>
+    let mine := d[n.node]! + (if isRule n then 1 else 0)
+    (kidsOf n).foldl (fun d β => if β < d.size then d.set! β mine else d) (d.set! n.node mine)
+  [("induct_used", toJson ((sk.filter isRule).map (C.forest.clauses[·.clause]!.name))),
+   ("ih_used", toJson (sk.filter isIH).size), ("induct_nesting", toJson (depth.foldl max 0))]
 
 /-- 9a-2 (M9_PLAN 3.1): counts by kind and row, `{kind: {row: n}}`, kinds and rows with none left out. -/
 def ruleCounts (keys : Array Rules.Key) : Json :=
@@ -305,6 +331,7 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
   let base := if copts.iffEq then base ++ [("iffeq_paths", toJson [C.iffEqCounts.1, C.iffEqCounts.2])] else base
   let base := if copts.rewrite then base ++ rulesJson C ++ [("eqTrans", toJson copts.eqTrans)] else base
   let base := if copts.cases then base ++ casesJson C else base
+  let base := if copts.induction then base ++ inductJson C else base
   let flags ← evalFlags
   let eopts : EncodeOptions := withEvalFlags flags { staticTyping := !opts.contains "nostatic" }
   let base := if flags.isEmpty then base else base ++ [("enc_flags", toJson flags)]
@@ -390,7 +417,8 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
           | .error e => s!"(skeleton: {e})"
         let usedRules := match skel with
           | .ok nodes => (if copts.rewrite || copts.iffEq then rulesUsedJson C nodes else []) ++
-              (if copts.cases then casesUsedJson C nodes else [])
+              (if copts.cases then casesUsedJson C nodes else []) ++
+              (if copts.induction then inductUsedJson C nodes else [])
           | .error _ => []
         -- 7c: which watched constants (the distractors of a 4.2 run) the proof uses
         let used := if watch.isEmpty then [] else
@@ -567,8 +595,10 @@ unsafe def runShard (specsPath results started warmup : System.FilePath) : IO UI
   let named := js.any fun j => j.getObjValD "run" == jStr "named"
   -- 9b (M9_PLAN 5.3): the benchmark's goals are the theorems of `Test.MathBench`
   let bench := js.any fun j => j.getObjValD "run" == jStr "bench"
+  -- 9c (M9_PLAN 6.8): the inductive benchmark's goals (`run` "bench2") are the theorems of `Test.MathBench2`
+  let bench2 := js.any fun j => j.getObjValD "run" == jStr "bench2"
   let env ← importEnv ((if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std]) ++
-    (if bench then #[`Test.MathBench] else #[]))
+    (if bench then #[`Test.MathBench] else #[]) ++ (if bench2 then #[`Test.MathBench2] else #[]))
   let names := nameTable env
   let specs ← js.mapM fun j => IO.ofExcept (parseSpec names j)
   let done ← readKeys results
@@ -763,8 +793,10 @@ unsafe def specsEnv (specsPath : System.FilePath) : IO (Environment × Array Spe
   let named := js.any fun j => j.getObjValD "run" == jStr "named"
   -- 9b (M9_PLAN 5.3): the benchmark's goals are the theorems of `Test.MathBench`
   let bench := js.any fun j => j.getObjValD "run" == jStr "bench"
+  -- 9c (M9_PLAN 6.8): the inductive benchmark's goals (`run` "bench2") are the theorems of `Test.MathBench2`
+  let bench2 := js.any fun j => j.getObjValD "run" == jStr "bench2"
   let env ← importEnv ((if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std]) ++
-    (if bench then #[`Test.MathBench] else #[]))
+    (if bench then #[`Test.MathBench] else #[]) ++ (if bench2 then #[`Test.MathBench2] else #[]))
   let names := nameTable env
   let specs ← js.mapM fun j => IO.ofExcept (parseSpec names j)
   return (env, specs.toArray)
@@ -976,6 +1008,8 @@ def settings9a : String → Option CompileOptions
                                       rewriteMiddle := true, rewriteMiddleVersion := some .untyped }
   | "rwtrimcasesmidreach" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true,
                                     rewriteMiddle := true, rewriteMiddleVersion := some .reach }
+  -- 9c (M9_PLAN 6.8, "Sizes"): 9b's `rwtrimcases` with induction
+  | "rwtrimcasesind" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true }
   | _ => none
 
 /-- 9a-2 (M9_PLAN 3.3): `countOnly` sizes per family at node bound `N`, R1 and R2 on, in each of

@@ -165,7 +165,7 @@ structure Stats where
   provable : Nat := 0
   usesElim : Nat := 0
   nested : Nat := 0
-  byKind : Array Nat := #[0, 0, 0]
+  byKind : Array Nat := #[0, 0, 0, 0]
   mismatches : Array (Nat × Nat × Bool × Bool) := #[]
   /-- Mutation mismatches: resume, eigUncond, caseEig; and the resumeIntro check (mutant sat, base sat). -/
   muts : Array Nat := #[0, 0, 0]
@@ -182,8 +182,9 @@ def Stats.add (a b : Stats) : Stats :=
     riMutant := a.riMutant + b.riMutant, riBase := a.riBase + b.riBase,
     boundsViolations := a.boundsViolations + b.boundsViolations, errors := a.errors ++ b.errors }
 
+-- 9c added `.induct`; 9b's forests have no induction clause, so its count must stay 0 (checked below)
 def kindIdx : ElimKind → Nat
-  | .or => 0 | .ex => 1 | .falso => 2
+  | .or => 0 | .ex => 1 | .falso => 2 | .induct => 3
 
 def chunk (seeds : List Nat) (maxN : Nat) : IO Stats := do
   let mut st : Stats := {}
@@ -287,9 +288,10 @@ def main (args : List String) : IO UInt32 := do
     comparisons, {d.provable} provable, {d.usesElim} proofs use an elimination clause (Or.elim {d.byKind[0]!}, \
     Exists.elim {d.byKind[1]!}, False.elim {d.byKind[2]!} nodes), {d.nested} nest two, \
     {d.mismatches.size} mismatches [{((← IO.monoMsNow) - t0) / 1000}s]"
-  let okD := d.errors.isEmpty && d.mismatches.isEmpty && d.total ≥ 2500 && d.usesElim ≥ 100 && d.nested ≥ 10
+  let okD := d.errors.isEmpty && d.mismatches.isEmpty && d.total ≥ 2500 && d.usesElim ≥ 100 && d.nested ≥ 10 &&
+    d.byKind[3]! == 0
   IO.println s!"{if okD then "PASS" else "FAIL"} differential with cases (need ≥ 2500 comparisons, ≥ 100 proofs \
-    using an elimination clause, ≥ 10 nesting two, 0 mismatches)"
+    using an elimination clause, ≥ 10 nesting two, 0 mismatches, 0 induction nodes: {d.byKind[3]!})"
   let okB := d.boundsViolations == 0
   IO.println s!"{if okB then "PASS" else "FAIL"} node bounds on models: {d.boundsViolations} violations"
   let names := #["resume links dropped", "eigenvariable constraint unconditional", "case eigenvariable code dropped"]

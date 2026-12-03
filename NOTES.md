@@ -5563,3 +5563,21 @@ twice and under `PYTHONHASHSEED` 0 and 1.
   - Most of the added clauses are in family 5 (decomposition, ×2.01 in R) and family 8 (groundness). Families 12 and
     13 grow 26 to 39 times, since every case child is a case position. Family 14 itself is 0.52 M clauses in R and
     0.14 M in F2.
+
+#### Step 9: a test that no longer built, and its fix
+
+The first end record (`eval/m9c/run_all_end_fail1.log`) stopped after 43 s with run_all's exit status 1:
+`Test/M9bDiff.lean:186:2: Missing cases: ElimKind.induct`.
+- The 9c build (`1f428cd`) added the constructor `ElimKind.induct`, and 9b's differential test matches on `ElimKind`
+  exhaustively (`kindIdx`).
+- So `test_m9bdiff` did not build from `1f428cd` on. Step 6 ran the 9c tests one by one and did not run the whole of
+  `run_all.sh` after the build, which is how this was missed.
+
+The fix gives `.induct` its own counter in `kindIdx` and makes the differential require that count to be 0, since 9b's
+forests have no induction clause. The test is stricter, not weaker. `test_m9bdiff 600 4` then passes with exactly 9b's
+numbers, as 9a-5's end record also has them:
+- 3000 comparisons, 588 provable, 251 proofs with an elimination clause (Or.elim 21, Exists.elim 90, False.elim 283),
+  73 nesting two, 0 mismatches, 0 induction nodes;
+- the mutations give 549, 71, 45 and 197 (base 0).
+
+The end record was then run again.

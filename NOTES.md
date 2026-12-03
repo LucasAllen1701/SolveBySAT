@@ -4984,3 +4984,374 @@ Regression: `Test/run_all.sh` exit 0 at `c392413` (milestones 0 to 9a-5: test_m9
 446 min, on the new machine (`eval/m9a5/run_all_end.log`, 201 PASS lines; the first record,
 `eval/m9a5/run_all_end_fail1.log`, exit 1, is explained under "Deviations"). In `SolveBySat/`: the fix to the liberal
 variant, and the middle variant behind `rewriteMiddle`, off by default (version `typed`). No other default changed.
+
+### 9c: family 2, case analysis and structural induction on data (M9_PLAN 6.8; 3 December 2026)
+
+**Start.** On `m9` at `9ab44ea` (9a-5's end record, `run_all` exit 0 at `c392413`), on the new machine. M9_PLAN.md with
+amendment 6.8 has md5 `4fc222c768df3d8c384918c820158a1b`, as required (commit `526a5da`); M9_DESIGN.md is unchanged
+(`6c59a2447dc8b4fe1ab45ef862dcec8d`).
+
+#### Step 2: the benchmark, committed before any 9c code
+
+`Test/MathBench2.lean`, 40 theorems in namespace `MathBench2`, 8 per area (case analysis; induction on `Nat`;
+generalised hypothesis; lists; user-defined types). The user-defined types are in the file: `MyNat` (`z`, `s`) with
+`MyNat.add` and its two equations as theorems (`MyNat.add_z`, `MyNat.add_s`, both `rfl`), `Tree` (`leaf`,
+`node : Tree → Nat → Tree → Tree`) and the structure `Pt` (`x y : Nat`). Each proof uses only `intro`, `induction`,
+`cases`, `rcases`/`obtain`, `exact`, `apply`, `constructor` and `rw`; none uses `simp`, `omega` or `decide`. Every
+lemma name was checked on 4.36.0 (for example `Nat.add_one_pos : 0 < n + 1`; `Nat.succ_pos` and `Nat.le_succ` are
+stated with `succ` and were avoided; `List.not_mem_nil {a} : ¬a ∈ []`). No lemma takes a function argument.
+
+Above each theorem a comment gives H, the label and the hand count with its breakdown. The hand count counts the
+induction or case node as 1, each case child as the node of the clause it applies, and each use of an induction
+hypothesis as 1. Labels: `induction` 32, `induction+rewrite` 5, `induction+cases` 2, `induction+cases+rewrite` 1.
+`Test/m9c_bench_manifest.py` writes `eval/m9c/bench2.jsonl` (key `bench2:<name>`, `thm`, area, statement as written, H,
+label, count, breakdown) and checks H against each proof mechanically: H is exactly the qualified constants the proof
+names, less `Or.inl`, `Or.inr`, `False.elim` and the user types' constructors. `Test.MathBench2` is added to the
+`EvalLib` roots of `lakefile.toml` and to `run_all.sh`'s build line, so its proofs compile in `run_all`. md5 (commit
+`8cab963`):
+- `Test/MathBench2.lean` `aec817e2496fdac34ba19e47d50f6039`
+- `eval/m9c/bench2.jsonl` `a391c2fafafddb750ad277d1a79db769`
+
+`solve_by_sat` has not been run on them.
+
+#### Step 3: the eliminators, checked against the toolchain
+
+**How to find the registered eliminators.** The attributes `@[induction_eliminator]` and `@[cases_eliminator]`
+(`Lean/Meta/Tactic/ElimInfo.lean`) fill the environment extension `Lean.Meta.customEliminatorExt`. Its state's `map`
+is keyed by `(induction : Bool, #[type names])`. The query the tactics use is
+`Lean.Meta.getCustomEliminator? (targets : Array Expr) (induction : Bool) : MetaM (Option Name)`; the targets are
+expressions *of* the type (for example an fvar `n : Nat`), not the type: on `#[mkConst ``Nat]` it answers `none`.
+`Lean.Meta.getElimInfo name` gives `motivePos`, `targetsPos` and `altsInfo` (name and number of fields per minor).
+The registrations in core and Std on 4.36.0 are:
+- `Nat` (`Nat.recAux`, `Nat.casesAuxOn`) and `Decidable` (`Decidable.falseTrueCases`, both);
+- `BitVec` (`BitVec.cons_induction`) and `Std.ExtDHashMap` (`Std.ExtDHashMap.inductionOn`), induction only;
+- `Std.ExtDTreeMap` (`Std.ExtDTreeMap.inductionOn`, both) and `Std.PlausibleIterStep` (`Std.PlausibleIterStep.casesOn`),
+  cases only.
+
+**The eliminators 6.8's default picks.** "Shape" is the shape the encoding assumes: a motive over the major premise
+only (its type has exactly one binder), and one minor premise per case (`altsInfo` has one entry per constructor).
+Every eliminator below has it. The motive's sort is `Sort u`, instantiated at `u := 0` for a proposition.
+
+| type | induction (default) | cases (default) | cases: fields | induction: fields (IH) |
+| --- | --- | --- | --- | --- |
+| `Nat` | `Nat.recAux` (registered) | `Nat.casesAuxOn` (registered) | `0`: 0; `n + 1`: 1 | 0; 2 (`n`, IH on `n`) |
+| `List α` | `List.rec` | `List.casesOn` | `[]`: 0; `head :: tail`: 2 | 0; 3 (IH on `tail`) |
+| `Bool` | `Bool.rec` | `Bool.casesOn` | `false`, `true`: 0 | 0, 0 |
+| `Option α` | `Option.rec` | `Option.casesOn` | `none`: 0; `some val`: 1 | 0; 1 |
+| `Pt` (structure) | `MathBench2.Pt.rec` | `MathBench2.Pt.casesOn` | `{ x, y }`: 2 | 2 |
+| `Tree` | `MathBench2.Tree.rec` | `MathBench2.Tree.casesOn` | `leaf`: 0; `node a a_1 a_2`: 3 | 0; 5 (IH on `a`, `a_2`) |
+| `MyNat` | `MathBench2.MyNat.rec` | `MathBench2.MyNat.casesOn` | `z`: 0; `s a`: 1 | 0; 2 (IH on `a`) |
+
+Their types, exactly as `ppExpr` prints them on 4.36.0:
+- `Nat.recAux : {motive : Nat → Sort u} → motive 0 → ((n : Nat) → motive n → motive (n + 1)) → (t : Nat) → motive t`
+  (motivePos 0, targetsPos #[3]). `0` is `OfNat.ofNat Nat 0 (instOfNatNat 0)` and `n + 1` is
+  `HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) n (OfNat.ofNat Nat 1 (instOfNatNat 1))`, the same terms as in
+  `Nat.add_one_ne_zero : n + 1 ≠ 0` and `Nat.zero_add : 0 + n = n`.
+- `Nat.casesAuxOn : {motive : Nat → Sort u} → (t : Nat) → motive 0 → ((n : Nat) → motive (n + 1)) → motive t`
+  (targetsPos #[1]).
+- The raw ones (the testing option): `Nat.rec : {motive : Nat → Sort u} → motive Nat.zero → ((n : Nat) → motive n →
+  motive n.succ) → (t : Nat) → motive t` and `Nat.casesOn : {motive : Nat → Sort u} → (t : Nat) → motive Nat.zero →
+  ((n : Nat) → motive n.succ) → motive t`.
+- `List.rec : {α : Type u} → {motive : List α → Sort u_1} → motive [] → ((head : α) → (tail : List α) → motive tail →
+  motive (head :: tail)) → (t : List α) → motive t` (motivePos 1, targetsPos #[4]); `List.casesOn : {α : Type u} →
+  {motive : List α → Sort u_1} → (t : List α) → motive [] → ((head : α) → (tail : List α) → motive (head :: tail)) →
+  motive t`.
+- `Bool.rec : {motive : Bool → Sort u} → motive false → motive true → (t : Bool) → motive t`; `Bool.casesOn :
+  {motive : Bool → Sort u} → (t : Bool) → motive false → motive true → motive t`.
+- `Option.rec : {α : Type u} → {motive : Option α → Sort u_1} → motive none → ((val : α) → motive (some val)) →
+  (t : Option α) → motive t`; `Option.casesOn` the same with `t` before the minors.
+- `MathBench2.Pt.rec : {motive : Pt → Sort u} → ((x y : Nat) → motive { x := x, y := y }) → (t : Pt) → motive t`;
+  `Pt.casesOn` the same with `t` first.
+- `MathBench2.Tree.rec : {motive : Tree → Sort u} → motive Tree.leaf → ((a : Tree) → (a_1 : Nat) → (a_2 : Tree) →
+  motive a → motive a_2 → motive (a.node a_1 a_2)) → (t : Tree) → motive t`; `Tree.casesOn : {motive : Tree → Sort u}
+  → (t : Tree) → motive Tree.leaf → ((a : Tree) → (a_1 : Nat) → (a_2 : Tree) → motive (a.node a_1 a_2)) → motive t`.
+- `MathBench2.MyNat.rec : {motive : MyNat → Sort u} → motive MyNat.z → ((a : MyNat) → motive a → motive a.s) →
+  (t : MyNat) → motive t`; `MyNat.casesOn : {motive : MyNat → Sort u} → (t : MyNat) → motive MyNat.z →
+  ((a : MyNat) → motive a.s) → motive t`.
+- `Prod.rec : {α : Type u} → {β : Type v} → {motive : α × β → Sort u_1} → ((fst : α) → (snd : β) → motive (fst, snd))
+  → (t : α × β) → motive t` (motivePos 2).
+- `Fin.rec : {n : Nat} → {motive : Fin n → Sort u} → ((val : Nat) → (isLt : val < n) → motive ⟨val, isLt⟩) →
+  (t : Fin n) → motive t`.
+- `Vector.rec : {α : Type u} → {n : Nat} → {motive : Vector α n → Sort u_1} → ((toArray : Array α) →
+  (size_toArray : toArray.size = n) → motive (Vector.mk toArray size_toArray)) → (t : Vector α n) → motive t`.
+
+In `T.rec` the induction hypotheses follow all the fields; in `Nat.recAux` the hypothesis follows its field. The
+encoding reads each minor premise's telescope: a binder whose type is `motive x` is a hypothesis on x (x must be a
+field: the structural test), every other binder is a field.
+
+**6.8's candidate test on these types** (`getConstInfoInduct`: numParams, numIndices, `all`, `isNested`,
+`isReflexive`; the sort after the parameters):
+
+| type | params | indices | sort | test as written | note |
+| --- | ---: | ---: | --- | --- | --- |
+| `Nat`, `Bool`, `MyNat`, `Tree`, `Pt` | 0 | 0 | `Type` | accepts | |
+| `List α`, `Option α` | 1 | 0 | `Type u` | accepts | |
+| `Prod α β` | 2 | 0 | `Type (max u v)` | accepts | |
+| `Fin n` | 1 | **0** | `Type` | **accepts** | a structure: `val : Nat`, `isLt : val < n` |
+| `Vector α n` | 2 | **0** | `Type u` | **accepts** | a structure: `toArray : Array α`, `size_toArray : toArray.size = n` |
+
+**`Fin n` and `Vector α n` are not indexed on 4.36.0** (numIndices 0 for both): `n` is a parameter and the constraint is
+a Prop field. The prompt's "`Vector α n` (indexed)" does not hold on this toolchain, and 6.8's test, as written, accepts
+both. (Also seen: `Subtype` has a Prop field too and is in `Sort (max 1 u)`; `PUnit` is in `Sort u`, so its sort can be
+`Prop`; `Int` is accepted, two non-recursive cases.) Amendment 6.9 (fix 1) narrows the test; the table with the fix is
+in the argument below.
+
+#### The argument (6.8), written before any 9c code
+
+**Notation.** A goal position g has its frame: env(g), the variables of the enclosing scope, then its own binders
+x₁ … xₙ in order. Its own binders are data binders (eig(g)) or Prop binders (hyps(g)); the Prop binder xᵢ gives the
+local clauses of g with origin `localHyp g i` (its split paths, its ↔ paths with `iffEq`, the elimination clauses made
+from it with `cases`), and a data binder of function type with a data result gives the local data clause with origin
+`localHyp g i` (milestone 5). Write pos(c) = i for such a clause. The other clauses local to g are the built-in rules
+of its target and, at the root, the generated rules of 9a-2; they have no position.
+
+A *candidate* is a pair (g, b) with b ∈ eig(g) whose type passes the candidate test (below, with 6.9's fix 1), g a
+proposition position. For it the compiler makes one *induction clause* (6.9's fix 2, below; two only by its
+exception), an elimination clause in 9b's sense with no head, no variables and no premises, which matches g only. Each has one case position j per minor premise
+of its eliminator. A case position of an induction clause (a *re-entry position*) records:
+- its candidate (g, b);
+- its fields: fresh static names f₁ … f_m, j's case eigenvariables, with their types;
+- its case term t_j: the argument of `motive` in the minor's conclusion, over the fields and the parameters, for
+  example `f₁ + 1`, `f₁ :: f₂`, `Tree.node f₁ f₂ f₃`, `false`;
+- its hypotheses: the induction hypotheses (for a structural induction only), clauses local to j (`caseOf j`).
+
+**The candidate test (6.8 with 6.9's fix 1).** The type of b, after `whnfR` and `instantiateMVars`, is `T ps` with T
+an inductive type (`getConstInfoInduct`) and ps exactly its parameters, and:
+1. its sort after the parameters is never `Prop` (`Level.isNeverZero` on the result level, so `Type u`; `PUnit`,
+   `Sort u`, is out);
+2. `numIndices = 0`, `all.size = 1` (not mutual), `isNested = false`;
+3. **every constructor field is data:** for each constructor, every binder after the parameters has a type that is not a
+   proposition and not a `∀` (so `isReflexive` is false and there is no field of function type);
+4. **every recursive field has exactly the type `T ps`** (the same parameters, syntactically after instantiation);
+5. the eliminator of the rule (below) exists, has the shape (one target, a motive with one binder, one minor per
+   constructor) and each minor's hypotheses are `motive f` with f one of its fields.
+
+A binder that fails is reported in `verbose` with the failing condition, and gets no rule.
+
+*Fields whose type depends on an earlier field* (as in `Sigma`, `snd : β fst`, or `S` with `n : Nat` and
+`v : Fin n`): **accepted.** At β the fields are introduced in order, each with a fresh code (6.7); a field's type
+template may name the slots of earlier fields, which are set at the same zc(β, j), exactly as g's own binders after b
+may depend on earlier binders, whose types are per-node templates over β's slots (6.8 below). The decoder introduces
+the fields in the minor's order, so each type is the Lean type of its fvar. A field whose type the compiler cannot
+compile (for `Sigma`, `β fst` applies a variable, outside SPEC 2.4) makes the rule absent, with a note, as a failed
+motive does.
+
+With the fix, on 4.36.0:
+
+| type | test | rule | why |
+| --- | --- | --- | --- |
+| `Nat` | accepts | induction (`Nat.recAux`) | recursive (`n`) |
+| `List α` | accepts | induction (`List.rec`) | recursive (`tail`) |
+| `MyNat`, `Tree` | accepts | induction (`T.rec`) | recursive |
+| `Bool`, `Option α`, `Prod α β`, `Int`, `Pt` | accepts | case analysis (`T.casesOn`) | no recursive field |
+| `BitVec w` | accepts (`toFin : Fin (2 ^ w)` is data) | case analysis (`BitVec.casesOn`) | not recursive; its registered induction `BitVec.cons_induction` has two targets, so not the shape |
+| `Std.ExtDHashMap α β` | accepts (a `Quotient` field) | case analysis and induction | not recursive; the exception: `casesOn` gives `mk' q`, the registered `inductionOn` gives `ExtDHashMap.mk a` |
+| `Std.ExtDTreeMap α β cmp` | accepts | case analysis (`ExtDTreeMap.inductionOn`, registered for both) | not recursive |
+| `Fin n`, `Vector α n`, `Subtype p` | **rejects** (3) | none | a field is a proof |
+| `Decidable p` | **rejects** (3) | none | `h : decide.Reflects p` is a proof |
+| reflexive types (`mk : (Nat → W) → W`) | **rejects** (3) | none | a field of function type |
+| `PUnit` | **rejects** (1) | none | in `Sort u` |
+| indexed, mutual or nested types | **rejects** (2) | none | |
+
+(`Std.PlausibleIterStep`, whose cases eliminator is registered, is not an inductive type, so it is never a candidate.
+The two `Std` maps have function-typed parameters; if their types do not compile, as SPEC 2.4 may refuse, the binder
+is not a candidate in practice.) **Recorded for later (6.9):** `Fin`, `Subtype` and `Vector`, by turning a field that
+is a proof into a case hypothesis of β, as 9b does.
+
+**One rule per candidate (6.9's fix 2).** Each candidate gets:
+- **structural induction** with the default induction eliminator, if T has a recursive field;
+- **case analysis** with the default cases eliminator, if it has none;
+- **both**, only if both default eliminators have the shape and their case terms differ (constructor by constructor,
+  up to renaming of the fields). This is checked by the compiler for each type, not listed by hand.
+
+*The cover argument for a recursive type.* Let e_c be the case analysis and e_i the induction on (g, b), with the same
+case terms. Take a proof that applies e_c at α. Replace that node's clause by e_i: the same case children, each
+re-entering g with the same substituted slot t_j, the same fresh eigenvariables and the same re-introduced binders,
+and the same subtrees. The induction hypotheses are introduced at β and never used, which the class allows. The node
+count is unchanged, so the proof is at the same N. In the encoding the model differs only in cl(α, ·), the case
+indices of y and the zc of the children; sb's condition is the same for both (clause 3), and the bounds are the same
+(cs = 1 + number of cases, d(j) = b(e) + 1). So e_c is covered by e_i in 9a-4's sense, and leaving it out loses no
+proof. For a type with no recursive field e_c and e_i have the same children and differ only in the eliminator's
+name, so one of them covers the other; case analysis is kept. When the case terms differ (`Std.ExtDHashMap`) neither
+covers the other: the children's substituted slots differ, so both are kept.
+
+*The check of case terms per accepted type,* on 4.36.0: `Nat` `0` and `n + 1` for both (`Nat.casesAuxOn`,
+`Nat.recAux`); every type without a registered eliminator uses `T.rec` and `T.casesOn`, whose minors both conclude
+`motive (ctor ps fields)`, so the case terms agree; `BitVec`'s registered induction is not of the shape, so only its
+`casesOn` counts; `Std.ExtDTreeMap` has one registered eliminator for both; `Std.ExtDHashMap` differs, as above.
+
+The literals of 9b are reused: r(α, β), rs(β), zc(β, j). One new literal per node and candidate:
+- sb(β, b): b's slot at β holds a substituted term (a term set by re-entry, not an eigenvariable).
+
+**The proof class (SPEC 2.2, extended).** A node solves an instance of a proposition position g: the target under
+the values of g's frame, with a context of hypotheses and eigenvariables. A node α in g may apply the case analysis
+or the induction on a candidate (g, b) **if b's value at α is an eigenvariable**, introduced when a node entered g,
+or when a node re-entered g at a binder before b. For each case j of the eliminator there is a *case child* β that
+**re-enters g**:
+- a binder before b, and every variable of env(g), keeps α's value;
+- b's value is t_j over fresh eigenvariables f₁ … f_m introduced at β;
+- every data binder after b gets a fresh eigenvariable introduced at β, and every Prop binder after b (with the
+  clauses made from it) is introduced again at β, with β's values;
+- for the induction, β also introduces one induction hypothesis per recursive field f: the clause
+  `∀ (data binders after b), (Prop binders after b) → target`, with b's value f, and α's values before b.
+
+α's eigenvariables and hypotheses stay in β's context, as in the Lean term. Scope is extended: an eigenvariable
+introduced at β (a field or a binder after b) may occur only in values of clause variables at nodes of β's subtree. A
+node's context is everything introduced on its path: so for a clause c of g with pos(c) = i, a node δ may use the
+instance introduced by any γ on its path (δ included) that solves g and entered g, or re-entered it at a binder
+before xᵢ. An induction hypothesis or a re-introduced clause that does not compile is absent, with a note. The size
+is still the number of nodes, the induction node counting 1.
+
+In Lean, with αs the values at α:
+`elim (motive := fun b => ∀ (binders after b), target[before := αs]) minor₁ … minor_k b(α) (after-b values at α)
+(proofs of the after-b Prop binders at α)`, with `minor_j := fun fields ihs => fun (after binders) => body(β_j)`.
+
+**Where a rule applies: the literal sb.** Its clauses, for each node β and candidate (g, b):
+1. zc(β, j) ⇒ sb(β, b), for each re-entry position j of a rule on (g, b);
+2. r(α, β) ∧ sb(α, b) ⇒ sb(β, b) ∨ ⋁ zc(β, j') over the re-entry positions j' of rules on (g, b') with b' before b;
+3. cl(α, e) ⇒ ¬sb(α, b), for each induction clause e on (g, b).
+
+Nothing forces sb true at an entering node or at a re-entry below b. In the model from a proof sb has its meaning
+(substituted), so 1–3 hold (completeness). In any model, by induction along the path from the node that entered g,
+a slot that holds a substituted term has sb true: it was set by a re-entry at b (clause 1), and every later step
+from α to its case child β either keeps b's value (a 9b resume, or a re-entry at a binder after b, which links b's
+slot: clause 2) or re-enters before b, which gives b a fresh eigenvariable. So by 3 a rule never applies to a
+substituted slot (soundness, for the class). sb is allocated only for candidates, so with `induction` off nothing
+changes.
+
+**The encoding, family by family.** The model from a proof is built as in 9b: number breadth first; give each node
+its cl and gp (gp = g for a case child); set y, zc, r and rs to their meanings; for u see 6.3 below; label every
+object by its value.
+
+- **6.1 node assignment.** Unchanged. sb is in no at-most-one group.
+- **6.2 tree shape.** As 9b. An induction clause's case indices are required children; cl(α, e) ∧ y(α, β, k) ⇒
+  r(α, β) ∧ zc(β, j); the resume clause r(α, β) ∧ gp(α, g) ⇒ gp(β, g) gives β g. No new clause.
+- **6.3 context.**
+  - Global clauses and built-in rules: unchanged (a built-in rule at β reads β's own goal slots, 9b's fix 2).
+  - **Which introducer u may name** (the question of step 4). For a non-built-in clause c local to g:
+    u(δ, γ) ∧ cl(δ, c) ⇒ ¬rs(γ) ∨ ⋁ zc(γ, j), over the re-entry positions j of rules on (g, b) with b before x_{pos(c)}.
+    With no position (a generated rule local to the root), the disjunction is empty: 9b's clause. So when both α (or
+    the node that entered g above it) and β introduce c, **u may name either**: an entering node, or a re-entry child
+    whose candidate precedes c's binder. It may not name a 9b resume child, nor a re-entry child at or after c's
+    binder (that child re-introduced nothing for c).
+    - *No proof is lost:* in a proof of the class, δ uses the instance introduced by some γ on its path that entered g
+      or re-entered it before c's binder; the model sets u(δ, γ), and γ satisfies the clause.
+    - *No false proof:* in a model, the γ named satisfies the clause, so it is an ancestor of δ (u ⇒ anc), it solves
+      g (6.3's existing clause u ∧ cl ⇒ gp(γ, g)), and it introduced a Lean hypothesis for x_{pos(c)}: by entering, or
+      in the minor's binders after b. The introducer links copy γ's slots, which hold the values of that hypothesis's
+      type (6.6 below), so the instance used is exactly the type of that free variable. Both choices are real
+      hypotheses in scope at δ; they differ when b's value differs (α's `h : x < n` and β's `h : x < k + 1`), and both
+      are used by Lean proofs, so neither may be dropped.
+  - Induction hypotheses are local to their case position as 9b's case hypotheses are: cl(δ, h) ⇒ ⋁ u(δ, γ), and
+    u(δ, γ) ∧ cl(δ, h) ⇒ zc(γ, j). They are usable only in β's subtree.
+- **6.4 matching, 6.5 decomposition.** An induction clause has no head and no variables: only the kind filter, and
+  it matches only g (`c ▷ g'` only for g' = g). The case term objects (6.6) join decomposition like any rigid
+  object.
+- **6.6 links: re-entry with substitution.** For a re-entry child β of α, case j on (g, b):
+  - *before b:* the resume link r(α, β) ∧ gp(α, g) ⇒ L(β, goal, v) = L(α, goal, v) holds for v in env(g) and the own
+    binders before b; eigenvariable slots always linked, as in 9b;
+  - *b and after b:* the resume link gets the extra condition ¬zc(β, j'), for every re-entry position j' on (g, b')
+    with v = b' or v after b'. So a 9b resume child (no zc of a re-entry position) and a re-entry child at a later
+    binder still link v, and a re-entry child at or before v does not;
+  - *the substituted slot:* zc(β, j) ⇒ L(β, goal, b) = L(t_j at β). t_j at β is a per-node template object (as
+    a data value of 6.9 is), active under zc(β, j), whose variables are β's goal slots (the fields, and the
+    variables before b in the parameters). Its non-variable positions are rigid objects of β;
+  - *the fields and the binders after b:* see 6.7;
+  - introducer links: unchanged. For an induction hypothesis, its environment is the variables before b and the
+    field f; at β these are linked from α and set by zc. For a re-introduced clause, γ = β's slots.
+  - Completeness: each link equates two copies of one value of the proof's instance. Soundness: β's target and the
+    targets of the clauses it introduces are exactly `motive t_j`, opened.
+- **6.7 eigenvariables, scope and escape.**
+  - Entering: gp(β, g) ∧ ¬rs(β) ⇒ L(β, goal, x) = code(β, x), as in 9b.
+  - Re-entry: zc(β, j) ⇒ L(β, goal, x) = code(β, x) for every data binder x after b; the same code an entering node
+    gets (β enters nothing else: one goal). Fields: zc(β, j) ⇒ L(β, goal, fᵢ) = code(β, fᵢ), case eigenvariables
+    as in 9b. All codes are distinct (1 + β·|E| + i, case eigenvariables last).
+  - Occurs check, escape propagation and scope: unchanged. A code introduced at β has esc {β}, so it appears only in
+    clause values at nodes of β's subtree. It cannot reach a target outside β's subtree either: 9b's induction on
+    node order still holds, since a re-entry child's slots are its parent's (before b), its own codes (after b), or t_j
+    over its own codes (b), so esc ⊆ β's ancestors and β.
+  - The **fresh** eigenvariables are what makes the induction hypothesis a generalisation: an IH clause variable at δ
+    can take any value in scope at δ, including β's fresh codes or α's values.
+- **6.8 groundness and typing.**
+  - Candidates: as 9b, plus the rigid objects of t_j at β (activation zc(β, j)) and the fields' slots. g's eigenvariable
+    slots at a re-entry child stay candidates (activation gp): each is defined (linked, set by zc, or a code), so a
+    candidate's label is always the label of a term in scope.
+  - The fields get type templates from the eliminator's minor; a data binder after b keeps its template, whose
+    variables are β's slots, so its type at β has b := t_j (dependent binders included).
+  - Induction hypotheses are compiled from Lean expressions, so their variables' types come with them.
+- **Refinements (6.10).**
+  - Symmetry breaking, pair and candidate pruning, ladder: unchanged.
+  - Frame pruning: below(j) contains b, the binders after b and their type variables, and the variables of t_j.
+  - Exclusive pairs: zc is in no group, so no new pair is skipped.
+  - Rank width: rt also counts the largest rigid count of a case term t_j (with its type templates), since a re-entry
+    child's active rigid objects include them.
+
+**Node bounds (6.10.1) over re-entry edges, weak.**
+- An induction clause e on (g, b) matches g only, so b(e) = max(d(g), 0), and every case position gets
+  d(j) = b(e) + 1 (9b's dz).
+- cs(e) = 1 + (number of cases); s(g) ≤ cs(e) for each live e.
+- An induction hypothesis has scope term e(h) = d(j); its premises get d = b(h) + 1 as for any clause. A
+  re-introduced clause of g keeps e(c) = d(g).
+- Why they hold in every model:
+  - A node solving g, entering or re-entering, is at depth ≥ d(g): a re-entry child is deeper than its parent,
+    which solves g.
+  - A re-entry child of j has depth ≥ b(e) + 1 = d(j), and so does every introducer of an induction hypothesis of j.
+  - The subtree of a node applying e has at least 1 node per case child plus itself. A re-entry child's subtree applies
+    some c′ ▷ g, so it has at least cs(c′) ≥ s(g) nodes; s does not depend on the instance.
+  - Indices in a subtree are distinct and in [α, N), so α + s ≤ N. The early exit is unchanged.
+- Re-entry makes g reachable from itself, but d is a shortest-path fixpoint and the self edge adds 1, so it never
+  lowers d(g). s has no cycle through e, since cs(e) does not read s(g) (the weak bound). The check on models is
+  `checkBounds` on every decoded proof, and every zc of a re-entry edge live, in the tests and differentials.
+
+**The decoder's term.** At node α applying e on (g, b), whose case children are β₁ … β_k:
+1. The values at α of g's frame: the decoder keeps, per node in g, the expression of each own binder. An entering
+   node's are its fvars; a 9b resume child's are its parent's; a re-entry child's are its parent's before b, t_j over
+   its field fvars for b, and its own fvars after b. b's value at α is an fvar (by sb, in the class).
+2. The motive: g's statement `∀ x₁ … xₙ, T`, instantiated by α's values before b, gives `∀ x_b, ∀ (after), T`;
+   the motive is `fun x_b => ∀ (after), T`. It is the static motive of compile time, checked there by type inference
+   (6.8, "Motives").
+3. The eliminator: the default (registered, else `T.rec`/`T.casesOn`), with fresh universe metavariables, its motive
+   level 0; parameters by unification of the major premise's type. The term is `elim motive minors (b at α)` applied
+   to α's values of the binders after b, and, for each Prop binder after b, the fvar of its nearest introducer on α's
+   path (an entering node, or a re-entry child before it; its instance is α's, by 6.6).
+4. Each minor's expected type is `∀ fields, ihs → ∀ (after), target[b := t_j]`. Replay of β_j introduces exactly
+   these binders (fields, then IHs, then the binders after b), records the fvars by g's binder index for the binders
+   after b and by the case position's index for fields and IHs, and replays β_j's clause on the remaining target.
+5. A node δ using a re-introduced clause of x_i with introducer β takes β's fvar for x_i; an induction hypothesis
+   with introducer β takes β's IH fvar, opened and projected like any local clause.
+6. The kernel checks the whole term.
+
+**Exactness for the class.**
+- *Every proof of the class gives a model* (completeness): the model above. Each new clause states a fact of the
+  proof: the case children and their zc; b's value and the fresh codes (6.6, 6.7); sb's meaning; u naming a real
+  introducer that the 6.3 clause allows; the bounds.
+- *Every model decodes to a proof the kernel accepts* (soundness):
+  - 6.1, 6.2 and 9b's definitions give a tree whose case children are exactly the minors;
+  - sb gives an fvar as the major premise;
+  - the links, codes and t_j make every node's instance in the encoding equal to the type of the Lean goal the
+    decoder holds there (by induction on the tree: entering, resume and re-entry);
+  - the context clauses make every local clause's introducer an ancestor that holds a free variable of the instance
+    used;
+  - the scope and escape clauses keep each fresh eigenvariable inside its minor's lambda, so the term is well scoped;
+  - matching, decomposition and groundness are as before, so every clause application unifies.
+- Where the decoder could still reject a model, the cause is a bug, not the class: the four mutation checks
+  (b linked instead of set; the IH with b for its field; α's codes for β's; sb dropped) must each give mismatches or
+  a decoder rejection.
+
+**Size.** New per node: sb for each candidate, and for each re-entry position the codes of the binders after b, the
+fields, and t_j's objects. New clauses: the sb clauses (N²·Σ candidates), the conditional resume links (an extra
+literal in the existing ones), the substituted-slot link and codes (N·Σ positions·W), and the induction hypotheses as
+local clauses (their matching, links and groundness as for any local clause). 6.8's sizes measure them per family.
+
+**Two parts of 6.8 did not hold as written.** Claude Code stopped here (step 4) and reported them. The owner approved
+both fixes, fix 2 extended to one rule per candidate, and the `Sigma` question settled in the argument (M9_PLAN
+amendment 6.9, 3 December 2026):
+1. *The candidate test* accepted types with a proof field (`Fin n`, `Vector α n`, `Subtype`: structures, not indexed
+   on 4.36.0), reflexive types (hypothesis `∀ x, motive (f x)`, not `motive k`) and fields of function type, none of
+   which the encoding can express. Fix: conditions 3 and 4 of the test above.
+2. *Two rules per candidate*: for a type with no recursive field they are twins at the same N, and for a recursive
+   type the case analysis is covered by the induction. Fix: one rule per candidate, both only when the case terms
+   differ.
+
+Everything else in 6.8 holds as written, with the choices above: the u rule of 6.3 (either introducer), sb for
+"where a rule applies", the extra condition on the resume links, t_j as a per-node object, and the weak bounds.

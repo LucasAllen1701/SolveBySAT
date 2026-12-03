@@ -40,7 +40,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9a-5 acceptance (about 7.5 h on the new machine)
+Test/run_all.sh                    # milestones 0 to 9c acceptance (8 h or more on the new machine)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -94,6 +94,16 @@ setsid nohup Test/m9a5_sizes.sh > eval/m9a5/sizes_driver.log 2>&1 &   # 9a-5: si
 setsid nohup Test/m9a5_full.sh > eval/m9a5/full_driver.log 2>&1 &     # 9a-5: the 880 runs (about 7 h)
 setsid nohup Test/m9a5_end.sh > /dev/null 2>&1 &   # end record eval/m9a5/run_all_end.log, with run_all's exit status
 python3 eval/m9a5/report.py               # 9a-5: eval/m9a5/SELECT.md
+Test/m9c_offswitch.sh                     # 9c: induction off gives the DIMACS before 9c (in run_all.sh)
+lake build test_m9cdiff && .lake/build/bin/test_m9cdiff 600 4   # 9c: differentials with induction, mutations (in run_all.sh)
+lake env lean Test/M9cLean.lean           # 9c: the 6.8 tests at their least N, kernel-checked (in run_all.sh)
+Test/m9c_lean.sh                          # 9c: the Lean suite with induction off and on (in run_all.sh)
+python3 Test/eval_driver.py m9c-selftest  # 9c: the driver's stop rules, exit 16 (in run_all.sh)
+python3 Test/m9c_setup.py inputs ../m7-data; python3 Test/m9c_setup.py specs   # 9c: group F2, the specs, expect_*.jsonl
+python3 Test/m9c_run.py runs pilot|full; … sizes|project|check|status   # 9c: the steps of the run
+setsid nohup Test/m9c_full.sh > eval/m9c/full_driver.log 2>&1 &   # 9c: the 779 runs and the sizes (about 9.5 h)
+setsid nohup Test/m9c_end.sh > /dev/null 2>&1 &   # end record eval/m9c/run_all_end.log, with run_all's exit status
+python3 eval/m9c/report.py                # 9c: eval/m9c/EVAL9C.md
 ```
 
 ## Layout and where the data lives
@@ -152,7 +162,7 @@ elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `
 and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
 (`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
 
-## Status (3 December 2026)
+## Status (4 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -231,7 +241,21 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
     - The invariant strict ⊆ typed ⊆ untyped ⊆ reach ⊆ liberal holds (980 records).
     - Runs at 10 GB: strict B 29 and R 196 (the same-machine baseline for 9b-2 and 9c, in `eval/m9a5/runs/strict_*`);
       `typed` B 30 and R 194. All 5 goals are proved at the liberal N, and 0 stops.
-  - **Next:** 9b-2, 9c and 9d (M9_PLAN 6.7). Whether `rewrite` uses the middle variant by default is decided at the
+  - **9c is done** (NOTES.md, "9c: family 2"; `eval/m9c/EVAL9C.md`): M9_PLAN 6.8 with amendment 6.9.
+    - `CompileOptions.induction` (option `solve_by_sat.induction`, or `(induction := true)` last in the call), off by
+      default. Every binder of a goal position whose type passes 6.9's candidate test gets one rule: structural
+      induction if the type has a recursive field, case analysis if not. The rule uses Lean's own default eliminators
+      (`Nat.recAux`, `Nat.casesAuxOn`, else `T.rec` / `T.casesOn`).
+    - The encoding: case children re-enter the goal with the binder's slot substituted (literal sb), and the induction
+      hypotheses are local clauses of the case (origin `.indHyp`). This is family 14, with weak node bounds.
+    - Testing-only options: `solve_by_sat.inductionRaw` (the raw `T.rec`) and `inductionMutant`
+      (`link`/`ih`/`fresh`/`subst`).
+    - Harness: `induction` and `inductionRaw` in `SOLVE_BY_SAT_EVAL_FLAGS`; the driver's stop rules with
+      `SOLVE_BY_SAT_EVAL_M9C=<expect.jsonl>` (exit 16); run kind "bench2" (`Test/MathBench2.lean`, resolved in its
+      namespace).
+    - Results: B2 proved 0 with every option off, 32 with `induction`, 37 with it and `iffEq`, `rewrite`, `cases`.
+      F2 proved 0. B 27 and R 191 against 9a-5's 29 and 196, all lost to timeouts.
+  - **Next:** 9b-2 and 9d (M9_PLAN 6.7). Whether `rewrite` uses the middle variant by default is decided at the
     end of milestone 9.
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.

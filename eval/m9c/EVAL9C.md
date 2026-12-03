@@ -242,5 +242,5 @@ Outcomes by tier:
 | A | 100 | 0 | 24 | 71 | 5 |
 | B | 39 | 0 | 9 | 27 | 3 |
 
-The proved goals (0):
+No goal of group F2 was proved.
 

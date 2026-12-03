@@ -5522,3 +5522,44 @@ The check, a scratch run of all 40 B2 specs with `induction` (not part of the ev
 - `mynat_z_add` has no proof up to 10 there, since it needs `rewrite`.
 
 The full run then resumed with the rebuilt `eval_run`: `B2_off` kept its 5 results and ran the other 35.
+
+#### Step 8: the results (`eval/m9c/EVAL9C.md`)
+
+The full run: 779 runs and 1078 size records. It took 7.76 h of driver time for the runs, against the projected 4.9 h:
+F2 took 2.77 h, but R took 4.05 h against its projected 2.16 h. The sizes took 1.77 h. `python3 Test/m9c_run.py check`:
+1857 records, **0 stops**. Every crash is an oom at the 10 GB cap: 8 in F2, and 2 in R (9a-5's strict_R had 1).
+`eval/m9c/report.py` writes `EVAL9C.md` from the data files alone, with a data guard. It regenerates byte-identically,
+twice and under `PYTHONHASHSEED` 0 and 1.
+
+- **Group B2** (40 goals), proved:
+  - with every milestone 9 option off: 0;
+  - with `induction`: 32;
+  - with `iffEq`, `rewrite` and `cases`: 1;
+  - with those and `induction`: 37;
+  - with those, `induction` and `rewriteMiddle`: 36.
+- **B2 against the hand count.** Every proof with `induction` alone is at its hand count. With `rewrite`, `cases` and
+  `induction`, 36 are at it and 1 is above it: `cases_bool_not_not`, N = 9 against 7. None is below.
+- **B2 not proved with every option on.** Timeouts:
+  - `list_append_nil` and `list_mem_append_right`, in every setting;
+  - `list_nil_or_cons`, proved at N = 7 with `induction` alone;
+  - `tree_leaf_or_node`, with `rewriteMiddle` only.
+- **B2 rules.** The proofs used 28 induction and 8 case-analysis rule nodes, and 26 induction hypotheses. No proof
+  nests two rules on one branch.
+- **Group F2** (139: Tier A 100, Tier B 39): **0 proved**, 33 no proof up to 10, 98 timeouts, 8 oom.
+  - 123 runs made a rule (226 rules in all).
+  - The candidate test left out 87 binders. Each had a field that is a proof or a function: `beq`, `size_toArray`,
+    `hash`, …
+- **Group B** against 9a-5's strict_B: 27 proved, against 29.
+  - Lost to timeouts: `div_mul_left` and `div_mul_right`, both at N = 6.
+  - Nothing was gained, and no proof uses an induction rule.
+- **Group R** against 9a-5's strict_R: 191 proved, against 196.
+  - Lost to timeouts: `Nat.add_right_comm`, `UInt8.lt_of_le_of_ne` (A and B), `cooper_left_split_dvd/46` and
+    `le_norm_tight_expr/22`.
+  - Nothing was gained, and no proof uses an induction rule.
+  - The other 191 were proved at the same N.
+- **Sizes at N = 5** (countOnly; `rwtrimcases` against `rwtrimcasesind`), measured in both settings for every spec:
+  - group R: 1.900 times the clauses pooled, median 1.212 per spec;
+  - group F2: 1.479 pooled, median 1.239.
+  - Most of the added clauses are in family 5 (decomposition, ×2.01 in R) and family 8 (groundness). Families 12 and
+    13 grow 26 to 39 times, since every case child is a case position. Family 14 itself is 0.52 M clauses in R and
+    0.14 M in F2.

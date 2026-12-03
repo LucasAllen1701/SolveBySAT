@@ -327,7 +327,7 @@ def main():
         w(f"| {t[-1]} | {len(ks)} | " + " | ".join(str(cc.get(o, 0)) for o in cols) + " |")
     w("")
     pr = [s for s in specs["F2"] if res["F2"][s["key"]].get("outcome") == "proved"]
-    w(f"The proved goals ({len(pr)}):")
+    w(f"The proved goals ({len(pr)}):" if pr else "No goal of group F2 was proved.")
     w("")
     if pr:
         w("| goal | tier | E5 families | milestone 7 | now | induction rules used | elimination clauses | generated rules |")

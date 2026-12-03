@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9a-5 are complete (sections 2 to 5, amendments 6.1 to 6.8). 9c, family 2 (case analysis and induction on data), is planned and pre-registered in 6.8, before 9b-2. Then 9c-2, 9b-2 and 9d (5.6, 6.8).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9a-5 are complete (sections 2 to 5, amendments 6.1 to 6.9). 9c, family 2 (case analysis and induction on data), is planned and pre-registered in 6.8, with two fixes in 6.9, before 9b-2. Then 9c-2, 9b-2 and 9d (5.6, 6.8).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -841,3 +841,45 @@ If any part of this plan does not hold as written, it stops and reports, as 9b's
   It states facts.
 
 **Later: 9c-2, listed induction principles** (M9_DESIGN 5.1), such as strong induction. They need their own option, because the motive is a clause variable applied to arguments. They are planned from 9c's results.
+
+### 6.9 Two fixes to 9c's plan, before any 9c code (3 December 2026)
+
+Claude Code stopped at step 4 of the 9c prompt, as that step requires, because two parts of 6.8 do not hold as written. Steps 1 to 3 were done:
+
+- the plan's edit (md5 `4fc222c7…`);
+- the benchmark `Test/MathBench2.lean` and its manifest `eval/m9c/bench2.jsonl`, committed before any 9c code;
+- the eliminators, checked against the toolchain. All have the assumed shape, and `Nat`'s are `Nat.recAux` and `Nat.casesAuxOn`, with the cases `0` and `n + 1`.
+
+The argument of step 4 is in NOTES.md ("9c: family 2"). It settles the two questions 6.8 left to it:
+
+- **The introducer `u`.** A local clause of `g` may name the node that entered `g`, or a re-entry child whose binder comes before the clause's binder. Both are hypotheses in scope in the Lean term.
+- **Substituted slots.** A per-node literal marks a slot that holds a substituted term, and no rule applies there.
+
+**Fix 1: candidate types.** 6.8 calls `Vector α n` indexed. On Lean 4.36.0 it is not. `Vector α n`, `Fin n` and `Subtype` are structures, and their constructors have a field that is a proof. Reflexive types, whose constructors take a function returning the type, and constructors with fields of function type, also pass 6.8's test. The encoding gives each field a fresh eigenvariable, which must be data, and an induction hypothesis of the form `motive k`. So none of these can be expressed.
+
+**The fix.** A candidate type must also satisfy:
+
+- **every constructor field is data:** not a proposition, and not of function type;
+- **every recursive field has exactly the type `T` applied to its parameters.**
+
+This keeps `Nat`, `List`, `Bool`, `Option`, `Prod`, `Int` and the benchmark's user types. It leaves out `Fin`, `Vector`, `Subtype` and reflexive types. The argument also states how a field whose type depends on an earlier field (as in `Sigma`) is handled: accepted, with the reason, or left out.
+
+This narrows the class to what the encoding expresses, and loses no proof of the class. **Recorded for later:** `Fin`, `Subtype` and `Vector`, by turning a field that is a proof into a case hypothesis, as 9b does.
+
+**Fix 2: one rule per candidate binder.** 6.8 makes two rules per candidate binder: a case analysis, and a structural induction.
+
+- **For a type with no recursive field** (`Bool`, `Option`, `Prod`), the two differ only in the eliminator's name, so every proof would have a twin at the same N.
+- **For a recursive type,** the case analysis is the induction with its hypotheses left out. A proof by case analysis is also a proof by induction, at the same N, with the induction hypotheses unused: the case children, their substituted slots and their re-introduced binders are the same. So the case analysis is covered by the induction, in the sense of 9a-4.
+
+6.8's reason for keeping both ("it is smaller") is wrong: keeping both only adds clauses.
+
+**The fix.** Each candidate binder gets one rule:
+
+- **structural induction,** if its type has a recursive field;
+- **case analysis,** if it has none.
+
+The exception: if a type's case eliminator and induction eliminator give different case terms, both rules are kept, because then the induction does not cover the case analysis. The argument checks this for every type the candidate test accepts. For `Nat`, both give `0` and `n + 1`.
+
+No proof is lost, and the CNF is smaller.
+
+The argument, with both fixes, is committed before step 5.

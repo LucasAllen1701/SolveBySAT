@@ -16,3 +16,7 @@ crash(shard, oom) on main:A/Vector.map_extract
 crash(shard, oom) on main:A/Array.filter_append
 crash(shard, oom) on main:A/Array.set_eq_push_extract_append_extract
 shard 1: done; 105 results; 7161 s
+crash(shard, oom) on main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/0
+crash(shard, oom) on main:B/Std.IterM.stepAsHetT_filterMapWithPostcondition/33
+crash(shard, oom) on main:B/Array.append_inj/1
+shard 2: done; 139 results; 9620 s

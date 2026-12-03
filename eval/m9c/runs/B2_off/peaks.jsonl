@@ -1,1 +1,2 @@
 {"cap_mb": 10000, "keys": ["bench2:cases_nat_zero_or_succ", "bench2:nat_ind", "bench2:gen_shift", "bench2:list_ind", "bench2:mynat_ind"], "peak_mb": 200, "rc": 0}
+{"cap_mb": 10000, "keys": [], "peak_mb": 91, "rc": 1}

@@ -20,3 +20,5 @@ crash(shard, oom) on main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/0
 crash(shard, oom) on main:B/Std.IterM.stepAsHetT_filterMapWithPostcondition/33
 crash(shard, oom) on main:B/Array.append_inj/1
 shard 2: done; 139 results; 9620 s
+40 specs, 5 done, 35 to run
+shard 0: done; 40 results; 858 s

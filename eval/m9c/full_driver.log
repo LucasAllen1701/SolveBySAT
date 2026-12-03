@@ -24,3 +24,6 @@ shard 2: done; 139 results; 9620 s
 shard 0: done; 40 results; 858 s
 400 specs, 5 done, 395 to run
 shard 0: done; 55 results; 1905 s
+crash(shard, oom) on main:B/Nat.Internal.Linear.Poly.denote_eq_cancelAux/12
+crash(shard, oom) on main:A/List.append_right_le_iff_of_length_eq
+shard 1: done; 105 results; 3954 s

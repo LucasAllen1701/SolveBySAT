@@ -1,3 +1,2 @@
 40 specs, 5 done, 35 to run
-uncaught exception: unknown constant MyNat.add_z
-STOP: shard died (exit 1) with no started goal unfinished
+shard 0: done; 40 results; 375 s

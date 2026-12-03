@@ -1,0 +1,4 @@
+40 specs, 5 done, 35 to run
+uncaught exception: unknown constant MyNat.add_z
+STOP: shard died (exit 1) with no started goal unfinished
+m9c runs: B2_off exited 5; stopping

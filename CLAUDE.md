@@ -40,7 +40,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9b-m acceptance (about 5 to 6 h)
+Test/run_all.sh                    # milestones 0 to 9a-5 acceptance (about 7.5 h on the new machine)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -84,6 +84,16 @@ setsid nohup Test/m9bm_start.sh > eval/m9bm/start_driver.log 2>&1 &   # 9b-m: st
 setsid nohup Test/m9bm_full.sh > eval/m9bm/full_driver.log 2>&1 &     # 9b-m: the full runs and sizes
 setsid nohup Test/m9bm_end.sh > /dev/null 2>&1 &   # end record eval/m9bm/run_all_end.log, with run_all's exit status
 python3 eval/m9bm/report.py               # 9b-m: eval/m9bm/MEASURE.md
+python3 Test/m9a5_sweep.py run|compare …  # 9a-5: the sweep before and after the fix → eval/m9a5/sweep/SWEEP.md
+lake build test_m9a5diff && .lake/build/bin/test_m9a5diff 600 4   # 9a-5: hand forests, mutations, differentials (in run_all.sh)
+Test/m9a5_offswitch.sh                    # 9a-5: rewriteMiddle off gives the DIMACS before 9a-5 (in run_all.sh)
+lake env lean Test/M9a5Lean.lean          # 9a-5: two of the five goals with rewriteMiddle, kernel-checked (in run_all.sh)
+python3 Test/eval_driver.py m9a5-selftest  # 9a-5: the driver's stop rules, exit 14 (in run_all.sh)
+python3 Test/m9a5_run.py keys|invariant|qualify|choose; … runs pilot|full; … project|check|status   # 9a-5: the steps
+setsid nohup Test/m9a5_sizes.sh > eval/m9a5/sizes_driver.log 2>&1 &   # 9a-5: sizes at N = 5 per version (about 4 h)
+setsid nohup Test/m9a5_full.sh > eval/m9a5/full_driver.log 2>&1 &     # 9a-5: the 880 runs (about 7 h)
+setsid nohup Test/m9a5_end.sh > /dev/null 2>&1 &   # end record eval/m9a5/run_all_end.log, with run_all's exit status
+python3 eval/m9a5/report.py               # 9a-5: eval/m9a5/SELECT.md
 ```
 
 ## Layout and where the data lives
@@ -142,7 +152,7 @@ elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `
 and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
 (`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
 
-## Status (1 December 2026)
+## Status (3 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -206,9 +216,23 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
     `SOLVE_BY_SAT_EVAL_M9BM=<expect.jsonl>` (exit 13; modes calib, mem, lib); the driver writes the slice's `memory.peak` per shard to
     `OUTDIR/peaks.jsonl`. One known bug, recorded and not fixed: the liberal selection can leave a bound variable
     loose (one internal error in the liberal sizes).
-  - **9b-m is accepted** (M9_PLAN 6.7). **Now: 9a-5, selection breadth** (M9_PLAN 6.7): the fix to the liberal
-    variant, then the middle variant (`rewriteMiddle`, off by default; M9_DESIGN 6.5); then 9b-2, 9c and 9d.
-    The cap is 10 GB for every evaluation on the new machine (6.7, decision 2).
+  - **9b-m is accepted** (M9_PLAN 6.7). The cap is 10 GB for every evaluation on the new machine (6.7, decision 2).
+  - **9a-5 is done** (NOTES.md, "9a-5: selection breadth"; `eval/m9a5/SELECT.md`): M9_PLAN 6.7.
+    - The fix: the liberal variant makes no rule whose context has a loose bound variable. The sweep found 0
+      differences, and the one spec that failed now compiles.
+    - The middle variant: `CompileOptions.rewriteMiddle` (option `solve_by_sat.rewriteMiddle`, or
+      `(rewriteMiddle := true)` after `(rewriteLiberal := b)`), off by default. It uses `Rules.Middle.chosen`, which is
+      `typed`: the narrowest version for which the 5 liberal-only goals qualified. With `rewriteLiberal` also on, the
+      liberal variant is used.
+    - Testing-only options: `rewriteMiddleVersion` (`typed`/`untyped`/`reach`), `rewriteMiddleMutant`,
+      `rewriteLiberalFixMutant`.
+    - Harness: `rewriteMiddle`, `middleTyped`, `middleUntyped` and `middleReach` in `SOLVE_BY_SAT_EVAL_FLAGS`, and the
+      driver stop rules with `SOLVE_BY_SAT_EVAL_M9A5=<expect.jsonl>` (exit 14).
+    - The invariant strict ⊆ typed ⊆ untyped ⊆ reach ⊆ liberal holds (980 records).
+    - Runs at 10 GB: strict B 29 and R 196 (the same-machine baseline for 9b-2 and 9c, in `eval/m9a5/runs/strict_*`);
+      `typed` B 30 and R 194. All 5 goals are proved at the liberal N, and 0 stops.
+  - **Next:** 9b-2, 9c and 9d (M9_PLAN 6.7). Whether `rewrite` uses the middle variant by default is decided at the
+    end of milestone 9.
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.
 

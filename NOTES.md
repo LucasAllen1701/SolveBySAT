@@ -4979,3 +4979,8 @@ report to stdout without the runs' guard and never writes SELECT.md.
 - Nothing else deviates: no default changed except adding `rewriteMiddle` (off), and no pre-registered spec, setting
   or limit changed.
 
+Regression: `Test/run_all.sh` exit 0 at `c392413` (milestones 0 to 9a-5: test_m9a5diff, the 9a-5 off-switch,
+`Test/M9a5Lean.lean` and the 9a-5 stop rules, 20 passed, 0 failed), started 3 December 2026 07:13:33, ended 14:39:55,
+446 min, on the new machine (`eval/m9a5/run_all_end.log`, 201 PASS lines; the first record,
+`eval/m9a5/run_all_end_fail1.log`, exit 1, is explained under "Deviations"). In `SolveBySat/`: the fix to the liberal
+variant, and the middle variant behind `rewriteMiddle`, off by default (version `typed`). No other default changed.

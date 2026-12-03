@@ -152,6 +152,15 @@ structure CompileOptions where
   /-- M9_PLAN 5.1 (9b): elimination clauses `Or.elim`, `Exists.elim` and `False.elim`, whose case children
   resume the goal (family 1 of M9_DESIGN 4). Off by default. -/
   cases : Bool := false
+  /-- M9_PLAN 6.8, 6.9 (9c): one rule per candidate data binder (structural induction for a recursive type, case
+  analysis otherwise), whose case children re-enter the goal with the binder substituted (family 2 of
+  M9_DESIGN 5). Off by default. -/
+  induction : Bool := false
+  /-- 9c (testing only): the raw `T.rec` / `T.casesOn` in place of a registered eliminator (M9_DESIGN 5.4). -/
+  inductionRaw : Bool := false
+  /-- 9c mutation check (testing only): each induction hypothesis states the goal at the binder itself, not at
+  its field. -/
+  ihMutant : Bool := false
   deriving Inhabited, Repr
 
 /-- How the decoder builds the proof of a clause's head from the proof of its statement. -/
@@ -186,6 +195,10 @@ inductive ClauseOrigin where
   | caseHyp (case : Nat) (idx : Nat)
   /-- 9b: the clause `False.elim`. -/
   | falseElim
+  /-- 9c: an induction clause on binder `idx` of goal position `goal`, with the eliminator `elim`. -/
+  | induct (goal : Nat) (idx : Nat) (elim : Name)
+  /-- 9c: an induction hypothesis of re-entry position `case`: the re-entry child's minor binder `idx`. -/
+  | indHyp (case : Nat) (idx : Nat)
   deriving Inhabited, Repr
 
 structure GoalInfo where
@@ -257,6 +270,8 @@ structure Compiled where
   ruleStats : RuleStats := {}
   /-- 9b: the case hypotheses (and elimination clauses) left out, with the reason. -/
   casesLeftOut : Array (String × String) := #[]
+  /-- 9c: the data binders that got no rule, and the induction hypotheses left out, with the reason. -/
+  inductLeftOut : Array (String × String) := #[]
 
 /-- M9_PLAN 2.1: is a clause one of the `iffEq` paths (its last split is `propEq` or
 `propEqSymm`)? -/
@@ -323,6 +338,8 @@ structure CState where
   rootEigs : Array String := #[]
   elimHint : Option ElimKind := none
   casesLeftOut : Array (String × String) := #[]
+  /-- 9c: what got no rule or was left out. -/
+  inductLeftOut : Array (String × String) := #[]
 
 abbrev CompileM := StateRefT CState MetaM
 
@@ -630,6 +647,134 @@ def dataEligible (d : Expr) : CompileM Bool := do
   if d.isForall || d.isSort then return false
   return !(← isProp d)
 
+/-! ### 9c: candidate binders and eliminators (M9_PLAN 6.8, amendment 6.9) -/
+
+/-- A candidate's type `T ps`: the inductive type, its parameters, and whether a constructor has a recursive field. -/
+structure IndCand where
+  T : Name
+  type : Expr
+  isRec : Bool
+
+/-- The candidate test of 6.8 with 6.9's fix 1: `T ps` with `T` an inductive type in `Type u` (never `Prop`), no
+index, not mutual, not nested, not reflexive; every constructor field is data (not a proof, not of function type),
+and every recursive field has exactly the type `T ps`. The reason when it fails. -/
+def inductCandidate (d : Expr) : MetaM (Except String IndCand) := do
+  let ty ← whnfR (← instantiateMVars d)
+  let .const T us := ty.getAppFn | return .error "its type is not an inductive type"
+  let some (.inductInfo v) := (← getEnv).find? T | return .error s!"its type {T} is not an inductive type"
+  if v.numIndices != 0 then return .error s!"{T} is indexed"
+  if v.all.length != 1 then return .error s!"{T} is mutual"
+  if v.isNested then return .error s!"{T} is nested"
+  if v.isReflexive then return .error s!"{T} is reflexive (a constructor takes a function returning it)"
+  let ps := ty.getAppArgs
+  unless ps.size == v.numParams do return .error s!"{T} is not applied to exactly its parameters"
+  let sortL := match ← whnf (← inferType ty) with
+    | .sort l => some l
+    | _ => none
+  let some l := sortL | return .error s!"the sort of {T} is not known"
+  unless l.isNeverZero do return .error s!"{T} may be a proposition (its sort is not `Type u`)"
+  let mut isRec := false
+  for c in v.ctors do
+    let cinfo ← getConstInfo c
+    let cty ← instantiateForall (cinfo.type.instantiateLevelParams cinfo.levelParams us) ps
+    let r ← forallTelescope cty fun fs _ => do
+      let mut hasRec := false
+      for f in fs do
+        let ft ← instantiateMVars (← inferType f)
+        if ← isProp ft then return Except.error s!"the field {(← f.fvarId!.getDecl).userName} of {c} is a proof"
+        if (← whnfR ft).isForall then
+          return Except.error s!"the field {(← f.fvarId!.getDecl).userName} of {c} has a function type"
+        if ft.getAppFn.constName? == some T then
+          unless ft == ty do return Except.error s!"the recursive field {(← f.fvarId!.getDecl).userName} of {c} is not {ty}"
+          hasRec := true
+      return Except.ok hasRec
+    match r with
+    | .error e => return .error e
+    | .ok b => isRec := isRec || b
+  return .ok { T, type := ty, isRec }
+
+/-- The shape of one minor premise: its number of binders, the positions of its fields among them, its induction
+hypotheses as (binder position, field number), and its case term abstracted over the fields. -/
+structure AltShape where
+  nb : Nat
+  fieldIdx : Array Nat
+  ihs : Array (Nat × Nat)
+  tAbs : Expr
+  deriving Inhabited
+
+/-- The eliminator `elimName` applied to metavariables, its target assigned to `major` and its parameters unified:
+the application, the motive's metavariable and the minor premises' metavariables, in order. Checks the shape: one
+target, a motive with one binder, one minor premise per constructor of `T`. -/
+def openElim (elimName : Name) (T : Name) (major : Expr) : MetaM (Expr × Expr × Array Expr) := do
+  let info ← getElimInfo elimName
+  unless info.targetsPos.size == 1 do throwError "{elimName} has {info.targetsPos.size} targets, not one"
+  let e0 ← mkConstWithFreshMVarLevels elimName
+  let (xs, _, _) ← forallMetaTelescope (← inferType e0)
+  let mot := xs[info.motivePos]!
+  let tgt := xs[info.targetsPos[0]!]!
+  let nmb ← forallTelescopeReducing (← inferType mot) fun ys _ => pure ys.size
+  unless nmb == 1 do throwError "the motive of {elimName} takes {nmb} arguments, not one"
+  unless ← isDefEq (← inferType tgt) (← inferType major) do
+    throwError "the target of {elimName} does not have the type of {major}"
+  unless ← isDefEq tgt major do throwError "the target of {elimName} does not unify with {major}"
+  let mut alts := #[]
+  for h : k in [0:xs.size] do
+    if k == info.motivePos || k == info.targetsPos[0]! then continue
+    let ty ← instantiateMVars (← inferType xs[k])
+    let concl ← forallTelescope ty fun _ c => pure c.getAppFn
+    if concl == mot then alts := alts.push xs[k]
+  let nctors := (← getConstInfoInduct T).ctors.length
+  unless alts.size == nctors do throwError "{elimName} has {alts.size} minor premises, {T} has {nctors} constructors"
+  return (mkAppN e0 xs, mot, alts)
+
+/-- Read each minor premise of `openElim`'s result, before the motive is assigned: its fields (data, not functions),
+its hypotheses (`motive f` with `f` one of its fields) and its case term (`motive t` in its conclusion). -/
+def analyzeAlts (mot : Expr) (alts : Array Expr) : MetaM (Array AltShape) := do
+  alts.mapM fun alt => do
+    let ty ← instantiateMVars (← inferType alt)
+    forallTelescope ty fun ys concl => do
+      unless concl.getAppFn == mot && concl.getAppNumArgs == 1 do throwError "a minor premise does not conclude the motive"
+      let mut fields : Array Expr := #[]
+      let mut fieldIdx := #[]
+      let mut ihs := #[]
+      for h : k in [0:ys.size] do
+        let yt ← instantiateMVars (← inferType ys[k])
+        if yt.getAppFn == mot then
+          unless yt.getAppNumArgs == 1 do throwError "an induction hypothesis is not `motive x`"
+          let some f := fields.idxOf? yt.appArg! | throwError "an induction hypothesis is not on a field"
+          ihs := ihs.push (k, f)
+        else
+          if ← isProp yt then throwError "a field is a proof"
+          if (← whnfR yt).isForall then throwError "a field has a function type"
+          fields := fields.push ys[k]
+          fieldIdx := fieldIdx.push k
+      let tAbs ← mkLambdaFVars fields concl.appArg!
+      if tAbs.hasLooseBVars then throwError "the case term depends on an induction hypothesis"
+      return { nb := ys.size, fieldIdx, ihs, tAbs }
+
+/-- The eliminators for a candidate (6.9's fix 2): structural induction if the type is recursive, case analysis
+otherwise; both when both have the shape and their case terms differ. Each as (name, with hypotheses). The default
+is the registered eliminator, else `T.rec` / `T.casesOn`; `raw` always takes the latter. -/
+def chooseElims (c : IndCand) (major : Expr) (raw : Bool) : MetaM (Array (Name × Bool)) := do
+  let indE ← if raw then pure none else getCustomEliminator? #[major] true
+  let casE ← if raw then pure none else getCustomEliminator? #[major] false
+  let ind := indE.getD (c.T ++ `rec)
+  let cas := casE.getD (c.T ++ `casesOn)
+  let main := if c.isRec then (ind, true) else (cas, false)
+  let other := if c.isRec then (cas, false) else (ind, true)
+  -- the case terms of both, when both have the shape
+  let terms (e : Name) : MetaM (Option (Array Expr)) := withNewMCtxDepth do
+    try
+      let (_, mot, alts) ← openElim e c.T major
+      let sh ← analyzeAlts mot alts
+      return some (← sh.mapM fun a => instantiateMVars a.tAbs)
+    catch _ => return none
+  match ← terms main.1, ← terms other.1 with
+  | some t1, some t2 =>
+    if t1.size == t2.size && (t1.zip t2).all fun (a, b) => a.eqv b then return #[main]
+    return #[main, other]
+  | _, _ => return #[main]
+
 mutual
 /-- Data positions (SPEC §6.9) for the variables `vars` (name, type) of a clause whose
 premises have `Env = scope`: only in pass 2 of `compile`, only for eligible types, and
@@ -731,10 +876,14 @@ partial def compileGoal (e : Expr) (env : Array String) (isRoot : Bool := false)
       let linst ← getLocalInstances
       modify fun s => { s with rootCtx := some (lctx, linst, bs.map (·.2.2)) }
     let (tgt, tys) ← compileAtom body "target" (some (.goal gid))
+    let ind := (← get).opts.induction
     modify fun s => { s with
-      goals := s.goals.set! gid { tgt, eig := eigs, hyps, env := Forest.sortStrs env, tgtTypes := tys },
+      goals := s.goals.set! gid { tgt, eig := eigs, hyps, env := Forest.sortStrs env, tgtTypes := tys,
+                                  eigPos := if ind then eigTys.map (·.2.2) else #[] },
       goalInfo := s.goalInfo.set! gid { binders := uses } }
     compileBuiltins gid body tgt tys scope
+    -- 9c: the rules on its data binders (only with `induction`)
+    if ind then compileInductions gid bs eigTys body env
     return gid
 
 /-- One clause per split path of a local hypothesis. For a binder of the root goal, a path
@@ -841,7 +990,7 @@ partial def compileClauseAlong (e : Expr) (env : Array String) (localOf : Option
   finally modify fun s => { s with levelMap := savedLevels }
   -- 9b: a clause whose head is `A ∨ B` or `∃ x, A` also gives its elimination clause, right after it
   let hint := (← get).elimHint
-  if (← get).opts.cases && !elim && (origin matches .global _ | .localHyp .. | .caseHyp ..) then
+  if (← get).opts.cases && !elim && (origin matches .global _ | .localHyp .. | .caseHyp .. | .indHyp ..) then
     if let some k := hint then
       let saved ← get
       try
@@ -866,6 +1015,7 @@ partial def compileCases (cid : Nat) (kind : ElimKind) (body : Expr) (frame : Ar
       | none => compileError m!"internal: {body} is not a disjunction"
     | .ex => pure #[body]
     | .falso => pure #[]
+    | .induct => pure #[]
   let mut out := #[]
   for h : ci in [0:comps.size] do
     let s0 ← get
@@ -936,6 +1086,98 @@ partial def compileCases (cid : Nat) (kind : ElimKind) (body : Expr) (frame : Ar
     modify fun s => { s with cases := s.cases.modify j fun cp => { cp with hyps := hs } }
     out := out.push j
   return out
+
+/-- 9c (M9_PLAN 6.8, 6.9): the rules on the data binders of goal position `gid`, whose binders `bs` are open (with
+`eigTys` their static ones) and whose target is `body`. For each candidate binder (`inductCandidate`), the rules of
+`chooseElims`, each an induction clause with one re-entry position per minor premise: its fields are fresh
+eigenvariables, its term is compiled from the minor's conclusion, and each induction hypothesis (`motive f`, the
+statement after the binder with the binder at the field) is compiled along each split path as a clause local to the
+position. The static motive check: the eliminator applied to the motive `fun b => ∀ (binders after b), body` and to
+the binder must type-check, at the type `∀ (binders after b), body`. A binder that is not a candidate, or whose rule
+fails, gets no rule; the reason is kept in `inductLeftOut` and a note. -/
+partial def compileInductions (gid : Nat) (bs : Array (Name × Expr × Expr)) (eigTys : Array (String × Expr × Nat))
+    (body : Expr) (env : Array String) : CompileM Unit := do
+  for (nm, d, i) in eigTys do
+    let shown := s!"{bs[i]!.1.eraseMacroScopes}"
+    let xb := bs[i]!.2.2
+    let r ← inductCandidate d
+    let some cand := (match r with | .ok c => some c | .error _ => none) | do
+      let why := match r with | .error w => w | .ok _ => ""
+      -- a binder whose type is not an inductive type at all (a function, a type, a predicate) is not reported
+      unless why.endsWith "is not an inductive type" do
+        modify fun s => { s with inductLeftOut := s.inductLeftOut.push (shown, why),
+                                 notes := s.notes.push m!"solve_by_sat: induction: no rule on {shown}: {why}" }
+    let elims ← chooseElims cand xb (← get).opts.inductionRaw
+    let after := (bs.extract (i + 1) bs.size).map (·.2.2)
+    let renv := env ++ (eigTys.filter (·.2.2 < i)).map (·.1)
+    for (elimName, withIH) in elims do
+      let saved ← get
+      try
+        let stmtAfter ← mkForallFVars after body
+        let motive ← mkLambdaFVars #[xb] stmtAfter
+        let (app, mot, alts) ← openElim elimName cand.T xb
+        let shapes ← analyzeAlts mot alts
+        unless ← isDefEq (← inferType mot) (← inferType motive) do throwError "the motive does not fit {elimName}"
+        mot.mvarId!.assign motive
+        let app ← instantiateMVars app
+        -- the static motive check (M9_DESIGN 5.3)
+        unless ← isTypeCorrect app do throwError "the motive check failed: {app} is not type-correct"
+        unless ← isDefEq (← inferType app) stmtAfter do throwError "the motive check failed: wrong type"
+        let ename := s!"{elimName}.{shown}"
+        let cid := (← get).clauses.size
+        modify fun s => { s with
+          clauses := s.clauses.push { name := ename, head := .app "elim:induct" #[], vars := #[], prems := #[], env := #[],
+                                      localOf := none, elim := some .induct, induct := some (gid, nm) },
+          clauseInfo := s.clauseInfo.push { origin := .induct gid i elimName } }
+        let mut js := #[]
+        for h : k in [0:alts.size] do
+          let sh := shapes[k]!
+          let altTy ← instantiateMVars (← inferType alts[k])
+          let j ← forallBoundedTelescope altTy (some sh.nb) fun ys _ => do
+            let fields := sh.fieldIdx.map (ys[·]!)
+            let mut names := #[]
+            for f in fields do
+              let fn ← freshStatic (← f.fvarId!.getDecl).userName
+              setKind f (.eig fn)
+              let ty ← compileType (← instantiateMVars (← inferType f))
+              modify fun s => { s with varTypes := s.varTypes.push (fn, ty) }
+              names := names.push fn
+            for (y, _) in sh.ihs do setKind ys[y]! .proof
+            let t := (sh.tAbs.beta fields).headBeta
+            let savedLoc := (← get).curLoc
+            modify fun s => { s with posTypes := #[], curLoc := none }
+            let tT ← try compileTerm t #[] finally modify fun s => { s with curLoc := savedLoc }
+            let tys := (← get).posTypes
+            let ihMutant := (← get).opts.ihMutant
+            let renvJ := if ihMutant then renv.push nm else renv
+            let j := (← get).cases.size
+            let re : ReEntry := { goal := gid, binder := nm, term := tT, renv := renvJ, termTypes := tys }
+            let cp : CasePos := { elim := cid, idx := k, eig := names, reentry := some re }
+            modify fun s => { s with cases := s.cases.push cp }
+            if withIH then
+              for (y, _) in sh.ihs do
+                -- the hypothesis `motive f`; the mutation check states it at the binder itself
+                let stmt ← if ihMutant then pure stmtAfter
+                  else pure (Expr.headBeta (← instantiateMVars (← inferType ys[y]!)))
+                let iname := s!"ih.{shown}.{k + 1}.{y}"
+                for path in ← (try splitPaths stmt catch _ => pure [[]]) do
+                  let saved' ← get
+                  try
+                    discard <| compileClauseAlong stmt (renvJ ++ names) none (.indHyp j y) iname path [] (caseOf := some j)
+                  catch ex =>
+                    let msg ← ex.toMessageData.toString
+                    set { saved' with notes := saved'.notes.push m!"solve_by_sat: induction: the hypothesis {iname} is left out:\n{msg}",
+                                      inductLeftOut := saved'.inductLeftOut.push (iname, msg) }
+            let cls := (← get).clauses
+            let hs := (Array.range cls.size).filter fun c => cls[c]!.caseOf == some j
+            modify fun s => { s with cases := s.cases.modify j fun cp => { cp with hyps := hs } }
+            return j
+          js := js.push j
+        modify fun s => { s with clauses := s.clauses.modify cid fun c => { c with cases := js } }
+      catch ex =>
+        let msg ← ex.toMessageData.toString
+        set { saved with notes := saved.notes.push m!"solve_by_sat: induction: no rule {elimName} on {shown}: {msg}",
+                         inductLeftOut := saved.inductLeftOut.push (s!"{elimName}.{shown}", msg) }
 
 /-- Built-in clauses of a connective target (SPEC §4.2 table). Their head is the target. -/
 partial def compileBuiltins (gid : Nat) (R : Expr) (tgt : Term) (tys : Array (Array Nat × Option Term))
@@ -1321,6 +1563,13 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
   let s ← if s1.dataHeads.isEmpty then pure s1 else
     let keys := s1.dataHeads.foldl (fun h k => h.insert k) ({} : Std.HashSet (String × Nat))
     pure (← go.run { dataKeys := some keys, opts }).2
+  -- 9c: the binder each clause local to a goal position comes from (only with `induction`)
+  let s := if !opts.induction then s else
+    { s with clauses := (Array.range s.clauses.size).map fun c =>
+        let cl := s.clauses[c]!
+        match s.clauseInfo[c]!.origin with
+        | .localHyp g i => if cl.localOf == some g then { cl with hypPos := some i } else cl
+        | _ => cl }
   -- 9a-2: the equality rules, after everything else (with `rewrite` off, nothing changes)
   let s ← if !opts.rewrite then pure s else pure (← (addRules H).run s).2
   -- 9a-4: trimming that keeps every proof (only with `rewrite`)
@@ -1333,6 +1582,6 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
   | .ok () => pure ()
   return { forest, goalInfo := s.goalInfo, clauseInfo := s.clauseInfo, groundExprs := s.groundExprs,
            goalType, notes := s.notes, opts, rules := s.rules, ruleStats := s.ruleStats,
-           casesLeftOut := s.casesLeftOut }
+           casesLeftOut := s.casesLeftOut, inductLeftOut := s.inductLeftOut }
 
 end SolveBySat

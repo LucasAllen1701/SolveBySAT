@@ -163,6 +163,26 @@ register_option solve_by_sat.casesMutant : String := {
     case eigenvariable's code dropped) or `resumeIntro` (`u` may name a resuming node)"
 }
 
+register_option solve_by_sat.induction : Bool := {
+  defValue := ({} : CompileOptions).induction
+  descr := "solve_by_sat: milestone 9c (M9_PLAN 6.8, 6.9), for each data binder of a goal whose type is a \
+    non-indexed inductive type with data fields, one rule: structural induction if the type is recursive, case \
+    analysis otherwise; its case children re-enter the goal with the binder substituted and the binders after it \
+    introduced again; also `(induction := true)` in the tactic call"
+}
+
+register_option solve_by_sat.inductionRaw : Bool := {
+  defValue := false
+  descr := "solve_by_sat (testing only, 9c): the raw `T.rec` / `T.casesOn` in place of a registered eliminator"
+}
+
+register_option solve_by_sat.inductionMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat (testing only): a mutation check of M9_PLAN 6.8: `link` (the binder's slot linked to the \
+    parent's, not set to the case's term), `ih` (an induction hypothesis with the binder for its field), `fresh` \
+    (the binders after it keep the parent's values) or `subst` (a rule may apply at a substituted slot)"
+}
+
 register_option solve_by_sat.checkBounds : Bool := {
   defValue := false
   descr := "solve_by_sat (testing only): check that every node of a decoded proof satisfies R1's \
@@ -184,7 +204,8 @@ def logOutcome (what : String) : MetaM Unit := do
   let o ← getOptions
   let mutant := solve_by_sat.iffEqMutant.get o || solve_by_sat.rewriteContextMutant.get o ||
     solve_by_sat.rewriteIneligibleMutant.get o || !(solve_by_sat.casesMutant.get o).isEmpty ||
-    solve_by_sat.rewriteLiberalFixMutant.get o || !(solve_by_sat.rewriteMiddleMutant.get o).isEmpty
+    solve_by_sat.rewriteLiberalFixMutant.get o || !(solve_by_sat.rewriteMiddleMutant.get o).isEmpty ||
+    !(solve_by_sat.inductionMutant.get o).isEmpty
   let h ← IO.FS.Handle.mk path .append
   h.putStrLn s!"{← getFileName}:{pos.line}:{pos.column} {if mutant then "mutant " else ""}{what}"
 
@@ -206,7 +227,10 @@ def compileOptionsOf (opts : Options) : CompileOptions :=
     rewriteMiddleVersion := Rules.Middle.ofString? (solve_by_sat.rewriteMiddleVersion.get opts),
     rewriteMiddleMutant := solve_by_sat.rewriteMiddleMutant.get opts,
     rewriteTrim := solve_by_sat.rewriteTrim.get opts,
-    cases := solve_by_sat.cases.get opts }
+    cases := solve_by_sat.cases.get opts,
+    induction := solve_by_sat.induction.get opts,
+    inductionRaw := solve_by_sat.inductionRaw.get opts,
+    ihMutant := solve_by_sat.inductionMutant.get opts == "ih" }
 
 /-- 9b: the elimination clauses by kind, `Or.elim n, …` (kinds with none left out). -/
 def Compiled.elimSummary (C : Compiled) : String :=
@@ -258,6 +282,13 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
       let lo := C.casesLeftOut
       logInfo m!"solve_by_sat: cases: elimination clauses {C.elimSummary}; {C.forest.cases.size} case positions\
         {if lo.isEmpty then "" else s!"; left out: {", ".intercalate (lo.toList.map (·.1))}"}"
+    -- 9c: the rules made, and the binders that got none, with the reason
+    if C.opts.induction then
+      let rs := C.forest.clauses.filter (·.elim == some .induct)
+      let lo := C.inductLeftOut
+      logInfo m!"solve_by_sat: induction: {rs.size} rules\
+        {if rs.isEmpty then "" else s!" ({", ".intercalate (rs.toList.map (·.name))})"}\
+        {if lo.isEmpty then "" else s!"; no rule: {"; ".intercalate (lo.toList.map fun (n, w) => s!"{n}: {w}")}"}"
   if N == 0 then
     throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
   let opts ← getOptions
@@ -268,7 +299,10 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
                                 resumeMutant := solve_by_sat.casesMutant.get opts == "resume",
                                 eigUncondMutant := solve_by_sat.casesMutant.get opts == "eigUncond",
                                 caseEigMutant := solve_by_sat.casesMutant.get opts == "caseEig",
-                                resumeIntroMutant := solve_by_sat.casesMutant.get opts == "resumeIntro" }
+                                resumeIntroMutant := solve_by_sat.casesMutant.get opts == "resumeIntro",
+                                reentryLinkMutant := solve_by_sat.inductionMutant.get opts == "link",
+                                reentryFreshMutant := solve_by_sat.inductionMutant.get opts == "fresh",
+                                substMutant := solve_by_sat.inductionMutant.get opts == "subst" }
   let E := encode C.forest N (if solve_by_sat.refinements.get opts then base else base.allOff)
   -- R1's early exit: no proof has at most N nodes, so nothing was encoded or solved
   if E.info.earlyExit then
@@ -324,23 +358,24 @@ syntax solveBySatRewriteSymbols := "(" &"rewriteSymbols" " := " "[" ident,* "]" 
 syntax solveBySatRewriteLiberal := "(" &"rewriteLiberal" " := " (&"true" <|> &"false") ")"
 syntax solveBySatRewriteMiddle := "(" &"rewriteMiddle" " := " (&"true" <|> &"false") ")"
 syntax solveBySatCases := "(" &"cases" " := " (&"true" <|> &"false") ")"
+syntax solveBySatInduction := "(" &"induction" " := " (&"true" <|> &"false") ")"
 
 /-- `solve_by_sat [h₁, …] (nodes := N) (iffEq := b) (rewrite := b) (eqTrans := b)
-(rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b)` searches for a backward-chaining proof of at most
+(rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)` searches for a backward-chaining proof of at most
 `N` nodes (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every
 argument is optional, and they come in this order. `(iffEq := b)` sets the option `solve_by_sat.iffEq`
 (M9_PLAN 2.1) for this call; `(rewrite := b)`, `(eqTrans := b)` and `(rewriteSymbols := […])` set
 `solve_by_sat.rewrite`, `solve_by_sat.eqTrans` and `solve_by_sat.rewriteSymbols` (M9_PLAN 3.1);
 `(rewriteLiberal := b)` sets `solve_by_sat.rewriteLiberal` (M9_PLAN 6.3); `(rewriteMiddle := b)` sets
 `solve_by_sat.rewriteMiddle` (M9_PLAN 6.7); `(cases := b)` sets
-`solve_by_sat.cases` (M9_PLAN 5.1). -/
+`solve_by_sat.cases` (M9_PLAN 5.1); `(induction := b)` sets `solve_by_sat.induction` (M9_PLAN 6.8, 6.9). -/
 syntax (name := solveBySat) "solve_by_sat" " [" ident,* "]" (ppSpace atomic(solveBySatNodes))?
   (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
   (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?
-  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace solveBySatCases)? : tactic
+  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace atomic(solveBySatCases))? (ppSpace solveBySatInduction)? : tactic
 
 elab_rules : tactic
-  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]?) => do
+  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]? $[$ind]?) => do
     let N ← match cfg with
       | some c => match c with
         | `(solveBySatNodes| (nodes := $k)) => pure k.getNat
@@ -354,6 +389,7 @@ elab_rules : tactic
     let liberal? : Option Bool := rl.map (boolOf ·.raw)
     let middle? : Option Bool := rm.map (boolOf ·.raw)
     let cases? : Option Bool := cs.map (boolOf ·.raw)
+    let induction? : Option Bool := ind.map (boolOf ·.raw)
     let syms? : Option String ← match rs with
       | some s => match s with
         | `(solveBySatRewriteSymbols| (rewriteSymbols := [$cs,*])) => do
@@ -369,6 +405,7 @@ elab_rules : tactic
       let o := match liberal? with | some b => solve_by_sat.rewriteLiberal.set o b | none => o
       let o := match middle? with | some b => solve_by_sat.rewriteMiddle.set o b | none => o
       let o := match cases? with | some b => solve_by_sat.cases.set o b | none => o
+      let o := match induction? with | some b => solve_by_sat.induction.set o b | none => o
       match syms? with | some v => solve_by_sat.rewriteSymbols.set o v | none => o) <|
     liftMetaTactic fun g => do
       let g ← g.revertAll

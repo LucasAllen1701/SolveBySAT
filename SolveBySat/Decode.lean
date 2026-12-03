@@ -38,6 +38,19 @@ structure DState where
   unless it is a case child). -/
   caseOfNode : Std.HashMap Nat Nat := {}
   enterOf : Std.HashMap Nat Nat := {}
+  /-- 9c: the value of each own binder (data or Prop) of a node's goal position, by binder index: an entering
+  node's free variables, a resuming child's parent's values, a re-entry child's parent's before its binder, the
+  case's term at it, its own free variables after it. -/
+  slotVals : Std.HashMap Nat (Array Expr) := {}
+  /-- 9c: the statement `∀ binders, target` of the goal position a node is in, as entered. -/
+  stmtOf : Std.HashMap Nat Expr := {}
+  /-- 9c: the parent of each case child, the minor premise's shape and the binder index for a re-entry child, and
+  a re-entry child's minor binders (fields and hypotheses), fields and case term. -/
+  parentOf : Std.HashMap Nat Nat := {}
+  pending : Std.HashMap Nat (AltShape × Nat) := {}
+  reFVars : Std.HashMap Nat (Array Expr) := {}
+  fieldVals : Std.HashMap Nat (Array Expr) := {}
+  caseTermOf : Std.HashMap Nat Expr := {}
 
 abbrev DecodeM := StateRefT DState MetaM
 
@@ -134,12 +147,29 @@ def instantiateClause (C : Compiled) (n : SkelNode) : DecodeM (Expr × Expr × A
   let head ← match cinfo.origin with
     | .localHyp _ idx => do
       let some γ := n.intro | throwError "node {a} applies a local clause but has no introducing node"
-      -- 9b: the introducer of a local hypothesis entered its goal position (fix 2 of M9_PLAN 6.5)
-      if (← get).caseOfNode.contains γ then
-        throwError "node {a}: the introducing node {γ} of the local clause {cl.name} resumes its goal"
+      -- 9b: the introducer of a local hypothesis entered its goal position (fix 2 of M9_PLAN 6.5); 9c: or
+      -- re-entered it at a binder before the hypothesis's
+      if let some j := (← get).caseOfNode[γ]? then
+        let ok : Bool := match C.forest.cases[j]!.reentry with
+          | some r => decide (C.forest.eigIndex r.goal r.binder < idx)
+          | none => false
+        unless ok do throwError "node {a}: the introducing node {γ} of the local clause {cl.name} resumes its goal"
+        let some vs := (← get).slotVals[γ]? | throwError "introducing node {γ} of node {a} was not replayed"
+        let some h := vs[idx]? | throwError "node {a}: introducing node {γ} has no binder {idx}"
+        pure h
+      else
       let some fs := (← get).nodeFVars[γ]? | throwError "introducing node {γ} of node {a} was not replayed"
       let some h := fs[idx]? | throwError "node {a}: introducing node {γ} has no binder {idx}"
       pure h
+    | .indHyp j idx => do
+      -- 9c: the re-entry child's induction hypothesis
+      let some γ := n.intro | throwError "node {a} applies an induction hypothesis but has no introducing node"
+      unless (← get).caseOfNode[γ]? == some j do
+        throwError "node {a}: the introducing node {γ} of {cl.name} is not a case child of its case position"
+      let some fs := (← get).reFVars[γ]? | throwError "introducing node {γ} of node {a} was not replayed"
+      let some h := fs[idx]? | throwError "node {a}: re-entry child {γ} has no binder {idx}"
+      pure h
+    | .induct .. => throwError "internal: an induction clause has no head term"
     | .caseHyp j idx => do
       -- 9b: the case child's free variable
       let some γ := n.intro | throwError "node {a} applies a case hypothesis but has no introducing node"
@@ -276,11 +306,36 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
   let ginfo := C.goalInfo[n.goal]!
   let cinfo := C.clauseInfo[n.clause]!
   let cl := C.forest.clauses[n.clause]!
-  let nb := match (← get).caseOfNode[a]? with
-    | some j => C.forest.cases[j]!.eig.size + 1
-    | none => ginfo.binders.size
+  let st0 ← get
+  let reentry := match st0.caseOfNode[a]? with
+    | some j => C.forest.cases[j]!.reentry.isSome
+    | none => false
+  -- 9c: the statement as entered (an entering node's goal before its binders; a case child's parent's)
+  unless st0.caseOfNode.contains a do
+    let S ← instantiateMVars (← m.getType)
+    modify fun s => { s with stmtOf := s.stmtOf.insert a S }
+  let nb := match st0.caseOfNode[a]?, st0.pending[a]? with
+    | some _, some (sh, ib) => sh.nb + (ginfo.binders.size - ib - 1)
+    | some j, none => C.forest.cases[j]!.eig.size + 1
+    | none, _ => ginfo.binders.size
   let (fvs, m') ← m.introN nb
   modify fun s => { s with nodeFVars := s.nodeFVars.insert a (fvs.map mkFVar) }
+  -- 9c: the values of the goal position's own binders at this node
+  match st0.caseOfNode[a]?, st0.parentOf[a]? with
+  | none, _ => modify fun s => { s with slotVals := s.slotVals.insert a (fvs.map mkFVar) }
+  | some _, some p =>
+    let pv := ((← get).slotVals[p]?).getD #[]
+    if reentry then
+      let some (sh, ib) := st0.pending[a]? | throwError "node {a}: re-entry child without its minor premise"
+      let ys := (fvs.extract 0 sh.nb).map mkFVar
+      let afters := (fvs.extract sh.nb fvs.size).map mkFVar
+      let fields := sh.fieldIdx.map (ys[·]!)
+      let t := (sh.tAbs.beta fields).headBeta
+      modify fun s => { s with slotVals := s.slotVals.insert a ((pv.extract 0 ib).push t ++ afters),
+                               reFVars := s.reFVars.insert a ys, fieldVals := s.fieldVals.insert a fields,
+                               caseTermOf := s.caseTermOf.insert a t }
+    else modify fun s => { s with slotVals := s.slotVals.insert a pv }
+  | some _, none => throwError "node {a}: case child without a parent"
   let (prems, vmap, caseMVs) ← m'.withContext do
     let tgt ← instantiateMVars (← m'.getType)
     -- 9b (M9_PLAN 5.1): an elimination clause, with the current target as motive
@@ -290,6 +345,39 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
         let pm ← mkFreshExprMVar (mkConst ``False) (kind := .syntheticOpaque)
         m'.assign (mkApp2 (mkConst ``False.elim [Level.zero]) tgt pm)
         return (#[pm], ({} : Std.HashMap String Expr), #[])
+      if kind == .induct then
+        -- 9c (M9_PLAN 6.8): the eliminator, with the motive `fun b => ∀ (binders after b), target` read from the
+        -- statement as entered under this node's values before b, the binder as its major premise, then this
+        -- node's values of the binders after b
+        let .induct _ ib elimName := cinfo.origin | throwError "internal: induction clause without its origin"
+        let st ← get
+        let some vals := st.slotVals[a]? | throwError "node {a}: no binder values"
+        let some S0 := st.stmtOf[a]? | throwError "node {a}: no statement"
+        let mut S := S0
+        for k in [0:ib] do
+          match S with
+          | .forallE _ _ b _ => S := b.instantiate1 vals[k]!
+          | _ => throwError "node {a}: the statement {S0} has fewer than {ib + 1} binders"
+        let .forallE bn bd bb bi := S | throwError "node {a}: the statement {S0} has no binder {ib}"
+        let motive := Expr.lam bn bd bb bi
+        let major := vals[ib]!
+        unless major.isFVar do throwError "node {a}: {cl.name} applies where its binder holds {major}, not a variable"
+        let T := (← whnfR (← inferType major)).getAppFn.constName!
+        let (app, mot, alts) ← openElim elimName T major
+        let shapes ← analyzeAlts mot alts
+        unless ← isDefEq (← inferType mot) (← inferType motive) do throwError "node {a}: the motive does not fit {elimName}"
+        mot.mvarId!.assign motive
+        let mut e ← instantiateMVars app
+        for k in [ib + 1:vals.size] do e := mkApp e vals[k]!
+        unless ← isDefEq (← inferType e) tgt do
+          throwError "node {a}: {cl.name} proves {← inferType e}, not the target {tgt}"
+        for alt in alts do alt.mvarId!.setKind .syntheticOpaque
+        m'.assign e
+        unless alts.size == n.caseChildren.size do throwError "node {a}: {alts.size} minor premises"
+        for (β, sh) in n.caseChildren.zip shapes do
+          modify fun s => { s with pending := s.pending.insert β (sh, ib), parentOf := s.parentOf.insert β a,
+                                   stmtOf := s.stmtOf.insert β S0 }
+        return (#[], ({} : Std.HashMap String Expr), alts)
       let (e, T, prems, vmap) ← instantiateClause C n
       let T := (← instantiateMVars T).consumeMData
       if kind == .or then
@@ -389,9 +477,20 @@ def candidateExprs (C : Compiled) (sk : Array SkelNode) (o : Obj) : DecodeM (Arr
     let st ← get
     -- 9b: the eigenvariable of a case position, at its case child
     if let some j := st.caseOfNode[β]? then
-      if C.forest.cases[j]!.eig.contains b then
+      if let some k := C.forest.cases[j]!.eig.idxOf? b then
+        -- 9c: a field of a re-entry position
+        if C.forest.cases[j]!.reentry.isSome then
+          let some fs := st.fieldVals[β]? | throwError "node {β} was not replayed"
+          return #[fs[k]!]
         let some fs := st.nodeFVars[β]? | throwError "node {β} was not replayed"
         return #[fs[0]!]
+    -- 9c: with re-entry positions, a goal position's binder has the value it has at β
+    if C.forest.cases.any (·.reentry.isSome) then
+      let some n := sk[β]? | throwError "candidate {repr o}: node {β} is unused"
+      let some idx := C.goalInfo[n.goal]!.binders.findIdx? (· == .static b)
+        | throwError "candidate {repr o}: {b} is not a binder of the goal position of node {β}"
+      let some vs := st.slotVals[β]? | throwError "node {β} was not replayed"
+      return #[vs[idx]!]
     -- an eigenvariable of a goal position: at the node that entered it (a case child keeps its values)
     let γ := (st.enterOf[β]?).getD β
     let some n := sk[γ]? | throwError "candidate {repr o}: node {γ} is unused"
@@ -399,8 +498,12 @@ def candidateExprs (C : Compiled) (sk : Array SkelNode) (o : Obj) : DecodeM (Arr
       | throwError "candidate {repr o}: {b} is not a binder of the goal position of node {γ}"
     let some fs := st.nodeFVars[γ]? | throwError "node {γ} was not replayed"
     return #[fs[idx]!]
-  | .rigid β side _ path _ _ =>
+  | .rigid β side tid path _ _ =>
     let st ← get
+    -- 9c: a position of a re-entry position's term (template `G + j`)
+    if side == .goal && tid ≥ C.forest.goals.size then
+      let some t := st.caseTermOf[β]? | throwError "candidate {repr o} is at a node that is not a re-entry child"
+      return #[← navigate t path (atom := false)]
     let base := match side with
       | .goal => st.nodeTarget[β]?
       | .clause => st.nodeHead[β]?
@@ -505,7 +608,7 @@ def decode (C : Compiled) (E : Encoding) (model : Array Bool) : MetaM Expr :=
       for n in sk do
         let cl := C.forest.clauses[n.clause]!
         for (j, β) in cl.cases.zip n.caseChildren do
-          modify fun s => { s with caseOfNode := s.caseOfNode.insert β j }
+          modify fun s => { s with caseOfNode := s.caseOfNode.insert β j, parentOf := s.parentOf.insert β n.node }
       for n in sk do
         let st ← get
         let me := if st.caseOfNode.contains n.node then (st.enterOf[n.node]?).getD n.node else n.node

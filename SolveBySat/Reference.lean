@@ -129,6 +129,12 @@ partial def attempt (P : Forest) (g : Nat) (envg : Env) (ctx2 : Array (Nat × En
   for (c, envc) in ctx2 ++ globals.map (·, ({} : Env)) do
     let cl := P.clauses[c]!
     if cl.dataVal.isSome != gp.dataVar.isSome then continue
+    -- 9c: an induction clause applies only at its goal position, where its binder holds an eigenvariable
+    if let some (g0, b) := cl.induct then
+      if g0 != g then continue
+      match walk st.s (envg.getD b (.var b)) with
+      | .app f #[] => unless f.startsWith eigPrefix do continue
+      | _ => continue
     let mut envc := envc
     let mut st1 := st
     for v in cl.vars do
@@ -160,7 +166,37 @@ partial def attempt (P : Forest) (g : Nat) (envg : Env) (ctx2 : Array (Nat × En
       else if i < n + dps.size + ncs then
         -- 9b: case child `i - n - dps.size`: the same instance, with the case hypotheses
         let cp := P.cases[cl.cases[i - n - dps.size]!]!
-        Id.run do
+        -- 9c: a re-entry child: g's binders before b keep their values, b is the case's term over fresh
+        -- eigenvariables (the fields), the binders after b are fresh, and g's clauses from binders after b are
+        -- introduced again, with the induction hypotheses (Env: the values before b and the fields)
+        if let some r := cp.reentry then Id.run do
+          let ib := P.eigIndex g r.binder
+          let mut st := st
+          let mut scj := sc
+          let mut envj : Env := {}
+          for v in r.renv do envj := envj.insert v (envg.getD v (.var v))
+          for f in cp.eig do
+            st := { st with uid := st.uid + 1 }
+            let e := s!"{eigPrefix}{st.uid}"
+            envj := envj.insert f (.const e)
+            scj := scj.insert e
+            st := { st with eigs := st.eigs.push (.const e) }
+          let mut envg' := envg.insert r.binder (inst envj r.term)
+          st := { st with used := st.used ++ (rigidPositions r.term false).map (inst envj) }
+          for v in gp.eig do
+            if P.eigIndex g v ≤ ib then continue
+            st := { st with uid := st.uid + 1 }
+            let e := s!"{eigPrefix}{st.uid}"
+            envg' := envg'.insert v (.const e)
+            scj := scj.insert e
+            st := { st with eigs := st.eigs.push (.const e) }
+          let again := gp.hyps.filter fun h => match P.clauses[h]!.hypPos with
+            | some p => p > ib
+            | none => false
+          let ctxj := ctx2 ++ again.map (·, envg') ++ cp.hyps.map (·, envj)
+          return attempt P g envg' ctxj scj st (budget - used - (n + dps.size + ncs - i - 1))
+            (fun st' u2 => kids (i + 1) st' (used + u2))
+        else Id.run do
           let mut envj : Env := {}
           for (v', v) in cp.frame do envj := envj.insert v' (inst envc (.var v))
           let mut st := st

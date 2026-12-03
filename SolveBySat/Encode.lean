@@ -85,6 +85,13 @@ structure EncodeOptions where
   caseEigMutant : Bool := false
   /-- The clause `u(δ, γ) ∧ cl(δ, c) ⇒ ¬rs(γ)` of 6.3 dropped: `u` may name a resuming node. -/
   resumeIntroMutant : Bool := false
+  -- 9c (M9_PLAN 6.8, "Mutation checks"): each unsound or incomplete
+  /-- A re-entry child's slot of its binder linked to the parent's, instead of set to the case's term. -/
+  reentryLinkMutant : Bool := false
+  /-- A re-entry child's binders after its binder linked to the parent's, instead of fresh eigenvariables. -/
+  reentryFreshMutant : Bool := false
+  /-- The clause `cl(α, e) ⇒ ¬sb(α, b)` dropped: a rule may apply where its binder's slot holds a substituted term. -/
+  substMutant : Bool := false
 
 /-- A named refinement configuration, for testing each refinement on its own: `all`
 (the default), `none`, or exactly one of `symmetry`, `pair`, `candidate`, `frame`, `ladder`,
@@ -124,7 +131,9 @@ def Forest.canMatch (P : Forest) (dataFilter : Bool) (g c : Nat) : Bool :=
   !(dataFilter && G.dataVar.isSome != C.dataVal.isSome) &&
   -- 9b: an elimination clause has no head and matches every proposition position
   (C.elim.isSome || G.tgt.symKey == C.head.symKey) &&
-  (!C.builtin || C.localOf == some g)
+  (!C.builtin || C.localOf == some g) &&
+  -- 9c: an induction clause matches only the goal position of its candidate
+  (match C.induct with | some (g', _) => g == g' | none => true)
 
 /-- The fixpoints of R1. `none` is infinity. -/
 structure NodeBounds where
@@ -274,6 +283,8 @@ structure Vars where
   r : Std.HashMap (Nat × Nat) BLit := {}
   /-- 9b: `rs[β]`, node β resumes (constant false at the root). -/
   rs : Array BLit := #[]
+  /-- 9c: `sb(β, g, b)`, b's slot at β holds a substituted term (only for the candidates of induction clauses). -/
+  sb : Std.HashMap (Nat × Nat × String) BLit := {}
   deriving Inhabited
 
 structure EncodeInfo where
@@ -336,6 +347,8 @@ structure Struct where
   tyRoot : Std.HashMap (Nat × TyOwner) Obj := {}
   /-- The value object of data clause `c` at node `a`. -/
   valueRoot : Std.HashMap (Nat × Nat) Obj := {}
+  /-- 9c: the object of re-entry position `j`'s term at node `a`. -/
+  caseRoot : Std.HashMap (Nat × Nat) Obj := {}
 
 /-- Build node `a`'s objects for the value template of data clause `c`. The value itself is
 always a per-node object; its subterms are per-node objects if not ground, shared ground
@@ -467,6 +480,12 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   -- 9b: case positions, the case indices in use, and the eigenvariables of case positions
   let J := P.cases.size
   let caseEigs := P.caseEigs
+  -- 9c: re-entry positions (j, g, b) and the candidates (g, b) of induction clauses
+  let RE := P.reentries
+  let cands : Array (Nat × String) := P.clauses.foldl (fun acc c => match c.induct with
+    | some k => if acc.contains k then acc else acc.push k
+    | none => acc) #[]
+  let eigIdx := fun (g : Nat) (b : String) => P.eigIndex g b
   -- R1 (M8_PLAN 3.4): the bounds; the early exit when s(root) > N
   let NB : Option NodeBounds := if opts.nodeBounds then some (opts.bounds P) else none
   if let some B := NB then
@@ -499,6 +518,10 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
       for a in [0:N] do
         for b in [a+1:N] do r := r.insert (a, b) (← newLit)
       rs := #[BLit.ff] ++ (← newLits (N - 1))
+    -- 9c: sb, per node and candidate
+    let mut sb : Std.HashMap (Nat × Nat × String) BLit := {}
+    for a in [0:N] do
+      for (g, b) in cands do sb := sb.insert (a, g, b) (← newLit)
     -- R1: the dead `cl` and `gp` literals get a unit clause and become the constant false
     let mut cl := cl
     let mut gp := gp
@@ -517,7 +540,7 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           unless B.zcLive a j do
             let l ← kill zc[a]![j]!
             zc := zc.modify a fun r => r.set! j l
-    return { N, A, act, cl, gp, y, anc, u, zc, r, rs }
+    return { N, A, act, cl, gp, y, anc, u, zc, r, rs, sb }
   let (V, F0) := buildCNF go { countOnly := opts.countOnly }
   let act := V.act
   let cl := V.cl
@@ -528,6 +551,7 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   let zc := V.zc
   let rr := fun a b => V.r[(a, b)]!
   let rs := V.rs
+  let sbl := fun a g b => V.sb[(a, g, b)]!
   -- the elimination clauses with case k as a case index, for each case index k
   let mut caseIdx : Std.HashMap Nat (Array Nat) := {}
   for h : c in [0:C] do
@@ -543,6 +567,9 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
     for (p, t) in P.goals[g]!.tgtTypes do posTypes := posTypes.insert (.goal, g, p) t
   for h : c in [0:C] do
     for (p, t) in P.clauses[c]!.headTypes do posTypes := posTypes.insert (.clause, c, p) t
+  -- 9c: the positions of a re-entry position's term, as goal-side template `G + j`
+  for (j, _, _) in RE do
+    for (p, t) in P.cases[j]!.reentry.get!.termTypes do posTypes := posTypes.insert (.goal, G + j, p) t
   let varType := fun b => (varTypes.get? b).getD none
   let mut valTypes : Std.HashMap (Nat × Array Nat) (Option Term) := {}
   for h : c in [0:C] do
@@ -597,6 +624,21 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           if isAtom then groundList := groundList.push x
       else if isAtom then nrig := nrig + 1
       for a in x.args.reverse do stack := stack.push a
+  -- 9c: a re-entry position's term is scanned like an atom argument (the term itself included: it is the
+  -- substituted slot's value, a candidate when ground), after everything else
+  for (j, _, _) in RE do
+    stack := stack.push P.cases[j]!.reentry.get!.term
+    while !stack.isEmpty do
+      let x := stack.back!
+      stack := stack.pop
+      if x.isVar then continue
+      if !syms.contains x.symKey then syms := syms.insert x.symKey syms.size
+      if x.isGround then
+        if !groundIds.contains x then
+          groundIds := groundIds.insert x groundIds.size
+          groundList := groundList.push x
+      else nrig := nrig + 1
+      for a in x.args.reverse do stack := stack.push a
   let eigs := P.eigs
   -- per-node object graph: atoms, then (with the typing clause) the type templates of
   -- clause variables, eigenvariables and template positions that are not closed
@@ -630,6 +672,12 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           continue
         let o ← buildValue a c cl[a]![c]! v #[] true
         modify fun S => { S with valueRoot := S.valueRoot.insert (a, c) o }
+      -- 9c: the term of each re-entry position, at a node that may be its case child (template `G + j`)
+      for (j, _, _) in RE do
+        let t := P.cases[j]!.reentry.get!.term
+        if dead zc[a]![j]! then buildGroundParts t; continue
+        let o ← build a .goal (G + j) zc[a]![j]! t #[]
+        modify fun S => { S with caseRoot := S.caseRoot.insert (a, j) o }
     for (t, _) in P.groundTypes do discard <| buildGround t
     if typingOn then
       for t in allTypes do
@@ -654,6 +702,10 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
         -- 9b: the eigenvariable of a case position, at its case child
         for (j, b) in caseEigs do
           if let some T := nonGround (varType b) then addTy (.var .goal b) .goal zc[a]![j]! T
+        -- 9c: the positions of a re-entry position's term
+        for (j, _, _) in RE do
+          for (p, t) in P.cases[j]!.reentry.get!.termTypes do
+            if let some T := nonGround t then addTy (.pos .goal (G + j) p) .goal zc[a]![j]! T
   let ((), S) := buildAll.run {} |>.run
   let SB := max 1 (clog2 (syms.size + 1))
   -- idx: one code per rigid object (N·T in the prototype), ground term and eigenvariable
@@ -673,6 +725,11 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   -- 9b: a case child also has the type template of its case eigenvariable
   let tyJ := if !typingOn then 0 else
     P.cases.foldl (fun m cp => max m (cp.eig.foldl (fun n b => n + rc (varType b)) 0)) 0
+  -- 9c: a re-entry child also has its term's rigid positions (the term itself if not ground) and their types
+  let tyJ := tyJ + RE.foldl (fun m (j, _, _) =>
+    let r := P.cases[j]!.reentry.get!
+    max m (r.term.rigidCount +
+      (if !typingOn then 0 else r.termTypes.foldl (fun n (_, t) => n + rc t) 0))) 0
   let rt := P.goals.foldl (fun m g => max m (g.tgt.args.foldl (· + ·.rigidCount) 0 + tyG g)) 0 + tyJ
   let rh := P.clauses.foldl (fun m c => max m (c.head.args.foldl (· + ·.rigidCount) 0 + tyC c)) 0
   let gh := groundIds.fold (fun m t _ => max m t.height) 0
@@ -709,7 +766,8 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   let tmplOf : Obj → Option Term
     | .ground t => some t
     | .rigid _ side tid path _ _ =>
-      subAt (if side == .goal then P.goals[tid]!.tgt else P.clauses[tid]!.head) path
+      if side == .goal && tid ≥ G then subAt P.cases[tid - G]!.reentry.get!.term path
+      else subAt (if side == .goal then P.goals[tid]!.tgt else P.clauses[tid]!.head) path
     | .trigid _ owner path _ _ => (ownerType owner).bind (subAt · path)
     | .value _ c path _ _ => (P.clauses[c]!.dataVal).bind (subAt · path)
     | .slot .. => none
@@ -786,7 +844,12 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           if P.clauses[c]!.builtin then addClause #[neg cl[b]![c]!, u b b]
           -- 9b: any other local clause names a node that entered its position (fix 2 of 6.5)
           else if J > 0 && !opts.resumeIntroMutant then
-            for g in [0:b+1] do addClause #[neg (u b g), neg cl[b]![c]!, neg rs[g]!]
+            -- 9c: or a re-entry child at a binder before the clause's own binder (it introduced it again)
+            let again : Array Nat := match P.clauses[c]!.hypPos with
+              | some i => RE.filterMap fun (j, g', b') => if g' == lg && eigIdx g' b' < i then some j else none
+              | none => #[]
+            for g in [0:b+1] do
+              addClause (#[neg (u b g), neg cl[b]![c]!, neg rs[g]!] ++ again.map (zc[g]![·]!))
       for g in [0:b] do addClause #[neg (u b g), anc g b]
     for g in [0:N] do
       for b in [g+1:N] do
@@ -832,8 +895,9 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
           if opts.dataFilter && dataGoal.isSome != dataVal.isSome then
             addClause #[neg gp[a]![g]!, neg cl[a]![c]!]
           else if P.clauses[c]!.elim.isSome then
-            -- 9b: an elimination clause has no head: nothing to match
-            pure ()
+            -- 9b: an elimination clause has no head: nothing to match (9c: an induction clause only its goal)
+            if let some (g0, _) := P.clauses[c]!.induct then
+              if g != g0 then addClause #[neg gp[a]![g]!, neg cl[a]![c]!]
           else if P.goals[g]!.tgt.symKey != P.clauses[c]!.head.symKey then
             addClause #[neg gp[a]![g]!, neg cl[a]![c]!]
           else
@@ -960,8 +1024,54 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
               let gpos := P.goals[g]!
               for v in P.goalFrame g do
                 -- eigenvariable slots are always linked: they are grounding candidates (6.5)
-                if opts.framePruning && !(belowG[g]!.contains v || gpos.eig.contains v) then continue
-                eqUnder #[rr a b, gp[a]![g]!] (← lab (slot b .goal v)) (← lab (slot a .goal v))
+                if opts.framePruning && !(belowG[g]!.contains v || gpos.eig.contains v ||
+                    RE.any fun (j, g', _) => g' == g && belowJ[j]!.contains v) then continue
+                -- 9c: not at a re-entry child at v's binder (v is set to the case's term) or before it (v is
+                -- fresh); the mutation checks keep the link at the binder, or after it
+                let iv := if gpos.eig.contains v then some (eigIdx g v) else none
+                let off : Array BLit := match iv with
+                  | some i => RE.filterMap fun (j, g', b') =>
+                    if g' != g || dead zc[b]![j]! then none
+                    else
+                      let ib := eigIdx g b'
+                      if ib == i && opts.reentryLinkMutant then none
+                      else if ib < i && opts.reentryFreshMutant then none
+                      else if ib ≤ i then some (neg zc[b]![j]!) else none
+                  | none => #[]
+                eqUnder (#[rr a b, gp[a]![g]!] ++ off) (← lab (slot b .goal v)) (← lab (slot a .goal v))
+    -- 9c (M9_PLAN 6.8, 6.9): re-entry. The substituted slot, the fresh eigenvariables after the binder, and sb
+    if !RE.isEmpty then
+      setFamily "14 induction (re-entry, substituted slots)"
+      let eigsAll := P.eigs
+      for a in [0:N] do
+        for (j, g, b) in RE do
+          if dead zc[a]![j]! then continue
+          -- the binder's slot is the case's term
+          unless opts.reentryLinkMutant do
+            eqUnder #[zc[a]![j]!] (← lab (slot a .goal b)) (← lab S.caseRoot[(a, j)]!)
+          -- the binders after it get fresh eigenvariables (the code an entering node gets)
+          unless opts.reentryFreshMutant do
+            let ib := eigIdx g b
+            for h : i in [0:eigsAll.size] do
+              let (g', v) := eigsAll[i]
+              if g' != g || eigIdx g v ≤ ib then continue
+              let code := 1 + a * (eigsAll.size + caseEigs.size) + i
+              let cst := constBits 0 SB ++ constBits code IB ++ constBits 0 RB ++
+                (Array.range N).map (fun x => BLit.const (x == a)) ++ L.openBits false
+              eqUnder #[zc[a]![j]!] (← lab (slot a .goal v)) cst
+      -- sb: set at a re-entry child at b, kept by a child that does not re-enter before b, and excluded by the rule
+      for (g, b) in cands do
+        let ib := eigIdx g b
+        let atB := RE.filterMap fun (j, g', b') => if g' == g && b' == b then some j else none
+        let before := RE.filterMap fun (j, g', b') => if g' == g && eigIdx g' b' < ib then some j else none
+        for β in [0:N] do
+          for j in atB do addClause #[neg zc[β]![j]!, sbl β g b]
+          for α in [0:β] do
+            addClause (#[neg (rr α β), neg (sbl α g b), sbl β g b] ++ before.map (zc[β]![·]!))
+        unless opts.substMutant do
+          for c in [0:C] do
+            if P.clauses[c]!.induct == some (g, b) then
+              for α in [0:N] do addClause #[neg cl[α]![c]!, neg (sbl α g b)]
     -- 6.7 eigenvariables, occurs check, scope
     setFamily "7 eigenvariables, occurs check, scope"
     for a in [0:N] do

@@ -37,15 +37,34 @@ structure GoalPos where
   /-- For a data position (SPEC §6.9): the clause variable whose value a child builds. The
   position has no binders and its target is the variable's type. -/
   dataVar : Option String := none
+  /-- 9c (M9_PLAN 6.8): the index of each eigenvariable among the position's own binders (data and Prop,
+  in order). Empty: `eig[i]` is binder `i` (the eigenvariables come first). -/
+  eigPos : Array Nat := #[]
   deriving Inhabited, Repr
 
 /-- 9b (M9_PLAN 5.1): the kind of an elimination clause. -/
 inductive ElimKind where
   | or | ex | falso
+  /-- 9c (M9_PLAN 6.8, 6.9): a case analysis or structural induction on a data binder (`Clause.induct`). -/
+  | induct
   deriving BEq, Hashable, Repr, Inhabited
 
 def ElimKind.name : ElimKind → String
-  | .or => "Or.elim" | .ex => "Exists.elim" | .falso => "False.elim"
+  | .or => "Or.elim" | .ex => "Exists.elim" | .falso => "False.elim" | .induct => "induct"
+
+/-- 9c (M9_PLAN 6.8): a case of a case analysis or induction on binder `binder` of goal position `goal`. Its
+case child re-enters `goal`: the binders before `binder` keep the parent's values, `binder` is `term` over the
+case position's eigenvariables (the constructor's fields) and the variables of `renv`, and the binders after it
+are introduced again. `renv` is `Env(goal)` and the position's own eigenvariables before `binder`: with the
+fields, the Env of the induction hypotheses. `termTypes` are the type templates of `term`'s non-ground positions,
+by path from `term` (`#[]` is the term). -/
+structure ReEntry where
+  goal : Nat
+  binder : String
+  term : Term
+  renv : Array String := #[]
+  termTypes : Array (Array Nat × Option Term) := #[]
+  deriving Inhabited, Repr
 
 /-- 9b (M9_PLAN 5.1, amendment 6.5): a case position, case `idx` of elimination clause `elim`. No node
 solves it; a node is its case child (literal `zc` in the encoder) and resumes its parent's goal position.
@@ -58,11 +77,14 @@ structure CasePos where
   frame : Array (String × String) := #[]
   eig : Array String := #[]
   hyps : Array Nat := #[]
+  /-- 9c: a case of an induction clause (a re-entry position). -/
+  reentry : Option ReEntry := none
   deriving Inhabited, Repr
 
-/-- The Env of a case position's hypotheses: its copies and its eigenvariable, sorted. -/
+/-- The Env of a case position's hypotheses: its copies and its eigenvariable, sorted (9c: for a re-entry
+position, `renv` and the fields). -/
 def CasePos.env (cp : CasePos) : Array String :=
-  (cp.frame.map (·.1) ++ cp.eig).qsort (· < ·)
+  (cp.frame.map (·.1) ++ (cp.reentry.map (·.renv)).getD #[] ++ cp.eig).qsort (· < ·)
 
 /-- Clause `c` (SPEC §4.2). -/
 structure Clause where
@@ -94,6 +116,11 @@ structure Clause where
   cases : Array Nat := #[]
   /-- 9b: a clause local to a case position (a case hypothesis, or an elimination clause made from one). -/
   caseOf : Option Nat := none
+  /-- 9c: an induction clause (`elim = some .induct`) on the candidate `(g, b)`: it matches only `g`. -/
+  induct : Option (Nat × String) := none
+  /-- 9c: for a clause local to a goal position made from its own binder `i` (a Prop binder's paths, or an
+  eigenvariable's data clause), `i`. A re-entry child at a binder before `i` introduces it again. -/
+  hypPos : Option Nat := none
   deriving Inhabited, Repr
 
 /-- Neither local to a goal position nor to a case position. -/
@@ -138,6 +165,19 @@ def caseEigs (F : Forest) : Array (Nat × String) := Id.run do
   let mut out := #[]
   for j in [0:F.cases.size] do
     for b in F.cases[j]!.eig do out := out.push (j, b)
+  return out
+
+/-- 9c: the index of eigenvariable `b` of goal position `g` among its own binders. -/
+def eigIndex (F : Forest) (g : Nat) (b : String) : Nat :=
+  let gp := F.goals[g]!
+  let i := (gp.eig.idxOf? b).getD 0
+  gp.eigPos[i]?.getD i
+
+/-- 9c: the re-entry positions `(j, g, b)`, in case order. -/
+def reentries (F : Forest) : Array (Nat × Nat × String) := Id.run do
+  let mut out := #[]
+  for j in [0:F.cases.size] do
+    if let some r := F.cases[j]!.reentry then out := out.push (j, r.goal, r.binder)
   return out
 
 /-- All eigenvariable binders `(g, b)`, in goal order (SPEC §5.3, `E`). -/
@@ -206,6 +246,11 @@ def check (F : Forest) : Except String Unit := do
     unless e.cases[cp.idx]? == some j do throw s!"case position {j} is not case {cp.idx} of clause {cp.elim}"
     for (_, v) in cp.frame do
       unless e.env.contains v || e.vars.contains v do throw s!"case position {j} copies {v}, not in its clause's frame"
+    if let some r := cp.reentry then
+      unless e.induct == some (r.goal, r.binder) do throw s!"case position {j} re-enters a goal its clause does not eliminate"
+      unless F.goals[r.goal]!.eig.contains r.binder do throw s!"case position {j}: {r.binder} is not an eigenvariable of its goal"
+      for v in r.term.varsOf do
+        unless r.renv.contains v || cp.eig.contains v do throw s!"case position {j}: its term mentions {v}, not in scope"
     for c in cp.hyps do
       unless F.clauses[c]!.caseOf == some j do throw s!"case hypothesis {c} is not local to case position {j}"
   for c in F.clauses do
@@ -259,6 +304,11 @@ partial def varsBelowAll (F : Forest) :
         for b in cp.eig do
           v := v.insert b
           v := v.insertMany (tyVars ((types.get? b).getD none))
+        -- 9c: a re-entry position reads its binder, its term and the term's types
+        if let some r := cp.reentry then
+          v := v.insert r.binder
+          v := v.insertMany r.term.varsOf
+          for (_, t) in r.termTypes do v := v.insertMany (tyVars t)
         for c in kids do v := v.insertMany cs[c]!.get!
         js := js.set! i (some v)
       else if kind == 0 then
@@ -1122,7 +1172,8 @@ partial def dropClauses (F : Forest) (drop : Array Nat) : Forest × Array (Optio
   let clauses := (Array.range C).filter (!dc[·]!) |>.map fun c =>
     let cl := F.clauses[c]!
     { cl with prems := cl.prems.map (gmap[·]!.get!), dataPos := cl.dataPos.map fun (b, g) => (b, gmap[g]!.get!),
-              localOf := cl.localOf.map (gmap[·]!.get!) }
+              localOf := cl.localOf.map (gmap[·]!.get!),
+              induct := cl.induct.map fun (g, b) => (gmap[g]!.get!, b) }
   -- variables of what is removed
   let mut gone : Std.HashSet String := {}
   for c in [0:C] do
@@ -1132,7 +1183,10 @@ partial def dropClauses (F : Forest) (drop : Array Nat) : Forest × Array (Optio
   let keptGround := (goals.map (·.tgt) ++ clauses.map (·.head) ++ clauses.filterMap (·.dataVal)).foldl
     Rules.groundSubterms {}
   -- 9b: case positions are never removed (no generated rule has cases); their clause ids follow
-  let cases := F.cases.map fun cp => { cp with elim := (cmap[cp.elim]!).getD cp.elim, hyps := cp.hyps.filterMap (cmap[·]!) }
+  let remapR := fun (r : ReEntry) => { r with goal := (gmap[r.goal]!).getD r.goal }
+  let cases := F.cases.map fun cp =>
+    let hs := cp.hyps.filterMap (cmap[·]!)
+    { cp with elim := (cmap[cp.elim]!).getD cp.elim, hyps := hs, reentry := cp.reentry.map remapR }
   return ({ F with goals, clauses, cases, varTypes := F.varTypes.filter (!gone.contains ·.1),
                    levelVars := F.levelVars.filter (!gone.contains ·),
                    groundTypes := F.groundTypes.filter (keptGround.contains ·.1) }, cmap, gmap)

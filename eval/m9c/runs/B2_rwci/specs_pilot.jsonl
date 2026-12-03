@@ -1,0 +1,5 @@
+{"H": ["Eq.refl"], "area": "case analysis", "baselines": false, "group": "B2", "id": "cases_nat_zero_or_succ", "key": "bench2:cases_nat_zero_or_succ", "label": "induction", "run": "bench2", "thm": "MathBench2.cases_nat_zero_or_succ", "tier": "A"}
+{"H": [], "area": "induction on Nat", "baselines": false, "group": "B2", "id": "nat_ind", "key": "bench2:nat_ind", "label": "induction", "run": "bench2", "thm": "MathBench2.nat_ind", "tier": "A"}
+{"H": [], "area": "generalised hypothesis", "baselines": false, "group": "B2", "id": "gen_shift", "key": "bench2:gen_shift", "label": "induction", "run": "bench2", "thm": "MathBench2.gen_shift", "tier": "A"}
+{"H": [], "area": "lists", "baselines": false, "group": "B2", "id": "list_ind", "key": "bench2:list_ind", "label": "induction", "run": "bench2", "thm": "MathBench2.list_ind", "tier": "A"}
+{"H": [], "area": "user-defined types", "baselines": false, "group": "B2", "id": "mynat_ind", "key": "bench2:mynat_ind", "label": "induction", "run": "bench2", "thm": "MathBench2.mynat_ind", "tier": "A"}

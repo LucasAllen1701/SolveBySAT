@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9b-m are complete (sections 2 to 5, amendments 6.1 to 6.7). 9a-5, selection breadth (the fix to the liberal variant and the middle variant), is pre-registered in 6.7. Then 9b-2, 9c and 9d (5.6, 6.6).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9a-5 are complete (sections 2 to 5, amendments 6.1 to 6.8). 9c, family 2 (case analysis and induction on data), is planned and pre-registered in 6.8, before 9b-2. Then 9c-2, 9b-2 and 9d (5.6, 6.8).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -677,3 +677,167 @@ What it found:
 - the random-forest measurement against the liberal variant.
 
 It states facts.
+
+### 6.8 After 9a-5: `typed` chosen, and 9c before 9b-2 (3 December 2026)
+
+**9a-5 record.** NOTES.md ("9a-5: selection breadth") and `eval/m9a5/SELECT.md` have the details. The stage was checked independently:
+
+- M9_PLAN.md and M9_DESIGN.md on `m9` have the md5 sums given;
+- the code follows M9_DESIGN 6.5;
+- SELECT.md regenerates byte-identically;
+- the outcomes and stop rules recompute from the four results files;
+- `run_all` exited with status 0.
+
+What it found:
+
+- **The fix to the liberal variant.** The sweep compared 1,948 compilations with 0 differences. The one spec that failed before now compiles.
+- **The invariant** strict ⊆ `typed` ⊆ `untyped` ⊆ `reach` ⊆ liberal holds on all 980 records.
+- **Qualification.** Every version has every rule the 5 liberal-only proofs used, so **`typed` was chosen**, as the narrowest.
+- **Sizes at N = 5,** each version over strict selection, pooled (median):
+
+  | group | `typed` | `untyped` | `reach` | liberal |
+  | --- | --- | --- | --- | --- |
+  | R | 3.89 (1.84) | 4.54 (2.64) | 5.05 (3.08) | 6.62 (3.47) |
+  | F | 1.58 (1.56) | 1.66 (1.69) | 1.67 (1.69) | 1.85 (1.81) |
+
+- **The runs,** on the new machine at 10 GB, strict selection against `typed`, with no stop:
+  - group B: 29 against 30. `typed` gains `list_mem_singleton` and `order_ge_or_lt_of_le`, and loses `list_mem_of_mem_cons_of_ne` to a timeout at N = 6.
+  - group R: 196 against 194. `typed` gains `A/Int.le_of_add_le_add_left`, `A/Int.lt_add_of_sub_left_lt` and `B/Option.choice_eq_some/9`, and loses 5 goals to timeouts at or before strict selection's N.
+  - Every goal proved by both is proved at the same N.
+  - In group R, the certified "no proof ≤ 10" answers fall from 27 to 15.
+
+  The 5 goals of 9b-m are all proved with `typed`, at the liberal variant's N.
+- **Random forests.** The differentials gave 0 mismatches for every version. On 600 forests, the liberal rules never gave a proof at a lower N than any version did.
+- **A deviation.** The first end record failed: step 1's regression test exceeded the default heartbeat limit with `nodeBounds` off. Its limit is lifted for that call only, with its expected message unchanged.
+
+**Decisions** (the owner, 3 December 2026):
+
+1. **9a-5 is accepted,** with its deviation.
+2. **`rewriteMiddle` stays a user option, off by default, with the version `typed`.** Whether `rewrite` uses it by default is decided with the other defaults at the end of milestone 9, after 9c's results.
+3. **9c, family 2 (M9_DESIGN section 5), comes before 9b-2.** The reasons:
+   - "By induction on n" and "either n = 0 or n = k + 1" are among the commonest moves of written proofs (M9_DESIGN section 3);
+   - E5 counts 65 goals blocked by family 2 alone, against 4 by family 1;
+   - none of 9b's benchmark failures needed `byContradiction` or `byCases`.
+
+   9b-2 follows, if the evidence still calls for it.
+4. **The runs of 9a-5's strict selection** (`strict_B`, `strict_R`) are the same-machine baseline for 9c.
+
+**9c, planned and pre-registered.**
+
+**What is built.**
+
+- **The option** is `solve_by_sat.induction` (default false), also `(induction := true)` in the tactic call. For each candidate binder it gives two elimination rules:
+  - a **case analysis**: one case child per constructor, with no induction hypothesis;
+  - a **structural induction**: one induction hypothesis per recursive field.
+
+  The case analysis is the induction with its hypotheses left out. It is kept separately because it is smaller, and because `cases n` is a common move in its own right.
+- **Candidate binders.** A binder `b` of a goal position `g` is a candidate if all of these hold:
+  - `b` is a data binder, an eigenvariable of `g` (M9_DESIGN 5.3);
+  - its type is an inductive type in `Type u`: not in `Prop`, not indexed, not mutual, and not nested. Parameters are allowed, so `List α` is a candidate.
+- **Which eliminator.**
+  - **The default** is the one Lean's own tactics use: a registered `induction_eliminator` or `cases_eliminator` for the type if there is one, otherwise `T.rec` and `T.casesOn`. For `Nat`, the cases are `0` and `n + 1`, matching the core lemmas.
+  - **A testing option** selects the raw `T.rec` and `T.casesOn` instead, for the test of M9_DESIGN 5.4.
+  - Every name is checked against the toolchain, and each eliminator used is checked to have the shape the encoding assumes: a motive over the major premise only, and one minor premise per case.
+- **The encoding: re-entry with substitution** (M9_DESIGN 5.2). A rule on `b` is applied at a node α. Each case child β re-enters `g`:
+  - **binders before `b`:** β's goal slots are linked to α's;
+  - **`b`:** β's slot is set to the case's term, a constructor applied to fresh eigenvariables introduced at β, or `k + 1` for `Nat`'s eliminator;
+  - **binders after `b`:** they get fresh eigenvariables at β, and the Prop binders after `b` are introduced again as local clauses of `g` at β.
+- **Induction hypotheses.** One per recursive field `k`. Each is a local clause owned by (rule, case, field):
+  - its head is `tgt(g)` with `b`'s slot set to `k`;
+  - the binders after `b` are its clause variables, which gives the generalisation;
+  - the Prop binders after `b` are its premises.
+
+  It is usable only below its case child, as 9b's case hypotheses are.
+- **Where a rule applies.** At a node in `g` where `b`'s value is an eigenvariable of `g`: introduced by entering `g`, or by re-entering it at an earlier binder. It never applies where `b`'s slot holds a substituted term. Nested induction, first on `n` and then on a later `m`, is allowed.
+- **Scope.** α's eigenvariables and local clauses stay in scope below β, as they do in the Lean term. The fresh eigenvariables of β are kept inside β's subtree by the existing scope and escape constraints (SPEC 6.7). The argument must settle which introducer `u` may name for a local clause of `g` that both α and β introduce.
+- **Motives** are checked statically, at compile time, for every candidate binder and both rules (M9_DESIGN 5.3). A candidate whose motive fails is dropped and reported.
+- **Node bounds** (SPEC 6.10.1) are extended soundly to re-entry edges, which make `g` reachable from itself. Weak bounds for these rules are acceptable. The argument is written in NOTES.md and checked on models.
+- **The decoder** builds the eliminator application with the motive `fun b => ∀ (binders after b), target`. It replays each case body under the case's eigenvariables, its induction hypotheses and the re-introduced binders.
+
+**The argument first.** Before any 9c code, Claude Code writes in NOTES.md:
+
+- the proof-class rules (SPEC 2.2, extended);
+- the encoding;
+- why it is exact for that class.
+
+If any part of this plan does not hold as written, it stops and reports, as 9b's step 4 did (6.5).
+
+**Tests.**
+
+- **The off-switch.** With `induction` off:
+  - the 54 encodings;
+  - with `iffEq`, `rewrite` and `cases` on, 9b's CNFs for 20 fixed specs;
+
+  each byte-identical.
+- **Lean tests** in `Test/M9cLean.lean`, each at its least N with its minimality check, and each failing with the no-proof message when `induction` is off:
+  - `∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1`, by case analysis;
+  - `∀ n, P n` from hypotheses `P 0` and `∀ k, P k → P (k + 1)`. It must succeed with the default eliminator and fail with the raw `Nat.rec`;
+  - a generalised induction hypothesis: the step uses the hypothesis at a different value of a later binder;
+  - with `rewrite`: an induction whose step needs a congruence, such as `∀ n, 0 + n = n` with core lemmas chosen against the toolchain;
+  - `List`: an induction on a list with listed lemmas;
+  - a user-defined non-indexed inductive type, defined in the test file;
+  - nested induction on two binders;
+  - escape: a fresh eigenvariable of a case child cannot reach a goal outside its subtree. This needs a goal that would be provable only by such an escape, which must give no proof up to N = 6.
+- **Differentials.**
+  - Extend `Reference.lean` with the two rules, at the level of the proof class.
+  - Add forest generators with data binders of small inductive types (a `Nat`-like type, and a `List`-like one with a parameter).
+  - The encoder against the reference prover at every N up to 5: 0 mismatches.
+  - Report how many proofs use each rule, and how many nest two.
+- **Mutation checks.** Each must give mismatches or a decoder rejection, never a proof the kernel accepts:
+  - `b`'s slot linked to α's instead of set to the case's term;
+  - an induction hypothesis with `b` in place of `k`;
+  - β's fresh eigenvariables replaced by α's;
+  - a rule allowed where `b`'s slot holds a substituted term.
+- **The Lean suite with `induction` on:**
+  - no proof lost;
+  - every proof at the same least N or lower;
+  - the bounds model check passes.
+
+**A benchmark of inductive proofs.** `Test/MathBench2.lean` and `eval/m9c/bench2.jsonl` are written and committed, with their md5 sums recorded, **before any 9c code**. `Test/MathBench.lean` is unchanged.
+
+- **Size and areas.** 40 goals in core Lean and `Std`, without Mathlib, 8 in each of five areas:
+  - case analysis on `Nat`, `Bool` and `Option`, with no recursion;
+  - induction on `Nat`, with listed lemmas;
+  - induction needing a generalised hypothesis;
+  - lists: `++`, `length`, membership;
+  - user-defined types: a small tree, a `Nat`-like type, and a structure to destructure.
+
+  Lemmas taking a function argument, such as `List.map`, are avoided: they are rejected as not first order (SPEC 2.4).
+- **Each goal has:**
+  - an ordinary Lean proof by `intro`, `induction`, `cases`, `rcases`, `exact`, `apply`, `constructor` and `rw`, without `simp`, `omega` or `decide`, which must compile;
+  - its H, the lemmas that proof uses;
+  - a label: whether it needs `induction` alone, or also `cases`, `rewrite` or both;
+  - **a hand count:** the number of nodes Claude Code expects its proof to need in the class, worked out before any 9c code. It is a prediction, used to diagnose failures, not a stop rule.
+- No outcomes are pre-registered. N is at most 10.
+
+**The evaluation** (10 GB cap; solver 20 s per call, N loop 120 s, watchdog 300 s; N from 1 to 10; node bounds, exclusive pairs and `rewriteTrim` on):
+
+- **Group B2: the new benchmark,** in five settings:
+  - every milestone 9 option off;
+  - `induction`;
+  - `iffEq`, `rewrite`, `cases`;
+  - `iffEq`, `rewrite`, `cases`, `induction`;
+  - the same with `rewriteMiddle`.
+- **Group F2: corpus goals with family 2 obstacles.** The main-run goals that the compiler accepted, not proved in milestone 7, whose E5 obstacles all lie in families 3A, 1 and 2, with at least one in family 2.
+  - Claude Code computes the population with E5's classification code (on `m7-data`), and records its size per tier.
+  - The sample is up to 100 per tier, ranked by the SHA-256 of `"90501:<key>"`, ascending, ties broken by the key; all of them if fewer.
+  - The settings are `iffEq`, `rewrite`, `cases` and `induction`.
+- **Regression:**
+  - group B, 9b's benchmark: `B_all` with `induction`, against 9a-5's `strict_B`;
+  - group R: 9b's settings with `induction`, against 9a-5's `strict_R`.
+- **Sizes.** The `countOnly` counts per family at N = 5, for groups R and F2, with and without `induction`.
+- **Stop rules:**
+  - a decoder failure, or an internal error;
+  - **groups B and R:** at an N that both runs answered, 9a-5's answer SAT and 9c's UNSAT. A goal 9a-5 proved must be proved at or below its N whenever 9c's run answered that N;
+  - **group F2:** a proof that uses no elimination clause, induction rule, generated rule or `propext` path, at an N where milestone 7's answer was UNSAT.
+- **Pilot and projection.** Run 5 runs of each part first, then project the whole stage. If the projection exceeds 48 hours, propose a reduction and wait.
+- **The report.** `eval/m9c/EVAL9C.md`, from the data files alone, with a data guard, regenerating byte-identically. It covers:
+  - outcomes per group and setting, and proved at N;
+  - the rules used, by kind;
+  - the benchmark goal by goal, with its label and hand count;
+  - the clauses added per family;
+  - groups B and R against 9a-5.
+
+  It states facts.
+
+**Later: 9c-2, listed induction principles** (M9_DESIGN 5.1), such as strong induction. They need their own option, because the motive is a clause variable applied to arguments. They are planned from 9c's results.

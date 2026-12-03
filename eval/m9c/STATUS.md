@@ -1,6 +1,6 @@
 # eval/m9c: status of stage 9c (M9_PLAN 6.8)
 
-Updated 2026-12-03 20:49:08.
+Updated 2026-12-03 20:49:11.
 
 - B2_off: 40 of 40 results: no_proof_le_Nmax 39, timeout 1
 - B2_ind: 5 of 40 results: proved 5

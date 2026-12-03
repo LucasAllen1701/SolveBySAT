@@ -97,10 +97,23 @@ def parseSpec (names : Std.HashMap String Name) (j : Json) : Except String Spec 
   let name := fun (s : String) => match names[s]? with
     | some n => pure n
     | none => throw s!"unknown constant {s}"
-  let H ← (← j.getObjValAs? (Array String) "H").mapM name
+  let run ← j.getObjValAs? String "run"
+  let thm ← name (← j.getObjValAs? String "thm")
+  -- 9c: the inductive benchmark's H is written as in `Test/MathBench2.lean`, inside `namespace MathBench2`; resolve
+  -- it as Lean does there, innermost namespace of the theorem first. Only for run "bench2": every other run's H
+  -- holds full names, and its lookup is unchanged.
+  let hname := fun (s : String) =>
+    if run != "bench2" then name s else
+      let rec go : Name → Except String Name
+        | .anonymous => name s
+        | ns@(.str p _) | ns@(.num p _) => match names[(ns.toString ++ "." ++ s)]? with
+          | some n => pure n
+          | none => go p
+      go thm.getPrefix
+  let H ← (← j.getObjValAs? (Array String) "H").mapM hname
   return { key := ← j.getObjValAs? String "key", id := ← j.getObjValAs? String "id",
-           run := ← j.getObjValAs? String "run", tier := ← j.getObjValAs? String "tier",
-           thm := ← name (← j.getObjValAs? String "thm"),
+           run, tier := ← j.getObjValAs? String "tier",
+           thm,
            pos := (j.getObjValAs? Nat "pos").toOption.getD 0,
            nctx := (j.getObjValAs? Nat "nctx").toOption.getD 0,
            H, opts := (j.getObjValAs? (Array String) "opts").toOption.getD #[],

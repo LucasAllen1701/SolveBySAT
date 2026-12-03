@@ -5500,3 +5500,25 @@ What was built follows the argument above; the names and the places it deviates 
 
   That is 779 runs. Sizes: `countOnly` at N = 5 for groups R and F2 (539 specs) in `rwtrimcases` and
   `rwtrimcasesind`.
+
+#### Step 7: a harness bug in the first full run, and its fix
+
+The pilot gave 0 stops and a projection of 4.9 h (commit `54ed910`). The full run stopped in its first part, `B2_off`,
+after the pilot's 5 goals, with `uncaught exception: unknown constant MyNat.add_z` and the driver's "shard died (exit 1)"
+(exit 5). The cause was in the harness, not in the tactic:
+- `eval/m9c/bench2.jsonl` copies each goal's H from its `-- H:` line in `Test/MathBench2.lean`;
+- for `bench2:mynat_z_add` that is `MyNat.add_z, MyNat.add_s`, which Lean resolves inside `namespace MathBench2`;
+- `eval_run`'s `parseSpec` looked names up only by their full name, and a spec that does not parse fails the whole shard.
+
+The pilot's 5 goals did not include this one.
+
+The fix is in `Test/EvalRun.lean`, `parseSpec`, and covers run "bench2" only. Each H name is looked up in the theorem's
+namespaces, innermost first, then as written, as Lean resolves it there. For every other run the lookup is unchanged.
+Neither the manifest nor its md5 changed, and neither did any input, setting or limit.
+
+The check, a scratch run of all 40 B2 specs with `induction` (not part of the evaluation's data):
+- all 40 parse, with 0 stops;
+- outcomes: 32 proved, 7 no proof up to N = 10, 1 timeout;
+- `mynat_z_add` has no proof up to 10 there, since it needs `rewrite`.
+
+The full run then resumed with the rebuilt `eval_run`: `B2_off` kept its 5 results and ran the other 35.

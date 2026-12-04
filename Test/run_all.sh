@@ -111,6 +111,8 @@ echo "== test_m9c2diff"
 .lake/build/bin/test_m9c2diff 600 4 || status=1
 echo "== Test/M9c2Lean.lean"
 lake env lean Test/M9c2Lean.lean || status=1
+echo "== Test/M9c2Fix.lean (M9_PLAN 6.11: case hypotheses preprocessed, instances, the mutation noPreprocess)"
+lake env lean Test/M9c2Fix.lean || status=1
 echo "== the Lean suite with inductionProofFields and inductionUsing off and on"
 Test/m9c2_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9c-2 stop rules"

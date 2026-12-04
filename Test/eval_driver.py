@@ -109,7 +109,17 @@ def exactness_selftest():
 
 M9A3_GROUPS_FRESH = ("rewrite_B", "rewrite_A", "control")
 STOP_NAME = {10: "a 9a-3 stop rule, M9_PLAN 4.4", 11: "the 9a-4 stop rule, M9_PLAN 6.3",
-             12: "a 9b stop rule, M9_PLAN 5.4", 13: "a 9b-m stop rule, M9_PLAN 6.6"}
+             12: "a 9b stop rule, M9_PLAN 5.4", 13: "a 9b-m stop rule, M9_PLAN 6.6",
+             14: "a 9a-5 stop rule, M9_PLAN 6.7", 16: "a 9c stop rule, M9_PLAN 6.8",
+             17: "a 9c-2 stop rule, M9_PLAN 6.10"}
+# every stop code m9a3_check can return (M9_PLAN 6.11, decision 3: 14, 16 and 17 had no name, so the driver raised a
+# KeyError and exited 1 when printing the stop)
+STOP_CODES = (10, 11, 12, 13, 14, 16, 17)
+
+
+def stop_line(m9stop):
+    """The line the driver prints for a milestone 9 stop (key, message, code)."""
+    return f"STOP: {m9stop[1]} on {m9stop[0]} ({STOP_NAME[m9stop[2]]})"
 
 
 def m9a3_stop(exp, r):
@@ -657,7 +667,16 @@ def m9c2_selftest():
         ok = bool(got) == want
         fails += not ok
         print(f"{'PASS' if ok else 'FAIL'} {name}: {got or 'no stop'}")
-    print(f"driver 9c-2 stop rules (M9_PLAN 6.10): {len(cases) - fails} passed, {fails} failed")
+    # 6.11, decision 3: the driver prints a stop of 17 (and of every other code) without failing
+    for code in STOP_CODES:
+        try:
+            line = stop_line(("k", "a stop", code))
+            ok = line.startswith("STOP: a stop on k (") and line.endswith(")")
+        except KeyError:
+            line, ok = "KeyError", False
+        fails += not ok
+        print(f"{'PASS' if ok else 'FAIL'} the driver prints a stop of {code}: {line}")
+    print(f"driver 9c-2 stop rules (M9_PLAN 6.10): {len(cases) + len(STOP_CODES) - fails} passed, {fails} failed")
     return 1 if fails else 0
 
 
@@ -1027,7 +1046,7 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
                 if m9stop or (m9stop := m9a3_check()):
                     for k in sorted({r["key"] for r in load(started)[n_started0:]} - {r["key"] for r in load(results)}):
                         drop_markers(started, k)   # killed by the stop, not crashed: rerun on resume
-                    print(f"STOP: {m9stop[1]} on {m9stop[0]} ({STOP_NAME[m9stop[2]]})", flush=True)
+                    print(stop_line(m9stop), flush=True)
                     return m9stop[2]
                 if lowmem is not None:
                     fix_trailing(results)
@@ -1090,7 +1109,7 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
                     print(f"STOP: {exact_stop[1]} on {exact_stop[0]} (an exactness stop rule, M8_PLAN 4.6)", flush=True)
                     return 9
                 if (m9stop := m9a3_check()):
-                    print(f"STOP: {m9stop[1]} on {m9stop[0]} ({STOP_NAME[m9stop[2]]})", flush=True)
+                    print(stop_line(m9stop), flush=True)
                     return m9stop[2]
                 if cause not in ("oom", "watchdog"):
                     n_same = sum(1 for r in load(results) if r.get("outcome") == "crash" and r.get("cause") == cause)

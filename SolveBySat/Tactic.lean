@@ -203,7 +203,7 @@ register_option solve_by_sat.inductionUsingMutant : String := {
   descr := "solve_by_sat (testing only): a mutation check of M9_PLAN 6.10: `ihPrem` (an induction hypothesis of a \
     listed principle without its premises), `dropField` (the case hypotheses from proof fields left out), \
     `wrongField` (a case hypothesis with its fields rotated) or `params` (a listed principle's parameters unified with \
-    another binder's type)"
+    another binder's type); 6.11: `noPreprocess` (case hypotheses without SPEC 4.1's preprocessing)"
 }
 
 register_option solve_by_sat.checkBounds : Bool := {

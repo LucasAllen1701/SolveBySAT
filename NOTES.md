@@ -6026,3 +6026,62 @@ which changes 6.10's specification:
   `B2` and `R` 9c's setting (`iffEq, rewrite, cases, induction`) with `inductionProofFields` (they list no principle).
   Sizes at N = 5 (countOnly) for R and F2 in `rwtrimcasesind` (9c's) and `rwtrimcasesindpf` (9c-2's, with each
   spec's `using`). Driver stop rules with `SOLVE_BY_SAT_EVAL_M9C2=<expect.jsonl>`, exit 17.
+
+### 9c-2: a stop in step 7, its cause and the fix (M9_PLAN 6.11)
+
+- **The stop.** The first full run of step 7 (started 5 December 2026, 05:09) stopped at 05:40 in group F2, after 30 of
+  139 goals (the B3 parts and the pilot's B2 and R records done), on `main:A/Lean.Grind.Field.zpow_add_one`: an
+  internal error from `installRule`'s shape check, "the compiled rule `rw.Ne.subst.2@root#5` is [False, Eq …, False,
+  Eq …], not the clause [Ne …, Eq …, Ne …] of the selection". Its data, `eval/m9c2/runs/` and `full_driver.log`, is set
+  aside and stays in git history up to `b8e0506`; the evaluation is redone from the pilot (6.11, decision 4).
+- **The reproduction** (this goal alone, five option sets): F2's setting, internal error; F2's setting with no listed
+  principle, internal error; 9c's setting with `inductionProofFields`, internal error; 9c's setting with
+  `inductionUsing`, a timeout at N = 4; 9c's setting, a timeout at N = 4 (as in 9c's own run).
+- **The cause.** With `inductionProofFields`, the instance binder `inst : Lean.Grind.Field α` passed the candidate test
+  (9c had rejected it: `Field.mk`'s fields include proofs). Its case hypotheses, among them `mul_inv_cancel : ∀ {a},
+  a ≠ 0 → a * a⁻¹ = 1` and `zero_ne_one : 0 ≠ 1`, were compiled from the constructor's type by `compileLocalToCase`
+  **without SPEC 4.1's preprocessing**, so `Ne` stayed folded. The premise `a ≠ 0` became a target atom with head
+  `Ne`, the rewrite selection made a substitution rule for it, and `installRule` preprocesses a rule's statement before
+  compiling it (unfolding `Ne` to `→ False`), so the compiled rule did not match the selection's clause. A listed
+  principle's case hypotheses (its minor premises' propositions without the motive) took the same path, and so did a
+  listed principle's induction hypotheses, whose premises `Qᵢ` come from the principle's type. The forest-level
+  differential cannot see it: it never goes through Lean's preprocessing. The decoder was already right: it states a
+  local hypothesis as `preprocess (inferType h)` (`Decode.lean`, the statement as compiled).
+- **A second bug, in the harness.** `eval_driver.py`'s `STOP_NAME` had no entry for 17 (nor for 14 and 16), so printing
+  the stop raised `KeyError: 17` and the driver exited 1 instead of 17. The stop itself fired, and the run script
+  stopped.
+- **The fix** (decision 1). In `compileInductions`, a case hypothesis (origin `.minorHyp`: proof fields and listed
+  principles' premises) is preprocessed before it is split and compiled, and so is a listed principle's induction
+  hypothesis. Why nothing else needs the change: 9c's induction hypotheses are `motive f` with the motive
+  `fun b => ∀ (binders after b), body`, and `body` is the goal position's target, compiled from the preprocessed
+  statement; `instantiateMVars` β-reduces the application, so the hypothesis is that preprocessed statement with a
+  field (a free variable) for the binder, and preprocessing changes nothing. 9b's case hypotheses (`compileCases`) are
+  the disjuncts, the witness's body or nothing, all parts of an elimination clause's head, which is itself compiled from
+  a preprocessed statement. So with `inductionProofFields` off and no principle listed, nothing changes (the
+  off-switch below).
+- **Instances** (decision 2). `inductCandidate` with `proofFields`: when the binder's type is a class (`isClass?`), a
+  propositional field is rejected as in 9c, with the reason "… is a proof, and T is a class: an instance gets no case
+  analysis on its proof fields (M9_PLAN 6.11)", which `verbose` shows. An instance of a class with only data fields
+  (such as `Inhabited`) stays a candidate, as in 9c.
+- **The instance count** (for the defaults decision at the end of milestone 9). In 9c every candidate binder got exactly
+  one rule, so 9c's records' `induct_rules` count the candidate binders; their types are classes when Lean's
+  `isClass` says so (checked for every type that occurs: `Inhabited`, `Monad` and `Std.PRange.Least?` are classes).
+  Group R: 770 candidate binders in 326 of 400 records, **20 instances** (19 `Inhabited`, 1 `Monad`), in 20 goals,
+  used in 0 proofs. Group F2: 226 candidate binders in 123 of 139 records, **9 instances** (5 `Inhabited`, 4
+  `Std.PRange.Least?`), in 9 goals, used in 0 proofs.
+- **The harness fix** (decision 3). `STOP_NAME` names 14, 16 and 17; the line is printed by `stop_line`, and
+  `m9c2-selftest` prints a stop of each code of `STOP_CODES` (10 to 17): 38 passed, 0 failed (31 rules, 7 codes).
+- **Tests** (`Test/M9c2Fix.lean`, in `run_all.sh`; exit 0):
+  - `fix_field`: `Recip` with the proof field `cancel : val ≠ 0 → val * inv = 1`; proved at N = 10 with `rewrite`,
+    `induction` and `inductionProofFields` (kernel-checked, bounds model check), the proof rewriting with the case
+    hypothesis's equation (`Eq.mpr (congrArg (fun y => Q y) h) …` applied to `cancel …`); no proof at 9, nor at 10
+    without `rewrite` or without `inductionProofFields`.
+  - `fix_listed`: `recip_ind`, whose minor premise has `n + 1 ≠ 0 → n + 1 - 1 = n`; proved at N = 8 with `rewrite` and
+    `inductionUsing := [recip_ind]`, rewriting `B (n + 1 - 1) n` to `B n n` with that equation; no proof at 7, nor at 8
+    without `rewrite` or without the principle.
+  - The mutation check `noPreprocess` (testing option `solve_by_sat.inductionUsingMutant`, new value): `fix_field`'s
+    goal raises the stop's internal error (`rw.Ne.subst.2@ground#3 … not the clause [Ne …] of the selection`), and
+    `fix_listed`'s loses its proof at 8 (its `≠` premise is a target too, but without a substitution rule for it: the
+    proof is lost because `hne`'s `m + 1 = 0 → False` no longer matches `n + 1 ≠ 0`).
+  - An instance of `Pointed` (a class with the proof field `pt_eq`) gets no rule with `inductionProofFields`, and
+    `verbose` gives the reason above.

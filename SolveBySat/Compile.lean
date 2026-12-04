@@ -172,7 +172,8 @@ structure CompileOptions where
   /-- 9c-2 mutation checks of M9_PLAN 6.10 (testing only): `ihPrem` (an induction hypothesis without its premises
   `Qᵢ`), `dropField` (the case hypotheses from proof fields left out), `wrongField` (a case hypothesis compiled
   with its fields rotated by one), `params` (a listed principle's parameters unified with the type of the first
-  candidate binder of the goal position with the same type, not with its own binder's). -/
+  candidate binder of the goal position with the same type, not with its own binder's). 6.11: `noPreprocess` (the
+  case hypotheses, and a listed principle's induction hypotheses, compiled without SPEC 4.1's preprocessing). -/
   inductionUsingMutant : String := ""
   deriving Inhabited, Repr
 
@@ -681,8 +682,12 @@ structure IndCand where
 
 /-- The candidate test of 6.8 with 6.9's fix 1: `T ps` with `T` an inductive type in `Type u` (never `Prop`), no
 index, not mutual, not nested, not reflexive; every constructor field is data (not a proof, not of function type),
-and every recursive field has exactly the type `T ps`. The reason when it fails. -/
+and every recursive field has exactly the type `T ps`. The reason when it fails.
+
+9c-2 (6.10): with `proofFields`, a propositional field is allowed. 6.11, decision 2: not when `d` is a class (an
+instance binder): it stays as 9c treats it, and the reason says why. -/
 def inductCandidate (d : Expr) (proofFields : Bool := false) : MetaM (Except String IndCand) := do
+  let isInst := (← isClass? (← instantiateMVars d)).isSome
   let ty ← whnfR (← instantiateMVars d)
   let .const T us := ty.getAppFn | return .error "its type is not an inductive type"
   let some (.inductInfo v) := (← getEnv).find? T | return .error s!"its type {T} is not an inductive type"
@@ -709,6 +714,9 @@ def inductCandidate (d : Expr) (proofFields : Bool := false) : MetaM (Except Str
         let ft ← instantiateMVars (← inferType f)
         if ← isProp ft then
           unless proofFields do return Except.error s!"the field {(← f.fvarId!.getDecl).userName} of {c} is a proof"
+          if isInst then
+            return Except.error s!"the field {(← f.fvarId!.getDecl).userName} of {c} is a proof, and {T} is a class: \
+              an instance gets no case analysis on its proof fields (M9_PLAN 6.11)"
           proofs := proofs.push f
           continue
         if proofFields && proofs.any (ft.containsFVar ·.fvarId!) then
@@ -1372,12 +1380,17 @@ partial def compileInductions (gid : Nat) (bs : Array (Name × Expr × Expr)) (e
                   else pure (Expr.headBeta (← instantiateMVars (← inferType ys[y]!)))
                 -- 9c-2 mutation check `ihPrem`: the premises `Qᵢ` of a listed principle's hypothesis dropped
                 let stmt ← if isListed && mutant == "ihPrem" then dropIHPrems (← inferType ys[y]!) stmt else pure stmt
+                -- 6.11: a listed principle's hypothesis comes from the principle's type, so it is preprocessed (SPEC 4.1)
+                -- like every other clause; 9c's are built from the preprocessed `stmtAfter` and stay as they are
+                let stmt ← if isListed && mutant != "noPreprocess" then preprocess stmt else pure stmt
                 let iname := s!"ih.{shown}.{k + 1}.{y}"
                 compileLocalToCase stmt (renvJ ++ names) (.indHyp j y) iname j "the hypothesis"
             -- 9c-2: the case hypotheses (the mutation check `dropField` leaves out those from proof fields)
             unless !isListed && mutant == "dropField" do
               for y in sh.hypIdx do
                 let stmt ← instantiateMVars (← inferType ys[y]!)
+                -- 6.11: from the constructor's or the principle's type, so preprocessed (SPEC 4.1) like every clause
+                let stmt ← if mutant == "noPreprocess" then pure stmt else preprocess stmt
                 let hname := s!"hyp.{shown}.{k + 1}.{y}"
                 -- the mutation check `wrongField`: the fields rotated by one while the hypothesis is compiled
                 let rotate := mutant == "wrongField" && fields.size > 1

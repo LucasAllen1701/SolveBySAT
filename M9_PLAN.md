@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9c are complete (sections 2 to 5, amendments 6.1 to 6.10). 9c-2, listed induction principles and types with proof fields, is planned and pre-registered in 6.10. Then milestone 9 closes; 9b-2 and 9d move to a later milestone (6.10).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9c are complete (sections 2 to 5, amendments 6.1 to 6.11). 9c-2, listed induction principles and types with proof fields, is pre-registered in 6.10, and its evaluation is redone after the fix of 6.11. Then 9b-2, the close of milestone 9, and milestone 10, the last (6.11).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -1023,3 +1023,56 @@ If any part of this plan does not hold as written, Claude Code stops and reports
   - groups B2, R and F2 against 9c.
 
   It states facts.
+
+### 6.11 A fix during 9c-2's evaluation, and the project's scope (5 December 2026)
+
+**What happened.** 9c-2's steps 1 to 6 were done:
+
+- the plan's edit;
+- the benchmark extension, before any code (`1e3e103`);
+- the principles and the argument (`32d0cb0`);
+- the build (`590e71b`);
+- the tests (`f541e3c`), with `run_all` at exit status 0.
+
+The Lean suite's comparison runs at 800,000 heartbeats in both settings, by the owner's decision. `Test/M8Probe.lean`'s P2 exceeds the default 200,000 in both settings, and the default-heartbeat log is kept.
+
+Step 7 then stopped, in group F2, on `main:A/Lean.Grind.Field.zpow_add_one`, with an internal error from the shape check of `installRule` (`rw.Ne.subst.2@root#5`). The data up to the stop is in git history at `b8e0506`.
+
+**The cause** (Claude Code's diagnosis; it reproduces, and `inductionProofFields` alone causes it):
+
+- With `inductionProofFields`, the instance binder `inst : Lean.Grind.Field α` passed the candidate test. Its constructor's proof fields became case hypotheses, among them `zero_ne_one : 0 ≠ 1`.
+- The case hypotheses of proof fields, and those of listed principles' minor premises, are compiled from the constructor's or the principle's type **without the preprocessing of SPEC 4.1**. So `Ne` was not unfolded, and an `Ne` atom entered the forest.
+- The rewrite selection made a rule for it. `installRule` preprocesses that rule's statement, which unfolds `Ne`, so the shape check saw the mismatch.
+- The forest-level differentials cannot see this, because they do not go through Lean's preprocessing.
+- **A second, smaller bug, in the harness.** `eval_driver.py` had no name for stop 17, so it exited 1 instead of 17. The stop itself fired.
+
+**Decisions** (the owner, 5 December 2026):
+
+1. **The fix.** The case hypotheses of proof fields and of listed principles' premises go through SPEC 4.1's preprocessing before they are split and compiled, like every other clause.
+   - 9c's induction hypotheses and 9b's case hypotheses are built from statements already preprocessed, so they are unchanged. The argument in NOTES.md confirms this.
+   - **Tests:**
+     - a Lean test with a proof field and a listed premise that both use `≠`, each kernel-checked, with a rewrite rule built on them;
+     - a mutation check: without the preprocessing, the test raises the internal error.
+2. **Instance binders get no proof-field case analysis.** With `inductionProofFields`, a binder whose type is a class (an instance) is not made a candidate through its proof fields; it stays as 9c treats it. So 9c's behaviour and its recorded results are unchanged.
+   - This is a stated choice. Taking an instance apart is not a move of written proofs, and its case hypotheses are stated over the constructor's fields, which the goal and the lemmas do not mention.
+   - Claude Code counts how many of 9c's own candidate binders were instances (such as `[Inhabited α]`), so that the defaults at the end of milestone 9 can decide whether `induction` should leave out instances altogether.
+3. **The harness fix.** Stop 17 gets its name, and the driver's self-test prints a stop of 17.
+4. **The evaluation is redone from the pilot.** This run's data, up to `b8e0506`, is set aside and stays in git history. The pre-registered specs, settings and limits do not change.
+5. **The checks before the pilot:**
+   - a full build of every test target;
+   - the 9c-2 tests: the off-switch, `M9c2Lean`, the differentials with their mutations, and the Lean suite;
+   - the new test and its mutation check.
+
+   The full `run_all` runs at the end, as usual. The fix acts only when the new options are on.
+
+**The project's scope** (the owner, 4 December 2026):
+
+- **The lazy option is not part of this project.** It becomes a separate project built on this one.
+- **9b-2** (`byContradiction` and `byCases`) is done after 9c-2, before milestone 9 closes. This replaces 6.10's decision 4 for 9b-2.
+- **9d (route 3B) is out of scope.** `claude/LATER.md` in the claude.ai project records it, with why it was set aside and when to come back to it, along with the lazy option and smaller optional items.
+- **After 9b-2, milestone 9 closes:** the defaults, the SPEC revision and the merge.
+- **Milestone 10 is the final milestone:**
+  - a wrapper that searches over N;
+  - a final evaluation with the defaults;
+  - user documentation;
+  - the owner's own testing of `solve_by_sat` before it ships, with fixes from that testing.

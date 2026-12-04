@@ -1,0 +1,54 @@
+Array.casesOn	accepted	Array
+BitVec.sdiv_eq.match_1	rejected	the motive takes 2 arguments, not one
+Bool.casesOn	accepted	Bool
+Bool.rec	accepted	Bool
+Break.runK.match_1	accepted	Option
+ByteArray.IsValidUTF8.casesOn	rejected	the motive's domain b.IsValidUTF8 is a proposition
+Fin.casesOn	accepted	Fin
+Lean.Grind.AC.Seq.erase0.induct_unfolding	rejected	the motive takes 2 arguments, not one
+Lean.Grind.AC.Seq.rec	accepted	Lean.Grind.AC.Seq
+Lean.Grind.CommRing.Poly.mulMon_nc.go.induct_unfolding	rejected	the motive takes 3 arguments, not one
+Lean.Omega.LinearCombo.casesOn	accepted	Lean.Omega.LinearCombo
+List.Perm.rec	rejected	the motive takes 3 arguments, not one
+List.brecOn	rejected	minor F_1: an induction hypothesis does not conclude `motive t`
+List.casesOn	accepted	List
+List.rec	accepted	List
+Nat.brecOn	rejected	minor F_1: an induction hypothesis does not conclude `motive t`
+Option.casesOn	accepted	Option
+Prod.casesOn	accepted	Prod
+Rat.numDenCasesOn'	accepted	Rat
+Rat.numDenCasesOn''	accepted	Rat
+Std.DHashMap.Internal.Raw.foldRev_cons_mk.match_1	accepted	Sigma
+Std.DTreeMap.Internal.Impl.insert.match_3	accepted	Ordering
+Std.ExtDHashMap.inductionOn	accepted	Std.ExtDHashMap
+Std.ExtDHashMap.inductionOn₂	rejected	the motive takes 2 arguments, not one
+Std.ExtDTreeMap.inductionOn	accepted	Std.ExtDTreeMap
+Std.ExtDTreeMap.inductionOn₂	rejected	the motive takes 2 arguments, not one
+Std.ExtTreeMap.minEntry.match_1	rejected	the motive takes 3 arguments, not one
+Std.IterM.stepAsHetT_filterMapWithPostcondition.match_1	accepted	Option
+Std.IterM.stepAsHetT_filterMapWithPostcondition.match_3	accepted	Std.IterStep
+Std.Rxc.Iterator.toList_eq_match.match_1	accepted	Option
+String.Slice.Pattern.Model.IsLongestMatchAtChain.rec	rejected	the motive takes 3 arguments, not one
+String.Slice.Pattern.SearchStep.casesOn	accepted	String.Slice.Pattern.SearchStep
+Sum.instBEq.beq.match_1	rejected	the motive takes 2 arguments, not one
+UInt8.casesOn	accepted	UInt8
+USize.casesOn	accepted	USize
+Vector.casesOn	accepted	Vector
+WellFounded.induction	rejected	the motive's domain α is not a constant applied to arguments
+_private.Init.Data.Fin.Lemmas.0.Fin.add_one_lt_iff.match_1_3	accepted	Fin
+_private.Init.Data.Int.DivMod.Bootstrap.0.Int.neg_ediv_of_dvd.match_1_1	rejected	the motive takes 3 arguments, not one
+_private.Init.Data.Int.DivMod.Bootstrap.0.Int.ofNat_dvd.match_1_7	rejected	the motive takes 4 arguments, not one
+_private.Init.Data.Int.DivMod.Lemmas.0.Int.ediv_neg_of_neg_of_pos.match_1_1	rejected	the motive takes 6 arguments, not one
+_private.Init.Data.Int.DivMod.Lemmas.0.Int.toNat_emod.match_1_1	rejected	the motive takes 6 arguments, not one
+_private.Init.Data.Int.Order.0.Int.mem_toNat?.match_1_1	rejected	the motive takes 2 arguments, not one
+_private.Init.Data.Int.Order.0.Int.sign_eq_one_of_pos.match_1_1	rejected	the motive takes 3 arguments, not one
+_private.Init.Data.Int.Order.0.Int.sign_pos_iff.match_1_1	accepted	Int
+_private.Init.Data.List.Lemmas.0.List.mem_of_head?.match_1_1	rejected	the motive takes 3 arguments, not one
+_private.Init.Data.Option.Instances.0.Option.eq_of_eq_some.match_1_1	rejected	the motive takes 3 arguments, not one
+_private.Init.Data.Option.Lemmas.0.Option.merge_eq_or_eq.match_1_1	rejected	the motive takes 2 arguments, not one
+_private.Init.Grind.Ring.Field.0.Lean.Grind.Field.zpow_add_one.match_1_1	accepted	Int
+_private.Init.Omega.IntList.0.List.getElem?_zipWithAll.match_1	rejected	the motive takes 2 arguments, not one
+_private.Std.Data.DTreeMap.Lemmas.0.Std.DTreeMap.Equiv.symm.match_1_1	rejected	the motive's domain t₁.Equiv t₂ is a proposition
+_private.Std.Data.HashSet.Lemmas.0.Std.HashSet.Equiv.trans.match_1_1	rejected	the motive takes 2 arguments, not one
+_private.Std.Data.Internal.List.Associative.0.Std.Internal.List.Option.any_dmap.match_1	accepted	Subtype
+_private.Std.Data.TreeSet.Raw.Lemmas.0.Std.TreeSet.Raw.Equiv.symm.match_1_1	rejected	the motive's domain t₁.Equiv t₂ is a proposition

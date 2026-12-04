@@ -6003,3 +6003,26 @@ which changes 6.10's specification:
   Lean suite at 800000 heartbeats, 269 calls: 101 proved at the same least N, 0 lower, 0 higher, 2 expected failures
   that became proofs (`M9c2Lean.lean` 137 and 143), 153 no proof in both, 11 other errors in both, 2 other outcomes
   changed (the two M2 clause-variable numbers), PASS; the driver's 9c-2 stop rules 31/31. All earlier sections pass.
+
+#### Step 7: the evaluation's setup (before any run)
+
+- **Inputs** (`python3 Test/m9c2_setup.py specs`, from the committed `eval/m9c2/bench3.jsonl` and 9c's `eval/m9c/`, whose
+  input md5 sums it checks first). Group B3: the third benchmark's 24 goals, run kind `bench3` (new in `eval_run`, as 9c's
+  `bench2`: `Test/MathBench3.lean`, names resolved in its namespace), each with `using` = the manifest's `U`. Group F2:
+  9c's 139 specs, each with `using` = its family 2 obstacles that pass 6.10's shape test, in the population's order.
+  The shape test is the tactic's own, run by the new `eval_run shapetest NAMES…` before any run; its verdicts are in
+  `eval/m9c2/shapetest_F2.tsv`: **28 of the 54 distinct family 2 obstacles are accepted** (18 of the 28 non-matcher
+  eliminators and 10 of the 26 matchers: a matcher whose motive takes one argument passes the test, which step 3's table,
+  listing only the 42 non-matchers, did not show), and **103 of the 139 goals** have at least one listed principle.
+  Groups B2 and R: 9c's specs unchanged. Expectations: B3 `plain` (only decoder, solver and internal errors stop),
+  F2 9c's own (mode `f2`), B2 and R `regr` against the same spec's record in 9c's `B2_rwci` and `R` runs (a stop when
+  9c-2 answers "no" at an N where 9c answered "yes").
+- **md5 sums**: `shapetest_F2.tsv` 69724dce41e8…, `specs_B3.jsonl` 4e000bbafdcd…, `specs_F2.jsonl` af7b7eb206a3…,
+  `specs_B2.jsonl` cb54d950f145…, `specs_R.jsonl` 2002f1dd3d2b…, `expect_B3.jsonl` 7407598b08eb…, `expect_F2.jsonl`
+  9fe1ac8475259…, `expect_B2.jsonl` 81ba7d8cebd2…, `expect_R.jsonl` 6125e02733f9….
+- **Parts and settings** (`Test/m9c2_run.py`; limits solver 20 s, N loop 120 s, watchdog 300 s, N 1..10, P = 1, cap
+  10000 MB; `nodeBounds,exclusivePairs,rewriteTrim` in each): `B3_off` nothing more; `B3_ind` `induction,
+  inductionUsing, inductionProofFields`; `B3_rwci` those with `iffEq, rewrite, cases`; `F2` the same as `B3_rwci`;
+  `B2` and `R` 9c's setting (`iffEq, rewrite, cases, induction`) with `inductionProofFields` (they list no principle).
+  Sizes at N = 5 (countOnly) for R and F2 in `rwtrimcasesind` (9c's) and `rwtrimcasesindpf` (9c-2's, with each
+  spec's `using`). Driver stop rules with `SOLVE_BY_SAT_EVAL_M9C2=<expect.jsonl>`, exit 17.

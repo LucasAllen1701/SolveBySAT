@@ -1,10 +1,10 @@
 # eval/m9c2: status of stage 9c-2 (M9_PLAN 6.10)
 
-Updated 2026-12-04 19:37:07.
+Updated 2026-12-05 05:10:16.
 
-- B3_off: 0 of 24 results
-- B3_ind: 0 of 24 results
-- B3_rwci: 0 of 24 results
-- F2: 0 of 139 results
-- B2: 0 of 40 results
-- R: 0 of 400 results
+- B3_off: 24 of 24 results: no_proof_le_Nmax 24
+- B3_ind: 5 of 24 results: proved 5
+- B3_rwci: 5 of 24 results: proved 5
+- F2: 5 of 139 results: no_proof_le_Nmax 1, timeout 4
+- B2: 5 of 40 results: proved 5
+- R: 5 of 400 results: no_proof_le_Nmax 1, proved 2, timeout 2

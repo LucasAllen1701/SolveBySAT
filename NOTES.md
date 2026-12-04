@@ -5581,3 +5581,7 @@ numbers, as 9a-5's end record also has them:
 - the mutations give 549, 71, 45 and 197 (base 0).
 
 The end record was then run again.
+
+Regression: `Test/run_all.sh`, milestones 0 to 9c, exit status 0 (`eval/m9c/run_all_end.log`): started 2026-12-04
+06:18:04, ended 13:55:07, 457 min, tree `10de43a` (clean). No test failed, and none was weakened or deleted. The only
+change to an earlier test is the stricter `kindIdx` of `Test/M9bDiff.lean` (step 9, above).

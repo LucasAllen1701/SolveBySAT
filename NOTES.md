@@ -5585,3 +5585,339 @@ The end record was then run again.
 Regression: `Test/run_all.sh`, milestones 0 to 9c, exit status 0 (`eval/m9c/run_all_end.log`): started 2026-12-04
 06:18:04, ended 13:55:07, 457 min, tree `10de43a` (clean). No test failed, and none was weakened or deleted. The only
 change to an earlier test is the stricter `kindIdx` of `Test/M9bDiff.lean` (step 9, above).
+
+### 9c-2: listed induction principles and types with proof fields (M9_PLAN 6.10; 4 December 2026)
+
+**Start.** On `m9` at `46890bb` (9c's end record, `run_all` exit 0 at `10de43a`), on the new machine. M9_PLAN.md with
+amendment 6.10 and the new status line has md5 `fd551f25a85b22df947ca6909f0879ea`, as required (commit `ac34c6d`);
+M9_DESIGN.md is unchanged (`6c59a2447dc8b4fe1ab45ef862dcec8d`).
+
+#### Step 2: the benchmark extension, committed before any 9c-2 code
+
+`Test/MathBench3.lean`, 24 theorems in namespace `MathBench3`, 8 per area:
+- **strong induction** on `Nat`: 7 with `Nat.strongRecOn`, 1 with `Nat.caseStrongRecOn`;
+- **listed principles**: principles defined in the file, `NatInd.twoStep` (2 goals), `NatInd.parity` (2),
+  `NatInd.posInd` (a premise that is not the motive, `0 < n`), `Bag.induct` (induction on the structure
+  `Bag` with one field `toList : List Nat`, through its constructor), `Bag.inductionOn` (an `inductionOn`-shaped principle
+  through the definition `Bag.ofList`), and core's `Fin.induction`;
+- **proof fields**: `Fin` (4 goals, one with case analysis on two binders), `Subtype` (2), `Vector` (2, one by rewriting
+  with `size_toArray`). Their `U` is empty: the rule is 9c's default case analysis, which `inductionProofFields` allows.
+
+The principles of the file are proved there (by `induction` on a strengthened statement or on the field); each goal's
+proof uses only `intro`, `induction … using`, `cases`, `exact` and `rw`, with no `simp`, `omega` or `decide`. It
+compiles on 4.36.0 with no warning, and every name was checked there. Labels: `induction` 22, `induction+cases` 1
+(`strong_cases`, an `Or.elim` inside the strong step), `induction+rewrite` 1 (`vector_rewrite`). Hand counts from 2 to 8.
+
+Above each theorem a comment gives H, U (the listed principles), the label and the hand count with its breakdown,
+counted as in 9c's benchmark: the rule node 1, each case child 1 for its clause, and 1 for every other node (a lemma, a
+local hypothesis, an induction hypothesis, a case hypothesis from a principle's premise or a proof field, a generated
+rule). `Test/m9c2_bench_manifest.py` (9c's script, extended) writes `eval/m9c2/bench3.jsonl` (key `bench3:<name>`, `thm`,
+area, statement as written, H, U, label, count, breakdown) and checks mechanically:
+- U is exactly the principles the proof names after `using`;
+- H is exactly the qualified constants the proof names, less those principles, `Or.inl`, `Or.inr`, `False.elim` and the
+  constructors `Bag.mk`, `Fin.mk`, `Subtype.mk`, `Vector.mk`;
+- every count is the sum of its breakdown's top-level terms, and at most 10.
+
+`Test.MathBench3` is added to the `EvalLib` roots of `lakefile.toml` and to `run_all.sh`'s build line. md5 (commit
+`1e3e103`, the two files on their own):
+- `Test/MathBench3.lean` `554a4e005c54eb950f5fa11335f81c62`
+- `eval/m9c2/bench3.jsonl` `64746fbd564b94ae02a712d9f07942ba`
+
+`solve_by_sat` has not been run on them.
+
+#### Step 3: the principles, checked against the toolchain
+
+**Names on 4.36.0.** The strong induction principle for `Nat` is `Nat.strongRecOn`; `Nat.strongRec`, `Nat.strongInductionOn`
+and `Nat.strongRecOn'` do not exist, and `Nat.caseStrongRecOn` does. **`Nat.le_induction` does not exist in core or Std on
+4.36.0** (it is Mathlib's), nor does `Nat.twoStepInduction`. The rejection test of 6.10 uses core's `Nat.mod.inductionOn`
+(motive `Nat → Nat → Sort u`) and a principle shaped like `Nat.le_induction`, defined in the test file.
+
+**6.10's shape test, as built** (the reason in quotes is what `verbose` prints). The constant's type is opened with
+`forallTelescope` (no reduction) into its arguments and its conclusion:
+1. the conclusion is `motive x` with `motive` and `x` arguments ("its conclusion is not `motive x`…"), and `motive`'s type
+   has exactly one binder ("the motive takes k arguments, not one");
+2. the motive's codomain is `Prop` or `Sort u` with `u` a universe parameter (set to 0), its domain `D` is a constant `T`
+   applied to arguments, `D` is not a proposition, does not mention `motive`, and is the type of `x`;
+3. every other argument either concludes `motive …` after its own binders (a *minor premise*) or does not mention
+   `motive` at all (a *parameter*, instance arguments included); every parameter occurs in `D` ("the argument … is not
+   determined by the motive's domain"), so unifying `D` with a binder's type determines it;
+4. no minor mentions `x` or another minor;
+5. each minor `∀ bs, motive s` (in any order of its binders): `s` does not mention `motive`, and each binder is
+   - an *induction hypothesis*: its type mentions `motive`, and it is `∀ zs, Q₁ → … → Q_k → motive t` with `zs`, `Qᵢ`, `t`
+     free of `motive` (the motive is applied only to terms, never to itself or under another binder of the motive);
+   - a *case hypothesis*: a proposition without `motive`;
+   - a *field*: anything else, which must not be a function type or a sort (as 9c's fields) and whose type must not
+     mention an earlier case hypothesis.
+
+The argument order is free (`Nat.strongRecOn` has the major premise before its minor, `Std.ExtDTreeMap.inductionOn` the
+motive before both).
+
+**The principles named in step 3, and each eliminator among group F2's family 2 obstacles** (`population_F2.jsonl`, the
+42 obstacles that are not matchers; the column F2 is the number of goals of the sample / of the population that have it).
+Each type is exactly as `ppExpr` prints it on 4.36.0; the verdict is the shape test's (a prototype in a scratch file, the
+same code as the build of step 5).
+
+| constant | type | F2 | shape test |
+| --- | --- | ---: | --- |
+| `Nat.strongRecOn` | `{motive : Nat → Sort u} → (n : Nat) → ((n : Nat) → ((m : Nat) → m < n → motive m) → motive n) → motive n` | 0 / 1 | accepted: T = Nat, 0 parameters, 1 minors (ind: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.caseStrongRecOn` | `{motive : Nat → Sort u} → (a : Nat) → motive 0 → ((n : Nat) → ((m : Nat) → m ≤ n → motive m) → motive n.succ) → motive a` | – | accepted: T = Nat, 0 parameters, 2 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, ind: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.le_induction` | `-` | – | absent |
+| `Std.ExtDTreeMap.inductionOn` | `∀ {α : Type u} {β : α → Type v} {cmp : α → α → Ordering} {motive : Std.ExtDTreeMap α β cmp → Prop} (t : Std.ExtDTreeMap α β cmp), (∀ (a : Std.DTreeMap α β cmp), motive (Std.ExtDTreeMap.mk a)) → motive t` | 13 / 17 | accepted: T = Std.ExtDTreeMap, 3 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Std.ExtDHashMap.inductionOn` | `∀ {α : Type u} {β : α → Type v} {x : BEq α} {x_1 : Hashable α} {motive : Std.ExtDHashMap α β → Prop} (m : Std.ExtDHashMap α β), (∀ (a : Std.DHashMap α β), motive (Std.ExtDHashMap.mk a)) → motive m` | 8 / 14 | accepted: T = Std.ExtDHashMap, 4 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Fin.induction` | `{n : Nat} → {motive : Fin (n + 1) → Sort u_1} → motive 0 → ((i : Fin n) → motive i.castSucc → motive i.succ) → (i : Fin (n + 1)) → motive i` | – | accepted: T = Fin, 1 parameters, 2 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, succ: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.mod.inductionOn` | `{motive : Nat → Nat → Sort u} → (x y : Nat) → ((x y : Nat) → 0 < y ∧ y ≤ x → motive (x - y) y → motive x y) → ((x y : Nat) → ¬(0 < y ∧ y ≤ x) → motive x y) → motive x y` | – | rejected: the motive takes 2 arguments, not one |
+| `Nat.div.inductionOn` | `{motive : Nat → Nat → Sort u} → (x y : Nat) → ((x y : Nat) → 0 < y ∧ y ≤ x → motive (x - y) y → motive x y) → ((x y : Nat) → ¬(0 < y ∧ y ≤ x) → motive x y) → motive x y` | – | rejected: the motive takes 2 arguments, not one |
+| `MathBench3.NatInd.twoStep` | `∀ {motive : Nat → Prop}, motive 0 → motive 1 → (∀ (n : Nat), motive n → motive (n + 1) → motive (n + 2)) → ∀ (n : Nat), motive n` | – | accepted: T = Nat, 0 parameters, 3 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, one: 0 fields, 0 case hypotheses, 0 induction hypotheses, step: 1 fields, 0 case hypotheses, 2 induction hypotheses) |
+| `MathBench3.NatInd.parity` | `∀ {motive : Nat → Prop}, motive 0 → motive 1 → (∀ (n : Nat), motive n → motive (n + 2)) → ∀ (n : Nat), motive n` | – | accepted: T = Nat, 0 parameters, 3 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, one: 0 fields, 0 case hypotheses, 0 induction hypotheses, step: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `MathBench3.NatInd.posInd` | `∀ {motive : Nat → Prop}, motive 0 → (∀ (n : Nat), 0 < n → motive (n - 1) → motive n) → ∀ (n : Nat), motive n` | – | accepted: T = Nat, 0 parameters, 2 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, pos: 1 fields, 1 case hypotheses, 1 induction hypotheses) |
+| `MathBench3.Bag.induct` | `∀ {motive : MathBench3.Bag → Prop}, motive { toList := [] } → (∀ (a : Nat) (l : List Nat), motive { toList := l } → motive { toList := a :: l }) → ∀ (b : MathBench3.Bag), motive b` | – | accepted: T = MathBench3.Bag, 0 parameters, 2 minors (nil: 0 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `MathBench3.Bag.inductionOn` | `∀ {motive : MathBench3.Bag → Prop} (b : MathBench3.Bag), (∀ (l : List Nat), motive (MathBench3.Bag.ofList l)) → motive b` | – | accepted: T = MathBench3.Bag, 0 parameters, 1 minors (ofList: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Array.casesOn` | `{α : Type u} → {motive : Array α → Sort u_1} → (t : Array α) → ((toList : List α) → motive { toList := toList }) → motive t` | 22 / 29 | accepted: T = Array, 1 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Bool.casesOn` | `{motive : Bool → Sort u} → (t : Bool) → motive false → motive true → motive t` | 5 / 6 | accepted: T = Bool, 0 parameters, 2 minors (false: 0 fields, 0 case hypotheses, 0 induction hypotheses, true: 0 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Bool.rec` | `{motive : Bool → Sort u} → motive false → motive true → (t : Bool) → motive t` | 2 / 2 | accepted: T = Bool, 0 parameters, 2 minors (false: 0 fields, 0 case hypotheses, 0 induction hypotheses, true: 0 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `ByteArray.IsValidUTF8.casesOn` | `∀ {b : ByteArray} {motive : b.IsValidUTF8 → Prop} (t : b.IsValidUTF8), (∀ (m : List Char) (hm : b = m.utf8Encode), motive ⋯) → motive t` | 1 / 1 | rejected: the motive's domain b.IsValidUTF8 is a proposition |
+| `Fin.casesOn` | `{n : Nat} → {motive : Fin n → Sort u} → (t : Fin n) → ((val : Nat) → (isLt : val < n) → motive ⟨val, isLt⟩) → motive t` | 3 / 3 | accepted: T = Fin, 1 parameters, 1 minors (mk: 1 fields, 1 case hypotheses, 0 induction hypotheses) |
+| `Int.casesOn` | `{motive : Int → Sort u} → (t : Int) → ((a : Nat) → motive (Int.ofNat a)) → ((a : Nat) → motive (Int.negSucc a)) → motive t` | 0 / 1 | accepted: T = Int, 0 parameters, 2 minors (ofNat: 1 fields, 0 case hypotheses, 0 induction hypotheses, negSucc: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Lean.Grind.AC.Seq.erase0.induct_unfolding` | `∀ (motive : Grind.AC.Seq → Grind.AC.Seq → Prop), (∀ (x : Grind.AC.Var), motive (Grind.AC.Seq.var x) (Grind.AC.Seq.var x)) → (∀ (x : Grind.AC.Var) (s : Grind.AC.Seq), have s' := s.erase0; (x == 0) = true → motive s s.erase0 → motive (Grind.AC.Seq.cons x s) s') → (∀ (x : Grind.AC.Var) (s : Grind.AC.Seq), have s' := s.erase0; ¬(x == 0) = true → (s' == Grind.AC.Seq.var 0) = true → motive s s.erase0 → motive (Grind.AC.Seq.cons x s) (Grind.AC.Seq.var x)) → (∀ (x : Grind.AC.Var) (s : Grind.AC.Seq), have s' := s.erase0; ¬(x == 0) = true → ¬(s' == Grind.AC.Seq.var 0) = true → motive s s.erase0 → motive (Grind.AC.Seq.cons x s) (Grind.AC.Seq.cons x s')) → ∀ (s : Grind.AC.Seq), motive s s.erase0` | 1 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Lean.Grind.AC.Seq.rec` | `{motive : Grind.AC.Seq → Sort u} → ((x : Grind.AC.Var) → motive (Grind.AC.Seq.var x)) → ((x : Grind.AC.Var) → (s : Grind.AC.Seq) → motive s → motive (Grind.AC.Seq.cons x s)) → (t : Grind.AC.Seq) → motive t` | 1 / 1 | accepted: T = Lean.Grind.AC.Seq, 0 parameters, 2 minors (var: 1 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Lean.Grind.CommRing.Poly.mulMon_nc.go.induct_unfolding` | `∀ (k : Int) (m : Grind.CommRing.Mon) (motive : Grind.CommRing.Poly → Grind.CommRing.Poly → Grind.CommRing.Poly → Prop), (∀ (acc : Grind.CommRing.Poly) (k_1 : Int), motive (Grind.CommRing.Poly.num k_1) acc (Grind.CommRing.Poly.insert (k * k_1) m acc)) → (∀ (acc : Grind.CommRing.Poly) (k_1 : Int) (m_1 : Grind.CommRing.Mon) (p : Grind.CommRing.Poly), motive p (Grind.CommRing.Poly.insert (k * k_1) (m.mul_nc m_1) acc) (Grind.CommRing.Poly.mulMon_nc.go k m p (Grind.CommRing.Poly.insert (k * k_1) (m.mul_nc m_1) acc)) → motive (Grind.CommRing.Poly.add k_1 m_1 p) acc (Grind.CommRing.Poly.mulMon_nc.go k m p (Grind.CommRing.Poly.insert (k * k_1) (m.mul_nc m_1) acc))) → ∀ (p acc : Grind.CommRing.Poly), motive p acc (Grind.CommRing.Poly.mulMon_nc.go k m p acc)` | 1 / 1 | rejected: the motive takes 3 arguments, not one |
+| `Lean.Grind.Linarith.Poly.denote'.go.induct` | `∀ {α : Type u_1} [inst : Grind.IntModule α] (ctx : Grind.Linarith.Context α) (motive : α → Grind.Linarith.Poly → Prop), (∀ (r : α), motive r Grind.Linarith.Poly.nil) → (∀ (r : α) (v : Grind.Linarith.Var) (p : Grind.Linarith.Poly), motive (r + Grind.Linarith.Var.denote ctx v) p → motive r (Grind.Linarith.Poly.add 1 v p)) → (∀ (r : α) (k : Int) (v : Grind.Linarith.Var) (p : Grind.Linarith.Poly), (k = 1 → False) → motive (r + k • Grind.Linarith.Var.denote ctx v) p → motive r (Grind.Linarith.Poly.add k v p)) → ∀ (r : α) (p : Grind.Linarith.Poly), motive r p` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Lean.Omega.Constraint.casesOn` | `{motive : Omega.Constraint → Sort u} → (t : Omega.Constraint) → ((lowerBound : Omega.LowerBound) → (upperBound : Omega.UpperBound) → motive { lowerBound := lowerBound, upperBound := upperBound }) → motive t` | 0 / 1 | accepted: T = Lean.Omega.Constraint, 0 parameters, 1 minors (mk: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Lean.Omega.LinearCombo.casesOn` | `{motive : Omega.LinearCombo → Sort u} → (t : Omega.LinearCombo) → ((const : Int) → (coeffs : Omega.Coeffs) → motive { const := const, coeffs := coeffs }) → motive t` | 1 / 1 | accepted: T = Lean.Omega.LinearCombo, 0 parameters, 1 minors (mk: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Lean.Syntax.below` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → Syntax → Sort (max 1 u)` | 0 / 1 | rejected: its conclusion is not `motive x` with motive a binder |
+| `Lean.Syntax.below_1` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → Array Syntax → Sort (max 1 u)` | 0 / 1 | rejected: its conclusion is not `motive x` with motive a binder |
+| `Lean.Syntax.below_2` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → List Syntax → Sort (max 1 u)` | 0 / 1 | rejected: its conclusion is not `motive x` with motive a binder |
+| `Lean.Syntax.brecOn_1` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → (t : Array Syntax) → ((t : Syntax) → t.below → motive_1 t) → ((t : Array Syntax) → Syntax.below_1 t → motive_2 t) → ((t : List Syntax) → Syntax.below_2 t → motive_3 t) → motive_2 t` | 0 / 1 | rejected: the argument F_1 mentions the motive but does not conclude it |
+| `List.Mem.rec` | `∀ {α : Type u} {a : α} {motive : (a_1 : List α) → List.Mem a a_1 → Prop}, (∀ (as : List α), motive (a :: as) ⋯) → (∀ (b : α) {as : List α} (a_1 : List.Mem a as), motive as a_1 → motive (b :: as) ⋯) → ∀ {a_1 : List α} (t : List.Mem a a_1), motive a_1 t` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `List.Perm.rec` | `∀ {α : Type u} {motive : (a a_1 : List α) → a.Perm a_1 → Prop}, motive [] [] ⋯ → (∀ (x : α) {l₁ l₂ : List α} (a : l₁.Perm l₂), motive l₁ l₂ a → motive (x :: l₁) (x :: l₂) ⋯) → (∀ (x y : α) (l : List α), motive (y :: x :: l) (x :: y :: l) ⋯) → (∀ {l₁ l₂ l₃ : List α} (a : l₁.Perm l₂) (a_1 : l₂.Perm l₃), motive l₁ l₂ a → motive l₂ l₃ a_1 → motive l₁ l₃ ⋯) → ∀ {a a_1 : List α} (t : a.Perm a_1), motive a a_1 t` | 1 / 1 | rejected: the motive takes 3 arguments, not one |
+| `List.brecOn` | `{α : Type u} → {motive : List α → Sort u_1} → (t : List α) → ((t : List α) → List.below t → motive t) → motive t` | 5 / 7 | rejected: minor F_1: an induction hypothesis does not conclude `motive t` |
+| `List.casesOn` | `{α : Type u} → {motive : List α → Sort u_1} → (t : List α) → motive [] → ((head : α) → (tail : List α) → motive (head :: tail)) → motive t` | 2 / 4 | accepted: T = List, 1 parameters, 2 minors (nil: 0 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `List.rec` | `{α : Type u} → {motive : List α → Sort u_1} → motive [] → ((head : α) → (tail : List α) → motive tail → motive (head :: tail)) → (t : List α) → motive t` | 1 / 1 | accepted: T = List, 1 parameters, 2 minors (nil: 0 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.brecOn` | `{motive : Nat → Sort u} → (t : Nat) → ((t : Nat) → Nat.below t → motive t) → motive t` | 2 / 3 | rejected: minor F_1: an induction hypothesis does not conclude `motive t` |
+| `Option.casesOn` | `{α : Type u} → {motive : Option α → Sort u_1} → (t : Option α) → motive none → ((val : α) → motive (some val)) → motive t` | 10 / 15 | accepted: T = Option, 1 parameters, 2 minors (none: 0 fields, 0 case hypotheses, 0 induction hypotheses, some: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Prod.casesOn` | `{α : Type u} → {β : Type v} → {motive : α × β → Sort u_1} → (t : α × β) → ((fst : α) → (snd : β) → motive (fst, snd)) → motive t` | 2 / 2 | accepted: T = Prod, 2 parameters, 1 minors (mk: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Rat.numDenCasesOn'` | `{C : Rat → Sort u} → (a : Rat) → ((n : Int) → (d : Nat) → d ≠ 0 → C (Rat.divInt n ↑d)) → C a` | 1 / 1 | accepted: T = Rat, 0 parameters, 1 minors (H: 2 fields, 1 case hypotheses, 0 induction hypotheses) |
+| `Rat.numDenCasesOn''` | `{C : Rat → Sort u} → (a : Rat) → ((n : Int) → (d : Nat) → (nz : d ≠ 0) → (red : n.natAbs.Coprime d) → C { num := n, den := d, den_nz := nz, reduced := red }) → C a` | 1 / 1 | accepted: T = Rat, 0 parameters, 1 minors (H: 2 fields, 2 case hypotheses, 0 induction hypotheses) |
+| `Std.CloseableChannel.Error.casesOn` | `{motive : Std.CloseableChannel.Error → Sort u} → (t : Std.CloseableChannel.Error) → motive Std.CloseableChannel.Error.closed → motive Std.CloseableChannel.Error.alreadyClosed → motive t` | 0 / 1 | accepted: T = Std.CloseableChannel.Error, 0 parameters, 2 minors (closed: 0 fields, 0 case hypotheses, 0 induction hypotheses, alreadyClosed: 0 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Std.ExtDHashMap.inductionOn₂` | `∀ {α : Type u} {β : α → Type v} {x : BEq α} {x_1 : Hashable α} {motive : Std.ExtDHashMap α β → Std.ExtDHashMap α β → Prop} (m₁ m₂ : Std.ExtDHashMap α β), (∀ (a b : Std.DHashMap α β), motive (Std.ExtDHashMap.mk a) (Std.ExtDHashMap.mk b)) → motive m₁ m₂` | 1 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Std.ExtDTreeMap.inductionOn₂` | `∀ {α : Type u} {β : α → Type v} {cmp : α → α → Ordering} {motive : Std.ExtDTreeMap α β cmp → Std.ExtDTreeMap α β cmp → Prop} (t₁ t₂ : Std.ExtDTreeMap α β cmp), (∀ (a b : Std.DTreeMap α β cmp), motive (Std.ExtDTreeMap.mk a) (Std.ExtDTreeMap.mk b)) → motive t₁ t₂` | 2 / 3 | rejected: the motive takes 2 arguments, not one |
+| `Std.HashSet.casesOn` | `{α : Type u} → [inst : BEq α] → [inst_1 : Hashable α] → {motive : Std.HashSet α → Sort u_1} → (t : Std.HashSet α) → ((inner : Std.HashMap α Unit) → motive { inner := inner }) → motive t` | 0 / 1 | accepted: T = Std.HashSet, 3 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Std.Iter.IsPlausibleIndirectSuccessorOf.rec` | `∀ {α β : Type w} [inst : Std.Iterator α Id β] {a : Std.Iter β} {motive : (a_1 : Std.Iter β) → a.IsPlausibleIndirectSuccessorOf a_1 → Prop}, motive a ⋯ → (∀ {it' it : Std.Iter β} (h' : a.IsPlausibleIndirectSuccessorOf it') (h : it'.IsPlausibleSuccessorOf it), motive it' h' → motive it ⋯) → ∀ {a_1 : Std.Iter β} (t : a.IsPlausibleIndirectSuccessorOf a_1), motive a_1 t` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Std.IterM.IsPlausibleIndirectSuccessorOf.rec` | `∀ {α β : Type w} {m : Type w → Type w'} [inst : Std.Iterator α m β] {a : Std.IterM m β} {motive : (a_1 : Std.IterM m β) → a.IsPlausibleIndirectSuccessorOf a_1 → Prop}, motive a ⋯ → (∀ {it' it : Std.IterM m β} (h' : a.IsPlausibleIndirectSuccessorOf it') (h : it'.IsPlausibleSuccessorOf it), motive it' h' → motive it ⋯) → ∀ {a_1 : Std.IterM m β} (t : a.IsPlausibleIndirectSuccessorOf a_1), motive a_1 t` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `String.Slice.Pattern.Model.IsLongestMatchAtChain.rec` | `∀ {ρ : Type} {pat : ρ} [inst : String.Slice.Pattern.Model.PatternModel pat] {s : String.Slice} {motive : (a a_1 : s.Pos) → String.Slice.Pattern.Model.IsLongestMatchAtChain pat a a_1 → Prop}, (∀ (p : s.Pos), motive p p ⋯) → (∀ (startPos middlePos endPos : s.Pos) (a : String.Slice.Pattern.Model.IsLongestMatchAt pat startPos middlePos) (a_1 : String.Slice.Pattern.Model.IsLongestMatchAtChain pat middlePos endPos), motive middlePos endPos a_1 → motive startPos endPos ⋯) → ∀ {a a_1 : s.Pos} (t : String.Slice.Pattern.Model.IsLongestMatchAtChain pat a a_1), motive a a_1 t` | 2 / 3 | rejected: the motive takes 3 arguments, not one |
+| `String.Slice.Pattern.SearchStep.casesOn` | `{s : String.Slice} → {motive : String.Slice.Pattern.SearchStep s → Sort u} → (t : String.Slice.Pattern.SearchStep s) → ((startPos endPos : s.Pos) → motive (String.Slice.Pattern.SearchStep.rejected startPos endPos)) → ((startPos endPos : s.Pos) → motive (String.Slice.Pattern.SearchStep.matched startPos endPos)) → motive t` | 1 / 1 | accepted: T = String.Slice.Pattern.SearchStep, 1 parameters, 2 minors (rejected: 2 fields, 0 case hypotheses, 0 induction hypotheses, matched: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Sum.recOn` | `{α : Type u} → {β : Type v} → {motive : α ⊕ β → Sort u_1} → (t : α ⊕ β) → ((val : α) → motive (Sum.inl val)) → ((val : β) → motive (Sum.inr val)) → motive t` | 0 / 1 | accepted: T = Sum, 2 parameters, 2 minors (inl: 1 fields, 0 case hypotheses, 0 induction hypotheses, inr: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `UInt8.casesOn` | `{motive : UInt8 → Sort u} → (t : UInt8) → ((toBitVec : BitVec 8) → motive { toBitVec := toBitVec }) → motive t` | 1 / 1 | accepted: T = UInt8, 0 parameters, 1 minors (ofBitVec: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `USize.casesOn` | `{motive : USize → Sort u} → (t : USize) → ((toBitVec : BitVec System.Platform.numBits) → motive { toBitVec := toBitVec }) → motive t` | 1 / 1 | accepted: T = USize, 0 parameters, 1 minors (ofBitVec: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Vector.casesOn` | `{α : Type u} → {n : Nat} → {motive : Vector α n → Sort u_1} → (t : Vector α n) → ((toArray : Array α) → (size_toArray : toArray.size = n) → motive (Vector.mk toArray size_toArray)) → motive t` | 14 / 20 | accepted: T = Vector, 2 parameters, 1 minors (mk: 1 fields, 1 case hypotheses, 0 induction hypotheses) |
+| `WellFounded.induction` | `∀ {α : Sort u} {r : α → α → Prop}, WellFounded r → ∀ {C : α → Prop} (a : α), (∀ (x : α), (∀ (y : α), r y x → C y) → C x) → C a` | 1 / 1 | rejected: the motive's domain α is not a constant applied to arguments |
+
+Of the 42 F2 eliminators, **24 pass** and **18 fail**:
+- the motive takes 2 or 3 arguments: the functional induction principles (`…induct`, `…induct_unfolding`), the recursors of
+  inductive predicates (`List.Mem.rec`, `List.Perm.rec`, `…IsPlausibleIndirectSuccessorOf.rec`,
+  `IsLongestMatchAtChain.rec`) and the binary `inductionOn₂` (11);
+- `List.brecOn`, `Nat.brecOn`, `Lean.Syntax.brecOn_1`: a minor's binder is `T.below t`, which mentions the motive as an
+  argument (3); `Lean.Syntax.below`, `below_1`, `below_2` are not eliminators (their conclusion is a sort) (3);
+- `ByteArray.IsValidUTF8.casesOn`: its domain is a proposition (no data binder has that type); `WellFounded.induction`:
+  its domain is the variable `α`, and its argument `WellFounded r` is not determined by it.
+
+`Nat.strongRecOn`, `Std.ExtDTreeMap.inductionOn` and `Std.ExtDHashMap.inductionOn` pass, as 6.10 expects. Of the 24 that
+pass, the case analyses and recursors of types 9c accepts (`Array`, `Bool`, `List`, `Option`, `Prod`, `Int`, `Sum`, …)
+give the same cases as 9c's default rule (question 3 below), and `Fin.casesOn`, `Vector.casesOn`, `Rat.numDenCasesOn'` and
+`Rat.numDenCasesOn''` have case hypotheses.
+
+**`Fin`, `Subtype` and `Vector`** (`#print` on 4.36.0; all three are structures, not indexed):
+
+| type | params | constructor | fields | case hypotheses (with `inductionProofFields`) |
+| --- | --- | --- | --- | --- |
+| `Fin n : Type` | `n : Nat` | `Fin.mk (val : Nat) (isLt : val < n)` | `val` | `isLt : val < n` (mentions the field `val` and the parameter `n`) |
+| `Subtype p : Sort (max 1 u)` | `α : Sort u`, `p : α → Prop` | `Subtype.mk (val : α) (property : p val)` | `val` | `property : p val` (an atom whose head is the parameter `p`) |
+| `Vector α n : Type u` | `α : Type u`, `n : Nat` | `Vector.mk (toArray : Array α) (size_toArray : toArray.size = n)` | `toArray` | `size_toArray : toArray.size = n` (an equation) |
+
+None is recursive, so 9c's default rule on each is the case analysis `T.casesOn` (no eliminator is registered for
+them). Its case term is the constructor applied to the field and the proof, `Fin.mk val isLt`; the compiler compiles
+a proof inside a term as the constant `⋆` (`Term.proofSym`, SPEC 4.1's proof irrelevance), so the case term's template
+is `Fin.mk val ⋆`, which a hypothesis `∀ v (h : v < n), Q ⟨v, h⟩` (head `Q (Fin.mk v ⋆)`) matches.
+
+#### The argument (6.10), written before any 9c-2 code
+
+The notation is 9c's (a goal position g, its frame, a candidate (g, b), a rule e on it with re-entry positions j, the
+literals zc, r, rs, sb). 9c-2 adds two sources of rules and of case hypotheses; it adds no literal, no clause family and
+no kind of clause to the encoding. Everything new is made by the compiler as an *induction clause* with re-entry
+positions and clauses local to them, which 9c's encoder and decoder already handle; what changes is which rules exist and
+what their positions hold.
+
+**Options.** `CompileOptions.inductionUsing : Array Name` (default empty) and `inductionProofFields : Bool` (default
+false), both read only with `induction`.
+
+**Which binders (the reading of 6.10's "candidate binder").** A listed principle is tried on every *candidate* (g, b) of
+9c: b a data binder of a proposition position g whose type passes 9c's candidate test, extended by
+`inductionProofFields` when it is on (below). This is 6.10's wording read with 9c's meaning of "candidate". The shape
+test, not the candidate test, is what makes a listed principle's cases expressible, so the candidate test only limits
+where it is tried. (In this benchmark it changes nothing: `Fin.induction` is on `Fin (n + 1)`, which is a candidate with
+`inductionProofFields` on, as it is in every setting that lists it. In F2 the listed principles' types are all candidates
+with `inductionProofFields` on.)
+
+**The candidate test with `inductionProofFields`.** 9c's test (6.8 with 6.9's fix 1) with condition 3 replaced: every
+constructor field is either data (not a proposition, not a `∀`, as before) or a proposition; a data field's type does not
+mention an earlier propositional field (a proof); `isReflexive` is false. Conditions 1, 2, 4 and 5 are unchanged, so
+reflexive types, fields of function type, indexed, mutual and nested types stay out. With the option off, condition 3 is
+9c's, word for word in the code. The eliminators are 9c's (registered, else `T.rec` / `T.casesOn`), and so is 6.9's
+fix 2 (case analysis for a type with no recursive field). What changes is the reading of a minor premise: a binder that is
+a proposition without `motive` is a **case hypothesis**, not a field. So `Fin.casesOn`'s minor `(val : Nat) → (isLt : val
+< n) → motive ⟨val, isLt⟩` has the field `val`, the case hypothesis `isLt`, and the case term `Fin.mk val ⋆`.
+
+**Listed principles: acceptance and the rule.**
+- *Acceptance* is the shape test of step 3, run once per listed constant, before any binder. A constant that fails is
+  rejected with its reason (`verbose`, and `Compiled.inductLeftOut`); an unknown name is an error of the call, as an unknown
+  H name is.
+- *Per candidate (g, b)*, for each accepted p, in the order of the list: the compiler opens p's type with metavariables
+  (fresh universe metavariables, the motive's universe set to 0), unifies its major premise with b's free variable
+  (question 1), assigns the motive `fun x_b => ∀ (binders after b), target` as 9c does, and runs 9c's static motive check
+  (the application is type-correct and has type `∀ x_b, …`). If the unification fails, or leaves a parameter or a universe
+  undetermined, or the motive check fails, p gives no rule on b and `verbose` says why ("no rule p on b: …").
+- *The rule* is one induction clause e (no head, no variables, no premises; it matches g only), origin
+  `.induct g i p`, with one re-entry position j per minor premise, in the order of p's arguments. For minor j,
+  `∀ bs, motive s_j`, with fields ys, case hypotheses and induction hypotheses read as in the shape test:
+  - **fields**: fresh static names (as 9c's fields), the case position's eigenvariables, with the types of the minor;
+  - **case term**: s_j, over the fields and the parameters, with every proof inside it compiled as `⋆`. **s_j may be a
+    bare field** (`Nat.strongRecOn`'s minor concludes `motive n`): then b's slot at the case child holds that field's
+    fresh code;
+  - **case hypotheses**: each binder that is a proposition without `motive` becomes a clause local to j (origin
+    `.minorHyp j k`, k its position in the minor), compiled from its type like 9b's case hypotheses (its split paths;
+    with `cases`, the elimination clauses made from it);
+  - **induction hypotheses**: each binder `∀ zs, Q₁ → … → Q_k → motive t`, with the motive assigned, is the statement
+    `∀ zs, Q₁ → … → Q_k → ∀ (binders after b), target[before b := α's values, b := t]` (`instantiateMVars` beta-reduces
+    the motive's applications). It is compiled as a clause local to j (origin `.indHyp j k`, as 9c's), so its clause
+    variables are the `zs` and the data binders after b, and its premises the `Qᵢ` and the Prop binders after b, as
+    6.10 says. For 9c's `motive f` this is exactly 9c's induction hypothesis.
+  - A case hypothesis or induction hypothesis that does not compile is left out with a note, as 9b and 9c leave them out.
+- **The default rules** are made exactly as in 9c, before the listed ones. With `inductionUsing` empty and
+  `inductionProofFields` off, the compiler runs 9c's code path unchanged (the same calls in the same order, so the same
+  fresh names), and the CNF is 9c's.
+
+**Question 1: how a principle's parameters and instances are determined.** By unification only, never by synthesis:
+p's arguments other than the motive and the minors are metavariables after opening; the major premise's metavariable is
+unified with b (`isDefEq`), which unifies its type `D[params]` with b's type and assigns the parameters, instance
+arguments included, to the subterms of b's type. The shape test guarantees that every parameter occurs in D; after the
+unification the compiler requires each parameter to be assigned, with no metavariable left, and every universe
+metavariable other than the motive's to be assigned. Otherwise the principle is not used for this binder ("the parameter
+x of p is not determined by the type of b"). The case terms, case hypotheses and induction hypotheses are read after this
+unification, so they are over b's own parameters (the variables of env(g) and g's binders before b). The decoder repeats
+the same unification at the node α that applies e, with b's free variable there: its type is the binder's type under α's
+values before b, which is the compile-time type with the same variables (6.6 links those slots), so the parameters are
+the same terms.
+
+**Question 2: the frame of a case hypothesis.** A case hypothesis of j is compiled in the frame of 9c's induction
+hypotheses: Env = env(g), g's eigenvariables before b (`renv`), and all the fields of j. Each field is a static variable
+with its type template; a case hypothesis may mention a field introduced before it in the minor (a later one is out of
+scope in the telescope), and the parameters. At the case child β (zc(β, j)):
+- the fields' slots hold β's fresh codes (6.7 of 9c: zc(β, j) ⇒ L(β, goal, fᵢ) = code(β, fᵢ)), and the slots of `renv`
+  hold α's values (the resume links of 6.6, kept for the binders before b);
+- the clause is local to j, so δ may use it only with an introducer γ with zc(γ, j) (9c's 6.3: cl(δ, h) ⇒ ⋁ u(δ, γ),
+  u(δ, γ) ∧ cl(δ, h) ⇒ zc(γ, j)), and its introducer link copies γ's slots for its Env.
+
+So the instance used is the case hypothesis's type at β, `val < n` with `val` β's fresh eigenvariable, which is exactly
+the type of the minor's free variable the decoder introduces at β (its fields are introduced first, in the minor's
+order). A data field whose type mentions a case hypothesis is rejected (shape test, candidate test), so no field's type
+needs a proof's value.
+
+**Question 3: can a listed principle and 9c's default rule on the same binder cover each other?** Yes, often: on F2 most
+listed principles are the default eliminator itself or a twin (`Array.casesOn`, `Option.casesOn`, `Bool.rec` against
+`Bool.casesOn`, `Std.ExtDTreeMap.inductionOn`, `Fin.casesOn` with `inductionProofFields`). *Cover* (9a-4's sense,
+as fix 2 of 6.9): for two rules e, e′ on the same candidate (g, b), e covers e′ if they have the same number of cases and,
+case by case in order, (i) the minors' binders other than induction hypotheses (fields and case hypotheses, in order) have the same types,
+(ii) the case terms are the same, both abstracted over those binders (`Expr.eqv`, so up to renaming of the fields and of
+the case hypotheses), and (iii) every induction hypothesis of e′'s case, abstracted the same way, is one of e's case's.
+Then:
+- *no proof is lost when e′ is left out:* take a proof that applies e′ at α; apply e there instead. Its case children
+  re-enter g with the same substituted slot (ii), the same fresh fields with the same types (i), the same re-introduced
+  binders, the same case hypotheses (i) and every induction hypothesis the subtree uses (iii); the subtrees are unchanged
+  and e's extra hypotheses are unused, which the class allows. The node count is the same, so the proof is at the same N.
+  In the encoding only cl(α, ·), the case indices and zc differ; sb and the bounds are the same (cs = 1 + number of cases,
+  d(j) = b(e) + 1);
+- *what is left out:* a rule e′ covered by a rule kept before it, in the order 9c's default rules, then the listed
+  principles in the order of the list. So of two twins the first is kept, and a rule that covers but is not covered is
+  never left out. Rules on the same binder that differ in a case term or a field (`Nat.strongRecOn` against
+  `Nat.recAux`; `Nat.caseStrongRecOn`; `NatInd.twoStep`) are all kept. A rule left out is listed by `verbose` ("p on b is
+  left out: covered by q").
+- 9c's own choice between its two default eliminators (6.9's fix 2) is unchanged.
+
+The check is static, per candidate, at compile time; it compares Lean expressions after the motive is assigned, so it
+needs no hand list.
+
+**The proof class (9c's, extended).** A node α in g may apply a rule e on (g, b), from a listed principle or a default
+eliminator, **if b's value at α is an eigenvariable introduced when a node entered g, or when a node re-entered g at a
+binder before b** (9c, unchanged). For each minor j of e, the case child β re-enters g:
+- the binders before b and env(g) keep α's values; b's value is s_j over fresh eigenvariables (the fields) introduced at
+  β; the data binders after b get fresh eigenvariables, and the Prop binders after b are introduced again (9c);
+- β introduces its case hypotheses (the minor's propositions without the motive, over its fields and the parameters) and
+  its induction hypotheses `∀ zs, Q⃗ → ∀ (after b), (Prop binders after b) → target[b := t]`, with α's values before b.
+
+The size is the number of nodes, the rule node counting 1. **A rule on b never applies at a case child of a rule on b, nor
+below it until a node re-enters g before b**, even when s_j is a bare field: b's value there was introduced by a re-entry
+at b, not before it. This is 9c's class, and it is what Lean allows: the induction hypotheses at β mention the field
+that is b's value, and the motive `fun x_b => ∀ (after b), target` does not abstract them, so a second rule on that
+field would leave them about a variable the cases no longer relate to the goal. (sb(β, b) is set at every case child of
+a rule on (g, b), clause 1 of 9c, and clause 3 forbids the rule there.)
+
+**The encoding, family by family.** Nothing in 9c's families depended on the case term being a constructor application,
+on each hypothesis being `motive f` with f a field, or on one rule per candidate:
+- *6.1, 6.2, sb, 6.3 context:* unchanged. Each rule is an induction clause with its re-entry positions; the clauses 1 to 3
+  of sb range over all re-entry positions on (g, b′), so several rules per candidate need no new clause. Case hypotheses
+  from minors are clauses local to their case position, like induction hypotheses (9c's 6.3: introducer a case child of
+  j).
+- *6.4 matching, 6.5 decomposition:* an induction clause matches only g; the case term's objects are rigid objects of the
+  per-node template G + j (9c). A case term that is a bare field has no rigid object: its template is the field's slot.
+- *6.6 links:* the substituted slot zc(β, j) ⇒ L(β, goal, b) = L(t_j at β); for a bare field this is the field's slot,
+  which 6.7 sets to code(β, f). The resume links before b and their extra condition after b are 9c's.
+- *6.7 eigenvariables:* fields get β's codes under zc(β, j), as 9c's fields; the binders after b get fresh codes. Escape and
+  scope are unchanged: every code introduced at β has esc {β}.
+- *6.8 groundness and typing:* the fields' type templates come from the minor (after the unification of question 1); an
+  induction hypothesis's variables `zs` and a case hypothesis's are compiled from Lean expressions, so their types come
+  with them.
+- *Refinements:* frame pruning (below(j) holds b, the binders after b, the variables of t_j), exclusive pairs and rank
+  width as in 9c.
+
+**Node bounds (6.10.1), extended to the new rules, weak as in 9c.** For each rule e on (g, b): b(e) = max(d(g), 0),
+d(j) = b(e) + 1 for each of its positions, cs(e) = 1 + (number of cases), s(g) ≤ cs(e). A case hypothesis or an
+induction hypothesis of j has scope term e(h) = d(j), and its premises (the `Qᵢ`, the Prop binders after b) get
+d = b(h) + 1, as any clause's. They hold in every model for 9c's reasons: a re-entry child is deeper than its parent, the
+introducer of a clause local to j is a case child of j, and a subtree applying e has at least 1 + (number of cases)
+nodes. A principle with one minor (`Nat.strongRecOn`) gives cs = 2.
+
+**The decoder's term.** As 9c's, with the principle in place of the eliminator: at α applying e on (g, b), the motive is
+the statement as entered, abstracted at b, under α's values before b; p is opened with fresh metavariables, its major
+premise unified with b's free variable at α (question 1), the motive assigned, the application checked to have the type
+of the target after the binders before b, and applied to α's values after b and the proofs of the Prop binders after b.
+Each minor's expected type is `∀ bs, ∀ (after b), target[b := s_j]`; replay of β_j introduces the minor's binders in
+order (fields, case hypotheses and induction hypotheses, interleaved as p has them), then the binders after b; b's value at
+β is s_j over those free variables (proofs included: `Fin.mk val isLt`); a node using a case hypothesis or an induction
+hypothesis with introducer β takes β's free variable at its minor position. `getElimInfo` gives the motive and target
+positions of a theorem used as an eliminator as it does for `induction … using`, and it was checked on 4.36.0 on every
+principle the shape test accepts above (31 constants). The kernel checks the whole term.
+
+**Exactness for the class.**
+- *Every proof of the class gives a model:* 9c's model, with zc for the case children of each rule, the fields' codes,
+  b's slot set to s_j, sb with its meaning, u naming β for its case and induction hypotheses, and the bounds.
+- *Every model decodes to a proof the kernel accepts:* 9c's argument, read with "a field" for "a constructor field",
+  "s_j" for "the constructor's case term" and "a clause local to j" for "an induction hypothesis". It used only that
+  t_j is a term over the fields and renv, that every local clause of j is the type of a free variable of the minor at β
+  in the frame of question 2, and that the eliminator's application has the motive's type, which the static and the
+  decoder's checks establish. Proofs inside t_j are `⋆` in the encoding and the real proofs in the term, which is sound
+  by proof irrelevance (as for every proof inside a term since milestone 1).
+- A model the decoder rejects is a bug. The four mutation checks of 6.10 test the parts that are new:
+  1. an induction hypothesis compiled without its `Qᵢ` premises (it states too much: unsound);
+  2. the case hypotheses from proof fields left out (complete proofs lost);
+  3. a case hypothesis compiled with the wrong field's eigenvariable (an Env renamed: unsound);
+  4. a principle's parameters not unified with the binder's type (its case terms and hypotheses over the wrong
+     parameters).
+
+**What does not hold as written, or needed a choice.** Every part of 6.10 holds as written. The choices made, none of
+which changes 6.10's specification:
+1. `Nat.le_induction` does not exist on 4.36.0: the rejection test uses `Nat.mod.inductionOn` and a test-file principle of
+   its shape;
+2. "candidate binder" read with 9c's meaning (above);
+3. the shape test's details that 6.10 leaves implicit (step 3: the motive's universe set to 0, D a constant applied and not
+   a proposition, minors not mentioning the major premise, fields not of function type as in 9c);
+4. a rule on b never applies below a case child of a rule on b, even when the case term is a bare field (9c's class).

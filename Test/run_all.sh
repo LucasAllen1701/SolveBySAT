@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
-if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 test_m9cdiff >"$log" 2>&1; then
+if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 test_m9cdiff test_m9c2diff >"$log" 2>&1; then
   grep -v '^trace' "$log"; rm -f "$log"; exit 1
 fi
 grep -v '^trace' "$log" | tail -1; rm -f "$log"
@@ -101,4 +101,18 @@ echo "== the Lean suite with induction off and on"
 Test/m9c_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9c stop rules"
 python3 Test/eval_driver.py m9c-selftest | grep -E "^FAIL|^driver 9c" || status=1
+# 9c-2 (M9_PLAN 6.10): inductionUsing empty and inductionProofFields off change nothing (the 54, and the 20 in
+# rwtrimcasesind against 9c's code); the differentials with listed principles and proof fields (Reference's
+# substituted-slot rule explicit) and the four mutation checks; the Lean tests; the Lean suite with both options off and
+# on (induction on); the driver's 9c-2 stop rules (exit 17)
+echo "== 9c-2 off-switch (inductionUsing empty, inductionProofFields off)"
+Test/m9c2_offswitch.sh || status=1
+echo "== test_m9c2diff"
+.lake/build/bin/test_m9c2diff 600 4 || status=1
+echo "== Test/M9c2Lean.lean"
+lake env lean Test/M9c2Lean.lean || status=1
+echo "== the Lean suite with inductionProofFields and inductionUsing off and on"
+Test/m9c2_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
+echo "== 9c-2 stop rules"
+python3 Test/eval_driver.py m9c2-selftest | grep -E "^FAIL|^driver 9c-2" || status=1
 exit $status

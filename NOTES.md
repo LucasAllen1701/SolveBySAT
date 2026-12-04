@@ -5921,3 +5921,85 @@ which changes 6.10's specification:
 3. the shape test's details that 6.10 leaves implicit (step 3: the motive's universe set to 0, D a constant applied and not
    a proposition, minors not mentioning the major premise, fields not of function type as in 9c);
 4. a rule on b never applies below a case child of a rule on b, even when the case term is a bare field (9c's class).
+
+#### Step 5: the build (commit `590e71b`)
+
+- `CompileOptions.inductionUsing : Array Name` (default empty), `inductionProofFields : Bool` (default false), and the
+  testing-only `inductionUsingMutant : String` (`ihPrem`, `dropField`, `wrongField`, `params`). Options
+  `solve_by_sat.inductionUsing` (a comma list of names), `solve_by_sat.inductionProofFields`,
+  `solve_by_sat.inductionUsingMutant`; in the call `(inductionUsing := [p₁, …])` and `(inductionProofFields := b)`, after
+  `(induction := b)`. The docstring and `verbose` (principles rejected with the reason; listed rules left out as covered,
+  with the rule that covers them) are updated.
+- `shapeTest` (Compile.lean) runs once per listed principle per call; an unknown name is an error, a principle that fails
+  is recorded in `Compiled.principlesRejected` and never used. `compileInductions` makes 9c's default rules first, then
+  the listed principles of the same type, in list order, with the cover check of question 3 (`Compiled.inductCovered`).
+  Case hypotheses from minors and proof fields have origin `.minorHyp j y` and are compiled by `compileLocalToCase` in the
+  frame of question 2. The decoder handles `.minorHyp` as `.indHyp` and builds the case term by `tAbs` over the non-IH
+  binders.
+- `Reference.lean`: 9c's substituted-slot rule made explicit (a marker `sb:<b>` set at a re-entry, erased for the
+  binders after b), so that a bare-field case term (`Nat.strongRecOn`) does not let a second rule on b apply below it
+  (choice 4).
+- With both options at their defaults nothing changes: step 6's off-switch.
+
+#### Step 6: the tests
+
+- **Off-switch** (`Test/m9c2_offswitch.sh`, in `run_all.sh`): 8c-1's 54 encodings byte-identical (`m8c1_offswitch.sh`),
+  and `eval_run dimacs9a eval/m9a4/specs_offswitch.jsonl DIR 3 rwtrimcasesind` (9c's setting, `induction` on) gives the
+  20 DIMACS files of 9c's code byte for byte: `eval/m9c2/offswitch_md5.txt`, made by 9c's `eval_run` (a worktree at
+  `46890bb`). Both PASS.
+- **Lean tests** (`Test/M9c2Lean.lean`, in `run_all.sh`; each at its least N with the bounds model check and a
+  minimality check at N − 1):
+  - strong induction from `∀ n, (∀ m, m < n → P m) → P n` with `Nat.strongRecOn` listed, at 4; no proof without it;
+  - a goal that needs the strong hypothesis at a value other than `n - 1` (`m9c2_strong_fun`, at 5);
+  - an `inductionOn`-shaped principle on a structure of the test file (`Box.inductionOn`, at 2);
+  - `Fin` from a case's `isLt` (at 3; no proof with `inductionProofFields` off), `Subtype` from `property` (at 3),
+    `Vector` rewriting with `size_toArray` (at 5, with `rewrite`);
+  - the kernel terms of two of them by `#print` (`Nat.strongRecOn n fun n a => …`, `Fin.casesOn i fun val isLt => …`);
+  - rejection: `Nat.mod.inductionOn` and the test file's `le_ind`, each "the motive takes 2 arguments, not one" in
+    `verbose` (`Nat.le_induction` is absent on 4.36.0, choice 1);
+  - the four mutations at the Lean level: `ihPrem` gives a decoder rejection, never a proof; `dropField` loses the `Fin`
+    proof; `wrongField` loses a proof on a structure with two data fields and a proof field (`Pair`, proved at 3
+    unmutated); `params` loses the proof of a goal with two `Fin` binders of different sizes (`Fin.induction` listed,
+    proved at 4 unmutated).
+- **Differentials** (`Test/M9c2Diff.lean`, `test_m9c2diff 600 4`, in `run_all.sh`): random forests with three binder tags:
+  an `N` type with 9c's default rule and three listed principles (strong: a bare-field case and a hypothesis with its own
+  variable and premise `lt`; two-step; pos: a bare-field case with the case hypothesis `pos(f)`), a `Fin`-like type with a
+  parameter (case `fmk(rN, f, ⋆)`, case hypothesis `lt(f, rN)`), and a pair with a proof field (case `pmk(f, g, ⋆)`,
+  case hypothesis `le(f, g)`). Encoder against `Reference` at N = 1 to 5. The thresholds were written with the test, before
+  its first run; after a 100-seed trial only the generator's probabilities were changed (a listed principle seeded with
+  probability 3/4, each present with probability 3/4, one data binder more often), so that each kind of proof occurs
+  often enough. Result:
+  `600 forests, 3000 comparisons, 946 provable; proofs using a rule: Nrec 40, strong 77, two 32, pos 69, Fcases 318,
+  PRcases 239; 176 use a listed principle, 65 a principle's case hypothesis, 378 a proof field's, 71 an induction
+  hypothesis with a premise; 0 mismatches`; node bounds on models 0 violations.
+- **Mutation checks** (forest level, against the reference on the forest as made): `ihPrem` 680 mismatches, `dropField`
+  378 (378 proofs lost), `wrongField` 165, `params` 173. All four PASS.
+- **The Lean suite** with both options on (`Test/m9c2_lean.sh`, in `run_all.sh`): 9c's script with `induction` on in both
+  settings, "on" adding `inductionProofFields` and `inductionUsing = Nat.strongRecOn`, over 9c's files plus
+  `Test/M9cLean.lean` and `Test/M9c2Lean.lean`.
+  - **Deviation: heartbeats (the owner's decision, 4 December 2026).** At Lean's default `maxHeartbeats` (200000), the
+    first run of the script reported FAIL: `Test/M8Probe.lean` had 13 calls in the log off and 12 on. Its output is kept in
+    `eval/m9c2/lean_suite_default_hb.log`. Of the 256 calls, those that hit the heartbeat limit:
+    - with 9c's setting (`induction` on), 1: M8Probe's `P2` (44:61, at `isDefEq`), *after* its outcome line
+      ("proof least 5") was written. The call itself fails at 200000 in 9c's setting too, and 9c's suite passed only
+      because the log line came before the timeout;
+    - with the 9c-2 options on, 2: `P2` (at `transform`, *before* its line, hence the missing call) and M8C1Lean's `L1`
+      (68:74, at `whnf`, after its line "proof least 5", as in the off setting).
+    No other call is affected. Their heartbeat use, by bisection on `maxHeartbeats` to 10000 with the suite's options
+    (`checkBounds`, `outcomeLog`): `P2` between 290000 and 300000 in 9c's setting, between 470000 and 480000 with the
+    9c-2 options; `L1` between 120000 and 130000, and between 300000 and 310000. The extra cost is the listed
+    `Nat.strongRecOn`'s rules on every `Nat` binder (2 in `P2`, 4 in `L1`). At 800000 both settings prove `P2` at N = 5.
+    The owner's decision: `Test/m9c2_lean.sh` runs both settings with `-DmaxHeartbeats=800000`; no other test and no
+    default of the tactic changes. The comparison and its rule (no proof lost, no least N higher) are unchanged.
+    The 255 other calls at 200000: 93 proved at the same least N, 0 lower, 0 higher, 2 expected failures that became
+    proofs (`M9c2Lean.lean` 137 and 143, the strong-induction goals checked to fail without the principle, now proved
+    because the suite lists it), 148 no proof in both, 11 other errors in both, 2 other outcomes changed (two M2
+    "not first order" errors whose message names a clause variable with another number).
+- **Driver stop rules** (`Test/eval_driver.py`, `m9c2_stop`, exit 17 with `SOLVE_BY_SAT_EVAL_M9C2=<expect.jsonl>`;
+  `m9c2-selftest`, in `run_all.sh`): 31 hand-made cases, all pass.
+- **The whole of `Test/run_all.sh`** (5 December 2026, tree `590e71b` with the step 6 work; log
+  `eval/m9c2/run_all_step6.log`): **exit status 0, 478 minutes**, no FAIL line. The 9c-2 sections: off-switch 54/54 and
+  20/20 byte-identical; the differential as above (0 mismatches, four mutations PASS); `Test/M9c2Lean.lean` passes; the
+  Lean suite at 800000 heartbeats, 269 calls: 101 proved at the same least N, 0 lower, 0 higher, 2 expected failures
+  that became proofs (`M9c2Lean.lean` 137 and 143), 153 no proof in both, 11 other errors in both, 2 other outcomes
+  changed (the two M2 clause-variable numbers), PASS; the driver's 9c-2 stop rules 31/31. All earlier sections pass.

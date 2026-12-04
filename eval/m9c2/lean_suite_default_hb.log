@@ -1,0 +1,9 @@
+CHANGED M2.lean Test/M2.lean:127:2: 'error solve_by_sat: the clause variable f#2 is applied to arguments in f x: not first order' off, 'error solve_by_sat: the clause variable f#4 is applied to arguments in f x: not first order' on
+CHANGED M2.lean Test/M2.lean:134:2: 'error solve_by_sat: the clause variable f#11 is applied to arguments in f a₁: not first order' off, 'error solve_by_sat: the clause variable f#16 is applied to arguments in f a₁: not first order' on
+FAIL M8Probe.lean: the calls differ (13 off, 12 on)
+GAINED M9c2Lean.lean Test/M9c2Lean.lean:137:2: 'noproof 4' off, proof least 4 on (expectation unchanged)
+GAINED M9c2Lean.lean Test/M9c2Lean.lean:143:2: 'noproof 5' off, proof least 5 on (expectation unchanged)
+Lean suite, 9c-2 options off and on (induction on): 256 calls; 93 proved at the same least size, 0 lower, 2 expected failures that became proofs, 148 no proof in both, 11 other errors in both, 2 other outcomes changed
+logs kept in /home/tom/SolveBySAT/eval/.m9c2lean.oel13u
+FAIL Lean suite with inductionProofFields and inductionUsing on
+exit 1

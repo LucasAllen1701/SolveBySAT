@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9a-5 are complete (sections 2 to 5, amendments 6.1 to 6.9). 9c, family 2 (case analysis and induction on data), is planned and pre-registered in 6.8, with two fixes in 6.9, before 9b-2. Then 9c-2, 9b-2 and 9d (5.6, 6.8).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9c are complete (sections 2 to 5, amendments 6.1 to 6.10). 9c-2, listed induction principles and types with proof fields, is planned and pre-registered in 6.10. Then milestone 9 closes; 9b-2 and 9d move to a later milestone (6.10).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -883,3 +883,143 @@ The exception: if a type's case eliminator and induction eliminator give differe
 No proof is lost, and the CNF is smaller.
 
 The argument, with both fixes, is committed before step 5.
+
+### 6.10 After 9c: induction works on mathematical goals, and 9c-2 is planned (4 December 2026)
+
+**9c record.** NOTES.md ("9c: family 2") and `eval/m9c/EVAL9C.md` have the details. The stage was checked independently:
+
+- M9_PLAN.md and M9_DESIGN.md on `m9` have the md5 sums given;
+- the benchmark was committed before the argument and the code, and is unchanged since;
+- EVAL9C.md regenerates byte-identically;
+- the outcomes and the comparisons with 9a-5 recompute from the results files;
+- `run_all` exited with status 0.
+
+What it found:
+
+- **Group B2, the inductive benchmark** (40 goals), proved per setting:
+
+  | setting | proved |
+  | --- | --- |
+  | every milestone 9 option off | 0 |
+  | `induction` | 32 |
+  | `iffEq`, `rewrite`, `cases` | 1 |
+  | those with `induction` | 37 |
+  | the same with `rewriteMiddle` | 36 |
+
+  Every proof is at its hand count, except one: `cases_bool_not_not` at 9 against 7. The 3 goals not proved with every option are list goals that need induction and rewriting, and they time out.
+- **Group F2, library goals** (139): 0 proved, 33 "no proof ≤ 10", 98 timeouts, 8 memory crashes. Their family 2 obstacles, from `eval/m9c/inputs/population_F2.jsonl`:
+
+  | obstacle | goals |
+  | --- | --- |
+  | `casesOn` or `rec` of a type 9c accepts (`Array`, `Option`, `Bool`, `List`, `Nat`, `Prod`) | 47 |
+  | a matcher (`…match_n`) | 35, and 3 more alongside an accepted type |
+  | an `inductionOn` principle | 24 |
+  | a type with a proof field (`Vector`, `Fin`) | 17 |
+  | other eliminators | 13 |
+
+  The 47 in scope end at 33 timeouts, 11 "no proof ≤ 10" and 3 crashes. Their other obstacles are the rewriting steps of `simp`, so they behave like 9a-3's rewriting goals.
+- **Regression with `induction` added:** group B 27 against 9a-5's 29, and group R 191 against 196. 7 proofs were lost to timeouts, nothing was gained, and every goal proved by both runs is proved at the same N.
+- **Sizes at N = 5,** with `induction` over without: group R 1.90 pooled (median 1.21), group F2 1.48 (1.24).
+- **Deviations, accepted:**
+  - `eval_run` looked up the benchmark's H names only by their full name. This was fixed for the run `bench2` after the first full run stopped, with no input changed;
+  - `test_m9bdiff` did not build after `ElimKind.induct` was added. The fix requires the new count to be 0, which is stricter.
+
+**Decisions** (the owner, 4 December 2026):
+
+1. **9c is accepted,** with its deviations.
+2. **`induction` stays off by default** until the defaults are decided at the end of milestone 9.
+3. **9c-2 comes next** (below): listed induction principles, and types with proof fields.
+4. **After 9c-2, milestone 9 closes,** with the defaults, the SPEC revision and the merge. 9b-2 (`byContradiction`, `byCases`) and 9d (route 3B) move to a later milestone, to be taken up only if the evidence calls for them.
+
+**9c-2, planned and pre-registered.**
+
+**What is built.**
+
+- **Listed principles.** A new option, `inductionUsing := [p₁, …]` (default empty), meaningful only with `induction`. Each listed constant `p` is accepted if its type has the shape `∀ (params) (motive : T params → Prop), minor premises → ∀ (x : T params), motive x`, in any order of arguments, with these conditions:
+  - `motive` is applied only to terms, never to itself or under another binder of `motive`;
+  - each minor premise has the form `∀ ys, A₁ → … → Aₘ → motive s`, where each `Aⱼ` is either a proposition without `motive` or `∀ zs, Q₁ → … → Qₖ → motive t` with the `Qᵢ` free of `motive`;
+  - the parameters, including instance arguments, are determined by unifying `T params` with the binder's type. Otherwise the principle is not used for that binder, and `verbose` says why.
+
+  A principle that fails the shape test is rejected with a reason. `Nat.strongRecOn` (or its toolchain equivalent) and `Std.ExtDTreeMap.inductionOn` are expected to pass.
+- **Its rule.** For a candidate binder `b` whose type unifies with `T params`, each accepted principle gives one rule, with one case child per minor premise. The case child re-enters `g` as in 9c:
+  - `b`'s slot is set to `s`, over fresh eigenvariables for `ys`;
+  - each `Aⱼ` without `motive` becomes a case hypothesis;
+  - each `Aⱼ` with `motive` becomes an induction hypothesis: a local clause with head `tgt(g)` and `b`'s slot set to `t`, clause variables `zs` and the binders after `b`, and premises the `Qᵢ` and the Prop binders after `b`.
+- **Types with proof fields.** A new option, `inductionProofFields` (default false), meaningful only with `induction`. With it on, 6.9's candidate test also accepts a type whose constructor fields are data or propositions, where a propositional field may mention earlier fields and parameters. A propositional field becomes a case hypothesis of its case child, compiled like 9b's. A field that does not compile as a clause is left out, as 9b leaves out such hypotheses. Fields of function type and reflexive types stay out. This brings in `Fin`, `Subtype` and `Vector`.
+- **Unchanged:** 9c's rules, the eliminators, the motive checks and node bounds, which are extended to the new rules. With `inductionUsing` empty and `inductionProofFields` off, the CNF is 9c's.
+
+**The argument first,** in NOTES.md ("9c-2"), before any 9c-2 code. It covers:
+
+- the proof-class rules for listed principles and for proof fields;
+- how the shape test decides acceptance;
+- the encoding, and its exactness.
+
+It also settles three questions:
+
+- how a principle's parameters and instances are determined;
+- how a case hypothesis's frame includes the fresh eigenvariables of earlier fields;
+- whether a listed principle and 9c's default rule on the same binder can cover each other, as fix 2 of 6.9 did. A rule is left out only if another covers it.
+
+If any part of this plan does not hold as written, Claude Code stops and reports, as 9b and 9c did.
+
+**Tests.**
+
+- **The off-switch.** With `inductionUsing` empty and `inductionProofFields` off:
+  - the 54 encodings;
+  - 9c's CNFs for 20 fixed specs with `induction` on;
+
+  each byte-identical.
+- **Lean tests** in `Test/M9c2Lean.lean`, each at its least N with its minimality check:
+  - `∀ n, P n` from `∀ n, (∀ m, m < n → P m) → P n`, with the strong principle listed. It must fail without it;
+  - a goal that needs the strong hypothesis at a value other than `n - 1`;
+  - an `inductionOn`-shaped principle, on a structure defined in the test file;
+  - `Fin`: a goal proved from a case's `isLt`. It must fail with `inductionProofFields` off;
+  - `Subtype`: a goal proved from a case's `property`;
+  - `Vector`: a goal that rewrites with a case's `size_toArray`;
+  - rejection: a principle whose motive takes two arguments, such as `Nat.le_induction`'s, is rejected, and `verbose` says why.
+- **Differentials.** Extend `Reference.lean` with the rules of listed principles and with case hypotheses from proof fields. Add forest generators for both. 0 mismatches at every N up to 5.
+- **Mutation checks.** Each must give mismatches or a decoder rejection, never a proof the kernel accepts:
+  - an induction hypothesis without its `Qᵢ` premises;
+  - a case hypothesis from a proof field dropped (this must lose proofs);
+  - a case hypothesis with the wrong field's eigenvariable;
+  - a principle's parameters not unified with the binder's type.
+- **The Lean suite** with both options on: no proof lost, and every proof at the same least N or lower.
+
+**A benchmark extension.** `Test/MathBench3.lean` and `eval/m9c2/bench3.jsonl` are written and committed, with their md5 sums recorded, **before any 9c-2 code**. `Test/MathBench.lean` and `Test/MathBench2.lean` are unchanged.
+
+- **Size and areas.** 24 goals, 8 in each of three areas:
+  - strong induction on `Nat`;
+  - other listed principles: principles defined in the file, such as two-step induction, or induction on a structure through its constructor;
+  - `Fin`, `Subtype` and `Vector`, through their proof fields.
+- **Each goal has:**
+  - a Lean proof, as in 9c's benchmark;
+  - its H and its listed principles;
+  - a label;
+  - a hand count of nodes, worked out before any 9c-2 code.
+- No outcomes are pre-registered. N is at most 10.
+
+**The evaluation** (the limits and cap of 6.8; node bounds, exclusive pairs and `rewriteTrim` on):
+
+- **Group B3, the new benchmark,** in three settings:
+  - every milestone 9 option off;
+  - `induction`, `inductionUsing` (its listed principles) and `inductionProofFields`;
+  - `iffEq`, `rewrite` and `cases` with those three.
+- **Group F2 again,** 9c's 139 goals, with 9c's setting plus `inductionProofFields`. `inductionUsing` is each goal's family 2 obstacles that pass the shape test (oracle principles, as oracle H is). The F2 sample and specs are unchanged.
+- **Regression:**
+  - group B2: 9c's `B2_rwci` setting with `inductionProofFields`, against 9c's `B2_rwci`;
+  - group R: 9c's R setting with `inductionProofFields`, against 9c's R.
+- **Sizes.** The `countOnly` counts at N = 5 for groups R and F2, in 9c's setting and in 9c-2's.
+- **Stop rules:**
+  - a decoder failure, or an internal error;
+  - **groups B2 and R:** at an N that both runs answered, 9c's answer SAT and 9c-2's UNSAT;
+  - **group F2:** a proof that uses no elimination clause, induction rule, generated rule or `propext` path, at an N where milestone 7's answer was UNSAT.
+- **Pilot and projection.** Run 5 runs of each part first, then project the whole stage. If the projection exceeds 48 hours, propose a reduction and wait.
+- **The report.** `eval/m9c2/EVAL9C2.md`, from the data files alone, with a data guard, regenerating byte-identically. It covers:
+  - outcomes per group and setting, and proved at N;
+  - the rules used, by kind, with the listed principles by name;
+  - the benchmark goal by goal, with its label and hand count;
+  - the principles accepted and rejected, with the reasons;
+  - the clauses added per family;
+  - groups B2, R and F2 against 9c.
+
+  It states facts.

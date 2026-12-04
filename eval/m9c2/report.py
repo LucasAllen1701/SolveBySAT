@@ -7,9 +7,10 @@ Reads eval/m9c2/specs_{B3,F2,B2,R}.jsonl, bench3.jsonl, shapetest_F2.tsv, the ru
 and driver.jsonl, the sizes eval/m9c2/sizes_N5/results.jsonl, 9c's runs eval/m9c/runs/{B2_rwci,R,F2}/results.jsonl, and
 9c's inputs eval/m9c/inputs/population_F2.jsonl and final_m7_F2.jsonl. The data guard: if any file is missing, any part
 lacks a result for one of its specs, or the sizes lack a record, it prints what is missing and exits 1, writing nothing.
+The first evaluation, stopped and set aside (M9_PLAN 6.11), is read from git history (FIRST_DATA, FIRST_LOG).
 The output depends only on the data (sorted everywhere, no times of day).
 """
-import json, os, sys
+import json, os, subprocess, sys
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +30,30 @@ ELIMS = ["Or.elim", "Exists.elim", "False.elim"]
 KINDS = ["subst", "congr", "refl", "symm", "trans"]
 SIZES = os.path.join(HERE, "sizes_N5", "results.jsonl")
 SIZE_SETTINGS = ("rwtrimcasesind", "rwtrimcasesindpf")
+# the first evaluation, stopped and set aside (M9_PLAN 6.11): its runs and its driver log, in git history
+FIRST_DATA, FIRST_LOG = "b8e0506", "f248556"
+
+
+def git_show(rev, path):
+    p = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True, text=True)
+    return p.stdout if p.returncode == 0 else None
+
+
+def first_evaluation():
+    """The first evaluation's record counts per part and its stop line, from git history (None if unavailable)."""
+    out = {}
+    for n, _, _ in PARTS:
+        t = git_show(FIRST_DATA, f"eval/m9c2/runs/{n}/results.jsonl")
+        if t is None:
+            return None
+        out[n] = sum(1 for l in t.splitlines() if l.strip())
+    log = git_show(FIRST_LOG, "eval/m9c2/full_driver.log")
+    stop = [l for l in (log or "").splitlines() if l.startswith("STOP: ")]
+    if len(stop) != 1:
+        return None
+    line = stop[0][len("STOP: "):].replace("`", "'")
+    out["stop"] = line.split("\\n")[0] + (" …" if "\\n" in line else "")
+    return out
 
 
 def load(p):
@@ -103,6 +128,10 @@ def main():
     if missing:
         print("report: missing data: " + ", ".join(os.path.relpath(p, ROOT) for p in missing))
         return 1
+    first = first_evaluation()
+    if first is None:
+        print(f"report: missing data: the first evaluation in git history ({FIRST_DATA}, {FIRST_LOG})")
+        return 1
     specs = {g: load(os.path.join(HERE, f"specs_{g}.jsonl")) for g in GROUPS}
     res = {}
     for n, g, _ in PARTS:
@@ -140,6 +169,21 @@ def main():
     w("")
     w("Written by `eval/m9c2/report.py` from the data files of `eval/m9c2/` and 9c's `eval/m9c/runs/` and "
       "`eval/m9c/inputs/`. The design and the argument are in NOTES.md (\"9c-2\").")
+    w("")
+    w("## The first evaluation, stopped (M9_PLAN 6.11)")
+    w("")
+    w(f"- A first run of step 7 stopped in group F2 after {first['F2']} of {len(specs['F2'])} goals (the pilot, and the "
+      f"full B3 parts, {first['B3_off']}, {first['B3_ind']} and {first['B3_rwci']} records): `STOP: "
+      f"{first['stop']}`.")
+    w("- The cause: with `inductionProofFields`, the instance binder `inst : Lean.Grind.Field α` became a candidate, and "
+      "its case hypotheses (from the constructor's proof fields, `≠` among them) were compiled without SPEC 4.1's "
+      "preprocessing, so a rewrite rule made for an `Ne` atom did not match its compiled statement; and the driver had "
+      "no name for stop 17 (it exited 1). The fix (6.11, decisions 1 to 3): case hypotheses are preprocessed, an "
+      "instance gets no case analysis on its proof fields, stop 17 is named. NOTES.md, \"9c-2: a stop in step 7, its "
+      "cause and the fix\".")
+    w(f"- Its data is set aside and stays in git history: `eval/m9c2/runs/` at `{FIRST_DATA}`, its driver log to the "
+      f"stop at `{FIRST_LOG}`. Everything below is the evaluation redone from the pilot after the fix, with the same "
+      "specs, settings and limits.")
     w("")
     w("## The groups")
     w("")

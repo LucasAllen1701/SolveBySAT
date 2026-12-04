@@ -6085,3 +6085,13 @@ which changes 6.10's specification:
     proof is lost because `hne`'s `m + 1 = 0 → False` no longer matches `n + 1 ≠ 0`).
   - An instance of `Pointed` (a class with the proof field `pt_eq`) gets no rule with `inductionProofFields`, and
     `verbose` gives the reason above.
+- **The checks before the pilot** (6.11, decision 5; `Test/m9c2_fixchecks.sh`, log `eval/m9c2/fix_checks.log`, tree
+  `b2d735d`, 69 min): **exit status 0**. Full build of every test target (113 jobs); the off-switch 54 of 54 and 20 of 20
+  byte-identical; `Test/M9c2Lean.lean` and `Test/M9c2Fix.lean` pass; the differential as before (3000 comparisons, 946
+  provable, 0 mismatches, four mutations PASS); the Lean suite at 800000 heartbeats exactly as in step 6 (269 calls: 101
+  at the same least N, 0 lower, 0 higher, 2 gained, 153 no proof in both, 11 other errors in both, 2 M2 messages
+  changed), PASS; the driver's 9c-2 stop rules 38 of 38. The full `run_all` runs at the end.
+- **The first evaluation set aside**: its last driver log committed (`f248556`), then `eval/m9c2/runs/`, `pilot/`, the
+  driver logs and `STATUS.md` removed (`c1833f4`); its runs stay at `b8e0506`. `eval/m9c2/report.py` reads both from git
+  history for EVAL9C2.md's section on the first evaluation (part of its data guard). The specs, expectations, settings
+  and limits are unchanged (their md5 sums as in step 7's setup).

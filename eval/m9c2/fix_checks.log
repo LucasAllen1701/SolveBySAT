@@ -1,0 +1,30 @@
+fix checks: tree b2d735d, 2026-12-05 07:53
+== full build of every test target
+Build completed successfully (113 jobs).
+== 9c-2 off-switch
+PASS off-switch: 54 of 54 DIMACS files byte-identical to eval/m8b/dimacs_md5.txt
+PASS off-switch (inductionUsing empty, inductionProofFields off; iffEq, rewrite, rewriteTrim, cases and induction on): 20 of 20 DIMACS files byte-identical to 9c's code
+== Test/M9c2Lean.lean
+PASS M9c2Lean
+== Test/M9c2Fix.lean
+PASS M9c2Fix
+== test_m9c2diff
+solver: /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical
+differential with listed principles and proof fields: 600 forests (600 with rules), 3000 comparisons, 946 provable; proofs using a rule: Nrec 40, strong 77, two 32, pos 69, Fcases 318, PRcases 239; 176 use a listed principle, 65 a principle's case hypothesis, 378 a proof field's, 71 an induction hypothesis with a premise; 0 mismatches [420s]
+PASS differential with listed principles and proof fields (need ≥ 2500 comparisons, ≥ 100 proofs using a listed principle, ≥ 20 a principle's case hypothesis, ≥ 50 a proof field's, ≥ 30 an induction hypothesis with a premise, 0 mismatches)
+PASS node bounds on models: 0 violations
+PASS mutation induction hypothesis without its premises: 680 mismatches
+PASS mutation case hypotheses from proof fields dropped: 378 mismatches
+PASS mutation case hypothesis with the wrong field: 165 mismatches
+PASS mutation parameters not unified with the binder's type: 173 mismatches
+PASS mutation case hypotheses from proof fields dropped loses proofs: 378
+== the Lean suite at 800000 heartbeats
+CHANGED M2.lean Test/M2.lean:127:2: 'error solve_by_sat: the clause variable f#2 is applied to arguments in f x: not first order' off, 'error solve_by_sat: the clause variable f#4 is applied to arguments in f x: not first order' on
+CHANGED M2.lean Test/M2.lean:134:2: 'error solve_by_sat: the clause variable f#11 is applied to arguments in f a₁: not first order' off, 'error solve_by_sat: the clause variable f#16 is applied to arguments in f a₁: not first order' on
+GAINED M9c2Lean.lean Test/M9c2Lean.lean:137:2: 'noproof 4' off, proof least 4 on (expectation unchanged)
+GAINED M9c2Lean.lean Test/M9c2Lean.lean:143:2: 'noproof 5' off, proof least 5 on (expectation unchanged)
+Lean suite, 9c-2 options off and on (induction on): 269 calls; 101 proved at the same least size, 0 lower, 2 expected failures that became proofs, 153 no proof in both, 11 other errors in both, 2 other outcomes changed
+PASS Lean suite with inductionProofFields and inductionUsing on (no proof lost, no least size higher)
+== 9c-2 stop rules
+driver 9c-2 stop rules (M9_PLAN 6.10): 38 passed, 0 failed
+fix checks: exit status 0; 69 min

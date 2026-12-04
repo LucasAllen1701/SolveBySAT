@@ -4,3 +4,8 @@ shard 0: done; 24 results; 18 s
 shard 0: done; 24 results; 18 s
 24 specs, 5 done, 19 to run
 shard 0: done; 24 results; 16 s
+139 specs, 5 done, 134 to run
+crash(shard, oom) on main:A/Fin.add_one_lt_iff
+crash(shard, oom) on main:A/Std.ExtDTreeMap.Const.size_insertMany_list_le
+crash(shard, oom) on main:A/Std.ExtDHashMap.Const.get?_insertMany_list_of_mem
+shard 0: done; 55 results; 3633 s

@@ -1,0 +1,1 @@
+{"cap_mb": 10000, "keys": ["main:A/Vector.mem_zipIdx_iff_getElem?", "main:A/Std.DTreeMap.Equiv.symm", "main:A/Std.Tactic.BVDecide.Normalize.BitVec.beq_not_ite'", "main:A/List.Perm.rec_heq", "main:B/_private.Std.Data.Internal.List.Associative.0.Std.Internal.List.Option.any_dmap/4"], "peak_mb": 9791, "rc": 0}

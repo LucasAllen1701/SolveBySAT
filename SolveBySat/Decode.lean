@@ -161,8 +161,8 @@ def instantiateClause (C : Compiled) (n : SkelNode) : DecodeM (Expr × Expr × A
       let some fs := (← get).nodeFVars[γ]? | throwError "introducing node {γ} of node {a} was not replayed"
       let some h := fs[idx]? | throwError "node {a}: introducing node {γ} has no binder {idx}"
       pure h
-    | .indHyp j idx => do
-      -- 9c: the re-entry child's induction hypothesis
+    | .indHyp j idx | .minorHyp j idx => do
+      -- 9c: the re-entry child's induction hypothesis; 9c-2: or its case hypothesis (a minor binder too)
       let some γ := n.intro | throwError "node {a} applies an induction hypothesis but has no introducing node"
       unless (← get).caseOfNode[γ]? == some j do
         throwError "node {a}: the introducing node {γ} of {cl.name} is not a case child of its case position"
@@ -330,7 +330,8 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
       let ys := (fvs.extract 0 sh.nb).map mkFVar
       let afters := (fvs.extract sh.nb fvs.size).map mkFVar
       let fields := sh.fieldIdx.map (ys[·]!)
-      let t := (sh.tAbs.beta fields).headBeta
+      -- 9c-2: the case term over the fields and the case hypotheses (9c: the fields)
+      let t := (sh.tAbs.beta (sh.nonIH.map (ys[·]!))).headBeta
       modify fun s => { s with slotVals := s.slotVals.insert a ((pv.extract 0 ib).push t ++ afters),
                                reFVars := s.reFVars.insert a ys, fieldVals := s.fieldVals.insert a fields,
                                caseTermOf := s.caseTermOf.insert a t }
@@ -363,8 +364,10 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
         let major := vals[ib]!
         unless major.isFVar do throwError "node {a}: {cl.name} applies where its binder holds {major}, not a variable"
         let T := (← whnfR (← inferType major)).getAppFn.constName!
-        let (app, mot, alts) ← openElim elimName T major
-        let shapes ← analyzeAlts mot alts
+        -- 9c-2: a listed principle (M9_PLAN 6.10): any number of minors, its parameters determined by unification
+        let listed := C.opts.inductionUsing.contains elimName
+        let (app, mot, alts) ← openElim elimName T major (listed := listed)
+        let shapes ← analyzeAlts mot alts (listed := listed) (proofFields := C.opts.inductionProofFields)
         unless ← isDefEq (← inferType mot) (← inferType motive) do throwError "node {a}: the motive does not fit {elimName}"
         mot.mvarId!.assign motive
         let mut e ← instantiateMVars app

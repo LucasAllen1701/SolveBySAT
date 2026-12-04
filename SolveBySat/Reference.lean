@@ -49,6 +49,10 @@ def inst (env : Env) (t : Term) : Term := t.subst (env[·]?)
 
 def eigPrefix := "ev#"
 
+/-- 9c-2: the key that marks, in a goal position's environment, a binder whose slot a re-entry at it set (the
+encoder's sb). Not a variable name (variables have no `:`). -/
+def sbKey (b : String) : String := s!"sb:{b}"
+
 partial def eigsOf (s : Subst) (t : Term) : Std.HashSet String :=
   match walk s t with
   | .var _ => {}
@@ -129,9 +133,12 @@ partial def attempt (P : Forest) (g : Nat) (envg : Env) (ctx2 : Array (Nat × En
   for (c, envc) in ctx2 ++ globals.map (·, ({} : Env)) do
     let cl := P.clauses[c]!
     if cl.dataVal.isSome != gp.dataVar.isSome then continue
-    -- 9c: an induction clause applies only at its goal position, where its binder holds an eigenvariable
+    -- 9c: an induction clause applies only at its goal position, where its binder holds an eigenvariable;
+    -- 9c-2: one introduced by entering g or by a re-entry before b, not one a re-entry at b set (a listed
+    -- principle's case term may be a bare field, as `Nat.strongRecOn`'s is)
     if let some (g0, b) := cl.induct then
       if g0 != g then continue
+      if envg.contains (sbKey b) then continue
       match walk st.s (envg.getD b (.var b)) with
       | .app f #[] => unless f.startsWith eigPrefix do continue
       | _ => continue
@@ -181,13 +188,13 @@ partial def attempt (P : Forest) (g : Nat) (envg : Env) (ctx2 : Array (Nat × En
             envj := envj.insert f (.const e)
             scj := scj.insert e
             st := { st with eigs := st.eigs.push (.const e) }
-          let mut envg' := envg.insert r.binder (inst envj r.term)
+          let mut envg' := (envg.insert r.binder (inst envj r.term)).insert (sbKey r.binder) (.const "sb")
           st := { st with used := st.used ++ (rigidPositions r.term false).map (inst envj) }
           for v in gp.eig do
             if P.eigIndex g v ≤ ib then continue
             st := { st with uid := st.uid + 1 }
             let e := s!"{eigPrefix}{st.uid}"
-            envg' := envg'.insert v (.const e)
+            envg' := (envg'.insert v (.const e)).erase (sbKey v)
             scj := scj.insert e
             st := { st with eigs := st.eigs.push (.const e) }
           let again := gp.hyps.filter fun h => match P.clauses[h]!.hypPos with

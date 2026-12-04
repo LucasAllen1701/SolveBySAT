@@ -183,6 +183,29 @@ register_option solve_by_sat.inductionMutant : String := {
     (the binders after it keep the parent's values) or `subst` (a rule may apply at a substituted slot)"
 }
 
+register_option solve_by_sat.inductionUsing : String := {
+  defValue := ""
+  descr := "solve_by_sat: milestone 9c-2 (M9_PLAN 6.10), a comma list of induction principles (constants), meaningful \
+    only with `induction`: each that passes the shape test `∀ params (motive : T params → Prop), minors → ∀ x, motive x` \
+    gives one rule on every candidate binder whose type unifies with `T params`, unless a rule kept before it covers \
+    it; empty by default; also `(inductionUsing := [p₁, …])` in the tactic call"
+}
+
+register_option solve_by_sat.inductionProofFields : Bool := {
+  defValue := ({} : CompileOptions).inductionProofFields
+  descr := "solve_by_sat: milestone 9c-2 (M9_PLAN 6.10), meaningful only with `induction`: the candidate test also \
+    accepts types whose constructor fields are data or propositions (`Fin`, `Subtype`, `Vector`); a propositional \
+    field becomes a case hypothesis of its case child; also `(inductionProofFields := true)` in the tactic call"
+}
+
+register_option solve_by_sat.inductionUsingMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat (testing only): a mutation check of M9_PLAN 6.10: `ihPrem` (an induction hypothesis of a \
+    listed principle without its premises), `dropField` (the case hypotheses from proof fields left out), \
+    `wrongField` (a case hypothesis with its fields rotated) or `params` (a listed principle's parameters unified with \
+    another binder's type)"
+}
+
 register_option solve_by_sat.checkBounds : Bool := {
   defValue := false
   descr := "solve_by_sat (testing only): check that every node of a decoded proof satisfies R1's \
@@ -205,7 +228,7 @@ def logOutcome (what : String) : MetaM Unit := do
   let mutant := solve_by_sat.iffEqMutant.get o || solve_by_sat.rewriteContextMutant.get o ||
     solve_by_sat.rewriteIneligibleMutant.get o || !(solve_by_sat.casesMutant.get o).isEmpty ||
     solve_by_sat.rewriteLiberalFixMutant.get o || !(solve_by_sat.rewriteMiddleMutant.get o).isEmpty ||
-    !(solve_by_sat.inductionMutant.get o).isEmpty
+    !(solve_by_sat.inductionMutant.get o).isEmpty || !(solve_by_sat.inductionUsingMutant.get o).isEmpty
   let h ← IO.FS.Handle.mk path .append
   h.putStrLn s!"{← getFileName}:{pos.line}:{pos.column} {if mutant then "mutant " else ""}{what}"
 
@@ -230,7 +253,11 @@ def compileOptionsOf (opts : Options) : CompileOptions :=
     cases := solve_by_sat.cases.get opts,
     induction := solve_by_sat.induction.get opts,
     inductionRaw := solve_by_sat.inductionRaw.get opts,
-    ihMutant := solve_by_sat.inductionMutant.get opts == "ih" }
+    ihMutant := solve_by_sat.inductionMutant.get opts == "ih",
+    inductionUsing := let u := solve_by_sat.inductionUsing.get opts
+      if u.trimAscii.isEmpty then #[] else (u.splitOn ",").toArray.map fun s => s.trimAscii.toString.toName,
+    inductionProofFields := solve_by_sat.inductionProofFields.get opts,
+    inductionUsingMutant := solve_by_sat.inductionUsingMutant.get opts }
 
 /-- 9b: the elimination clauses by kind, `Or.elim n, …` (kinds with none left out). -/
 def Compiled.elimSummary (C : Compiled) : String :=
@@ -289,6 +316,11 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
       logInfo m!"solve_by_sat: induction: {rs.size} rules\
         {if rs.isEmpty then "" else s!" ({", ".intercalate (rs.toList.map (·.name))})"}\
         {if lo.isEmpty then "" else s!"; no rule: {"; ".intercalate (lo.toList.map fun (n, w) => s!"{n}: {w}")}"}"
+      -- 9c-2: the listed principles rejected by the shape test, and the rules left out as covered (only when some were)
+      if !C.principlesRejected.isEmpty then
+        logInfo m!"solve_by_sat: induction: principles rejected: {"; ".intercalate (C.principlesRejected.toList.map fun (n, w) => s!"{n}: {w}")}"
+      if !C.inductCovered.isEmpty then
+        logInfo m!"solve_by_sat: induction: rules left out (covered): {"; ".intercalate (C.inductCovered.toList.map fun (n, b) => s!"{n} by {b}")}"
   if N == 0 then
     throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
   let opts ← getOptions
@@ -359,23 +391,29 @@ syntax solveBySatRewriteLiberal := "(" &"rewriteLiberal" " := " (&"true" <|> &"f
 syntax solveBySatRewriteMiddle := "(" &"rewriteMiddle" " := " (&"true" <|> &"false") ")"
 syntax solveBySatCases := "(" &"cases" " := " (&"true" <|> &"false") ")"
 syntax solveBySatInduction := "(" &"induction" " := " (&"true" <|> &"false") ")"
+syntax solveBySatInductionUsing := "(" &"inductionUsing" " := " "[" ident,* "]" ")"
+syntax solveBySatInductionProofFields := "(" &"inductionProofFields" " := " (&"true" <|> &"false") ")"
 
 /-- `solve_by_sat [h₁, …] (nodes := N) (iffEq := b) (rewrite := b) (eqTrans := b)
-(rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)` searches for a backward-chaining proof of at most
+(rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)
+(inductionUsing := [p₁, …]) (inductionProofFields := b)` searches for a backward-chaining proof of at most
 `N` nodes (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every
 argument is optional, and they come in this order. `(iffEq := b)` sets the option `solve_by_sat.iffEq`
 (M9_PLAN 2.1) for this call; `(rewrite := b)`, `(eqTrans := b)` and `(rewriteSymbols := […])` set
 `solve_by_sat.rewrite`, `solve_by_sat.eqTrans` and `solve_by_sat.rewriteSymbols` (M9_PLAN 3.1);
 `(rewriteLiberal := b)` sets `solve_by_sat.rewriteLiberal` (M9_PLAN 6.3); `(rewriteMiddle := b)` sets
 `solve_by_sat.rewriteMiddle` (M9_PLAN 6.7); `(cases := b)` sets
-`solve_by_sat.cases` (M9_PLAN 5.1); `(induction := b)` sets `solve_by_sat.induction` (M9_PLAN 6.8, 6.9). -/
+`solve_by_sat.cases` (M9_PLAN 5.1); `(induction := b)` sets `solve_by_sat.induction` (M9_PLAN 6.8, 6.9);
+`(inductionUsing := […])` and `(inductionProofFields := b)` set `solve_by_sat.inductionUsing` and
+`solve_by_sat.inductionProofFields` (M9_PLAN 6.10). -/
 syntax (name := solveBySat) "solve_by_sat" " [" ident,* "]" (ppSpace atomic(solveBySatNodes))?
   (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
   (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?
-  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace atomic(solveBySatCases))? (ppSpace solveBySatInduction)? : tactic
+  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace atomic(solveBySatCases))? (ppSpace atomic(solveBySatInduction))?
+  (ppSpace atomic(solveBySatInductionUsing))? (ppSpace solveBySatInductionProofFields)? : tactic
 
 elab_rules : tactic
-  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]? $[$ind]?) => do
+  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]? $[$ind]? $[$iu]? $[$ipf]?) => do
     let N ← match cfg with
       | some c => match c with
         | `(solveBySatNodes| (nodes := $k)) => pure k.getNat
@@ -390,6 +428,14 @@ elab_rules : tactic
     let middle? : Option Bool := rm.map (boolOf ·.raw)
     let cases? : Option Bool := cs.map (boolOf ·.raw)
     let induction? : Option Bool := ind.map (boolOf ·.raw)
+    let proofFields? : Option Bool := ipf.map (boolOf ·.raw)
+    let using? : Option String ← match iu with
+      | some s => match s with
+        | `(solveBySatInductionUsing| (inductionUsing := [$ps,*])) => do
+          let ns ← ps.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
+          pure (some (",".intercalate (ns.toList.map toString)))
+        | _ => throwUnsupportedSyntax
+      | none => pure none
     let syms? : Option String ← match rs with
       | some s => match s with
         | `(solveBySatRewriteSymbols| (rewriteSymbols := [$cs,*])) => do
@@ -406,6 +452,8 @@ elab_rules : tactic
       let o := match middle? with | some b => solve_by_sat.rewriteMiddle.set o b | none => o
       let o := match cases? with | some b => solve_by_sat.cases.set o b | none => o
       let o := match induction? with | some b => solve_by_sat.induction.set o b | none => o
+      let o := match proofFields? with | some b => solve_by_sat.inductionProofFields.set o b | none => o
+      let o := match using? with | some v => solve_by_sat.inductionUsing.set o v | none => o
       match syms? with | some v => solve_by_sat.rewriteSymbols.set o v | none => o) <|
     liftMetaTactic fun g => do
       let g ← g.revertAll

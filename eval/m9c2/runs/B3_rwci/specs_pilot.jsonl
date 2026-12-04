@@ -1,5 +1,0 @@
-{"H": [], "area": "strong induction", "baselines": false, "group": "B3", "id": "strong_basic", "key": "bench3:strong_basic", "label": "induction", "run": "bench3", "thm": "MathBench3.strong_basic", "tier": "A", "using": ["Nat.strongRecOn"]}
-{"H": [], "area": "strong induction", "baselines": false, "group": "B3", "id": "strong_two_funs", "key": "bench3:strong_two_funs", "label": "induction", "run": "bench3", "thm": "MathBench3.strong_two_funs", "tier": "A", "using": ["Nat.strongRecOn"]}
-{"H": [], "area": "listed principles", "baselines": false, "group": "B3", "id": "two_step", "key": "bench3:two_step", "label": "induction", "run": "bench3", "thm": "MathBench3.two_step", "tier": "A", "using": ["NatInd.twoStep"]}
-{"H": [], "area": "listed principles", "baselines": false, "group": "B3", "id": "pos_ind", "key": "bench3:pos_ind", "label": "induction", "run": "bench3", "thm": "MathBench3.pos_ind", "tier": "A", "using": ["NatInd.posInd"]}
-{"H": [], "area": "proof fields", "baselines": false, "group": "B3", "id": "fin_mk", "key": "bench3:fin_mk", "label": "induction", "run": "bench3", "thm": "MathBench3.fin_mk", "tier": "A", "using": []}

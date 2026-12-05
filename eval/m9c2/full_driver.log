@@ -22,3 +22,5 @@ shard 0: done; 55 results; 1919 s
 crash(shard, oom) on main:B/Nat.Internal.Linear.Poly.denote_eq_cancelAux/12
 crash(shard, oom) on main:A/List.append_right_le_iff_of_length_eq
 shard 1: done; 105 results; 3894 s
+crash(shard, oom) on main:A/Vector.right_distrib
+shard 2: done; 155 results; 7280 s

@@ -15,3 +15,5 @@ shard 1: done; 105 results; 7084 s
 crash(shard, oom) on main:B/Std.DTreeMap.Internal.Impl.Const.aux_size_modify/14
 crash(shard, oom) on main:B/Array.append_inj/1
 shard 2: done; 139 results; 9550 s
+40 specs, 5 done, 35 to run
+shard 0: done; 40 results; 518 s

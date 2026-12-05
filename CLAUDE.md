@@ -40,7 +40,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9c acceptance (8 h or more on the new machine)
+Test/run_all.sh                    # milestones 0 to 9c-2 acceptance (about 8.5 h on the new machine)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -104,6 +104,16 @@ python3 Test/m9c_run.py runs pilot|full; … sizes|project|check|status   # 9c: 
 setsid nohup Test/m9c_full.sh > eval/m9c/full_driver.log 2>&1 &   # 9c: the 779 runs and the sizes (about 9.5 h)
 setsid nohup Test/m9c_end.sh > /dev/null 2>&1 &   # end record eval/m9c/run_all_end.log, with run_all's exit status
 python3 eval/m9c/report.py                # 9c: eval/m9c/EVAL9C.md
+Test/m9c2_offswitch.sh                    # 9c-2: inductionUsing empty, inductionProofFields off give 9c's DIMACS (in run_all.sh)
+lake build test_m9c2diff && .lake/build/bin/test_m9c2diff 600 4   # 9c-2: differentials with listed principles and proof fields, mutations (in run_all.sh)
+lake env lean Test/M9c2Lean.lean; lake env lean Test/M9c2Fix.lean   # 9c-2: the 6.10 tests, and 6.11's fix (in run_all.sh)
+Test/m9c2_lean.sh                         # 9c-2: the Lean suite with the 9c-2 options off and on, 800000 heartbeats (in run_all.sh)
+python3 Test/eval_driver.py m9c2-selftest # 9c-2: the driver's stop rules, exit 17, and every stop code's name (in run_all.sh)
+.lake/build/bin/eval_run shapetest NAMES… # 9c-2: 6.10's shape test on principles
+python3 Test/m9c2_setup.py specs; python3 Test/m9c2_run.py runs pilot|full; … sizes|project|check|status   # 9c-2: the steps
+setsid nohup Test/m9c2_full.sh > eval/m9c2/full_driver.log 2>&1 &   # 9c-2: the 651 runs and the sizes (about 10 h)
+setsid nohup Test/m9c2_end.sh > /dev/null 2>&1 &   # end record eval/m9c2/run_all_end.log, with run_all's exit status
+python3 eval/m9c2/report.py               # 9c-2: eval/m9c2/EVAL9C2.md
 ```
 
 ## Layout and where the data lives
@@ -162,7 +172,7 @@ elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `
 and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
 (`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
 
-## Status (4 December 2026)
+## Status (6 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -255,8 +265,24 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
       namespace).
     - Results: B2 proved 0 with every option off, 32 with `induction`, 37 with it and `iffEq`, `rewrite`, `cases`.
       F2 proved 0. B 27 and R 191 against 9a-5's 29 and 196, all lost to timeouts.
-  - **Next:** 9b-2 and 9d (M9_PLAN 6.7). Whether `rewrite` uses the middle variant by default is decided at the
-    end of milestone 9.
+  - **9c-2 is done** (NOTES.md, "9c-2"; `eval/m9c2/EVAL9C2.md`): M9_PLAN 6.10 with amendment 6.11.
+    - `CompileOptions.inductionUsing` (option `solve_by_sat.inductionUsing`, or `(inductionUsing := [p₁, …])`) lists
+      principles: each that passes 6.10's shape test gives one rule per candidate binder of its motive's type, unless a
+      rule already made covers it. `inductionProofFields` (option, or `(inductionProofFields := true)`) admits types with
+      proof fields, each field a case hypothesis (origin `.minorHyp`). Both off by default.
+    - 6.11's fix: case hypotheses (proof fields, listed premises) and listed induction hypotheses are preprocessed
+      (SPEC 4.1); a binder whose type is a class gets no proof-field case analysis. Testing-only
+      `solve_by_sat.inductionUsingMutant` (`ihPrem`/`dropField`/`wrongField`/`params`/`noPreprocess`).
+    - Harness: `inductionUsing`, `inductionProofFields` in `SOLVE_BY_SAT_EVAL_FLAGS`, a spec's `using`, run kind
+      "bench3" (`Test/MathBench3.lean`), settings `rwtrimcasesindpf`, driver stop rules with
+      `SOLVE_BY_SAT_EVAL_M9C2=<expect.jsonl>` (exit 17). The Lean suite's comparison runs at 800000 heartbeats (owner's
+      decision: M8Probe's P2 exceeds 200000).
+    - Results: B3 0, 22 and 24 of 24; F2 0 of 139; B2 37 and R 190 against 9c's 37 and 191 (one timeout at the same N).
+      The first evaluation stopped on 6.11's bug; its data is at `b8e0506`.
+  - **Next** (M9_PLAN 6.11): 9b-2 (`byContradiction`, `byCases`), then milestone 9 closes (the defaults, including
+    whether `rewrite` uses the middle variant and whether `induction` leaves out instances; the SPEC revision; the
+    merge). Milestone 10 is the last. 9d and the lazy option are out of scope (`claude/LATER.md` in the claude.ai
+    project).
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.
 

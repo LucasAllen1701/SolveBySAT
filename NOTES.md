@@ -6116,3 +6116,13 @@ which changes 6.10's specification:
   become candidates, and their case rules make the root reachable (80,546 clauses).
 - **The report** (`python3 eval/m9c2/report.py`): written three times, byte-identical (md5 `addf574c38a9…`), twice under
   `PYTHONHASHSEED` 1 and 987. Its first section records the first evaluation, its stop and where its data is.
+
+#### Step 9: the end record
+
+- `Test/m9c2_end.sh` → `eval/m9c2/run_all_end.log`: **`run_all` exit status 0**, started 2026-12-05 19:31, ended
+  2026-12-06 03:47, 496 min, tree `b72dce1` (clean). Every section passes, the 9c-2 ones included: off-switch 54/54 and
+  20/20, the differential (0 mismatches, four mutations), `M9c2Lean`, `M9c2Fix`, the Lean suite at 800000 heartbeats
+  (269 calls, PASS), the driver's 9c-2 stop rules 38/38.
+
+Regression: `Test/run_all.sh` (milestones 0 to 9c-2) exit status 0 on 6 December 2026, 496 min, tree `b72dce1`
+(`eval/m9c2/run_all_end.log`).

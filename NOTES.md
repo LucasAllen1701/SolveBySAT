@@ -6137,3 +6137,305 @@ Regression: `Test/run_all.sh` (milestones 0 to 9c-2) exit status 0 on 6 December
   decision 2; 6.12), so its comparisons with 9a-5's `strict_B` and `strict_R` (10 GB) stay at the same cap (decision 3).
   The cap for later stages (milestone 10's final evaluation) will be set by an amendment. `MemorySwapMax=0` and one run
   at a time are unchanged.
+
+### 9b-2: case splits on a proposition and proof by contradiction (M9_PLAN 6.12; 6 December 2026)
+
+**Start.** `m9` at `3bbb472`, clean. The memory upgrade and the owner's decision on the cap are recorded above (commit
+`87ff8ee`). M9_PLAN.md with the two edits of the 9b-2 prompt has md5 `72d803fc5b774b15bbd3739842a1a663`, as required,
+and M9_DESIGN.md is unchanged (`6c59a2447dc8b4fe1ab45ef862dcec8d`) (commit `daf7870`).
+
+#### Step 2: the benchmark, committed before any 9b-2 code
+
+`Test/MathBench4.lean`, 24 theorems in namespace `MathBench4`, 8 per area:
+- **proof by contradiction** (`contra_*`): `¬¬A → A`, contraposition, Peirce's law (two nested contradictions),
+  `¬∀ → ∃¬`, `¬∃¬ → ∀`, and three order facts on `Nat` from `Nat.lt_of_not_le`, `Nat.le_trans` and `Nat.lt_irrefl`;
+- **case splits on a proposition** (`split_*`): in logic (3), orders (`x ≤ y`, 2), equalities (`a = b`, 2), and one
+  whose proposition is not a candidate (`P n`, which occurs only as `P ?n`);
+- **combined** (`mixed_*`): with `cases` (`Or.elim` twice, `Exists.elim`, an `Or.elim` of `Nat.lt_or_ge`), `rewrite`
+  (one each) and `induction` (one each).
+
+**Deviation: no `by_contra`.** Core Lean 4.36.0 has no `by_contra` tactic (it is Batteries' and Mathlib's: `by_contra hn`
+gives "unknown tactic"). The proofs use `apply Classical.byContradiction; intro hn`, or `Classical.byContradiction (fun hn
+=> …)` inside a term, which is the term `by_contra` builds. `by_cases` is in core and is used. Each proof uses only
+`intro`, `exact`, `cases`, `induction`, `rw`, `by_cases` and `Classical.byContradiction`, with no `simp`, `omega` or
+`decide`; it compiles on 4.36.0 with no warning.
+
+Above each theorem a comment gives H, the label, the hand count with its breakdown, and for a case split the
+proposition and its candidate status with the reason. The count is as in 9c's benchmark, every node 1. An elimination
+clause of 9b counts 1 with its source clause: 9c-2's `strong_cases` was counted 8 with `Or.elim` and `hz` as two nodes,
+and its proof was at 7. Labels: `byContra` 8, `byCases` 8, `byContra+cases` 2, `byCases+cases` 2, and one each of
+`byContra+rewrite`, `byCases+rewrite`, `byContra+induction`, `byCases+induction`. Hand counts from 4 to 10. Of the 12
+case splits, 11 split on a candidate and 1 (`split_not_candidate`) does not.
+
+`Test/m9b2_bench_manifest.py` (9c-2's script, adapted) writes `eval/m9b2/bench4.jsonl` (key `bench4:<name>`, `thm`,
+area, statement as written, H, label, count, breakdown, `split`, `candidate`, `candidate_reason`). It checks mechanically:
+- H is exactly the qualified constants the proof names, less `Classical.byContradiction`, `Or.inl`, `Or.inr`, `Or.elim`
+  and `False.elim`;
+- the label has `byContra`, `byCases` or `induction` exactly when the proof uses `Classical.byContradiction`,
+  `by_cases` or `induction`;
+- a split line exists exactly when the proof uses `by_cases`, and its proposition is the one after `by_cases h :`;
+- every count is the sum of its breakdown's top-level terms, and at most 10.
+
+md5 (commit `3fda620`, the two files on their own):
+- `Test/MathBench4.lean` `7bcf05fa4c547d9012bde4402b9c5e1c`
+- `eval/m9b2/bench4.jsonl` `6ffe73653ae8965127de42e0ae8de592`
+
+`Test.MathBench4` is added to the `EvalLib` roots of `lakefile.toml` and to `run_all.sh`'s build line, with the manifest
+script (commit `6609a7c`). `solve_by_sat` has not been run on them.
+
+#### Step 3: names and axioms, checked on 4.36.0
+
+- `Classical.em : ∀ (p : Prop), p ∨ ¬p` (p explicit).
+- `@Classical.byContradiction : ∀ {p : Prop}, (¬p → False) → p` (p implicit).
+- `@Classical.byCases : ∀ {p q : Prop}, (p → q) → (¬p → q) → q` (not used: a split is `Or.elim` of `Classical.em`).
+- `@Or.elim : ∀ {a b c : Prop}, a ∨ b → (a → c) → (b → c) → c`.
+- `@absurd : {a : Prop} → {b : Sort u_1} → a → ¬a → b` (not used by the encoding: `False.elim` and the clause of `¬A`
+  do its work, M9_DESIGN 4.1).
+- Lemmas of the benchmark: `Nat.lt_of_not_le : ¬a ≤ b → b < a`, `Nat.le_trans`, `Nat.lt_irrefl : ¬n < n`,
+  `Nat.lt_or_ge : n < m ∨ n ≥ m`, `Nat.lt_or_lt_of_ne : a ≠ b → a < b ∨ b < a` (all as written). `≥`, `>`, `≠` and `¬`
+  are unfolded by the compiler (`Compile.lean`, `unfoldedConsts`).
+- **Axioms.** `Lean.collectAxioms : {m : Type → Type} → [Monad m] → [MonadEnv m] → Name → m (Array Name)` (in `Lean`,
+  `Lean.Util.CollectAxioms`) takes the name of a declaration in the environment and returns the axioms its value and
+  type depend on, transitively. A proof term is checked by adding it as a theorem first (as `#print axioms` does). On
+  4.36.0: `Classical.em` and `Classical.byContradiction` give `#[propext, Classical.choice, Quot.sound]`; a theorem
+  proved with `Classical.byContradiction` gives the same; `⟨h.2, h.1⟩ : B ∧ A` gives `#[]`. So the test of 6.12 is
+  `Classical.choice ∈ collectAxioms n`.
+
+#### The argument (6.12), written before any 9b-2 code
+
+**Two parts of 6.12 do not hold as written. Claude Code stopped here (step 4)** and reports them with the fixes it
+proposes (below, "Parts of 6.12 that do not hold as written"). The argument assumes both fixes.
+
+**Forest objects.** 9b-2 adds, only when its options are on:
+- *byCases.* For each candidate p (below), the **excluded-middle clause** E_p: head `p ∨ ¬p`, no variables, no premises,
+  proof `Classical.em p`, origin `.em`. It is placed in its scope (below). Its **elimination clause** e_p is made by 9b's
+  `Or.elim` machinery, with 9b's fix 1: its two case positions get fresh copies of e_p's frame (root eigenvariables by
+  name). Their case hypotheses are p′ and ¬p′ (a clause with head `False` and one premise position, target p′), with p′
+  the template under the copies. e_p is local where E_p is. With `cases` off, only the E_p get elimination clauses, and no
+  `False.elim` is made.
+- *byContra.* For each proposition position g (not a data position) whose target is not `False`:
+  - the **contradiction rule** k_g, a built-in clause local to g, with head tgt(g), no variables, and one premise F_g. Its
+    proof is `Classical.byContradiction`;
+  - F_g is a goal position with target `False`, no eigenvariables, one Prop binder `¬tgt(g)`, and env the goal frame of
+    g, `Env(g) ∪ eig(g)`;
+  - the hypothesis h_g is the clause of that binder, local to F_g. It has head `False`, no variables, env the goal frame
+    of g, and **one premise whose position is g itself** (the resume premise).
+
+  F_g's target is `False`, so it gets no rule of its own. The only new edge into an existing position is h_g's premise,
+  so the forest stays finite.
+- *Order.* The candidates are read from the forest before any 9b-2 object is added. The case hypotheses of the e_p and
+  the targets of their premise positions are not sources, or a split would make new candidates without end. Then the
+  E_p and e_p are added, and then k_g, F_g and h_g for every proposition position, including the premise positions of
+  the ¬p′ hypotheses.
+
+**Candidates (byCases).**
+- The templates are:
+  - the target of every proposition position;
+  - the head of every clause that is not an elimination clause, a generated rule or a 9b-2 object: H, local
+    hypotheses (with their split paths and `propext` paths), and the case hypotheses of 9b and 9c.
+
+  Following SPEC 4.2 ("opaque atoms"), every target and head is an atom template in its own right, connectives included.
+  Premises are covered as the targets of their positions.
+- A template is kept if it has no clause variable and no level variable (a level variable is a variable of its clause,
+  SPEC 4.3), and is not `True` or `False`.
+- A **copy** v′ in a case position, its `∃` eigenvariable and a 9c field are variables of that case position. Within a
+  case child each has one value, as an eigenvariable has, so they are not clause variables.
+- Templates are deduplicated by equality of `Term`. Templates are first order over static names, with levels normalized
+  (`Level.normalize`, already done by the compiler), so equality is α-equivalence.
+
+**Scope of E_p (question 3).** E_p is placed in the innermost scope whose own variables p uses:
+- **global** if p is ground;
+- **local to the root** if p uses only root eigenvariables;
+- **local to the goal position g** whose own eigenvariables it uses;
+- **local to the case position j** whose own variables it uses (copies, the `∃` eigenvariable, fields). This is fix A,
+  below.
+
+The innermost scope is well defined. Each template comes from one place in the forest, whose frame is a chain of nested
+scopes (env(g) contains the frame of every scope around g), and a deduplicated template has the same variables wherever
+it came from. Root eigenvariables are never copied (9b fix 1), so a case position's own variables are never root ones.
+
+*Which instances a node may use.* An instance of E_p local to g is p under the values of an introducer γ on the node's
+path:
+- **γ entered g:** p under γ's fresh eigenvariables;
+- **γ re-entered g (9c) at a binder b at or before the last of g's binders that p uses:** p under γ's values, with b
+  substituted or later binders fresh.
+
+A re-entry at a binder after p's last binder keeps every value p uses, so its instance is that of a node above it on
+the path. Leaving those re-entries out is only a symmetric duplicate. In the encoding this is 9c's u rule with
+hypPos(E_p) = 1 + the index, among g's own binders, of the last one p uses: u may name a node with ¬rs, or a re-entry
+child of a binder with index < hypPos. Every such instance is a closed proof, `Classical.em` of a proposition whose free
+variables are in scope at the node, so any one of them is a real proof. For a case position, γ is the case child (9b's
+rule u ∧ cl ⇒ zc(γ, j)) and p′ is under γ's copies. For a global E_p there is one instance.
+
+**The proof class (SPEC 2.2, extended over 9b, 9c and 9c-2).** A node solves an instance of a proposition position g:
+the target under the values of g's frame, with a context of hypotheses and eigenvariables. Besides the steps of 9b and
+9c:
+- **Contradiction.** A node α solving an instance I of g, with target T, may apply k_g. Its one child β proves `False`,
+  with α's context plus the hypothesis h : ¬T. Any node δ in β's subtree whose target is `False` may apply h. It may use
+  the h of any such β on its path; there are several when contradictions nest. δ's one child π **resumes g at α′**, the
+  parent of the β that introduced the h used. π solves I(α′) with π's own context (everything introduced on its path),
+  and introduces no binder of g. In Lean, `Classical.byContradiction (fun h => body(β))`, and h applied as
+  `h body(π)`.
+- **Case split.** A node α at any proposition position may apply e_p for an instance p₀ available at α (above). Its two
+  case children resume α's instance, as in 9b, with the hypotheses p₀ and ¬p₀. In Lean,
+  `Or.elim (Classical.em p₀) (fun hp => body₁) (fun hn => body₂)`, with motive the target. E_p may also be applied as an
+  ordinary clause to a target `p₀ ∨ ¬p₀`.
+- The size is the number of nodes: k_g's node 1, β 1, δ 1, π 1. e_p is 1 node with no premise, and each case child 1.
+
+**Question 1: how π resumes g at α, and how it fits 9b's r.** It does not use r.
+- r(α, β) means "β is a case child of α" and forces gp(β, g) for α's g (the resume clause). β of k_g solves F_g, not g,
+  so it has no r. π's parent is δ, not α.
+- π gets gp(π, g) from the ordinary premise clause cl(δ, h_g) ∧ y(δ, π, 0) ⇒ gp(π, g), because h_g's premise position is
+  g.
+- π's slots come from the ordinary parent link of h_g's premise, over every variable of g's goal frame. h_g's frame is
+  env(F_g), which is g's goal frame with the same names, so no copy is needed. **eig(g) is always linked**, whatever
+  frame pruning says, as 9b's resume links are; frame pruning gets below(F_g) ⊇ goalFrame(g) and below(h_g) ⊇
+  goalFrame(g), and the cycle g → k_g → F_g → h_g → g is cut there.
+- The chain that makes π's instance α's, each link an equality under literals the model makes true:
+  1. L(π, goal, v) = L(δ, clause, v): the parent link, under cl(δ, h_g) and y(δ, π, 0);
+  2. L(δ, clause, v) = L(β, goal, v): the introducer link, under u(δ, β) and cl(δ, h_g);
+  3. L(β, goal, v) = L(α, clause, v): k_g's parent link, under cl(α, k_g) and y(α, β, 0);
+  4. L(α, clause, v) = L(α, goal, v): the introducer link of a built-in rule, u(α, α).
+- **A new literal rp(π)**, "π is the premise child of a ¬tgt hypothesis", with its definition in both directions:
+  - cl(δ, h) ∧ y(δ, π, 0) ⇒ rp(π), for each h_g;
+  - rp(π) ⇒ ∨_δ y(δ, π, 0);
+  - rp(π) ∧ y(δ, π, 0) ⇒ ∨_h cl(δ, h);
+  - rp(π) ⇒ rs(π);
+  - rs(π) ⇒ ∨_α r(α, π) ∨ rp(π). This replaces 9b's rs(π) ⇒ ∨_α r(α, π) when byContra is on.
+
+  So π counts as resuming for 9b's two uses of rs: it gets no eigenvariable codes (the constraint is conditioned on
+  ¬rs), and u never names it for a non-built-in local clause of g. It has no r, so 9b's resume gp clause and resume links
+  do not apply to it. With byContra on and `cases` off, rs is allocated, which before was only when the forest has case
+  positions, and the ¬rs conditions of 6.3 and 6.7 are emitted.
+- **9c's sb through the new edge.** For each induction candidate (g, b):
+  - cl(α, k_g) ∧ y(α, β, 0) ∧ sb(α, g, b) ⇒ sb(β, g, b);
+  - cl(δ, h_g) ∧ u(δ, β) ∧ y(δ, π, 0) ∧ sb(β, g, b) ⇒ sb(π, g, b).
+
+  9c's argument, "a slot that holds a substituted term has sb true", is by induction along the path. It extends to the
+  new step: π's slot b is α's (the chain), and sb(α) ⇒ sb(β) ⇒ sb(π), so clause 3 still keeps a rule off a substituted
+  slot. In the model from a proof, sb(β, g, b) has the meaning "α's slot b is substituted", so the clauses hold. sb at β
+  is read by no other clause, since β is not in g.
+
+  6.12 does not mention this. Without it π could apply induction on a substituted slot, which is not a proof of the
+  class. This is part of the argument, not a change to the plan.
+
+**Question 2: which introducer u may name for local clauses of g used inside the case child.** Inside β's subtree, π's
+included:
+- **A non-built-in local clause of g** (its hypotheses, and the E_p local to g): 9b's and 9c's rule, unchanged. u names a
+  node solving g that entered it, or a re-entry child before the clause's binder, and it must be an ancestor of δ. Such a
+  node is α or above it, or a node in π's subtree that solves g again (a re-entry below π). It is never β, which solves
+  F_g (u ∧ cl ⇒ gp(γ, g) fails), and never π (rs). Its free variable is in scope at δ in the Lean term, since the lambda
+  of `byContradiction` is inside it.
+- **A built-in rule of g, k_g included:** only at its own node, which solves g (u(δ, δ); 9b fix 2). π may apply them: an
+  introduction rule of T, or k_g again.
+- **h_g:** a local clause of F_g; u names a node that entered F_g, a β on δ's path. Each is a real hypothesis in scope,
+  and its premise resumes the instance of its own β's parent.
+- **Clauses introduced between β and π** (the `A` of `[A ⊢ False]` in `¬¬A → A`): ordinary locality. Their introducer is
+  an ancestor of π, so π's subtree may use them. In Lean, π is inside their lambdas.
+
+**The encoding, family by family.** The model from a proof: number the nodes breadth first; give each node its cl and
+gp (gp = g for π and for a case child); set y, r, rs, rp, zc and sb to their meanings; set u as in the two questions;
+label every object and slot by its value.
+- **6.1 node assignment.** Unchanged. rp is in no at-most-one group.
+- **6.2 tree shape.** k_g's premise and h_g's premise are ordinary premises (the latter's position is g). rp's definition
+  is a new family, "15 contradiction (resume through ¬tgt)". e_p's cases are 9b's.
+- **6.3 context.** E_p local to g: the u rule with its hypPos. Local to j: 9b's case rule. Global: unchanged. h_g: an
+  ordinary local clause of F_g, introduced by the node that entered F_g. The ¬rs conditions now apply when the forest has
+  case positions *or* contradiction rules.
+- **6.4 matching.** k_g: its head is tgt(g) over its own clause slots, which the introducer link equates with α's goal
+  slots, so it always matches. Built-in, it matches only g. h_g: head `False`, no arguments. E_p: as any clause. e_p:
+  none (elimination).
+- **6.5 decomposition.** New rigid objects: the arguments of k_g's and E_p's heads. Nothing else changes.
+- **6.6 links.** As above (the chain; eig(g) always linked). e_p's case links are 9b's (fix 1).
+- **6.7 eigenvariables, scope and escape.** π gets no code: its slots are α's, with esc ⊆ α's ancestors and α. 9b's
+  induction on node order extends: a ¬tgt premise child's slots are δ's clause slots, which are β's goal slots, which are
+  α's. Scope and escape are unchanged.
+- **6.8 groundness and typing.** π's eigenvariable slots stay candidates (activation gp). Their labels are α's, terms in
+  scope at π. E_p, e_p, k_g and h_g have no clause variables.
+- **6.10 refinements.** Symmetry breaking keeps every edge under a breadth-first renumbering. Pair pruning, candidate
+  pruning and the ladder are unchanged. Frame pruning: as above. Exclusive pairs: no new group.
+
+**Node bounds (6.10.1), extended soundly.**
+- **k_g:** k_g ▷ g only. b(k_g) = d(g), d(F_g) = 1 + d(g), cs(k_g) = 1 + s(F_g).
+- **h_g:** h_g ▷ every position with target `False`. e(h_g) = d(F_g), and cs(h_g) = 1 + s(g). Its premise edge to g
+  gives d(g) ≤ 1 + b(h_g) as a minimum. That never lowers d(g), since b(h_g) ≥ e(h_g) = d(g) + 1.
+- **E_p:** cs = 1, and e = d(g) (local to g), dz(j) (local to j) or 0 (global). **e_p:** 9b's weak bound, cs = 1 + 2.
+- **The cycle** g → k_g → F_g → h_g → g. Both fixpoints of `NodeBounds.compute` relax from infinity, so they handle it:
+  - d is a shortest-path fixpoint;
+  - s is the least size of a finite derivation, a lower bound on every subtree that solves the position, since π's
+    subtree applies some c′ ▷ g.
+
+  So the bound through h_g is not weak, and no code change is needed there.
+- **Why they hold in every model:**
+  - β is at depth ≥ depth(α) + 1 ≥ d(F_g), and so is every introducer of h_g;
+  - π is at depth ≥ depth(δ) + 1 ≥ b(h_g) + 1, and solves g;
+  - a subtree applying h_g has 1 + (π's subtree) ≥ 1 + s(g) nodes;
+  - the early exit is unchanged.
+- **The check on models:** `checkBounds` on every decoded proof, in the tests and the differentials.
+
+**The decoder.**
+- **k_g at α:** `@Classical.byContradiction T (fun h : ¬T => body(β))`, with T the current target. β introduces the
+  binder of F_g, then replays its clause on `False`.
+- **δ applying h_g:** the local clause of β's fvar, `h body(π)`.
+- **π:** replayed as a node of g with the binder values of α (the parent of h's introducer), with no intros, on target
+  T.
+- **E_p:** `Classical.em p₀`, with p₀ the template under the introducer's values: the binder values the decoder keeps
+  per node of g (9c), or a case child's copies.
+- **e_p:** 9b's `Or.elim` with that proof as its major premise.
+- The kernel checks the term. A goal-local clause whose introducer resumes is rejected, as in 9b.
+
+**Exactness for the class.**
+- *Every proof of the class gives a model:* the model above. Each new clause states a fact of the proof: rp's meaning,
+  π's slots equal to α's, sb's meaning, u naming a real introducer the rules allow, E_p's instance from its introducer,
+  and the bounds.
+- *Every model decodes to a proof the kernel accepts:*
+  - 6.1, 6.2 and rp give a tree in which every node with rp is the premise child of an application of some h_g, and every
+    node with rs and no rp is a 9b or 9c case child;
+  - by the chain, π's instance of g is the type of the premise of the hypothesis its parent applies;
+  - u names an introducer in scope (F_g's entering node, or g's entering or re-entry node, or a case child);
+  - escape keeps every fresh eigenvariable in its lambda;
+  - sb keeps induction off substituted slots;
+  - matching, decomposition and groundness are as before.
+
+**Size.**
+- **byContra:** G grows by one position per proposition position (F_g), and C by two (k_g, h_g). The new matching is
+  mostly h_g against `False` targets. rp adds N variables and O(N²·C_h) clauses. The chain's links are ordinary links
+  over g's goal frame. sb adds O(N³) clauses per induction candidate.
+- **byCases:** two clauses and two case positions per candidate. Their matching, links and case links are 9b's.
+
+The sizes of step 7 measure this per family.
+
+**Parts of 6.12 that do not hold as written, and the fixes proposed.**
+
+- **A. The scope of a candidate taken from a case hypothesis.** 6.12 names the case hypotheses of 9b and 9c as sources,
+  and places E_p in three ways: global, local to the root, or local to "the goal position whose eigenvariables it uses".
+  A case hypothesis is compiled over its case position's variables:
+  - the fresh copies of 9b's fix 1, for every non-root frame variable;
+  - `Exists.elim`'s eigenvariable;
+  - 9c's fields.
+
+  So its template, such as `P x` from `∃ x, P x`, or `x ≤ c′` with c′ a copy, is usually neither ground nor over root
+  eigenvariables only, and those variables belong to no goal position. None of the three placements applies.
+
+  **Proposed fix:** a fourth placement. Such an E_p is local to that case position j, as its case hypotheses are,
+  introduced by the case child (9b's rule u ∧ cl ⇒ zc(γ, j)). Its instance is under that child's copies; the elimination
+  clause is local to j too (9b: "one made from a case hypothesis is local to j like it"). This loses nothing and adds no
+  new mechanism. The alternative is to leave such templates out, which would drop every split on a hypothesis obtained by
+  destructuring.
+- **B. The contradiction rule's child is not a 9b case child.** 6.12 calls the rule "an elimination rule with one case
+  child" whose hypothesis is "local to (rule, case child), as 9b's case hypotheses are". In 9b a case child resumes its
+  parent's goal position (r ∧ gp(α, g) ⇒ gp(β, g)), but this child solves `False`, not tgt(g). So it cannot be a 9b case
+  child.
+
+  **Proposed fix:** encode the rule as the built-in clause k_g above. It has head tgt(g) and one premise position F_g,
+  with target `False` and the one Prop binder `¬tgt(g)`. Its child enters F_g, and the hypothesis is the local clause of
+  that binder. The proofs, node counts, Lean term and locality are those of 6.12: F_g is entered only by the children
+  of k_g, so "local to F_g" is "local to (rule, case child)". Only the resume premise of h_g is new (question 1).
+
+Everything else in 6.12 holds as written, with the choices stated above:
+- byContra on proposition positions only;
+- connective targets and heads as opaque atoms;
+- copies counted as case variables;
+- candidates read before 9b-2's own objects;
+- sb carried through the new edge;
+- the bounds unchanged in code.

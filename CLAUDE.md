@@ -152,8 +152,10 @@ Requirements:
     (M9_PLAN 6.7, decision 2), swap off, one run per shard. The time limits are unchanged (solver 20 s per call,
     N loop 120 s, watchdog 300 s), and results are compared only within one machine: a stage that compares with an
     earlier one reruns its baseline here, at the same limits and cap (decision 3).
-  Leave at least 3 GB more for everything else on the machine (1.5 GB on the old one), so on the current machine
-  (15 GiB) never raise the cap above 10 GB. Set `vm.overcommit_memory = 1` (NOTES.md, "7b: full run on the test
+  Leave at least 3 GB more for everything else on the machine (1.5 GB on the old one). Since the memory upgrade of
+  6 December 2026 (31 GiB; NOTES.md, "The test machine's memory upgrade") the machine's ceiling is **24 GB** (owner's
+  decision, about 7 GiB left for the system, Firefox and Claude Code); it was 10 GB with 15 GiB. The ceiling is not the
+  cap: 9b-2 stays at 10 GB as pre-registered, and the cap of later stages (milestone 10) is set by an amendment. Set `vm.overcommit_memory = 1` (NOTES.md, "7b: full run on the test
   machine"): in heuristic mode, forks of `lake` and of the shard are refused with ENOMEM.
 - The milestone 7 machine checks (corpus determinism, the 36 named cases, `eval/test_runs/`'s resume and
   OOM scripts) need the archived data: run them in an `m7-data` worktree. The corpus md5 sums (header line
@@ -165,7 +167,7 @@ machine's specs in NOTES.md before a full run.
 
 **The test machines.** Up to 9b: an Intel Core i7-10510U laptop, 7.5 GiB, NVMe (NOTES.md, "7b: full run on the test
 machine"). **From 9b-m on** (M9_PLAN 6.6, decision 3): a second computer used only for computation, an Intel Core
-i7-3930K (6 cores, 12 threads, 3.2 to 3.8 GHz), 15 GiB of memory, 2 GiB of swap, Arch Linux, the tree on a rotating
+i7-3930K (6 cores, 12 threads, 3.2 to 3.8 GHz), 15 GiB of memory (31 GiB since 6 December 2026), 2 GiB of swap, Arch Linux, the tree on a rotating
 disk (NOTES.md, "9b-m"). While runs go, only Firefox, htop and Claude Code run beside them. Results from the two
 machines are compared only through 9b-m's calibration, since the solver's time limits depend on the machine. On it:
 elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `/etc/sysctl.d/99-overcommit.conf`,

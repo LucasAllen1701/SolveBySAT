@@ -6126,3 +6126,14 @@ which changes 6.10's specification:
 
 Regression: `Test/run_all.sh` (milestones 0 to 9c-2) exit status 0 on 6 December 2026, 496 min, tree `b72dce1`
 (`eval/m9c2/run_all_end.log`).
+
+### The test machine's memory upgrade (6 December 2026)
+
+- The owner upgraded the memory of the 9b-m machine: `MemTotal` 32,803,980 kB (31.3 GiB; `free -h` 31Gi), about
+  1.8 GiB in use before any run; swap unchanged (2 GiB partition). Kernel 7.3.6-arch1-2. The cgroup still delegates
+  `cpu memory pids`, and `vm.overcommit_memory` is still 1.
+- **Owner's decision.** The machine's ceiling for the cap is now **24 GB**, leaving about 7 GiB for the system, Firefox and
+  Claude Code (it was 10 GB, with 15 GiB). The ceiling is not the cap: **9b-2 stays at 10 GB** as pre-registered (6.7,
+  decision 2; 6.12), so its comparisons with 9a-5's `strict_B` and `strict_R` (10 GB) stay at the same cap (decision 3).
+  The cap for later stages (milestone 10's final evaluation) will be set by an amendment. `MemorySwapMax=0` and one run
+  at a time are unchanged.

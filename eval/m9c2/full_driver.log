@@ -26,3 +26,4 @@ crash(shard, oom) on main:A/Vector.right_distrib
 shard 2: done; 155 results; 7280 s
 shard 3: done; 205 results; 7644 s
 shard 4: done; 255 results; 9182 s
+shard 5: done; 305 results; 11317 s

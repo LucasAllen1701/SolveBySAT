@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9c-2 are complete (sections 2 to 5, amendments 6.1 to 6.12). 9b-2, case splits on a proposition and proof by contradiction, is planned and pre-registered in 6.12. Then the close of milestone 9, and milestone 10, the last (6.11).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9c-2 are complete (sections 2 to 5, amendments 6.1 to 6.13). 9b-2, case splits on a proposition and proof by contradiction, is planned and pre-registered in 6.12, with two fixes in 6.13. Then the close of milestone 9, and milestone 10, the last (6.11).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -1212,3 +1212,45 @@ If any part of this plan does not hold as written, Claude Code stops and reports
   It states facts.
 
 **After 9b-2,** milestone 9 closes (6.11).
+
+### 6.13 Two fixes to 9b-2's plan, before any 9b-2 code, and the memory upgrade (6 December 2026)
+
+**The memory upgrade.** On 6 December 2026, the test machine's memory was raised from 15 GiB to 31 GiB (`free -h`: 31Gi total, 2.0Gi swap). The owner's decision:
+
+- the machine's ceiling is 24 GB, which leaves about 7 GiB for the system, Firefox and Claude Code;
+- **9b-2 stays at the pre-registered 10 GB**, because its regression compares with 9a-5's runs at 10 GB (6.7, decision 3);
+- the cap for milestone 10's final evaluation, which reruns its own baselines, is set by a later amendment;
+- `MemorySwapMax=0` and one run at a time are unchanged.
+
+CLAUDE.md and NOTES.md record this (`87ff8ee`).
+
+**The stop.** Claude Code stopped at step 4 of the 9b-2 prompt, as that step requires, because two parts of 6.12 do not hold as written. Steps 1 to 3 were done:
+
+- the plan's edit (`daf7870`);
+- the benchmark `Test/MathBench4.lean` and `eval/m9b2/bench4.jsonl`, committed before any 9b-2 code (`3fda620`). 11 of its 12 case splits are on a candidate;
+- the names and axioms. `Lean.collectAxioms` reports `Classical.choice` for a proof by contradiction, and nothing for a constructive one.
+
+**A deviation, accepted.** Core Lean 4.36 has no `by_contra` tactic; it comes from Batteries and Mathlib. The benchmark's proofs use `apply Classical.byContradiction; intro hn`, which builds the same term. Milestone 10's user documentation says so.
+
+**Fix A: excluded-middle clauses for candidates from case hypotheses.** 6.12 takes candidates from the case hypotheses of 9b and 9c. But it places each `p ∨ ¬p` clause in only three ways: global, local to the root, or local to a goal position. A case hypothesis such as `P x`, from `∃ x, P x`, uses the case position's own variables: the `∃` variable, the fresh copies of 9b's fix 1, or 9c's fields. None of the three placements fits.
+
+**The fix.** Such a clause is local to that case position, introduced by the case child, as its case hypotheses are (9b's rule). The alternative, leaving these candidates out, would drop every split on a hypothesis that came from destructuring, which is a common move.
+
+**Fix B: proof by contradiction as a built-in clause of `g`.** 6.12 describes the rule as an elimination rule with one case child. But a 9b case child resumes its parent's goal, and this one must prove `False`.
+
+**The fix.** The rule is a built-in clause of `g`, as `Classical.byContradiction` is stated:
+
+- its head is `tgt(g)`;
+- its one premise is a new position with target `False` and the hypothesis `¬tgt(g)`. That hypothesis is a clause with head `False` whose premise resumes `g` at the node that applied the rule.
+
+The proofs, the node counts, the Lean term and the locality are those of 6.12.
+
+**The argument** (NOTES.md, "9b-2", `fb8bb88`) answers 6.12's three questions, with both fixes:
+
+1. **The resume of `¬tgt(g)`'s premise.** Its premise child gets `g` through an ordinary premise, not through 9b's `r`. Its slots equal those of the node that applied the rule, through equality links, with `eig(g)` always linked. A new literal marks the child as resuming. **9c's substituted-slot literal is carried along this edge,** so that an induction never applies to a substituted slot. 6.12 did not say this, and the argument adds it.
+2. **`u` inside the case child** names the node that entered or re-entered `g`, as in 9b and 9c. It never names the case child or a resuming node.
+3. **Locality of an excluded-middle clause.** It sits in the innermost scope whose variables it uses. A re-entered goal position is handled through 9c's hypothesis positions.
+
+The node-bound fixpoints already handle the new cycle, so their code does not change.
+
+**Decision** (the owner, 6 December 2026): **fixes A and B are accepted,** with the argument's answers. The argument is committed before step 5.

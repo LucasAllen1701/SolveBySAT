@@ -6095,3 +6095,24 @@ which changes 6.10's specification:
   driver logs and `STATUS.md` removed (`c1833f4`); its runs stay at `b8e0506`. `eval/m9c2/report.py` reads both from git
   history for EVAL9C2.md's section on the first evaluation (part of its data guard). The specs, expectations, settings
   and limits are unchanged (their md5 sums as in step 7's setup).
+
+#### Step 7 again, and step 8: the evaluation after the fix (`eval/m9c2/EVAL9C2.md`)
+
+- **Pilot** (5 runs per part, 09:03): no stop; projection 4.7 h for the runs (F2 2.3 h, R 2.4 h), under 6.10's 48 h, so
+  the full run started detached at 09:11 (`Test/m9c2_full.sh`). Runs, sizes and the final `check` ended by 19:30 with
+  **1729 records and 0 stops** (`a922da7`).
+- **Outcomes.** B3: every option off 0 of 24; `induction` with the 9c-2 options 22; with `iffEq`, `rewrite`, `cases` too,
+  **24 of 24**. Each B3 proof at its hand count, except `strong_cases` (hand count 8, found at 7 with `cases`); the two
+  missing in `B3_ind` are `strong_cases` and `vector_rewrite`, labelled as needing `cases` and `rewrite`. Listed
+  principles in the proofs: `Nat.strongRecOn` (7), `Nat.caseStrongRecOn` (1), `Fin.induction` (1); all 8 listed
+  principles of B3 pass the shape test. F2: **0 of 139 proved** (100 timeouts, 32 no proof up to 10, 7 oom); 104
+  listed rules left out as covered by a rule already made (6.10's cover check). B2: 37 of 40, each at 9c's N.
+  R: 190 of 400, all at 9c's N; one lost, `main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5`, proved at
+  N = 3 in 9c and now a timeout at N = 3 (a resource limit at the same N, not an UNSAT, so not a stop).
+- **Sizes at N = 5** (countOnly, 9c's setting against 9c-2's): R ×1.012 in all (322 of 400 specs unchanged; per spec at
+  most ×2.70); F2 ×1.017 (112 of 139 unchanged). The F2 maximum, ×80546, is
+  `String.Slice.Pattern.Model.IsRevMatch.exists_isLongestRevMatch`: in 9c's setting the root's size bound exceeds 5,
+  so its CNF is the early exit's single clause; with `inductionProofFields`, `String.Slice` and `String.Slice.Pos`
+  become candidates, and their case rules make the root reachable (80,546 clauses).
+- **The report** (`python3 eval/m9c2/report.py`): written three times, byte-identical (md5 `addf574c38a9…`), twice under
+  `PYTHONHASHSEED` 1 and 987. Its first section records the first evaluation, its stop and where its data is.

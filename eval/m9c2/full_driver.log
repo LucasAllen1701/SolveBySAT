@@ -27,3 +27,5 @@ shard 2: done; 155 results; 7280 s
 shard 3: done; 205 results; 7644 s
 shard 4: done; 255 results; 9182 s
 shard 5: done; 305 results; 11317 s
+crash(shard, oom) on main:A/List.append_right_inj
+shard 6: done; 355 results; 14348 s

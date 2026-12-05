@@ -12,3 +12,6 @@ shard 0: done; 55 results; 3633 s
 crash(shard, oom) on main:A/Vector.map_extract
 crash(shard, oom) on main:A/Array.filter_append
 shard 1: done; 105 results; 7084 s
+crash(shard, oom) on main:B/Std.DTreeMap.Internal.Impl.Const.aux_size_modify/14
+crash(shard, oom) on main:B/Array.append_inj/1
+shard 2: done; 139 results; 9550 s

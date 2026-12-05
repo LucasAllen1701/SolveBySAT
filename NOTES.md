@@ -6203,8 +6203,10 @@ script (commit `6609a7c`). `solve_by_sat` has not been run on them.
 
 #### The argument (6.12), written before any 9b-2 code
 
-**Two parts of 6.12 do not hold as written. Claude Code stopped here (step 4)** and reports them with the fixes it
-proposes (below, "Parts of 6.12 that do not hold as written"). The argument assumes both fixes.
+**Two parts of 6.12 did not hold as written. Claude Code stopped here (step 4)** and reported them with the fixes it
+proposed (below, "Parts of 6.12 that do not hold as written"). The owner accepted both fixes, the argument's answers
+(the substituted-slot literal carried along the resume edge included) and the `by_contra` deviation (M9_PLAN amendment
+6.13, 6 December 2026). The argument assumes both fixes.
 
 **Forest objects.** 9b-2 adds, only when its options are on:
 - *byCases.* For each candidate p (below), the **excluded-middle clause** E_p: head `p ∨ ¬p`, no variables, no premises,
@@ -6317,7 +6319,8 @@ the target under the values of g's frame, with a context of hypotheses and eigen
   is read by no other clause, since β is not in g.
 
   6.12 does not mention this. Without it π could apply induction on a substituted slot, which is not a proof of the
-  class. This is part of the argument, not a change to the plan.
+  class. This is part of the argument, accepted in 6.13, which adds a mutation check that drops it and a test where it
+  matters (an induction inside a contradiction).
 
 **Question 2: which introducer u may name for local clauses of g used inside the case child.** Inside β's subtree, π's
 included:
@@ -6405,7 +6408,7 @@ label every object and slot by its value.
 
 The sizes of step 7 measure this per family.
 
-**Parts of 6.12 that do not hold as written, and the fixes proposed.**
+**Parts of 6.12 that do not hold as written, and the fixes (accepted in 6.13).**
 
 - **A. The scope of a candidate taken from a case hypothesis.** 6.12 names the case hypotheses of 9b and 9c as sources,
   and places E_p in three ways: global, local to the root, or local to "the goal position whose eigenvariables it uses".

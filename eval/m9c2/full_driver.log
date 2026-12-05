@@ -9,3 +9,6 @@ crash(shard, oom) on main:A/Fin.add_one_lt_iff
 crash(shard, oom) on main:A/Std.ExtDTreeMap.Const.size_insertMany_list_le
 crash(shard, oom) on main:A/Std.ExtDHashMap.Const.get?_insertMany_list_of_mem
 shard 0: done; 55 results; 3633 s
+crash(shard, oom) on main:A/Vector.map_extract
+crash(shard, oom) on main:A/Array.filter_append
+shard 1: done; 105 results; 7084 s

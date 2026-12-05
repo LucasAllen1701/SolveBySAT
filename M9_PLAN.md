@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9c are complete (sections 2 to 5, amendments 6.1 to 6.11). 9c-2, listed induction principles and types with proof fields, is pre-registered in 6.10, and its evaluation is redone after the fix of 6.11. Then 9b-2, the close of milestone 9, and milestone 10, the last (6.11).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9c-2 are complete (sections 2 to 5, amendments 6.1 to 6.12). 9b-2, case splits on a proposition and proof by contradiction, is planned and pre-registered in 6.12. Then the close of milestone 9, and milestone 10, the last (6.11).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -1076,3 +1076,139 @@ Step 7 then stopped, in group F2, on `main:A/Lean.Grind.Field.zpow_add_one`, wit
   - a final evaluation with the defaults;
   - user documentation;
   - the owner's own testing of `solve_by_sat` before it ships, with fixes from that testing.
+
+### 6.12 After 9c-2: 9b-2 is planned (6 December 2026)
+
+**9c-2 record.** NOTES.md ("9c-2") and `eval/m9c2/EVAL9C2.md` have the details. The stage was checked independently:
+
+- M9_PLAN.md and M9_DESIGN.md on `m9` have the md5 sums given;
+- the third benchmark was committed before the argument and the code, and the earlier benchmarks are unchanged;
+- EVAL9C2.md regenerates byte-identically;
+- the comparisons with 9c recompute from the results files;
+- the checks of 6.11 and the final `run_all` exited with status 0.
+
+What it found:
+
+- **Group B3** (24 goals): off 0; `induction` with `inductionUsing` and `inductionProofFields` 22; with `iffEq`, `rewrite` and `cases` too, 24.
+  - Every proof is at its hand count, except `strong_cases`, which is at 7 against 8.
+  - The principles used are `Nat.strongRecOn` (7 proofs), `Nat.caseStrongRecOn` and `Fin.induction`.
+- **Group F2** (139): 0 proved.
+  - Of its 54 family 2 obstacles, 28 pass the shape test. 21 of the 26 rejected have a motive of 2 to 6 arguments.
+  - 104 listed rules were left out, as covered by 9c's default rule.
+- **Regression.**
+  - B2: 37 of 40, each at 9c's N.
+  - R: 190 against 191, with one goal lost to a timeout at the same N.
+- **Sizes at N = 5:** R 1.012 times 9c's, F2 1.017 times (median 1.000).
+- **The instance count of 6.11.** 9c's candidate binders included 29 instances (R 20, F2 9), used in 0 proofs.
+- **Heartbeats.** Listing `Nat.strongRecOn` adds rules on every `Nat` binder. It roughly doubles the heartbeats of two suite calls.
+
+**Decisions** (the owner, 6 December 2026):
+
+1. **9c-2 is accepted.** `inductionUsing` (empty) and `inductionProofFields` (off) keep their defaults until the end of milestone 9.
+2. **9b-2 is built** as planned below, with three choices:
+   - **Case splits on a proposition** are built on 9b: excluded middle, `p ∨ ¬p`, is given as a clause for each candidate `p`, and 9b's `Or.elim` makes the cases.
+   - **Candidates** are the proposition atoms of the problem that contain no clause variable. Atoms with clause variables are a later extension, recorded in `claude/LATER.md`.
+   - **Proof by contradiction is a rule of its own** (M9_DESIGN 4.1), taking one node. Built from excluded middle, it would take about three.
+3. **Both options are off by default, and stay so.** The user decides whether `solve_by_sat` looks for a classical proof or only a constructive one. With both off, the tactic adds no classical axiom of its own; the lemmas in H keep their own axioms.
+
+**9b-2, planned and pre-registered.**
+
+**What is built.**
+
+- **The options** are `solve_by_sat.byCases` and `solve_by_sat.byContra` (default false), also `(byCases := true)` and `(byContra := true)` in the tactic call. They are independent of each other and of `cases`.
+- **Case splits (`byCases`).**
+  - **The candidates** are the atom templates of the forest after preprocessing (SPEC 4.1), that is:
+    - the targets of the goal positions;
+    - the heads and premises of the clauses: H, local hypotheses, and the case hypotheses of 9b and 9c.
+
+    A candidate contains no clause variable, and is not `True` or `False`. Generated rewrite rules are not a source of candidates. Candidates are deduplicated up to α-equivalence, after `Level.normalize`.
+  - **For each candidate `p`,** there is a clause `p ∨ ¬p` with no premises and the proof `Classical.em p`. It is local where `p`'s variables are in scope:
+    - global, if `p` is ground;
+    - local to the root, if it uses the root's eigenvariables;
+    - local to the goal position whose eigenvariables it uses.
+  - **Its elimination clause** is made by 9b's `Or.elim` machinery, whether or not `cases` is on. With `cases` off, only these clauses get elimination clauses. The case hypotheses are `p`, and `¬p` (a clause with head `False` and premise `p`).
+- **Proof by contradiction (`byContra`).** For each goal position `g` whose target is not `False`, there is an elimination rule with one case child.
+  - **The case child** solves `False` with a local hypothesis `¬tgt(g)`: a clause with head `False` whose one premise **resumes `g` as it stood at the node α that applied the rule**. The premise child's goal slots are linked to α's.
+  - **It applies** at any node in `g`: one that entered, resumed or re-entered it.
+  - **The hypothesis** is local to (rule, case child), as 9b's case hypotheses are.
+  - **The decoder** builds `Classical.byContradiction (fun h => p)`. Every name is checked against the toolchain.
+- **Node bounds** (SPEC 6.10.1) are extended soundly to the new edges, including the resume edge from a premise child. Weak bounds are acceptable. The argument is written in NOTES.md and checked on models.
+- **Unchanged.** With both options off, the CNF is 9c-2's.
+
+**The argument first,** in NOTES.md ("9b-2"), before any 9b-2 code. It covers:
+
+- the proof-class rules (SPEC 2.2 extended);
+- the encoding;
+- why it is exact for the class.
+
+It must settle three questions:
+
+- how a premise child of `¬tgt(g)` resumes `g` at the introducing node α, and how this fits 9b's resume literal `r` and its links;
+- which introducer `u` may name for local clauses of `g` used inside the case child;
+- the locality of the excluded-middle clauses over a goal position's eigenvariables.
+
+If any part of this plan does not hold as written, Claude Code stops and reports, as in 9b, 9c and 9c-2.
+
+**Tests.**
+
+- **The off-switch.** With `byCases` and `byContra` off:
+  - the 54 encodings;
+  - 9c-2's CNFs for 20 fixed specs with every earlier milestone 9 option on;
+
+  each byte-identical.
+- **Lean tests** in `Test/M9b2Lean.lean`, each at its least N with its minimality check, and each failing with the no-proof message when its option is off:
+  - by contradiction: `¬¬A → A`; `(¬B → ¬A) → A → B`; an order fact on `Nat` proved by contradiction from listed lemmas;
+  - by cases: `(A → B) → (¬A → B) → B`; a split on `x ≤ y` for the goal's `x` and `y`, with listed `Nat` lemmas; a split on an equation `a = b`; one combined with `rewrite`;
+  - **axioms:** for a test proved with both options off, `collectAxioms` reports no `Classical.choice`. For one proved with `byContra`, it does.
+- **Differentials.** Extend `Reference.lean` with the excluded-middle clauses and the contradiction rule. Add generators with negations and `False`. 0 mismatches at every N up to 5.
+- **Mutation checks.** Each must give mismatches or a decoder rejection, never a proof the kernel accepts:
+  - the premise of `¬tgt(g)` linked to the case child's slots instead of α's;
+  - `¬tgt(g)` usable outside its case child;
+  - the decoder's excluded middle on `¬p` in place of `p`.
+- **The Lean suite** with both options on: no proof lost, and every proof at the same least N or lower.
+
+**A benchmark of classical proofs.** `Test/MathBench4.lean` and `eval/m9b2/bench4.jsonl` are written and committed, with their md5 sums recorded, **before any 9b-2 code**. The earlier benchmarks are unchanged.
+
+- **Size and areas.** 24 goals, 8 in each of three areas:
+  - proof by contradiction, in logic and orders;
+  - case splits on a proposition, in logic, orders and equalities;
+  - classical proofs combined with `cases`, `rewrite` or `induction`.
+- **Each goal has:**
+  - a Lean proof using `by_contra`, `by_cases`, `absurd` and the moves of the earlier benchmarks;
+  - its H;
+  - a label;
+  - a hand count of nodes, worked out before any code;
+  - **for a case split:** whether its proposition is a candidate under the rule above. Goals whose proposition is not a candidate are allowed, and are labelled so.
+- No outcomes are pre-registered. N is at most 10.
+
+**The evaluation** (the limits and cap of 6.8; node bounds, exclusive pairs and `rewriteTrim` on):
+
+- **Group B4, the new benchmark,** in four settings:
+  - every milestone 9 option off;
+  - `byContra`, `byCases`;
+  - `iffEq`, `rewrite`, `cases`, `byContra`, `byCases`;
+  - the same with `induction`.
+- **Group F3: corpus goals with classical obstacles.** The main-run goals that the compiler accepted, not proved in milestone 7, whose E5 obstacles all lie in families 3A, 1 and 2, with at least one classical constant. The classical constants are `Classical.byContradiction`, `Classical.byCases`, `Classical.em`, `Decidable.byContradiction`, `Decidable.byCases`, `Decidable.em`, `Classical.not_not` and `Decidable.not_not`.
+  - Claude Code computes the population with E5's classification code and records its size per tier.
+  - The sample is up to 100 per tier, ranked by the SHA-256 of `"90601:<key>"`, ascending, ties broken by the key; all of them if fewer.
+  - The settings are `iffEq`, `rewrite`, `cases`, `byContra` and `byCases`.
+- **Regression:**
+  - group B, 9b's benchmark: `B_all` with `byContra` and `byCases`, against 9a-5's `strict_B`;
+  - group R: 9b's settings with both options, against 9a-5's `strict_R`.
+- **Sizes.** The `countOnly` counts at N = 5 for groups R and F3, with and without both options. Also record the number of `byCases` candidates per spec.
+- **Stop rules:**
+  - a decoder failure, or an internal error;
+  - **groups B and R:** at an N that both runs answered, the baseline's answer SAT and 9b-2's UNSAT;
+  - **group F3:** a proof that uses no elimination clause, contradiction rule, excluded-middle clause, induction rule, generated rule or `propext` path, at an N where milestone 7's answer was UNSAT.
+- **Pilot and projection.** Run 5 runs of each part first, then project the whole stage. If the projection exceeds 48 hours, propose a reduction and wait.
+- **The report.** `eval/m9b2/EVAL9B2.md`, from the data files alone, with a data guard, regenerating byte-identically. It covers:
+  - outcomes per group and setting, and proved at N;
+  - the rules used, by kind;
+  - the benchmark goal by goal, with its label, hand count and candidate status;
+  - the `byCases` candidates per spec;
+  - the clauses added per family;
+  - groups B and R against 9a-5.
+
+  It states facts.
+
+**After 9b-2,** milestone 9 closes (6.11).

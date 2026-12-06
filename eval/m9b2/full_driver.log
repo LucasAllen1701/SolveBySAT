@@ -18,3 +18,4 @@ shard 5: done; 305 results; 12855 s
 shard 6: done; 355 results; 16183 s
 shard 7: done; 400 results; 16312 s
 sizes chunk 0: 40 records, 257 s
+sizes chunk 1: 80 records, 109 s

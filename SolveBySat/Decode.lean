@@ -210,7 +210,11 @@ def instantiateClause (C : Compiled) (n : SkelNode) : DecodeM (Expr × Expr × A
         info.names.mapM fun (v : String) => match V[v]? with
           | some x => pure x
           | none => throwError "node {a}: {v} has no value at the introducing node {γ} of {cl.name}"
-      let p₀ := info.p.replaceFVars info.fvars vs
+      -- the universe parameters that are level variables of the forest: fresh level metavariables, fixed by the
+      -- values' types (`check`), before the values go in (their own universe parameters are the goal's)
+      let us ← info.levelParams.mapM fun _ => mkFreshLevelMVar
+      let p₀ := (info.p.instantiateLevelParams info.levelParams.toList us.toList).replaceFVars info.fvars vs
+      unless us.isEmpty do check p₀
       pure (mkApp (mkConst ``Classical.em) (if C.opts.emMutant then mkNot p₀ else p₀))
   -- the statement as compiled: a constant's type is preprocessed (levels normalised with
   -- its own parameter names) before its parameters become level metavariables

@@ -68,6 +68,55 @@ theorem m9b2_split_rewrite (a b : Nat) (P : Nat → Prop) (ha : P a) (h : a ≠ 
 theorem m9b2_split_case (C : Prop) (Q : Nat → Prop) (h : ∃ x, (Q x → C)) (h2 : ∀ x, ¬ Q x → C) : C := by
   solve_by_sat [] (nodes := 7) (cases := true) (byCases := true)
 
+/-! ### A candidate with a level variable (found by `run_all` after step 6)
+
+A case position copies a constant's universe variables like its term variables, so a candidate from a case
+hypothesis can have a level variable (here `?u`, the universe of `lvlEx`'s `α`). Before the fix, its
+excluded-middle clause was compiled without the level variables in force: the universe came back as the fixed
+level `u`, the case hypothesis's head check refused it, and the compiler raised an internal error (M9Lean's
+`liberalFix9a5` goal, below). The decoder gives such a universe a fresh level metavariable, fixed by the values'
+types. -/
+
+section levels
+universe u
+
+def Goal9b2 : Prop := True
+theorem lvlEx {α : Type u} (a : α) : ∃ x : α, (x = a → Goal9b2) := ⟨a, fun _ => trivial⟩
+
+-- the split on `x = a`, local to the case position of `lvlEx a`, with `x : Nat` and the level `?u := 0`. Not at its
+-- least N: at 7 the split is on the root target `Goal9b2` (a split on the root target is always possible where the
+-- split inside the case is, at no more nodes), so the test is at 8, where the solver's proof uses the case's split;
+-- `#print` pins it
+theorem m9b2_split_level (a : Nat) (h2 : ∀ x : Nat, x ≠ a → Goal9b2) : Goal9b2 := by
+  solve_by_sat [lvlEx] (nodes := 8) (cases := true) (byCases := true)
+
+/--
+info: theorem M9b2Lean.m9b2_split_level : ∀ (a : Nat), (∀ (x : Nat), x ≠ a → Goal9b2) → Goal9b2 :=
+fun a h2 =>
+  Exists.elim (lvlEx a) fun x x_1 =>
+    Exists.elim (lvlEx a) fun x x_2 => Or.elim (Classical.em (x = a)) (fun x => x_2 x) fun x_3 => h2 x fun a => x_3 a
+-/
+#guard_msgs in
+#print m9b2_split_level
+
+-- without `byCases`, no proof at 9
+/-- error: solve_by_sat: no proof with at most 9 nodes exists in the class -/
+#guard_msgs in
+example (a : Nat) (h2 : ∀ x : Nat, x ≠ a → Goal9b2) : Goal9b2 := by
+  solve_by_sat [lvlEx] (nodes := 9) (cases := true)
+
+end levels
+
+-- M9Lean's `liberalFix9a5` goal with `byCases`: its candidates include `∃ h : i < l.length, l[i] = a` (from the case
+-- hypothesis of `List.getElem_of_mem`'s `∃`, with the universe of `α` a level variable); no internal error, and the
+-- same answer as without the option
+/-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+example {α} {a : α} {l : List α} (h : a ∈ l) : ∃ n : Nat, l[n]? = some a := by
+  solve_by_sat [List.getElem?_eq_getElem, List.getElem_of_mem] (nodes := 1) (iffEq := true) (rewrite := true)
+    (rewriteLiberal := true) (cases := true) (byCases := true)
+
 /-! ### An induction inside a contradiction (6.13) -/
 
 -- the step `P (k + 1)` (a re-entry with `n := k + 1`) by contradiction: `hs k` refutes `P k`, the induction

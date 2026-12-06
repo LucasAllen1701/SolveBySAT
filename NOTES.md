@@ -6595,6 +6595,41 @@ Everything else in 6.12 holds as written, with the choices stated above:
 - **Driver stop rules** (`m9b2-selftest`, in `run_all.sh`): 33 hand-made cases and the stop line of every code, 41
   of 41 pass.
 
+#### Step 6: `run_all.sh`, and a bug it found
+
+- `Test/run_all.sh` on `5d4f47f` (12:40 to 23:42, 661 min): **exit status 1** (`eval/m9b2/run_all_step6.log`). Every
+  part before 9b-2's passed; in the 9b-2 block the off-switch, `test_m9b2diff`, `M9b2Lean.lean` and the stop rules
+  passed, and the Lean suite failed: `FAIL on Test/M9Lean.lean: a decoder, internal or model-check error`.
+- **The bug.** M9Lean 1091 (`liberalFix9a5`: `∃ n, l[n]? = some a` from `a ∈ l` with `List.getElem_of_mem`, `cases`
+  and the liberal rules, N = 1) gave, with `byCases`, `solve_by_sat: internal: the excluded-middle clause of
+  ∃ h : ?i < List.length.{?u_1} ?l, … has the case hypothesis ∃ h : ?i < List.length.{u_1} ?l, …`. The candidate
+  comes from the case hypothesis of `List.getElem_of_mem`'s `∃`; a case position copies the constant's universe
+  variables as it copies its term variables, so the template has the level variable `?u_1`. `recordAtom` kept the
+  expression and its local context but not the `levelMap` in force, so `addEmClauses` compiled `p ∨ ¬p` with the
+  universe as the fixed level `u_1`, and its check (the case hypothesis is the candidate) refused it. Before the step 5
+  review's change (an internal error is raised, not recorded as a candidate left out) the candidate would have been
+  left out without a word. At 800000 heartbeats the suite did not reach this call (`M9Lean.lean` stopped at
+  `m9b_nested`'s timeout), so the first suite run did not show it.
+- **The fix** (compiler and decoder, nothing in the encoder; `33b400d`): `recordAtom` keeps the `levelMap`, and
+  `addEmClauses` compiles under it, so the clause's template is the candidate's. `EmInfo.levelParams` lists the
+  universe parameters of `p` that are level variables. The decoder gives them fresh level metavariables before the
+  values go in, and `Lean.Meta.check p₀` fixes them from the values' types. With `byCases` off nothing changes
+  (`recordAtom` returns at once).
+- **Tests** (`Test/M9b2Lean.lean`): the goal of M9Lean 1091 with `byCases`: no proof at 1, as without it (before the fix:
+  the internal error). `m9b2_split_level`: a split on `x = a` local to the case position of `lvlEx a` (a constant with a
+  universe parameter), the level variable's value fixed at the decoder (`?u := 0`), kernel-checked, with `#print`
+  pinning the term, and no proof at 9 without `byCases`. **It is not at its least N, a deviation from the step 6 rule
+  for the other tests:** at 7 the proof splits on the root target `Goal9b2`, and such a split is possible wherever the
+  case's split is, at no more nodes, so no goal of this kind has the case's split at its least N. The test is at 8,
+  where the solver's proof is the case's split.
+- The Lean suite at 3200000 in that run (before the fix): 301 calls; 107 proved at the same least size, 1 lower
+  (`M9Lean.lean` 350: 5 off, 4 on); 9 expected failures that became proofs (M9b2Lean's six, and M9Lean 347, 385 and
+  1028); 168 no proof in both; 14 other errors in both; 2 other outcomes changed (the bug above, and M9c2Lean 195's
+  mutant message, as at 800000). `m9b_nested` now runs to the end in both settings.
+- **The rerun.** The fix changes only what runs with `byCases` on. The parts of `run_all.sh` before the 9b-2 block
+  run with both options off, so the block is rerun alone on the fixed code (`eval/m9b2/run_9b2_block.log`; the lines
+  of `run_all.sh`, verbatim). The whole of `run_all.sh` runs again at step 9 for the end record.
+
 #### Step 7: the evaluation's setup (before any run)
 
 - **Group F3 is empty** (`python3 Test/m9b2_setup.py inputs ../m7-data`, E5's own code on `m7-data`, whose E5 3A-only

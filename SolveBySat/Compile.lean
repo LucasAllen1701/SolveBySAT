@@ -270,6 +270,9 @@ structure EmInfo where
   scope : Forest.EmScope := .global
   clause : Nat := 0
   template : Term := default
+  /-- The universe parameters of `p` that are level variables of the forest (a case position's copies of a
+  constant's universe variables); the decoder gives them fresh level metavariables. -/
+  levelParams : Array Name := #[]
   deriving Inhabited
 
 /-- 9a-2: what the selection found and what was built (M9_PLAN 3.3's records). -/
@@ -399,7 +402,8 @@ structure CState where
   /-- 9b-2 (only with `byCases`): the expression of each target and head template, first occurrence, in its local
   context, with the kinds of its free variables (`none` if one is not a static variable: a hypothesis in a proof
   term), and the excluded-middle clauses made. -/
-  atomRec : Std.HashMap Term (Expr × LocalContext × LocalInstances × Option (Array (FVarId × FVKind))) := {}
+  atomRec : Std.HashMap Term
+    (Expr × LocalContext × LocalInstances × Option (Array (FVarId × FVKind)) × Std.HashMap Name String) := {}
   ems : Array EmInfo := #[]
   emLeftOut : Array (String × String) := #[]
 
@@ -627,7 +631,9 @@ def recordAtom (t : Term) (e : Expr) : CompileM Unit := do
     | _ => ok := false
   let lctx ← getLCtx
   let linst ← getLocalInstances
-  modify fun s => { s with atomRec := s.atomRec.insert t (e, lctx, linst, if ok then some pairs else none) }
+  -- the level variables in force: a universe parameter of `e` may be a level variable of the forest
+  let lm := (← get).levelMap
+  modify fun s => { s with atomRec := s.atomRec.insert t (e, lctx, linst, if ok then some pairs else none, lm) }
 
 /-- Open the leading `∀` binders of `e` as local declarations and run `k` on them
 (name, type, free variable) and the body. Only syntactic binders: no `whnf`. -/
@@ -1840,7 +1846,7 @@ def addEmClauses : CompileM Unit := do
                       levelVars := s.levelVars }
   for (t, sc) in F.emCandidates do
     let k := (← get).ems.size
-    let some (e, lctx, linst, pairs?) := (← get).atomRec[t]? | do
+    let some (e, lctx, linst, pairs?, lm) := (← get).atomRec[t]? | do
       modify fun s => { s with emLeftOut := s.emLeftOut.push (toString t, "no expression recorded") }
       continue
     let some pairs := pairs? | do
@@ -1852,7 +1858,8 @@ def addEmClauses : CompileM Unit := do
     let saved ← get
     try
       withLCtx lctx linst do
-        modify fun st => { st with kinds := pairs.foldl (fun m (f, kd) => m.insert f kd) st.kinds }
+        modify fun st => { st with kinds := pairs.foldl (fun m (f, kd) => m.insert f kd) st.kinds,
+                                   levelMap := lm }
         let stmt ← preprocess (mkOr e (mkNot e))
         let before := (← get).clauses.size
         let cid ← compileClauseAlong stmt env localOf (.em k) s!"em{k}" [] [] (caseOf := caseOf)
@@ -1873,10 +1880,11 @@ def addEmClauses : CompileM Unit := do
             let cl := st.clauses[c]!
             if c ≥ before && cl.localOf == some g && cl.caseOf.isNone then { cl with hypPos := some hp } else cl }
         let names := pairs.map fun (_, kd) => match kd with | .eig n | .cvar n => n | _ => ""
+        let lps := (collectLevelParams {} e).params.filter lm.contains
         modify fun st => { st with
-          kinds := saved.kinds,
+          kinds := saved.kinds, levelMap := saved.levelMap,
           ems := st.ems.push { p := e, fvars := pairs.map (mkFVar ·.1), names, scope := sc, clause := cid,
-                               template := t } }
+                               template := t, levelParams := lps } }
     catch ex =>
       let msg ← ex.toMessageData.toString
       -- an internal error is a bug, never a reason to leave a candidate out

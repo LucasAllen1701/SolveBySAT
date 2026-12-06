@@ -1,0 +1,5 @@
+{"H": [], "area": "proof by contradiction", "baselines": false, "group": "B4", "id": "contra_dne", "key": "bench4:contra_dne", "label": "byContra", "run": "bench4", "thm": "MathBench4.contra_dne", "tier": "A"}
+{"H": [], "area": "proof by contradiction", "baselines": false, "group": "B4", "id": "contra_forall_of_not_exists", "key": "bench4:contra_forall_of_not_exists", "label": "byContra", "run": "bench4", "thm": "MathBench4.contra_forall_of_not_exists", "tier": "A"}
+{"H": [], "area": "case splits on a proposition", "baselines": false, "group": "B4", "id": "split_basic", "key": "bench4:split_basic", "label": "byCases", "run": "bench4", "thm": "MathBench4.split_basic", "tier": "A"}
+{"H": ["Nat.lt_of_not_le"], "area": "case splits on a proposition", "baselines": false, "group": "B4", "id": "split_le_or_lt", "key": "bench4:split_le_or_lt", "label": "byCases", "run": "bench4", "thm": "MathBench4.split_le_or_lt", "tier": "A"}
+{"H": [], "area": "classical proofs combined", "baselines": false, "group": "B4", "id": "mixed_contra_or", "key": "bench4:mixed_contra_or", "label": "byContra+cases", "run": "bench4", "thm": "MathBench4.mixed_contra_or", "tier": "A"}

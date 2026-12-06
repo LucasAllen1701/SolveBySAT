@@ -6442,3 +6442,186 @@ Everything else in 6.12 holds as written, with the choices stated above:
 - candidates read before 9b-2's own objects;
 - sb carried through the new edge;
 - the bounds unchanged in code.
+
+#### Step 5: the build
+
+- **Options.** `CompileOptions.byCases` and `byContra` (default false), and the testing-only `emMutant`. Options
+  `solve_by_sat.byCases`, `solve_by_sat.byContra` and the testing-only `solve_by_sat.byContraMutant` (`em`, `link`,
+  `scope`, `sb`); in the call `(byCases := b)` and `(byContra := b)`, last, in that order. The docstrings of both options
+  and of the tactic say that **both make proofs classical** (a proof that uses either depends on `Classical.choice`).
+  `verbose` lists the excluded-middle clauses with their scopes, the candidates left out with the reason, and the number
+  of contradiction rules.
+- **Forest** (`Forest.lean`). Two clause fields: `contra : Option Nat` (k_g, the contradiction rule of goal position g)
+  and `resumes : Bool` (h_g, the hypothesis `¬tgt(g)`, whose one premise is g itself). The pure constructors, shared by
+  the compiler and the differentials:
+  - `emCandidates`: the targets of the proposition positions and the heads of the clauses that are not elimination,
+    data or built-in clauses, deduplicated by equality in first-occurrence order. `True`, `False` and any template with a
+    variable that no scope owns (a clause or level variable) are left out. The scope is the innermost one whose own
+    variables the template uses (`emOwners`: a goal position owns its eigenvariables; a case position its copies, its
+    `∃` eigenvariable and its fields): global if ground, a goal position, or a case position (fix A).
+  - `emHypPos`: for a clause local to goal position g, one more than the index of the last of g's binders it uses (9c's
+    hypothesis position, so that a re-entry at an earlier binder keeps it and one at a later binder introduces it
+    again).
+  - `addEm` (test forests only): `p ∨ ¬p` with its `Or.elim` and two case positions (case 1 the hypothesis `p′`, case
+    2 the clause `False ← p′`), with 9b's copies.
+  - `addContra`: for each proposition position g whose target is not `False`, k_g (built-in, local to g, head tgt(g),
+    premise F_g), F_g (target `False`, env the goal frame of g, one hypothesis) and h_g (local to F_g, head `False`,
+    premise g, `resumes`).
+  - `varsBelowAll`: the resume premise is not a child of h_g in the first pass (it is an ancestor); `resumeFix` then
+    computes the least fixpoint with h_g reading what a resuming node of g reads (below(g), eig(g) and what g's re-entry
+    positions read). Without contradiction rules the result is the old one, unchanged.
+- **Compiler** (`Compile.lean`). With `byCases`, the expression of each target and head template is recorded at its
+  first occurrence, with its local context and the kinds of its free variables (`recordAtom`). After the forest is
+  built (9b's cases included), and before 9c's `hypPos`, the rules and trimming, `addEmClauses` compiles `p ∨ ¬p`
+  (preprocessed: `Or p (p → False)`) for each candidate in its recorded context, with origin `.em k`, through
+  `compileClauseAlong`, which makes its `Or.elim` clause and case positions whether or not `cases` is on. It checks that
+  the first case hypothesis is the candidate under the case's copies. A candidate whose expression mentions a hypothesis
+  (a proof inside a term) is left out with the reason. So the candidates are read before 9b-2's own objects and before
+  the generated rules (whose heads are not candidates). With `byContra`, `addContra` runs last, after trimming, so that
+  every proposition position gets a rule, the premises of rules and excluded-middle clauses included; k_g has origin
+  `.builtin .byContra`, h_g `.localHyp F_g 0`.
+- **Encoder** (`Encode.lean`). Without contradiction rules, nothing is allocated or emitted differently. With them:
+  - rs is allocated when J > 0 or there is a contradiction rule; a new literal rp(β) per node (after 9b's literals);
+  - family "15 contradiction (resume through ¬tgt)": cl(α, h) ∧ y(α, β, 0) ⇒ rp(β); rp(β) ∧ y(α, β, 0) ⇒ ∨_h cl(α, h);
+    rp(β) ⇒ ∨_α y(α, β, 0); rp ⇒ rs; with J = 0 also rs ⇒ rp; with J > 0, 9b's rs ⇒ ∨ r is widened to ∨ r ∨ rp;
+  - the u-rule's ¬rs condition and the eigenvariable constraint's condition use `J > 0 || hasContra`;
+  - the parent link of h_g's premise copies the clause frame's slots that the resumed node reads (below(g), eig(g) and
+    what g's re-entry positions read), so that eig(g) is always linked;
+  - 9c's sb is carried along the edge: cl(α, k_g) ∧ y(α, β, 0) ∧ sb(α, g, b) ⇒ sb(β, g, b), and cl(δ, h_g) ∧ u(δ, β) ∧
+    y(δ, π, 0) ∧ sb(β, g, b) ⇒ sb(π, g, b);
+  - the node bounds are unchanged in code (both fixpoints relax from infinity, so the new cycle is handled).
+  - Mutation options: `contraLinkMutant` (the resume premise's parent link dropped), `contraScopeMutant` (h_g's clause
+    u ∧ cl ⇒ gp(γ, F_g) dropped), `contraSbMutant` (the two sb clauses dropped).
+- **Decoder** (`Decode.lean`). k_g: `@Classical.byContradiction T pm` with `pm : (T → False) → False`, F_g's node
+  introducing the one binder. A prepass maps each premise child π of h_g to α, the parent of h_g's introducer: π is
+  replayed with no binders, α's slot values and α's statement. `.em k`: `Classical.em p₀` (the mutation: `¬p₀`), with
+  p₀ the recorded expression with its free variables replaced by their values at the clause's introducer. Those values
+  come from a per-node map built during replay (only when there are excluded-middle clauses): a node's own binders, the
+  clause values of its parent for its Env, a case child's copies (the parent's clause values) and its `∃` eigenvariable,
+  a re-entry child's fields, and α's map for π.
+- **Reference** (`Reference.lean`). `attempt` also tries g's contradiction rule (the built-in clause with `contra = g`,
+  under g's instance), and the premise of a `resumes` clause is proved by `attempt` on g at the instance of the node that
+  applied the rule (the clause's Env, sb marks included), in the current context and scope.
+- **Harness.** `eval_run`: `byCases` and `byContra` in `SOLVE_BY_SAT_EVAL_FLAGS`; records `em_candidates`, `em_scopes`,
+  `em_left_out`, `contra_rules`, and when proved `em_used`, `contra_used`, `not_tgt_used`; an internal compile error
+  counts as a bug when either option is on; run kind `bench4`; size setting `rwtrimcasesbcc` (9b's `rwtrimcases` with
+  both options). Driver: `m9b2_stop`, exit 18 with `SOLVE_BY_SAT_EVAL_M9B2=<expect.jsonl>`, `m9b2-selftest`.
+- An internal error while making an excluded-middle clause is raised as an internal error, never recorded as a
+  candidate left out (found in review before the commit; `addEmClauses`).
+- Commit `814b720` (the library).
+
+#### Step 6: the tests
+
+- **Off-switch** (`Test/m9b2_offswitch.sh`, in `run_all.sh`): 8c-1's 54 encodings byte-identical
+  (`m8c1_offswitch.sh`), and `eval_run dimacs9a eval/m9a4/specs_offswitch.jsonl DIR N rwtrimcasesindpf` (every earlier
+  milestone 9 option on: iffEq, rewrite, rewriteTrim, cases, induction, inductionProofFields) at N = 3 and N = 5 gives
+  the 40 DIMACS files of the code before 9b-2 byte for byte: `eval/m9b2/offswitch_md5.txt`, made by `eval_run` in a
+  worktree at `949c5fb`; that worktree also reproduced 9c-2's fixture `eval/m9c2/offswitch_md5.txt`. Both PASS. (N = 5 is
+  added to 9c-2's N = 3, so that the bigger encodings are compared too.)
+- **Lean tests** (`Test/M9b2Lean.lean`, in `run_all.sh`; each at its least N with the bounds model check, kernel-checked,
+  with a minimality check at N − 1 and a check that it fails at N with its option set to `false`):
+  - by contradiction: `¬¬A → A` at 4; `(¬B → ¬A) → A → B` at 5; `a ≤ b` from `¬ b < a` with `Nat.lt_of_not_le` at 5;
+  - by cases: `(A → B) → (¬A → B) → B` at 6; a split on `x ≤ y` with `Nat.lt_of_not_le` at 7; a split on `a = b` at 6;
+    with `rewrite`, `P b` from `P a` and `a ≠ b → P b` at 8;
+  - fix A: `C` from `∃ x, Q x → C` and `∀ x, ¬ Q x → C`, with `cases` and `byCases`, at 7: the split is on `Q x`, the
+    excluded-middle clause local to the case position of the `∃`; no proof with `byCases := false`;
+  - an induction inside a contradiction (6.13): `∀ n, P n` from `P 0` and `∀ n, ¬ P (n + 1) → ¬ P n`, with `induction` and
+    `byContra`, at 7: the step is proved by contradiction and `¬tgt` resumes the re-entered goal;
+  - the terms of `¬¬A → A` (`Classical.byContradiction fun x => a fun a => x a`) and of the split
+    (`Or.elim (Classical.em B) …`) by `#print`;
+  - the axioms (`Lean.collectAxioms`): a proof with both options off depends on no axiom; each of the nine proofs above
+    depends on `Classical.choice` (and `#print axioms` shows `[propext, Classical.choice, Quot.sound]`);
+  - the mutations at the Lean level, each a decoder rejection: `em` (on `split_basic`: case 1's hypothesis is `B →
+    False`, not `B`), `link` (`P a` from `hc : P c`: the resumed premise is `P c` without the link; no proof at 6
+    unmutated), `scope` (`¬¬A → A`: `¬tgt` applied outside F_g, its introducer has no parent).
+- **Differentials** (`Test/M9b2Diff.lean`, `test_m9b2diff 600 4`, in `run_all.sh`): 9b's generator with negations (a
+  clause `¬A`, a goal `¬B`, `¬¬B`, a root target `False` with a hypothesis), each forest in three variants (em,
+  contra, both), encoder against `Reference` at N = 1 to 5. Result: `1800 forests, 9000 comparisons, 1820 provable;
+  excluded-middle clauses: global 2429, local to a goal position 943, local to a case position 487; proofs using:
+  excluded middle 40 (one local to a case position: 2), a contradiction rule 159, both 3, ¬tgt's resume 71, two nested
+  rules 4; 0 mismatches`; node bounds on models 0 violations. The coverage check (each kind of proof found at least
+  once) was written with the test; at 40 seeds the case-local split was not yet found, at 600 it is.
+- **Mutation checks** (forest level): `link` 260 mismatches, `scope` 717. **sb** (6.13), on a hand forest (root
+  `P(n)`, `Pz`, `Pss: P(s x) ← P(x)`, 9c's rule on n, g's contradiction rule): the CNF plus "a node resumes, through
+  `¬tgt(g)`, a re-entry child of the rule and applies the rule there" is satisfiable with `contraSbMutant` at 2 of the
+  N from 1 to 9 and never without it; encoder and reference agree on that forest at N = 1 to 8. All PASS. With the
+  three tactic-level rejections above, every mutation of 6.12 and 6.13 is caught.
+- **The Lean suite** with both options on (`Test/m9b2_lean.sh`, in `run_all.sh`): 9c-2's script over 9c-2's files plus
+  `Test/M9b2Lean.lean`, "off" every option at its default, "on" `byCases` and `byContra`.
+  - **Deviation: heartbeats (the owner's decision, 6 December 2026).** At 800000 in both settings (9c-2's value, named by
+    the 9b-2 prompt), the script reported FAIL: `Test/M9Lean.lean` had 93 calls off and 92 on. The missing one is
+    `m9b_nested` (948:2, `(A ∨ B) ∨ C → C ∨ B ∨ A` with `cases` at N = 9; least 9 off): with both options on it gets 7
+    excluded-middle clauses and 24 contradiction rules (with 9b's 15 `Or.elim` clauses, 30 case positions), and the
+    tactic runs out of heartbeats at `transform` (at 800000 also without `outcomeLog`, so in the tactic itself). It needs
+    between 1600000 (timeout) and 3200000 (proved at least 9, 890 s); with no limit, proved at least 9 in 848 s. The
+    other 207 calls at 800000: 81 proved at the same least N, 0 lower, 0 higher; 6 expected failures that became
+    proofs (`M9b2Lean.lean`'s "without the option" checks at 161, 166, 171, 176, 182, each proved by the other option
+    since `-D` sets both, and the `em` mutant at 222, proved by contradiction); 113 no proof in both; 7 other errors in
+    both; 1 other outcome changed (the `ihPrem` mutant of `M9c2Lean.lean` 195, a decoder rejection on another skeleton).
+    The "on" half took 1 h 25 min, the "off" half 22 min; the script's output is kept in
+    `eval/m9b2/lean_suite_800k_hb.log`. The owner's decision: both settings at 3200000; the rule is
+    unchanged; no other test and no default changes; and a profile of `m9b_nested` in both settings (below).
+- **The profile of `m9b_nested`** (the owner's request; `Test/M9b2Profile.lean`, output in
+  `eval/m9b2/profile_m9b_nested.txt`; the tactic's steps at N = 9 with `cases`, no heartbeat limit; heartbeats in
+  thousands):
+
+  | | off | `byCases`, `byContra` |
+  | --- | ---: | ---: |
+  | compile | 5 ms, 17 | 24 ms, 119 |
+  | encode | 14.8 s, 49,932 | 420.8 s, 1,415,010 |
+  | solve | 2.9 s, 6,594 | 122.2 s, 188,826 |
+  | decode | 4 ms, 10 | 6 ms, 13 |
+  | total | 17.7 s, 56,554 | 543.0 s, 1,603,970 |
+  | goal positions, clauses, case positions | 6, 12, 4 | 49, 118, 30 |
+  | elimination clauses, excluded-middle clauses, contradiction rules | 3, 0, 0 | 16, 7, 24 |
+  | CNF variables, clauses | 14,107, 147,843 | 576,431, 4,375,285 |
+  | family 5 decomposition | 69,273 | 3,401,991 |
+  | family 6 links | 44,396 | 456,462 |
+  | family 4 matching | 10,852 | 340,390 |
+  | family 13 case and resume links | 17,292 | 141,048 |
+  | family 15 contradiction | – | 361 |
+
+  The cost is the encoding (88% of the heartbeats), and in it the decomposition clauses of the many new atoms: the 7
+  candidates (`A`, `B`, `C` and the four disjunctions), each with two case positions over three-variable frames, and
+  the 24 contradiction rules with their 24 positions `F_g`. The solver call is 2 minutes. (The tactic's own call needs
+  more than this total, between 1.6 and 3.2 million: the elaborator's work around it.)
+- **A weaker early exit with `byCases` (a fact, not a bug).** In the "on" setting, `Test/M8C1Lean.lean`'s
+  `∃ n : Nat, n = 1` at N = 1 fails by the solver instead of by R1's early exit ("every proof has at least 2 nodes"),
+  so its `verbose` guard differs; the outcome (no proof at 1) is the same. The cause is `byCases` alone (`byContra` and
+  `cases` alone keep the early exit): the root target is a candidate, and case 1 of its split has the case hypothesis
+  `∃ n, n = 1`, a clause local to a case position that resumes the root. R1's s(g) is one bound per goal position,
+  over every node with gp(β, g), resumed case children included, so s(root) becomes 1. The bound stays sound and only
+  weaker; it is 9b's definition of the bounds, unchanged.
+- **Driver stop rules** (`m9b2-selftest`, in `run_all.sh`): 33 hand-made cases and the stop line of every code, 41
+  of 41 pass.
+
+#### Step 7: the evaluation's setup (before any run)
+
+- **Group F3 is empty** (`python3 Test/m9b2_setup.py inputs ../m7-data`, E5's own code on `m7-data`, whose E5 3A-only
+  population (522, 946) and 9c's F2 (157, 39) it reproduces first). Of the population (2588 Tier A, 1867 Tier B), the
+  goals with a classical constant among their E5 obstacles are 128 (Tier A: `Decidable.byContradiction` 122,
+  `Decidable.not_not` 5, `Classical.byContradiction` 3) and 79 (Tier B: `Decidable.byContradiction` 68,
+  `Decidable.not_not` 11). Every one of them also has an obstacle out of reach, other than the classical constants:
+  mostly `of_decide_eq_true` (123 in Tier A, 68 in Tier B: the `decide` and `omega` proofs that bring
+  `Decidable.byContradiction`), then `ite_eq_left`, `ite_eq_right`, `dite_eq_right`, `dite_eq_left`, `Lean.Omega.*`.
+  In E5's fixed table the four `byContradiction` and `byCases` constants are in family 1, and `Classical.em`,
+  `Decidable.em`, `Classical.not_not` and `Decidable.not_not` are out of reach; admitting those four would add only 2
+  Tier B goals. So F3's population is **0 in Tier A and 0 in Tier B**. The goals are listed with their classical
+  constants and out-of-reach obstacles in `eval/m9b2/inputs/classical_population.jsonl`.
+- **The owner's decision** (6 December 2026): F3 is recorded as pre-registered with its population of 0 per tier, the
+  reason stated here and in EVAL9B2.md; no substitute group. B4, B and R are run, with R's sizes and the `byCases`
+  candidate counts as planned (the sizes of 6.12 are for R only, since F3 has no specs).
+- `sample_F3.tsv` is empty: md5 `d41d8cd98f00b204e9800998ecf8427e`. Inputs (`eval/m9b2/inputs/MD5SUMS`): population
+  files from m7-data's `eval/report.py` (md5 `2eb319c3b889dfb73baa035fb4a98713`) and `eval/m8_families.json`
+  (`24b74f9310c135e5c1f7ca58d489e51b`).
+- **Specs and expectations** (`python3 Test/m9b2_setup.py specs`): `specs_B4.jsonl` (24, run kind `bench4`, from the
+  committed `bench4.jsonl`, whose md5 it checks), `specs_B.jsonl` and `specs_R.jsonl` (9b's 40 and 400), and the
+  stop-rule expectations `expect_B4.jsonl` (mode plain), `expect_B.jsonl` and `expect_R.jsonl` (mode regr, each with
+  the spec's record in 9a-5's `strict_B` or `strict_R`). md5: `specs_B4` `89b0ac8366e942aa4d0395ca6f9f9b32`, `specs_B`
+  `e8878e087e07f65ca3260196fbb072fa`, `specs_R` `2002f1dd3d2bf14db4c7c4b8b9f5d942`, `expect_B4`
+  `c1e34125cf30454d39f618891018af15`, `expect_B` `eb84dbe28412a2ad0b4c74dc93f8fe55`, `expect_R`
+  `8948c35aed6f98801b94508e7a6ac3f6`.
+- **The parts** (`Test/m9b2_run.py`; 10 GB, the limits of 6.8, nodeBounds, exclusivePairs and rewriteTrim on):
+  `B4_off` (every milestone 9 option off), `B4_bcc` (byContra, byCases), `B4_rwcbcc` (iffEq, rewrite, cases, byContra,
+  byCases), `B4_rwcbcci` (the same with induction), `B` and `R` (9b's iffEq, rewrite, cases with byContra, byCases).
+  Sizes: R at N = 5 in `rwtrimcases` and `rwtrimcasesbcc`.

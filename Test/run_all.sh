@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
-if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 Test.MathBench4 test_m9cdiff test_m9c2diff >"$log" 2>&1; then
+if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 Test.MathBench4 test_m9cdiff test_m9c2diff test_m9b2diff >"$log" 2>&1; then
   grep -v '^trace' "$log"; rm -f "$log"; exit 1
 fi
 grep -v '^trace' "$log" | tail -1; rm -f "$log"
@@ -117,4 +117,18 @@ echo "== the Lean suite with inductionProofFields and inductionUsing off and on"
 Test/m9c2_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9c-2 stop rules"
 python3 Test/eval_driver.py m9c2-selftest | grep -E "^FAIL|^driver 9c-2" || status=1
+# 9b-2 (M9_PLAN 6.12, 6.13): byCases and byContra off change nothing (the 54, and the 20 at N = 3 and 5 in
+# rwtrimcasesindpf against the code before 9b-2); the differentials with excluded-middle clauses and contradiction
+# rules, and the mutation checks link, scope and sb; the Lean tests (with the mutations em, link, scope); the Lean
+# suite with both options off and on; the driver's 9b-2 stop rules (exit 18)
+echo "== 9b-2 off-switch (byCases, byContra off)"
+Test/m9b2_offswitch.sh || status=1
+echo "== test_m9b2diff"
+.lake/build/bin/test_m9b2diff 600 4 || status=1
+echo "== Test/M9b2Lean.lean"
+lake env lean Test/M9b2Lean.lean || status=1
+echo "== the Lean suite with byCases and byContra off and on"
+Test/m9b2_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
+echo "== 9b-2 stop rules"
+python3 Test/eval_driver.py m9b2-selftest | grep -E "^FAIL|^driver 9b-2" || status=1
 exit $status

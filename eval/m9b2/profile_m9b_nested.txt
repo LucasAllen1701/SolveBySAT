@@ -1,0 +1,31 @@
+== cases (byCases, byContra off): proved at N = 9
+  compile 5 ms, 17 heartbeats (thousands); encode 14801 ms, 49932; solve 2881 ms, 6594; decode 4 ms, 10; total 17691 ms, 56554
+  forest: 6 goal positions, 12 clauses, 4 case positions; elimination clauses 3; excluded-middle clauses 0; contradiction rules 0
+  CNF: 14107 variables, 147843 clauses
+    11 node bounds: 35
+    1 node assignment: 483
+    2 tree shape: 1375
+    10 symmetry breaking: 252
+    3 context (local hypotheses, ancestors): 1106
+    12 cases (case children, resume): 485
+    4 matching: 10852
+    5 decomposition: 69273
+    6 links (environment copies): 44396
+    13 cases (case and resume links): 17292
+    7 eigenvariables, occurs check, scope: 2294
+== cases, byCases, byContra: proved at N = 9
+  compile 24 ms, 119 heartbeats (thousands); encode 420766 ms, 1415010; solve 122157 ms, 188826; decode 6 ms, 13; total 542953 ms, 1603970
+  forest: 49 goal positions, 118 clauses, 30 case positions; elimination clauses 16; excluded-middle clauses 7; contradiction rules 24
+  CNF: 576431 variables, 4375285 clauses
+    11 node bounds: 576
+    1 node assignment: 3856
+    2 tree shape: 7103
+    10 symmetry breaking: 252
+    3 context (local hypotheses, ancestors): 6174
+    12 cases (case children, resume): 2210
+    15 contradiction (resume through ¬tgt): 361
+    4 matching: 340390
+    5 decomposition: 3401991
+    6 links (environment copies): 456462
+    13 cases (case and resume links): 141048
+    7 eigenvariables, occurs check, scope: 14862

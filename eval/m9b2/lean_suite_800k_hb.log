@@ -1,0 +1,13 @@
+Sun Dec  6 09:36:18 AM AEDT 2026
+FAIL M9Lean.lean: the calls differ (93 off, 92 on)
+CHANGED M9c2Lean.lean Test/M9c2Lean.lean:195:2: 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun P#0 n#1 hs => Nat.strongRecOn.n(fun n#8 ih.n.1.1 => ih.n.1.1) error: node 1: the head ?m < n✝ → P✝ ?m of ih.n.1.1 does not unify ' off, 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun P#0 n#1 hs => hs(fun m#3 a1@g1 => hs(fun m#3 a1@g1 => Nat.strongRecOn.m(fun n#5 ih.m.1.1 => ih.m.1.1))) error: node 3: the head ?' on
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:161:2: 'noproof 6' off, proof least 6 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:166:2: 'noproof 7' off, proof least 7 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:171:2: 'noproof 6' off, proof least 6 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:176:2: 'noproof 8' off, proof least 8 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:182:2: 'noproof 7' off, proof least 7 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:222:2: 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 a2@g0 a3@g0 => em0.Or.elim(fun em0.Or.elim.case1 => em0.Or.elim.case1, fun em0.Or.elim.case2 => a3@g0(fun a0@g2 => em0.Or' off, proof least 6 on (expectation unchanged)
+Lean suite, 9b-2 options off and on: 208 calls; 81 proved at the same least size, 0 lower, 6 expected failures that became proofs, 113 no proof in both, 7 other errors in both, 1 other outcomes changed
+logs kept in /home/tom/SolveBySAT/eval/.m9b2lean.Bg7ujS
+FAIL Lean suite with byCases and byContra on
+Sun Dec  6 11:24:49 AM AEDT 2026

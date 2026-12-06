@@ -1,0 +1,52 @@
+{
+ "classical_families": {
+  "Classical.byCases": "1",
+  "Classical.byContradiction": "1",
+  "Classical.em": "out",
+  "Classical.not_not": "out",
+  "Decidable.byCases": "1",
+  "Decidable.byContradiction": "1",
+  "Decidable.em": "out",
+  "Decidable.not_not": "out"
+ },
+ "code": "m7-data eval/report.py: m8_population, m8_obstacles, m8_family",
+ "families_json_md5": "24b74f9310c135e5c1f7ca58d489e51b",
+ "final_results_md5": "944cc58e53ee2b4ce17ee1e83d29bab1",
+ "report_py_md5": "2eb319c3b889dfb73baa035fb4a98713",
+ "sizes": {
+  "A": {
+   "by_constant": {
+    "Classical.byCases": 0,
+    "Classical.byContradiction": 0,
+    "Classical.em": 0,
+    "Classical.not_not": 0,
+    "Decidable.byCases": 0,
+    "Decidable.byContradiction": 0,
+    "Decidable.em": 0,
+    "Decidable.not_not": 0
+   },
+   "group_F3": 0,
+   "kept_out_by_out_of_reach_classical": 0,
+   "population": 2588,
+   "with_classical_constant": 128,
+   "with_family_2": 0
+  },
+  "B": {
+   "by_constant": {
+    "Classical.byCases": 0,
+    "Classical.byContradiction": 0,
+    "Classical.em": 0,
+    "Classical.not_not": 0,
+    "Decidable.byCases": 0,
+    "Decidable.byContradiction": 0,
+    "Decidable.em": 0,
+    "Decidable.not_not": 0
+   },
+   "group_F3": 0,
+   "kept_out_by_out_of_reach_classical": 2,
+   "population": 1867,
+   "with_classical_constant": 79,
+   "with_family_2": 0
+  }
+ }
+}

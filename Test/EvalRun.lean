@@ -103,10 +103,11 @@ def parseSpec (names : Std.HashMap String Name) (j : Json) : Except String Spec 
   let run ← j.getObjValAs? String "run"
   let thm ← name (← j.getObjValAs? String "thm")
   -- 9c: the inductive benchmark's H is written as in `Test/MathBench2.lean`, inside `namespace MathBench2`; resolve
-  -- it as Lean does there, innermost namespace of the theorem first. Only for run "bench2" (and 9c-2's "bench3"):
+  -- it as Lean does there, innermost namespace of the theorem first. Only for run "bench2" (and 9c-2's "bench3", 9b-2's
+  -- "bench4"):
   -- every other run's H holds full names, and its lookup is unchanged.
   let hname := fun (s : String) =>
-    if run != "bench2" && run != "bench3" then name s else
+    if run != "bench2" && run != "bench3" && run != "bench4" then name s else
       let rec go : Name → Except String Name
         | .anonymous => name s
         | ns@(.str p _) | ns@(.num p _) => match names[(ns.toString ++ "." ++ s)]? with
@@ -161,6 +162,8 @@ def evalCompileOptions (fl : List String) : CompileOptions :=
     -- 9c-2 (M9_PLAN 6.10): `inductionProofFields` in the flags (absent: off); `inductionUsing` in the flags passes each
     -- spec's `using` (`runSat`'s `using`), absent: none
     inductionProofFields := fl.contains "inductionProofFields",
+    -- 9b-2 (M9_PLAN 6.12): `byCases` and `byContra` in the flags (absent: off)
+    byCases := fl.contains "byCases", byContra := fl.contains "byContra",
     rewriteMiddle := fl.contains "rewriteMiddle",
     rewriteMiddleVersion := if fl.contains "middleTyped" then some .typed else if fl.contains "middleUntyped" then
       some .untyped else if fl.contains "middleReach" then some .reach else none }
@@ -226,6 +229,25 @@ def induct9c2Json (C : Compiled) : List (String × Json) :=
 def induct9c2UsedJson (C : Compiled) (sk : Array SkelNode) : List (String × Json) :=
   [("minor_hyps_used", toJson (sk.filter fun n => match C.clauseInfo[n.clause]!.origin with
       | .minorHyp .. => true | _ => false).size)]
+
+/-- 9b-2 (M9_PLAN 6.12): the excluded-middle clauses a compilation made (the `byCases` candidates, by scope), the
+candidates left out, and the contradiction rules. -/
+def classicalJson (C : Compiled) : List (String × Json) :=
+  let sc := fun (k : Nat) => (C.ems.filter fun e => match e.scope, k with
+    | .global, 0 => true | .goal _, 1 => true | .case _, 2 => true | _, _ => false).size
+  (if C.opts.byCases then
+    [("em_candidates", toJson C.ems.size),
+     ("em_scopes", Json.mkObj [("global", toJson (sc 0)), ("goal", toJson (sc 1)), ("case", toJson (sc 2))]),
+     ("em_left_out", toJson (C.emLeftOut.map fun (t, w) => Json.arr #[Json.str t, Json.str (w.take 200).toString]))] else []) ++
+  (if C.opts.byContra then [("contra_rules", toJson C.contras.size)] else [])
+
+/-- 9b-2: the excluded-middle splits (elimination nodes of an excluded-middle clause), contradiction rules and
+`¬tgt` hypotheses a decoded proof uses. -/
+def classicalUsedJson (C : Compiled) (sk : Array SkelNode) : List (String × Json) :=
+  let em := sk.filter fun n => (C.clauseInfo[n.clause]!.origin matches .em _) && C.forest.clauses[n.clause]!.elim.isSome
+  let co := sk.filter fun n => C.forest.clauses[n.clause]!.contra.isSome
+  let nt := sk.filter fun n => C.forest.clauses[n.clause]!.resumes
+  [("em_used", toJson em.size), ("contra_used", toJson co.size), ("not_tgt_used", toJson nt.size)]
 
 /-- 9a-2 (M9_PLAN 3.1): counts by kind and row, `{kind: {row: n}}`, kinds and rows with none left out. -/
 def ruleCounts (keys : Array Rules.Key) : Json :=
@@ -362,7 +384,7 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
       -- an internal error of the rules' construction is a bug (M9_PLAN 3.1), not an outcome
       let m ← msgOf e
       return (Json.mkObj (base ++ [("outcome", jStr "compile_error"), ("reason", jStr m)]),
-              copts.rewrite && (m.splitOn "solve_by_sat: internal").length > 1)
+              (copts.rewrite || copts.byCases || copts.byContra) && (m.splitOn "solve_by_sat: internal").length > 1)
   let C := if opts.contains "forgettypes" then { C with forest := C.forest.forgetTypes } else C
   let base := if copts.iffEq then base ++ [("iffeq_paths", toJson [C.iffEqCounts.1, C.iffEqCounts.2])] else base
   let base := if copts.rewrite then base ++ rulesJson C ++ [("eqTrans", toJson copts.eqTrans)] else base
@@ -370,6 +392,7 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
   let base := if copts.induction then base ++ inductJson C else base
   let base := if copts.induction && (copts.inductionProofFields || !copts.inductionUsing.isEmpty) then
     base ++ induct9c2Json C else base
+  let base := base ++ classicalJson C
   let flags ← evalFlags
   let eopts : EncodeOptions := withEvalFlags flags { staticTyping := !opts.contains "nostatic" }
   let base := if flags.isEmpty then base else base ++ [("enc_flags", toJson flags)]
@@ -458,7 +481,8 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
               (if copts.cases then casesUsedJson C nodes else []) ++
               (if copts.induction then inductUsedJson C nodes else []) ++
               (if copts.induction && (copts.inductionProofFields || !copts.inductionUsing.isEmpty) then
-                induct9c2UsedJson C nodes else [])
+                induct9c2UsedJson C nodes else []) ++
+              (if copts.byCases || copts.byContra then classicalUsedJson C nodes else [])
           | .error _ => []
         -- 7c: which watched constants (the distractors of a 4.2 run) the proof uses
         let used := if watch.isEmpty then [] else
@@ -639,9 +663,11 @@ unsafe def runShard (specsPath results started warmup : System.FilePath) : IO UI
   let bench2 := js.any fun j => j.getObjValD "run" == jStr "bench2"
   -- 9c-2 (M9_PLAN 6.10): the third benchmark's goals (`run` "bench3") are the theorems of `Test.MathBench3`
   let bench3 := js.any fun j => j.getObjValD "run" == jStr "bench3"
+  -- 9b-2 (M9_PLAN 6.12): the classical benchmark's goals (`run` "bench4") are the theorems of `Test.MathBench4`
+  let bench4 := js.any fun j => j.getObjValD "run" == jStr "bench4"
   let env ← importEnv ((if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std]) ++
     (if bench then #[`Test.MathBench] else #[]) ++ (if bench2 then #[`Test.MathBench2] else #[]) ++
-    (if bench3 then #[`Test.MathBench3] else #[]))
+    (if bench3 then #[`Test.MathBench3] else #[]) ++ (if bench4 then #[`Test.MathBench4] else #[]))
   let names := nameTable env
   let specs ← js.mapM fun j => IO.ofExcept (parseSpec names j)
   let done ← readKeys results
@@ -840,9 +866,11 @@ unsafe def specsEnv (specsPath : System.FilePath) : IO (Environment × Array Spe
   let bench2 := js.any fun j => j.getObjValD "run" == jStr "bench2"
   -- 9c-2 (M9_PLAN 6.10): the third benchmark's goals (`run` "bench3") are the theorems of `Test.MathBench3`
   let bench3 := js.any fun j => j.getObjValD "run" == jStr "bench3"
+  -- 9b-2 (M9_PLAN 6.12): the classical benchmark's goals (`run` "bench4") are the theorems of `Test.MathBench4`
+  let bench4 := js.any fun j => j.getObjValD "run" == jStr "bench4"
   let env ← importEnv ((if named then #[`Init, `Std, `Test.EvalNamed] else #[`Init, `Std]) ++
     (if bench then #[`Test.MathBench] else #[]) ++ (if bench2 then #[`Test.MathBench2] else #[]) ++
-    (if bench3 then #[`Test.MathBench3] else #[]))
+    (if bench3 then #[`Test.MathBench3] else #[]) ++ (if bench4 then #[`Test.MathBench4] else #[]))
   let names := nameTable env
   let specs ← js.mapM fun j => IO.ofExcept (parseSpec names j)
   return (env, specs.toArray)
@@ -1060,6 +1088,9 @@ def settings9a : String → Option CompileOptions
   -- (`runSizes9a` sets it)
   | "rwtrimcasesindpf" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true,
                                  inductionProofFields := true }
+  -- 9b-2 (M9_PLAN 6.12, "Sizes"): 9b's `rwtrimcases` with byContra and byCases
+  | "rwtrimcasesbcc" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, byCases := true,
+                               byContra := true }
   | _ => none
 
 /-- 9a-2 (M9_PLAN 3.3): `countOnly` sizes per family at node bound `N`, R1 and R2 on, in each of
@@ -1098,7 +1129,8 @@ unsafe def runSizes9a (specsPath results started : System.FilePath) (N : Nat) (s
       let i := E.info
       let ruleRec := if copts.rewrite then rulesJson C else []
       let ruleRec := ruleRec ++ (if copts.induction then inductJson C else []) ++
-        (if copts.inductionProofFields || !copts.inductionUsing.isEmpty then induct9c2Json C else [])
+        (if copts.inductionProofFields || !copts.inductionUsing.isEmpty then induct9c2Json C else []) ++
+        classicalJson C
       appendLine results (Json.mkObj ([("key", jStr s!"{s.key}|{st}"), ("point", jStr s.key), ("setting", jStr st),
         ("status", jStr "ok"), ("N", toJson N), ("vars", toJson E.cnf.nVars), ("clauses", toJson n),
         ("families", Json.mkObj (E.cnf.familyCounts.toList.map fun (f, k) => (f, toJson k))),

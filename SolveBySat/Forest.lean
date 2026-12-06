@@ -121,6 +121,13 @@ structure Clause where
   /-- 9c: for a clause local to a goal position made from its own binder `i` (a Prop binder's paths, or an
   eigenvariable's data clause), `i`. A re-entry child at a binder before `i` introduces it again. -/
   hypPos : Option Nat := none
+  /-- 9b-2 (M9_PLAN 6.12, fix B of 6.13): the contradiction rule of goal position `g` (`Classical.byContradiction`),
+  a built-in clause of `g` with head `tgt(g)` and one premise, the position `F_g` (target `False`, one Prop binder
+  `¬tgt(g)`). -/
+  contra : Option Nat := none
+  /-- 9b-2: the hypothesis `¬tgt(g)` of `F_g`: its one premise is `g` itself, which its premise child resumes at
+  the node that applied the contradiction rule (literal `rp` in the encoder). -/
+  resumes : Bool := false
   deriving Inhabited, Repr
 
 /-- Neither local to a goal position nor to a case position. -/
@@ -263,6 +270,51 @@ def check (F : Forest) : Except String Unit := do
     if seen.contains b then throw s!"binder name {b} is not unique"
     seen := seen.insert b
 
+/-- 9b-2: what a node resuming goal position `g` reads (9b's resume links): `below(g)`, `eig(g)` and the variables
+below g's re-entry positions. -/
+def resumeReads (F : Forest) (gs js : Array (Std.HashSet String)) (g : Nat) : Std.HashSet String := Id.run do
+  let mut v := gs[g]!.insertMany F.goals[g]!.eig
+  for h : j in [0:F.cases.size] do
+    if let some r := F.cases[j].reentry then
+      if r.goal == g then v := v.insertMany js[j]!
+  return v
+
+/-- 9b-2: the least fixpoint of `varsBelowAll`'s equations with the resume premises, from the values computed
+without them (every set only grows). -/
+partial def resumeFix (F : Forest) (gs0 cs0 js0 : Array (Std.HashSet String)) :
+    Array (Std.HashSet String) × Array (Std.HashSet String) × Array (Std.HashSet String) := Id.run do
+  let mut gs := gs0
+  let mut cs := cs0
+  let mut js := js0
+  let mut locals : Array (Array Nat) := Array.replicate F.goals.size #[]
+  let mut caseLocals : Array (Array Nat) := Array.replicate F.cases.size #[]
+  for h : c in [0:F.clauses.size] do
+    if let some g := F.clauses[c].localOf then locals := locals.modify g (·.push c)
+    if let some j := F.clauses[c].caseOf then caseLocals := caseLocals.modify j (·.push c)
+  let mut changed := true
+  while changed do
+    changed := false
+    for h : c in [0:F.clauses.size] do
+      let cl := F.clauses[c]
+      let mut v := cs[c]!
+      if cl.resumes then
+        for g in cl.prems do v := v.insertMany (resumeReads F gs js g)
+      else
+        for g in cl.prems ++ cl.dataPos.map (·.2) do v := v.insertMany gs[g]!
+      for j in cl.cases do
+        for (c', o) in F.cases[j]!.frame do
+          if js[j]!.contains c' then v := v.insert o
+      if v.size != cs[c]!.size then cs := cs.set! c v; changed := true
+    for h : g in [0:F.goals.size] do
+      let mut v := gs[g]!
+      for c in locals[g]! do v := v.insertMany cs[c]!
+      if v.size != gs[g]!.size then gs := gs.set! g v; changed := true
+    for h : j in [0:F.cases.size] do
+      let mut v := js[j]!
+      for c in caseLocals[j]! do v := v.insertMany cs[c]!
+      if v.size != js[j]!.size then js := js.set! j v; changed := true
+  return (gs, cs, js)
+
 /-- For frame pruning (SPEC §6.10, milestone 6 requirement 2): the static variables that
 occur anywhere below each goal position and each clause. Below a goal position: its
 target, the types of its eigenvariables and of its target positions, its data variable
@@ -325,7 +377,8 @@ partial def varsBelowAll (F : Forest) :
       else
         if cs[i]!.isSome then continue
         let cl := F.clauses[i]!
-        let kids := cl.prems ++ cl.dataPos.map (·.2)
+        -- 9b-2: the resumed premise of `¬tgt(g)` is not a child here (it is `g`, an ancestor); see `resumeBelow`
+        let kids := (if cl.resumes then #[] else cl.prems) ++ cl.dataPos.map (·.2)
         if kids.any (gs[·]!.isNone) then done := false; continue
         if cl.cases.any (js[·]!.isNone) then done := false; continue
         let mut v := cl.head.varsOf
@@ -339,7 +392,14 @@ partial def varsBelowAll (F : Forest) :
           for (c', o) in F.cases[j]!.frame do
             if bj.contains c' then v := v.insert o
         cs := cs.set! i (some v)
-  return (gs.map (·.getD {}), cs.map (·.getD {}), js.map (·.getD {}))
+  let gs0 := gs.map (·.getD {})
+  let cs0 := cs.map (·.getD {})
+  let js0 := js.map (·.getD {})
+  if !F.clauses.any (·.resumes) then return (gs0, cs0, js0)
+  -- 9b-2 (M9_PLAN 6.12): the resume premise of `¬tgt(g)` reads what a resuming node of g reads: below(g), eig(g),
+  -- and what g's re-entry positions read (9b's resume links). The forest now has cycles g → k_g → F_g → ¬tgt(g)
+  -- → g, so the sets are the least fixpoint, by iteration from the tree's values.
+  resumeFix F gs0 cs0 js0
 
 /-- `varsBelowAll` without the case positions. -/
 partial def varsBelow (F : Forest) : Array (Std.HashSet String) × Array (Std.HashSet String) :=
@@ -1341,6 +1401,145 @@ partial def addCases (F : Forest) (split : Term → Option CaseSplit) (rootEigs 
           clauses := s.F.clauses.push { name := "False.elim", head := .app "elim:False.elim" #[], vars := #[],
                                         prems := #[gid], env := #[], localOf := none, elim := some .falso } } }
   return (go.run { F }).2.F
+
+/-! ## 9b-2 (M9_PLAN 6.12, 6.13): excluded middle and proof by contradiction -/
+
+/-- The scope of an excluded-middle clause (M9_PLAN 6.12, fix A of 6.13). -/
+inductive EmScope where
+  | global
+  | goal (g : Nat)
+  | case (j : Nat)
+  deriving BEq, Repr, Inhabited
+
+def falseTerm : Term := .app "c:False" #[]
+def trueTerm : Term := .app "c:True" #[]
+
+/-- The frame of a scope: a goal position's goal frame, a case position's Env. -/
+def EmScope.frame (F : Forest) : EmScope → Array String
+  | .global => #[]
+  | .goal g => F.goalFrame g
+  | .case j => sortStrs F.cases[j]!.env
+
+/-- 9b-2: the static variables that a scope owns: a goal position its eigenvariables; a case position its copies
+(not a root eigenvariable, which keeps its name), its `∃` eigenvariable and its fields. -/
+def emOwners (F : Forest) : Std.HashMap String EmScope := Id.run do
+  let mut m : Std.HashMap String EmScope := {}
+  for h : g in [0:F.goals.size] do
+    for b in F.goals[g].eig do m := m.insert b (.goal g)
+  for h : j in [0:F.cases.size] do
+    let cp := F.cases[j]
+    for b in cp.eig do m := m.insert b (.case j)
+    for (c, v) in cp.frame do
+      if c != v then m := m.insert c (.case j)
+  return m
+
+/-- 9b-2 (M9_PLAN 6.12, fix A of 6.13): the `byCases` candidates of a forest, with their scopes. The templates are
+the targets of the proposition positions and the heads of the clauses that are not elimination, data or built-in
+clauses (a built-in clause's head is its position's target). A template is kept if every variable it has is owned
+by a scope (so it has no clause or level variable) and it is not `True` or `False`; templates are deduplicated by
+equality, first occurrence first. Its scope is the innermost one whose own variables it uses: global if it is
+ground, else the owner whose frame contains all its variables. -/
+def emCandidates (F : Forest) : Array (Term × EmScope) := Id.run do
+  let owners := emOwners F
+  let mut ts : Array Term := #[]
+  for g in F.goals do
+    if g.dataVar.isNone then ts := ts.push g.tgt
+  for c in F.clauses do
+    if c.elim.isNone && c.dataVal.isNone && !c.builtin then ts := ts.push c.head
+  let mut seen : Std.HashSet Term := {}
+  let mut out := #[]
+  for t in ts do
+    if t == falseTerm || t == trueTerm || seen.contains t then continue
+    seen := seen.insert t
+    let vs := t.varsOf.toArray
+    if vs.isEmpty then out := out.push (t, .global); continue
+    let some os := vs.mapM (owners[·]?) | continue
+    match os.find? (fun o => vs.all (EmScope.frame F o).contains) with
+    | some o => out := out.push (t, o)
+    | none => pure ()
+  return out
+
+/-- 9b-2: the hypothesis position of an excluded-middle clause local to goal position `g` (9c's `hypPos`): one
+more than the index, among g's own binders, of the last one it uses, so that 9c's rule lets `u` name a re-entry
+child at or before it. -/
+def emHypPos (F : Forest) (g : Nat) (t : Term) : Nat :=
+  let own := t.varsOf.toArray.filter F.goals[g]!.eig.contains
+  1 + own.foldl (fun m v => max m (F.eigIndex g v)) 0
+
+/-- 9b-2 (pure, for test forests): the excluded-middle clause `p ∨ ¬p` of each candidate, in its scope, and its
+elimination clause (9b's `Or.elim`, with the copies of fix 1): case 1 has the hypothesis `p′`, case 2 the clause
+`False ← p′`. The compiler builds the same objects from Lean expressions. `rootEigs` keep their names. -/
+def addEm (F : Forest) (rootEigs : Array String) : Forest := Id.run do
+  let cands := F.emCandidates
+  let mut F := F
+  let tyOf := fun (F : Forest) (v : String) => (F.varTypes.find? (·.1 == v)).bind (·.2)
+  for h : k in [0:cands.size] do
+    let (p, sc) := cands[k]
+    let env := sc.frame F
+    let (localOf, caseOf) : Option Nat × Option Nat := match sc with
+      | .global => (none, none) | .goal g => (some g, none) | .case j => (none, some j)
+    let hp := match sc with | .goal g => some (F.emHypPos g p) | _ => none
+    let ecl := F.clauses.size
+    let notP := Term.app "pi" #[p, falseTerm]
+    F := { F with clauses := F.clauses.push { name := s!"em{k}", head := .app "c:Or" #[p, notP], vars := #[],
+                                               prems := #[], env, localOf, caseOf, hypPos := hp } }
+    -- the ids: E_p, the two case hypotheses, then the elimination clause
+    let eid := ecl + 3
+    let mut cases := #[]
+    for i in [0:2] do
+      let j := F.cases.size
+      let frame := env.map fun v => (if rootEigs.contains v then v else s!"{v}~em{k}.{i}", v)
+      let fm : Std.HashMap String Term := frame.foldl (fun m (c, v) => if c == v then m else m.insert v (.var c)) {}
+      for (c, v) in frame do
+        if c != v then F := { F with varTypes := F.varTypes.push (c, (tyOf F v).map (·.subst (fm[·]?))) }
+      let p' := p.subst (fm[·]?)
+      let cp : CasePos := { elim := eid, idx := i, frame }
+      let cenv := sortStrs cp.env
+      let hid := F.clauses.size
+      if i == 0 then
+        F := { F with cases := F.cases.push { cp with hyps := #[hid] },
+                      clauses := F.clauses.push { name := s!"em{k}.case1", head := p', vars := #[], prems := #[],
+                                                  env := cenv, localOf := none, caseOf := some j } }
+      else
+        let gq := F.goals.size
+        F := { F with cases := F.cases.push { cp with hyps := #[hid] },
+                      goals := F.goals.push { tgt := p', eig := #[], hyps := #[], env := cenv },
+                      clauses := F.clauses.push { name := s!"em{k}.case2", head := falseTerm, vars := #[],
+                                                  prems := #[gq], env := cenv, localOf := none, caseOf := some j } }
+      cases := cases.push j
+    F := { F with clauses := F.clauses.push { name := s!"em{k}.Or.elim", head := .app "elim:Or.elim" #[], vars := #[],
+                                               prems := #[], env, localOf, caseOf, elim := some .or, cases,
+                                               hypPos := hp } }
+    let eid' := eid
+    match sc with
+    | .goal g => F := { F with goals := F.goals.modify g fun gp => { gp with hyps := gp.hyps ++ #[ecl, eid'] } }
+    | .case j => F := { F with cases := F.cases.modify j fun cp => { cp with hyps := cp.hyps ++ #[ecl, eid'] } }
+    | .global => pure ()
+  return F
+
+/-- 9b-2 (M9_PLAN 6.12, fix B of 6.13): for each proposition position g whose target is not `False`, the
+contradiction rule k_g (a built-in clause of g, head tgt(g), premise F_g), the position F_g (target `False`, env the
+goal frame of g, one Prop binder) and its hypothesis `¬tgt(g)` (head `False`, its premise g itself, resumed).
+Returns the forest and `(g, k_g, F_g, ¬tgt(g))` for each. -/
+def addContra (F : Forest) : Forest × Array (Nat × Nat × Nat × Nat) := Id.run do
+  let G0 := F.goals.size
+  let mut F := F
+  let mut out := #[]
+  for g in [0:G0] do
+    let gp := F.goals[g]!
+    if gp.dataVar.isSome || gp.tgt == falseTerm then continue
+    let frame := F.goalFrame g
+    let fg := F.goals.size
+    let kid := F.clauses.size
+    let hid := kid + 1
+    F := { F with
+      goals := F.goals.push { tgt := falseTerm, eig := #[], hyps := #[hid], env := frame },
+      clauses := F.clauses.push { name := s!"byContra@{g}", head := gp.tgt, vars := #[], prems := #[fg], env := frame,
+                                  localOf := some g, headTypes := gp.tgtTypes, builtin := true, contra := some g }
+                  |>.push { name := s!"¬tgt@{g}", head := falseTerm, vars := #[], prems := #[g], env := frame,
+                            localOf := some fg, resumes := true, hypPos := some 0 } }
+    out := out.push (g, kid, fg, hid)
+  return (F, out)
 
 end Forest
 

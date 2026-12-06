@@ -175,6 +175,16 @@ structure CompileOptions where
   candidate binder of the goal position with the same type, not with its own binder's). 6.11: `noPreprocess` (the
   case hypotheses, and a listed principle's induction hypotheses, compiled without SPEC 4.1's preprocessing). -/
   inductionUsingMutant : String := ""
+  /-- 9b-2 (M9_PLAN 6.12, 6.13): case splits on a proposition. Each candidate p (an atom template of the forest with
+  no clause variable, `Forest.emCandidates`) gets the clause `p ∨ ¬p` (proof `Classical.em p`) in its scope, and its
+  `Or.elim` elimination clause, whether or not `cases` is on. Makes proofs classical. Off by default. -/
+  byCases : Bool := false
+  /-- 9b-2 (M9_PLAN 6.12, fix B of 6.13): proof by contradiction. Each proposition position g whose target is not
+  `False` gets the built-in rule `Classical.byContradiction` with the premise `¬tgt(g) → False`, whose hypothesis
+  resumes g. Makes proofs classical. Off by default. -/
+  byContra : Bool := false
+  /-- 9b-2 mutation check (testing only): the decoder's excluded middle on `¬p` in place of `p`. -/
+  emMutant : Bool := false
   deriving Inhabited, Repr
 
 /-- How the decoder builds the proof of a clause's head from the proof of its statement. -/
@@ -194,6 +204,8 @@ inductive Step where
 
 inductive Builtin where
   | andIntro | orInl | orInr | existsIntro | iffIntro | trueIntro
+  /-- 9b-2: `Classical.byContradiction`, the contradiction rule of its goal position (premise `¬tgt → False`). -/
+  | byContra
   deriving Inhabited, Repr, BEq
 
 inductive ClauseOrigin where
@@ -216,6 +228,8 @@ inductive ClauseOrigin where
   /-- 9c-2: a case hypothesis of re-entry position `case` (a minor premise's proposition without the motive, or a
   proof field): the re-entry child's minor binder `idx`. -/
   | minorHyp (case : Nat) (idx : Nat)
+  /-- 9b-2: the excluded-middle clause of candidate `k` (`Compiled.ems`). -/
+  | em (k : Nat)
   deriving Inhabited, Repr
 
 structure GoalInfo where
@@ -244,6 +258,18 @@ structure RuleInfo where
   rootLocal : Bool := false
   /-- 8a's position (substitution and congruence). -/
   pos8a : Nat := 0
+  deriving Inhabited
+
+/-- 9b-2: an excluded-middle clause as built: the candidate `p` (an expression in the context where it was
+compiled), its free variables and their static names (the decoder replaces each by its value at the clause's
+introducer), its scope and its clause. -/
+structure EmInfo where
+  p : Expr
+  fvars : Array Expr := #[]
+  names : Array String := #[]
+  scope : Forest.EmScope := .global
+  clause : Nat := 0
+  template : Term := default
   deriving Inhabited
 
 /-- 9a-2: what the selection found and what was built (M9_PLAN 3.3's records). -/
@@ -293,6 +319,11 @@ structure Compiled where
   principlesRejected : Array (Name × String) := #[]
   /-- 9c-2: the rules left out because a rule kept before them covers them, as (rule, covering rule). -/
   inductCovered : Array (String × String) := #[]
+  /-- 9b-2: the excluded-middle clauses, the candidates left out (with the reason), and the contradiction rules as
+  `(g, k_g, F_g, ¬tgt(g))`. -/
+  ems : Array EmInfo := #[]
+  emLeftOut : Array (String × String) := #[]
+  contras : Array (Nat × Nat × Nat × Nat) := #[]
 
 /-- M9_PLAN 2.1: is a clause one of the `iffEq` paths (its last split is `propEq` or
 `propEqSymm`)? -/
@@ -365,6 +396,12 @@ structure CState where
   the cover check. -/
   principles : Array (Name × Name) := #[]
   inductCovered : Array (String × String) := #[]
+  /-- 9b-2 (only with `byCases`): the expression of each target and head template, first occurrence, in its local
+  context, with the kinds of its free variables (`none` if one is not a static variable: a hypothesis in a proof
+  term), and the excluded-middle clauses made. -/
+  atomRec : Std.HashMap Term (Expr × LocalContext × LocalInstances × Option (Array (FVarId × FVKind))) := {}
+  ems : Array EmInfo := #[]
+  emLeftOut : Array (String × String) := #[]
 
 abbrev CompileM := StateRefT CState MetaM
 
@@ -575,6 +612,22 @@ where
         if let some loc := (← get).curLoc then
           modify fun s => { s with atomLevels := s.atomLevels.insert loc s.levelMap }
       return (a, (← get).posTypes)
+
+/-- 9b-2 (only with `byCases`): record the expression of an atom template, the first time it is seen. -/
+def recordAtom (t : Term) (e : Expr) : CompileM Unit := do
+  unless (← get).opts.byCases do return
+  if (← get).atomRec.contains t then return
+  let e ← instantiateMVars e
+  let mut pairs : Array (FVarId × FVKind) := #[]
+  let mut ok := true
+  for f in (collectFVars {} e).fvarIds do
+    match (← get).kinds[f]? with
+    | some (.eig n) => pairs := pairs.push (f, .eig n)
+    | some (.cvar n) => pairs := pairs.push (f, .cvar n)
+    | _ => ok := false
+  let lctx ← getLCtx
+  let linst ← getLocalInstances
+  modify fun s => { s with atomRec := s.atomRec.insert t (e, lctx, linst, if ok then some pairs else none) }
 
 /-- Open the leading `∀` binders of `e` as local declarations and run `k` on them
 (name, type, free variable) and the body. Only syntactic binders: no `whnf`. -/
@@ -1063,6 +1116,7 @@ partial def compileGoal (e : Expr) (env : Array String) (isRoot : Bool := false)
       let linst ← getLocalInstances
       modify fun s => { s with rootCtx := some (lctx, linst, bs.map (·.2.2)) }
     let (tgt, tys) ← compileAtom body "target" (some (.goal gid))
+    recordAtom tgt body
     let ind := (← get).opts.induction
     modify fun s => { s with
       goals := s.goals.set! gid { tgt, eig := eigs, hyps, env := Forest.sortStrs env, tgtTypes := tys,
@@ -1152,6 +1206,7 @@ partial def compileClauseAlong (e : Expr) (env : Array String) (localOf : Option
         else
         -- the head first, so a bare-variable head (e.g. `Or.elim`) is reported as such
         let (head, tys) ← compileAtom body s!"head of {name}" (some (.clause cid))
+        if origin matches .global _ | .localHyp .. | .caseHyp .. | .indHyp .. | .minorHyp .. then recordAtom head body
         let scope := env ++ vars
         let mut premIds := #[]
         for d in prems do premIds := premIds.push (← compileGoal d scope)
@@ -1177,7 +1232,9 @@ partial def compileClauseAlong (e : Expr) (env : Array String) (localOf : Option
   finally modify fun s => { s with levelMap := savedLevels }
   -- 9b: a clause whose head is `A ∨ B` or `∃ x, A` also gives its elimination clause, right after it
   let hint := (← get).elimHint
-  if (← get).opts.cases && !elim && (origin matches .global _ | .localHyp .. | .caseHyp .. | .indHyp .. | .minorHyp ..) then
+  -- 9b-2: an excluded-middle clause gets its elimination clause whether or not `cases` is on
+  if !elim && (((← get).opts.cases && (origin matches .global _ | .localHyp .. | .caseHyp .. | .indHyp .. | .minorHyp ..))
+      || origin matches .em _) then
     if let some k := hint then
       let saved ← get
       try
@@ -1771,6 +1828,63 @@ def applyTrim : CompileM Unit := do
                            levelVars := F'.levelVars, groundOrder := s.groundOrder.filter keep.contains,
                            goalInfo, clauseInfo, rules }
 
+/-- 9b-2 (M9_PLAN 6.12, fix A of 6.13): the excluded-middle clause `p ∨ ¬p` of each candidate of the forest
+(`Forest.emCandidates`), compiled in the context where its template was first seen, with its free variables under
+their static names, as a clause in its scope (global, or local to a goal or case position) with origin `.em k`.
+`compileClauseAlong` adds its `Or.elim` elimination clause. A clause local to a goal position gets 9c's `hypPos`.
+A candidate whose expression mentions a hypothesis (a proof inside a term), or that does not compile, is left out
+with a note. -/
+def addEmClauses : CompileM Unit := do
+  let s ← get
+  let F : Forest := { goals := s.goals, clauses := s.clauses, cases := s.cases, varTypes := s.varTypes,
+                      levelVars := s.levelVars }
+  for (t, sc) in F.emCandidates do
+    let k := (← get).ems.size
+    let some (e, lctx, linst, pairs?) := (← get).atomRec[t]? | do
+      modify fun s => { s with emLeftOut := s.emLeftOut.push (toString t, "no expression recorded") }
+      continue
+    let some pairs := pairs? | do
+      modify fun s => { s with emLeftOut := s.emLeftOut.push (toString t, "it mentions a hypothesis") }
+      continue
+    let env := sc.frame F
+    let (localOf, caseOf) : Option Nat × Option Nat := match sc with
+      | .global => (none, none) | .goal g => (some g, none) | .case j => (none, some j)
+    let saved ← get
+    try
+      withLCtx lctx linst do
+        modify fun st => { st with kinds := pairs.foldl (fun m (f, kd) => m.insert f kd) st.kinds }
+        let stmt ← preprocess (mkOr e (mkNot e))
+        let before := (← get).clauses.size
+        let cid ← compileClauseAlong stmt env localOf (.em k) s!"em{k}" [] [] (caseOf := caseOf)
+        -- its first case hypothesis is the candidate (with the case's copies for the frame's variables)
+        let st ← get
+        let some ec := (Array.range st.clauses.size).find? fun c => c ≥ before && st.clauses[c]!.elim == some .or
+          | throwError "internal: the excluded-middle clause of {t} has no elimination clause"
+        let j := st.clauses[ec]!.cases[0]!
+        let cp := st.cases[j]!
+        let back : Std.HashMap String Term := cp.frame.foldl (fun m (c, v) => m.insert c (.var v)) {}
+        let h1 := st.clauses[cp.hyps[0]!]!.head.subst (back[·]?)
+        unless h1 == t do
+          throwError "internal: the excluded-middle clause of {t} has the case hypothesis {h1}"
+        -- 9c: its hypothesis position (the clause and its elimination clause)
+        if let .goal g := sc then
+          let hp := F.emHypPos g t
+          modify fun st => { st with clauses := (Array.range st.clauses.size).map fun c =>
+            let cl := st.clauses[c]!
+            if c ≥ before && cl.localOf == some g && cl.caseOf.isNone then { cl with hypPos := some hp } else cl }
+        let names := pairs.map fun (_, kd) => match kd with | .eig n | .cvar n => n | _ => ""
+        modify fun st => { st with
+          kinds := saved.kinds,
+          ems := st.ems.push { p := e, fvars := pairs.map (mkFVar ·.1), names, scope := sc, clause := cid,
+                               template := t } }
+    catch ex =>
+      let msg ← ex.toMessageData.toString
+      -- an internal error is a bug, never a reason to leave a candidate out
+      if (msg.splitOn "internal").length > 1 then
+        throwError "solve_by_sat: internal: the excluded-middle clause of {t}: {msg}"
+      set { saved with notes := saved.notes.push m!"solve_by_sat: byCases: no excluded-middle clause for {t}: {msg}",
+                       emLeftOut := saved.emLeftOut.push (toString t, msg) }
+
 /-- Compile a closed goal and the constants `H` into a clause forest (SPEC §4). -/
 def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM Compiled := do
   if goal.hasFVar then throwError "solve_by_sat: internal: the goal is not closed after revert"
@@ -1821,6 +1935,8 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
   let s ← if s1.dataHeads.isEmpty then pure s1 else
     let keys := s1.dataHeads.foldl (fun h k => h.insert k) ({} : Std.HashSet (String × Nat))
     pure (← go.run { dataKeys := some keys, opts, principles, notes := notes0 }).2
+  -- 9b-2: the excluded-middle clauses (only with `byCases`), from the candidates of the forest so far
+  let s ← if !opts.byCases then pure s else pure (← addEmClauses.run s).2
   -- 9c: the binder each clause local to a goal position comes from (only with `induction`)
   let s := if !opts.induction then s else
     { s with clauses := (Array.range s.clauses.size).map fun c =>
@@ -1835,10 +1951,17 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
   let forest : Forest := { goals := s.goals, clauses := s.clauses, varTypes := s.varTypes,
                            groundTypes := s.groundOrder.map (fun t => (t, s.groundTypes[t]!)),
                            levelVars := s.levelVars, cases := s.cases }
+  -- 9b-2: the contradiction rules, last (only with `byContra`): every proposition position gets one, those of the
+  -- excluded-middle clauses' and the generated rules' premises included
+  let (forest, contras) := if opts.byContra then forest.addContra else (forest, #[])
+  let goalInfo := s.goalInfo ++ contras.map fun _ => ({ binders := #[.hyp] } : GoalInfo)
+  let clauseInfo := s.clauseInfo ++ contras.flatMap fun (_, _, fg, _) =>
+    #[({ origin := .builtin .byContra, steps := #[.binders #[.prem 0]] } : ClauseInfo),
+      { origin := .localHyp fg 0, steps := #[.binders #[.prem 0]] }]
   match forest.check with
   | .error e => throwError "solve_by_sat: internal: ill-formed forest: {e}"
   | .ok () => pure ()
-  return { forest, goalInfo := s.goalInfo, clauseInfo := s.clauseInfo, groundExprs := s.groundExprs,
+  return { forest, goalInfo, clauseInfo, groundExprs := s.groundExprs, ems := s.ems, emLeftOut := s.emLeftOut, contras,
            goalType, notes := s.notes, opts, rules := s.rules, ruleStats := s.ruleStats,
            casesLeftOut := s.casesLeftOut, inductLeftOut := s.inductLeftOut, principlesRejected := rejected,
            inductCovered := s.inductCovered }

@@ -130,7 +130,9 @@ partial def attempt (P : Forest) (g : Nat) (envg : Env) (ctx2 : Array (Nat × En
   let goal := inst envg gp.tgt
   let tgtPos := (rigidPositions gp.tgt true).map (inst envg)
   let globals := (List.range P.clauses.size).toArray.filter (P.clauses[·]!.isGlobal)
-  for (c, envc) in ctx2 ++ globals.map (·, ({} : Env)) do
+  -- 9b-2: the contradiction rule of g, a built-in clause of g (its Env is g's instance)
+  let contra := (List.range P.clauses.size).toArray.filter fun c => P.clauses[c]!.contra == some g
+  for (c, envc) in contra.map (·, envg) ++ ctx2 ++ globals.map (·, ({} : Env)) do
     let cl := P.clauses[c]!
     if cl.dataVal.isSome != gp.dataVar.isSome then continue
     -- 9c: an induction clause applies only at its goal position, where its binder holds an eigenvariable;
@@ -164,6 +166,12 @@ partial def attempt (P : Forest) (g : Nat) (envg : Env) (ctx2 : Array (Nat × En
     let ncs := cl.cases.size
     let rec kids (i : Nat) (st : St) (used : Nat) : Bool :=
       if i < n then
+        -- 9b-2: the premise of ¬tgt(g) resumes g at the instance where the contradiction rule applied (its Env,
+        -- sb marks included), in the context and scope of this node, with no binders introduced
+        if cl.resumes then
+          attempt P cl.prems[i]! envc ctx2 sc st (budget - used - (n - i - 1) - ncs)
+            (fun st' u2 => kids (i + 1) st' (used + u2))
+        else
         prove P cl.prems[i]! envc ctx2 sc st (budget - used - (n - i - 1) - ncs)
           (fun st' u2 => kids (i + 1) st' (used + u2))
       else if i < n + dps.size then

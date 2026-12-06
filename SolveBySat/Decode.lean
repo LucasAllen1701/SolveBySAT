@@ -51,6 +51,15 @@ structure DState where
   reFVars : Std.HashMap Nat (Array Expr) := {}
   fieldVals : Std.HashMap Nat (Array Expr) := {}
   caseTermOf : Std.HashMap Nat Expr := {}
+  /-- 9b-2: the parent of every node; for the premise child π of a `¬tgt(g)` hypothesis, the node α it resumes
+  (the parent of the hypothesis's introducer). -/
+  parentAll : Std.HashMap Nat Nat := {}
+  contraOf : Std.HashMap Nat Nat := {}
+  /-- 9b-2 (only with excluded-middle clauses): the value of each static variable of a node's goal frame (`vals`)
+  and of its clause's frame (`cvals`), so that an excluded-middle clause's candidate is instantiated at its
+  introducer. -/
+  vals : Std.HashMap Nat (Std.HashMap String Expr) := {}
+  cvals : Std.HashMap Nat (Std.HashMap String Expr) := {}
 
 abbrev DecodeM := StateRefT DState MetaM
 
@@ -124,6 +133,11 @@ def replayBuiltin (k : Builtin) (tgt : Expr) (a : Nat) (vars : Array String) : D
   | .trueIntro =>
     unless tgt.isConstOf ``True do bad
     return (mkConst ``True.intro, #[])
+  | .byContra =>
+    -- 9b-2: `@Classical.byContradiction : ∀ {p : Prop}, (¬p → False) → p`; the premise is the position F_g, whose
+    -- one binder is `¬tgt` (unfolded, SPEC 4.1)
+    let pm ← mkFreshExprMVar (← mkArrow (← mkArrow tgt (mkConst ``False)) (mkConst ``False))
+    return (mkApp2 (mkConst ``Classical.byContradiction) tgt pm, #[pm])
   | .existsIntro =>
     unless tgt.isAppOfArity ``Exists 2 do bad
     let .const _ us := tgt.getAppFn | bad
@@ -187,6 +201,17 @@ def instantiateClause (C : Compiled) (n : SkelNode) : DecodeM (Expr × Expr × A
       pure (mkConst c us)
     | .builtin _ => throwError "internal: a built-in rule has no head term"
     | .rule _ => pure default
+    | .em k => do
+      -- 9b-2: `Classical.em p₀`, with p₀ the candidate at its introducer's values (the mutation check: `¬p₀`)
+      let some info := C.ems[k]? | throwError "internal: no excluded-middle clause {k}"
+      let vs : Array Expr ← if info.names.isEmpty then pure #[] else do
+        let some γ := n.intro | throwError "node {a} applies {cl.name} but has no introducing node"
+        let some V := (← get).vals[γ]? | throwError "node {a}: no values at the introducing node {γ} of {cl.name}"
+        info.names.mapM fun (v : String) => match V[v]? with
+          | some x => pure x
+          | none => throwError "node {a}: {v} has no value at the introducing node {γ} of {cl.name}"
+      let p₀ := info.p.replaceFVars info.fvars vs
+      pure (mkApp (mkConst ``Classical.em) (if C.opts.emMutant then mkNot p₀ else p₀))
   -- the statement as compiled: a constant's type is preprocessed (levels normalised with
   -- its own parameter names) before its parameters become level metavariables
   let (head, T₀) ← match cinfo.origin with
@@ -310,19 +335,27 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
   let reentry := match st0.caseOfNode[a]? with
     | some j => C.forest.cases[j]!.reentry.isSome
     | none => false
+  -- 9b-2: the premise child of a ¬tgt(g) hypothesis resumes g at α: no binders, α's values and statement
+  let contraα := st0.contraOf[a]?
   -- 9c: the statement as entered (an entering node's goal before its binders; a case child's parent's)
   unless st0.caseOfNode.contains a do
-    let S ← instantiateMVars (← m.getType)
-    modify fun s => { s with stmtOf := s.stmtOf.insert a S }
+    match contraα with
+    | some α => modify fun s => { s with stmtOf := s.stmtOf.insert a ((s.stmtOf[α]?).getD default) }
+    | none =>
+      let S ← instantiateMVars (← m.getType)
+      modify fun s => { s with stmtOf := s.stmtOf.insert a S }
   let nb := match st0.caseOfNode[a]?, st0.pending[a]? with
     | some _, some (sh, ib) => sh.nb + (ginfo.binders.size - ib - 1)
     | some j, none => C.forest.cases[j]!.eig.size + 1
-    | none, _ => ginfo.binders.size
+    | none, _ => if contraα.isSome then 0 else ginfo.binders.size
   let (fvs, m') ← m.introN nb
   modify fun s => { s with nodeFVars := s.nodeFVars.insert a (fvs.map mkFVar) }
   -- 9c: the values of the goal position's own binders at this node
   match st0.caseOfNode[a]?, st0.parentOf[a]? with
-  | none, _ => modify fun s => { s with slotVals := s.slotVals.insert a (fvs.map mkFVar) }
+  | none, _ =>
+    match contraα with
+    | some α => modify fun s => { s with slotVals := s.slotVals.insert a ((s.slotVals[α]?).getD #[]) }
+    | none => modify fun s => { s with slotVals := s.slotVals.insert a (fvs.map mkFVar) }
   | some _, some p =>
     let pv := ((← get).slotVals[p]?).getD #[]
     if reentry then
@@ -337,6 +370,39 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
                                caseTermOf := s.caseTermOf.insert a t }
     else modify fun s => { s with slotVals := s.slotVals.insert a pv }
   | some _, none => throwError "node {a}: case child without a parent"
+  -- 9b-2: the values of the goal frame's static variables at this node (only with excluded-middle clauses)
+  if !C.ems.isEmpty then
+    let st ← get
+    let gpos := C.forest.goals[n.goal]!
+    let own : Std.HashMap String Expr := Id.run do
+      let mut m := {}
+      let vs := (st.slotVals[a]?).getD #[]
+      for h : i in [0:ginfo.binders.size] do
+        if let .static b := ginfo.binders[i] then
+          if let some x := vs[i]? then m := m.insert b x
+      return m
+    let V : Std.HashMap String Expr ← match contraα, st.caseOfNode[a]?, st.parentAll[a]? with
+      | some α, _, _ => pure ((st.vals[α]?).getD {})
+      | none, some j, some p =>
+        let cp := C.forest.cases[j]!
+        let mut V := (st.vals[p]?).getD {}
+        if cp.reentry.isSome then
+          V := own.fold (fun m k v => m.insert k v) V
+          let fs := (st.fieldVals[a]?).getD #[]
+          for h : i in [0:cp.eig.size] do
+            if let some x := fs[i]? then V := V.insert cp.eig[i] x
+        else
+          let CV := (st.cvals[p]?).getD {}
+          for (c, v) in cp.frame do
+            if let some x := CV[v]? then V := V.insert c x
+          if let some x := cp.eig[0]? then V := V.insert x (mkFVar fvs[0]!)
+        pure V
+      | none, none, some p =>
+        let CV := (st.cvals[p]?).getD {}
+        let V := gpos.env.foldl (fun m v => match CV[v]? with | some x => m.insert v x | none => m) {}
+        pure (own.fold (fun m k v => m.insert k v) V)
+      | _, _, _ => pure own
+    modify fun s => { s with vals := s.vals.insert a V }
   let (prems, vmap, caseMVs) ← m'.withContext do
     let tgt ← instantiateMVars (← m'.getType)
     -- 9b (M9_PLAN 5.1): an elimination clause, with the current target as motive
@@ -416,6 +482,13 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
     m'.assign e
     modify fun s => { s with nodeTarget := s.nodeTarget.insert a tgt, nodeHead := s.nodeHead.insert a T }
     return (prems, vmap, #[])
+  -- 9b-2: the values of the clause frame at this node: its variables, and its Env from its introducer
+  if !C.ems.isEmpty then
+    let st ← get
+    let src : Option Nat := if cl.builtin then some a else if cl.isGlobal then none else n.intro
+    let IV := match src with | some γ => (st.vals[γ]?).getD {} | none => {}
+    let CV := cl.env.foldl (fun m v => match IV[v]? with | some x => m.insert v x | none => m) vmap
+    modify fun s => { s with cvals := s.cvals.insert a CV }
   replayChildren C sk a prems vmap
   -- 9b: the case children, on the case bodies
   unless caseMVs.size == n.caseChildren.size do
@@ -612,12 +685,22 @@ def decode (C : Compiled) (E : Encoding) (model : Array Bool) : MetaM Expr :=
         let cl := C.forest.clauses[n.clause]!
         for (j, β) in cl.cases.zip n.caseChildren do
           modify fun s => { s with caseOfNode := s.caseOfNode.insert β j, parentOf := s.parentOf.insert β n.node }
+        for β in n.children ++ n.dataChildren.filterMap id ++ n.caseChildren do
+          modify fun s => { s with parentAll := s.parentAll.insert β n.node }
+      -- 9b-2: the premise child of a ¬tgt(g) hypothesis resumes the node that applied the contradiction rule
+      for n in sk do
+        if C.forest.clauses[n.clause]!.resumes then
+          let some π := n.children[0]? | continue
+          let some β := n.intro | throwError "node {n.node} applies ¬tgt but has no introducing node"
+          let some α := (← get).parentAll[β]? | throwError "the introducing node {β} of node {n.node} has no parent"
+          modify fun s => { s with contraOf := s.contraOf.insert π α }
       for n in sk do
         let st ← get
         let me := if st.caseOfNode.contains n.node then (st.enterOf[n.node]?).getD n.node else n.node
         modify fun s => { s with enterOf := s.enterOf.insert n.node me }
         for β in n.children ++ n.dataChildren.filterMap id do
-          modify fun s => { s with enterOf := s.enterOf.insert β β }
+          let e := match st.contraOf[β]? with | some α => (st.enterOf[α]?).getD α | none => β
+          modify fun s => { s with enterOf := s.enterOf.insert β e }
         for β in n.caseChildren do
           modify fun s => { s with enterOf := s.enterOf.insert β me }
       replay C sk 0 root.mvarId!

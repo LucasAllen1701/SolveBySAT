@@ -1,6 +1,6 @@
 # eval/m9b2: status of stage 9b-2 (M9_PLAN 6.12, 6.13)
 
-Updated 2026-12-07 02:17:15.
+Updated 2026-12-07 02:17:18.
 
 - B4_off: 24 of 24 results: no_proof_le_Nmax 24
 - B4_bcc: 5 of 24 results: no_proof_le_Nmax 1, proved 4

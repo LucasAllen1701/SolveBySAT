@@ -1,6 +1,6 @@
 # eval/m9b2: status of stage 9b-2 (M9_PLAN 6.12, 6.13)
 
-Updated 2026-12-07 09:41:58.
+Updated 2026-12-07 09:49:54.
 
 - B4_off: 24 of 24 results: no_proof_le_Nmax 24
 - B4_bcc: 24 of 24 results: no_proof_le_Nmax 7, proved 15, timeout 2
@@ -8,4 +8,4 @@ Updated 2026-12-07 09:41:58.
 - B4_rwcbcci: 24 of 24 results: proved 21, timeout 3
 - B: 40 of 40 results: proved 21, timeout 19
 - R: 400 of 400 results: no_proof_le_Nmax 5, proved 187, timeout 208
-- sizes_N5: 640 of 800 records: ok 640
+- sizes_N5: 680 of 800 records: ok 680

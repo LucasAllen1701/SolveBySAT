@@ -6629,6 +6629,11 @@ Everything else in 6.12 holds as written, with the choices stated above:
 - **The rerun.** The fix changes only what runs with `byCases` on. The parts of `run_all.sh` before the 9b-2 block
   run with both options off, so the block is rerun alone on the fixed code (`eval/m9b2/run_9b2_block.log`; the lines
   of `run_all.sh`, verbatim). The whole of `run_all.sh` runs again at step 9 for the end record.
+- **The rerun's result** (`bd920ac`, 23:52 to 02:10, 137 min): **exit status 0**. Off-switch 54/54 and 40/40;
+  differentials and mutations as above; `M9b2Lean.lean` passes; the Lean suite: 304 calls, 108 proved at the same least
+  size, 1 lower (M9Lean 350), 10 expected failures that became proofs (the earlier nine, and `m9b2_split_level`'s check
+  without `byCases`, proved at 7 by `byContra`, which the "on" setting also sets), 170 no proof in both, 14 other errors
+  in both, 1 other outcome changed (M9c2Lean 195's mutant message): PASS; the stop rules 41 of 41.
 
 #### Step 7: the evaluation's setup (before any run)
 

@@ -1,0 +1,32 @@
+== 9b-2 off-switch (byCases, byContra off)
+PASS off-switch: 54 of 54 DIMACS files byte-identical to eval/m8b/dimacs_md5.txt
+PASS off-switch (byCases, byContra off; every earlier milestone 9 option on): 40 of 40 DIMACS files byte-identical to the code before 9b-2
+== test_m9b2diff
+9b-2 differentials: 1800 forests (600 seeds × 3 variants: em, contra, both), 9000 comparisons at N = 1..5, 1820 provable
+  excluded-middle clauses in the em forests: global 2429, local to a goal position 943, local to a case position 487
+  proofs using: excluded middle 40 (one local to a case position: 2), a contradiction rule 159, both 3, ¬tgt's resume 71, two nested rules 4
+PASS differentials: 0 mismatches
+PASS node bounds: every node of every proof found is live
+PASS mutation link: 260 mismatches
+PASS mutation scope: 717 mismatches
+PASS mutation sb: the rule at a resumed re-entry child is possible with the mutation at 2 of 9 N, never without it
+PASS sb forest: encoder and reference agree at N = 1..8
+== Test/M9b2Lean.lean
+== the Lean suite with byCases and byContra off and on
+GAINED M9Lean.lean Test/M9Lean.lean:1028:40: 'noproof 3' off, proof least 3 on (expectation unchanged)
+GAINED M9Lean.lean Test/M9Lean.lean:347:2: 'noproof 4' off, proof least 4 on (expectation unchanged)
+LOWER M9Lean.lean Test/M9Lean.lean:350:2: least size 5 off, 4 on
+GAINED M9Lean.lean Test/M9Lean.lean:385:2: 'noproof 4' off, proof least 4 on (expectation unchanged)
+CHANGED M9c2Lean.lean Test/M9c2Lean.lean:195:2: 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun P#0 n#1 hs => Nat.strongRecOn.n(fun n#8 ih.n.1.1 => ih.n.1.1) error: node 1: the head ?m < n✝ → P✝ ?m of ih.n.1.1 does not unify ' off, 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun P#0 n#1 hs => hs(fun m#3 a1@g1 => hs(fun m#3 a1@g1 => Nat.strongRecOn.m(fun n#5 ih.m.1.1 => ih.m.1.1))) error: node 3: the head ?' on
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:106:2: 'noproof 9' off, proof least 7 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:210:2: 'noproof 6' off, proof least 6 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:215:2: 'noproof 7' off, proof least 7 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:220:2: 'noproof 6' off, proof least 6 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:225:2: 'noproof 8' off, proof least 8 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:231:2: 'noproof 7' off, proof least 7 on (expectation unchanged)
+GAINED M9b2Lean.lean Test/M9b2Lean.lean:271:2: 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 a2@g0 a3@g0 => em0.Or.elim(fun em0.Or.elim.case1 => em0.Or.elim.case1, fun em0.Or.elim.case2 => a3@g0(fun a0@g2 => em0.Or' off, proof least 6 on (expectation unchanged)
+Lean suite, 9b-2 options off and on: 304 calls; 108 proved at the same least size, 1 lower, 10 expected failures that became proofs, 170 no proof in both, 14 other errors in both, 1 other outcomes changed
+PASS Lean suite with byCases and byContra on (no proof lost, no least size higher)
+== 9b-2 stop rules
+driver 9b-2 stop rules (M9_PLAN 6.12): 41 passed, 0 failed
+9b-2 block: exit status 0; started 2026-12-06 23:52:42, ended 2026-12-07 02:10:13, 137 min; tree bd920ac

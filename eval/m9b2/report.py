@@ -100,7 +100,7 @@ def dist(vals):
 def main():
     need = [os.path.join(HERE, f"specs_{g}.jsonl") for g in GROUPS] + \
         [os.path.join(HERE, f) for f in ("bench4.jsonl", "sample_F3.tsv", "inputs/population_F3.json",
-                                         "inputs/classical_population.jsonl")] + [SIZES] + \
+                                         "inputs/classical_population.jsonl", "profile_m9b_nested.txt")] + [SIZES] + \
         [os.path.join(M9A5, "runs", n, "results.jsonl") for n in REF.values()]
     need += [os.path.join(HERE, "runs", n, "results.jsonl") for n, _, _ in PARTS]
     missing = [p for p in need if not os.path.exists(p)]
@@ -309,6 +309,13 @@ def main():
         lo = sum(len(r.get("em_left_out") or []) for r in rs)
         w(f"| {name} | {len(rs)} | {dist([r['em_candidates'] for r in rs])} | {sc.get('global', 0)} | "
           f"{sc.get('goal', 0)} | {sc.get('case', 0)} | {lo} |")
+    why = Counter(wy for _, rs in rows for r in rs for _, wy in (r.get("em_left_out") or []))
+    if why:
+        w("")
+        w("The candidates left out, by reason (summed over the rows above): " +
+          "; ".join(f"{k} {v}" for k, v in sorted(why.items(), key=lambda kv: (-kv[1], kv[0]))) +
+          ". A candidate whose expression mentions a hypothesis (a local proof, as in a dependent type) has no "
+          "excluded-middle clause; an internal error is never a reason (it stops the compilation).")
     w("")
     w("Contradiction rules made per spec (`contra_rules`):")
     w("")
@@ -344,12 +351,20 @@ def main():
         a, b = fam0.get(f, 0), fam1.get(f, 0)
         w(f"| {f} | {fmt(a)} | {fmt(b)} | {fmt(b - a)} | " + (f"{b / a:.3f} |" if a else "– |"))
     w(f"| **total** | {fmt(t0)} | {fmt(t1)} | {fmt(t1 - t0)} | {(t1 / t0 if t0 else 0):.3f} |")
-    rat = sorted(sizes[(k, SIZE_SETTINGS[1])]["clauses"] / sizes[(k, SIZE_SETTINGS[0])]["clauses"] for k in ok
+    rat = sorted((sizes[(k, SIZE_SETTINGS[1])]["clauses"] / sizes[(k, SIZE_SETTINGS[0])]["clauses"], k) for k in ok
                  if sizes[(k, SIZE_SETTINGS[0])].get("clauses"))
     if rat:
+        hi = rat[-1][1]
         w("")
-        w(f"Per spec, clauses in 9b-2's setting over 9b's: median {rat[len(rat) // 2]:.3f}, from {rat[0]:.3f} "
-          f"to {rat[-1]:.3f}.")
+        w(f"Per spec, clauses in 9b-2's setting over 9b's: median {rat[len(rat) // 2][0]:.3f}, from {rat[0][0]:.3f} "
+          f"to {rat[-1][0]:.3f} (`{hi}`: {fmt(sizes[(hi, SIZE_SETTINGS[0])]['clauses'])} clauses in 9b's setting, "
+          f"{fmt(sizes[(hi, SIZE_SETTINGS[1])]['clauses'])} in 9b-2's).")
+    ee = [sum(1 for k in ok if sizes[(k, st)].get("early_exit")) for st in SIZE_SETTINGS]
+    both = sum(1 for k in ok if all(sizes[(k, st)].get("early_exit") for st in SIZE_SETTINGS))
+    w("")
+    w(f"R1's early exit (s(root) > N, the CNF one unit clause): {ee[0]} specs in 9b's setting, {ee[1]} in 9b-2's "
+      f"({both} in both). With the options s(root) can be lower, so the exit is lost (NOTES.md, \"9b-2\", step 6: "
+      "the case of a split on the root target; R1's bound is per goal position, and stays sound, only weaker).")
     w("")
     # groups B and R against 9a-5
     for g in ("B", "R"):
@@ -366,6 +381,46 @@ def main():
             w("")
             out.extend(lines)
         w("")
+    # the profile of m9b_nested (the owner's request, 6 December 2026)
+    w("## The cost of the options on one goal: M9Lean's `m9b_nested`")
+    w("")
+    w("`(A ∨ B) ∨ C → C ∨ B ∨ A` with `cases` at N = 9, the call of the Lean suite that ran out of 800000 heartbeats "
+      "with both options on (NOTES.md, \"9b-2\", step 6; the suite now runs at 3200000). From "
+      "`eval/m9b2/profile_m9b_nested.txt` (`Test/M9b2Profile.lean`: the tactic's steps, no heartbeat limit; "
+      "heartbeats in thousands).")
+    w("")
+    prof, cur = {}, None
+    for line in open(os.path.join(HERE, "profile_m9b_nested.txt")).read().splitlines():
+        if line.startswith("== "):
+            cur = "off" if "off" in line.split(":")[0] else "on"
+            prof[cur] = {"outcome": line.split(": ", 1)[1]}
+        elif cur and line.strip().startswith("compile "):
+            for part in line.strip().split("; "):
+                name, rest = part.split(" ", 1)
+                ms, hb = rest.split(", ")
+                prof[cur][name] = (int(ms.split()[0]), int(hb.split()[0]))
+        elif cur and line.strip().startswith("forest: "):
+            prof[cur]["forest"] = line.strip()[len("forest: "):]
+        elif cur and line.strip().startswith("CNF: "):
+            prof[cur]["cnf"] = line.strip()[len("CNF: "):]
+        elif cur and line.startswith("    "):
+            f, v = line.strip().rsplit(": ", 1)
+            prof[cur].setdefault("fam", {})[f] = int(v)
+    w("| | byCases, byContra off | on |")
+    w("| --- | ---: | ---: |")
+    w(f"| outcome | {prof['off']['outcome']} | {prof['on']['outcome']} |")
+    for step in ("compile", "encode", "solve", "decode", "total"):
+        a, b = prof["off"][step], prof["on"][step]
+        w(f"| {step}: ms, heartbeats | {fmt(a[0])}, {fmt(a[1])} | {fmt(b[0])}, {fmt(b[1])} |")
+    w(f"| forest | {prof['off']['forest']} | {prof['on']['forest']} |")
+    w(f"| CNF | {prof['off']['cnf']} | {prof['on']['cnf']} |")
+    for f in sorted(set(prof["off"].get("fam", {})) | set(prof["on"].get("fam", {})), key=lambda f: int(f.split()[0])):
+        a, b = prof["off"].get("fam", {}).get(f), prof["on"].get("fam", {}).get(f)
+        w(f"| family {f} | {fmt(a) if a is not None else '–'} | {fmt(b) if b is not None else '–'} |")
+    w("")
+    w("The encoding is most of the cost (decomposition, family 5, for the new atoms of the 7 candidates and the "
+      "positions `F_g` of the 24 contradiction rules); the proof found is at the same N.")
+    w("")
     open(os.path.join(HERE, "EVAL9B2.md"), "w").write("\n".join(out) + "\n")
     print(f"wrote eval/m9b2/EVAL9B2.md ({len(out)} lines)")
     return 0

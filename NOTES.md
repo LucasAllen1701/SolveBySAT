@@ -6750,3 +6750,10 @@ measurement; step 5 this section's end.
   `byContra`): they test the structure's defaults, which step 3 changes by decision; they are updated there. The
   forest-level differentials (`test_m9diff` to `test_m9b2diff`) and the milestone 0 to 5 executables build forests
   and encodings without the compiler's options.
+- **The check** (`eval/m9end/run_all_pinned.log`): the whole of `run_all.sh` on `4920f35`, the defaults unchanged:
+  exit status 0, 596 min (started 7 December 22:01:58, ended 8 December 07:58:42). Against `fcc65dd`'s end record
+  (`eval/m9b2/run_all_end.log`): the same 841 lines in the same order; once times and source positions are
+  normalized, the only difference is the name of `m9a2_lean.sh`'s temporary log directory. Every source position
+  (283 of them, in 10 files) is exactly 16 lines lower: the pin block (`import Test.Pin`, a blank line, two comment
+  lines and twelve `pin_option` lines). The build has 118 jobs against 115 (`Test.Pin`). So pinning changed no
+  result.

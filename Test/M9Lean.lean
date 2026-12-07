@@ -36,9 +36,10 @@ pin_option solve_by_sat.inductionUsing ""
 pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
 
--- the option is off by default (M9_PLAN 1, owner decision 4)
-#guard !(SolveBySat.CompileOptions.iffEq {})
-#guard !SolveBySat.solve_by_sat.iffEq.defValue
+-- the option was off by default (M9_PLAN 1, owner decision 4); on since M9_PLAN 6.14
+-- M9_PLAN 6.14 (the defaults stage): the default changed by the owner's decision; this guard states the new one
+#guard (SolveBySat.CompileOptions.iffEq {})
+#guard SolveBySat.solve_by_sat.iffEq.defValue
 
 /-! ## The tests of M9_PLAN 2.2 -/
 
@@ -310,8 +311,9 @@ is run with `-Dsolve_by_sat.rewrite=true` (`Test/m9a2_lean.sh`); the `verbose` g
 options they show.
 -/
 
-#guard !(SolveBySat.CompileOptions.rewrite {})
-#guard !SolveBySat.solve_by_sat.rewrite.defValue
+-- M9_PLAN 6.14 (the defaults stage): the default changed by the owner's decision; this guard states the new one
+#guard (SolveBySat.CompileOptions.rewrite {})
+#guard SolveBySat.solve_by_sat.rewrite.defValue
 #guard (SolveBySat.CompileOptions.eqTrans {})
 #guard SolveBySat.solve_by_sat.eqTrans.defValue
 #guard (SolveBySat.CompileOptions.rewriteSymbols {}).isNone
@@ -942,8 +944,9 @@ is `A ∨ B` or `∃ x, A` on a split path gives an elimination clause (`Or.elim
 check), fails with the no-proof message at N − 1, and fails with the no-proof message with `cases` off
 (`(cases := false)` explicitly, so that the file also passes with `-Dsolve_by_sat.cases=true`). -/
 
-#guard !(SolveBySat.CompileOptions.cases {})
-#guard !SolveBySat.solve_by_sat.cases.defValue
+-- M9_PLAN 6.14 (the defaults stage): the default changed by the owner's decision; this guard states the new one
+#guard (SolveBySat.CompileOptions.cases {})
+#guard SolveBySat.solve_by_sat.cases.defValue
 
 section cases9b
 set_option solve_by_sat.checkBounds true

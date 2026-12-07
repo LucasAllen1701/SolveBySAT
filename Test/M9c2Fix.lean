@@ -166,12 +166,15 @@ example (Q : Nat → Prop) (B : Nat → Nat → Prop) (h0 : Q 0) (hb : ∀ m, B 
     (hne : ∀ m, m + 1 = 0 → False) (hs : ∀ m, B (m + 1 - 1) m → Q (m + 1)) : ∀ n, Q n := by
   solve_by_sat [] (nodes := 8) (rewrite := true) (induction := true) (inductionUsing := [recip_ind])
 
-/-! ### An instance binder gets no case analysis on its proof fields (6.11, decision 2), and `verbose` says why -/
+/-! ### An instance binder gets no case analysis on its proof fields (6.11, decision 2), and `verbose` says why
+
+Since M9_PLAN 6.14 (decision 3) an instance binder is never an `induction` candidate at all, so the reason is 6.14's;
+the binder still gets no rule, and the proof is the same. -/
 
 /--
-info: solve_by_sat: induction: no rule on inst: the field pt_eq of M9c2Fix.Pointed.mk is a proof, and M9c2Fix.Pointed is a class: an instance gets no case analysis on its proof fields (M9_PLAN 6.11)
+info: solve_by_sat: induction: no rule on inst: it is an instance binder (its type is the class M9c2Fix.Pointed): never an induction candidate (M9_PLAN 6.14)
 ---
-info: solve_by_sat: induction: 0 rules; no rule: inst: the field pt_eq of M9c2Fix.Pointed.mk is a proof, and M9c2Fix.Pointed is a class: an instance gets no case analysis on its proof fields (M9_PLAN 6.11)
+info: solve_by_sat: induction: 0 rules; no rule: inst: it is an instance binder (its type is the class M9c2Fix.Pointed): never an induction candidate (M9_PLAN 6.14)
 ---
 info: solve_by_sat: N = 3, 1110 variables, 5191 clauses; proof with 1 nodes: fun α#0 P#1 inst#2 h => h
 -/

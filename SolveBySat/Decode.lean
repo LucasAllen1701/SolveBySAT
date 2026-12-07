@@ -437,7 +437,7 @@ partial def replay (C : Compiled) (sk : Array SkelNode) (a : Nat) (m : MVarId) :
         -- 9c-2: a listed principle (M9_PLAN 6.10): any number of minors, its parameters determined by unification
         let listed := C.opts.inductionUsing.contains elimName
         let (app, mot, alts) ← openElim elimName T major (listed := listed)
-        let shapes ← analyzeAlts mot alts (listed := listed) (proofFields := C.opts.inductionProofFields)
+        let shapes ← analyzeAlts mot alts (listed := listed) (proofFields := C.opts.proofFields)
         unless ← isDefEq (← inferType mot) (← inferType motive) do throwError "node {a}: the motive does not fit {elimName}"
         mot.mvarId!.assign motive
         let mut e ← instantiateMVars app

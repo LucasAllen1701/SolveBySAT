@@ -43,6 +43,6 @@ syntax (name := pinOption) "pin_option " ident ppSpace (ident <|> str) : command
 def m9Off : CompileOptions :=
   { iffEq := false, rewrite := false, eqTrans := true, rewriteSymbols := none, rewriteLiberal := false,
     rewriteMiddle := false, rewriteMiddleVersion := none, rewriteTrim := true, cases := false, induction := false,
-    inductionRaw := false, inductionUsing := #[], inductionProofFields := false, byCases := false, byContra := false }
+    inductionRaw := false, inductionUsing := #[], inductionProofFields := some false, byCases := false, byContra := false }
 
 end SolveBySat.Pin

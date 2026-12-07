@@ -32,7 +32,9 @@ pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
 
 #guard (SolveBySat.CompileOptions.inductionUsing {}).isEmpty
-#guard !(SolveBySat.CompileOptions.inductionProofFields {})
+-- M9_PLAN 6.14: unset by default, following `induction` (off by default)
+#guard (SolveBySat.CompileOptions.inductionProofFields {}).isNone
+#guard !(SolveBySat.CompileOptions.proofFields {})
 #guard SolveBySat.solve_by_sat.inductionUsing.defValue == ""
 #guard !SolveBySat.solve_by_sat.inductionProofFields.defValue
 #guard SolveBySat.solve_by_sat.inductionUsingMutant.defValue == ""

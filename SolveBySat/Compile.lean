@@ -112,16 +112,19 @@ def Split.suffix : Split → String
   | .left => "left" | .right => "right" | .mp => "mp" | .mpr => "mpr"
   | .propEq => "propext" | .propEqSymm => "propext_symm"
 
-/-- Options of the compiler. Every one is off by default except `eqTrans` and `rewriteTrim`, which
-only act with `rewrite`; with `iffEq` and `rewrite` off the forest is exactly milestone 8's. -/
+/-- Options of the compiler. The defaults are M9_PLAN 6.14's (decision 2): `iffEq`, `rewrite` (strict selection, with
+`eqTrans` and `rewriteTrim`) and `cases` on; `rewriteLiberal`, `rewriteMiddle`, `induction`, `byCases` and `byContra`
+off; `inductionUsing` empty; `inductionProofFields` follows `induction` unless set (`proofFields`). This default is
+constructive: the only axiom it adds is `propext`. With `iffEq`, `rewrite` and `cases` off the forest is exactly
+milestone 8's. -/
 structure CompileOptions where
   /-- M9_PLAN 2.1: `↔` heads also give the equations `L = R` and `R = L` between propositions. -/
-  iffEq : Bool := false
+  iffEq : Bool := true
   /-- Mutation check of M9_PLAN 2.2 (testing only): the recipes of the two `iffEq` paths are
   swapped, so the decoder builds `L = R` for the path whose head is `R = L` and conversely. -/
   iffEqMutant : Bool := false
   /-- M9_PLAN 3.1: equality rules made per use, selected on rewriting paths (`addRules`). -/
-  rewrite : Bool := false
+  rewrite : Bool := true
   /-- M9_PLAN 3.1: the equality core includes `Eq.trans` (only with `rewrite`). -/
   eqTrans : Bool := true
   /-- M9_PLAN 3.1: the source symbols, in place of the automatic choice (only with `rewrite`). -/
@@ -150,8 +153,8 @@ structure CompileOptions where
   milestone 8 did for its exact reductions); meaningful only with `rewrite`. -/
   rewriteTrim : Bool := true
   /-- M9_PLAN 5.1 (9b): elimination clauses `Or.elim`, `Exists.elim` and `False.elim`, whose case children
-  resume the goal (family 1 of M9_DESIGN 4). Off by default. -/
-  cases : Bool := false
+  resume the goal (family 1 of M9_DESIGN 4). On by default (M9_PLAN 6.14). -/
+  cases : Bool := true
   /-- M9_PLAN 6.8, 6.9 (9c): one rule per candidate data binder (structural induction for a recursive type, case
   analysis otherwise), whose case children re-enter the goal with the binder substituted (family 2 of
   M9_DESIGN 5). Off by default. -/
@@ -167,8 +170,8 @@ structure CompileOptions where
   inductionUsing : Array Name := #[]
   /-- 9c-2 (M9_PLAN 6.10): the candidate test also accepts types whose constructor fields are data or
   propositions; a propositional field becomes a case hypothesis of its case child (only with `induction`).
-  Default false. -/
-  inductionProofFields : Bool := false
+  `none`, the default, follows `induction` (M9_PLAN 6.14, decision 2); `some b` sets it. See `proofFields`. -/
+  inductionProofFields : Option Bool := none
   /-- 9c-2 mutation checks of M9_PLAN 6.10 (testing only): `ihPrem` (an induction hypothesis without its premises
   `Qᵢ`), `dropField` (the case hypotheses from proof fields left out), `wrongField` (a case hypothesis compiled
   with its fields rotated by one), `params` (a listed principle's parameters unified with the type of the first
@@ -186,6 +189,9 @@ structure CompileOptions where
   /-- 9b-2 mutation check (testing only): the decoder's excluded middle on `¬p` in place of `p`. -/
   emMutant : Bool := false
   deriving Inhabited, Repr
+
+/-- M9_PLAN 6.14, decision 2: `inductionProofFields` if set, else `induction`. -/
+def CompileOptions.proofFields (o : CompileOptions) : Bool := o.inductionProofFields.getD o.induction
 
 /-- How the decoder builds the proof of a clause's head from the proof of its statement. -/
 inductive Step where
@@ -743,10 +749,11 @@ structure IndCand where
 index, not mutual, not nested, not reflexive; every constructor field is data (not a proof, not of function type),
 and every recursive field has exactly the type `T ps`. The reason when it fails.
 
-9c-2 (6.10): with `proofFields`, a propositional field is allowed. 6.11, decision 2: not when `d` is a class (an
-instance binder): it stays as 9c treats it, and the reason says why. -/
+9c-2 (6.10): with `proofFields`, a propositional field is allowed. M9_PLAN 6.14, decision 3: a binder whose type is a
+class (an instance binder) is never a candidate (6.11's decision 2 had only kept its proof fields out). -/
 def inductCandidate (d : Expr) (proofFields : Bool := false) : MetaM (Except String IndCand) := do
-  let isInst := (← isClass? (← instantiateMVars d)).isSome
+  if let some C := ← isClass? (← instantiateMVars d) then
+    return .error s!"it is an instance binder (its type is the class {C}): never an induction candidate (M9_PLAN 6.14)"
   let ty ← whnfR (← instantiateMVars d)
   let .const T us := ty.getAppFn | return .error "its type is not an inductive type"
   let some (.inductInfo v) := (← getEnv).find? T | return .error s!"its type {T} is not an inductive type"
@@ -773,9 +780,6 @@ def inductCandidate (d : Expr) (proofFields : Bool := false) : MetaM (Except Str
         let ft ← instantiateMVars (← inferType f)
         if ← isProp ft then
           unless proofFields do return Except.error s!"the field {(← f.fvarId!.getDecl).userName} of {c} is a proof"
-          if isInst then
-            return Except.error s!"the field {(← f.fvarId!.getDecl).userName} of {c} is a proof, and {T} is a class: \
-              an instance gets no case analysis on its proof fields (M9_PLAN 6.11)"
           proofs := proofs.push f
           continue
         if proofFields && proofs.any (ft.containsFVar ·.fvarId!) then
@@ -1352,7 +1356,7 @@ without the motive (a listed principle's premises, or proof fields with `inducti
 compiled like the induction hypotheses as clauses local to the position (origin `.minorHyp`). -/
 partial def compileInductions (gid : Nat) (bs : Array (Name × Expr × Expr)) (eigTys : Array (String × Expr × Nat))
     (body : Expr) (env : Array String) : CompileM Unit := do
-  let pf := (← get).opts.inductionProofFields
+  let pf := (← get).opts.proofFields
   let mutant := (← get).opts.inductionUsingMutant
   for (nm, d, i) in eigTys do
     let shown := s!"{bs[i]!.1.eraseMacroScopes}"

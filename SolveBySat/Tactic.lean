@@ -66,7 +66,7 @@ register_option solve_by_sat.iffEq : Bool := {
   defValue := ({} : CompileOptions).iffEq
   descr := "solve_by_sat: milestone 9a-1 (M9_PLAN 2.1), every clause with an `↔` head `L ↔ R`, on any \
     split path, also gives the clauses with heads `L = R` (by `propext`) and `R = L` (by `Eq.symm`); \
-    also `(iffEq := true)` in the tactic call"
+    on by default (M9_PLAN 6.14); also `(iffEq := b)` in the tactic call"
 }
 
 register_option solve_by_sat.iffEqMutant : Bool := {
@@ -79,7 +79,8 @@ register_option solve_by_sat.rewrite : Bool := {
   defValue := ({} : CompileOptions).rewrite
   descr := "solve_by_sat: milestone 9a-2 (M9_PLAN 3.1), equality rules made per use: substitution and \
     congruence at the term positions on rewriting paths, and `Eq.refl`, `Eq.symm`, `Eq.trans` at each \
-    type at which an equation occurs; also `(rewrite := true)` in the tactic call"
+    type at which an equation occurs; on by default (M9_PLAN 6.14), with the strict selection; also \
+    `(rewrite := b)` in the tactic call"
 }
 
 register_option solve_by_sat.eqTrans : Bool := {
@@ -153,7 +154,8 @@ register_option solve_by_sat.cases : Bool := {
   defValue := ({} : CompileOptions).cases
   descr := "solve_by_sat: milestone 9b (M9_PLAN 5.1), elimination clauses `Or.elim`, `Exists.elim` and \
     `False.elim` for every clause whose head, on a split path, is `A ∨ B` or `∃ x, A`: their case \
-    children resume the goal with the case hypotheses; also `(cases := true)` in the tactic call"
+    children resume the goal with the case hypotheses; on by default (M9_PLAN 6.14); also `(cases := b)` in the \
+    tactic call"
 }
 
 register_option solve_by_sat.casesMutant : String := {
@@ -168,7 +170,8 @@ register_option solve_by_sat.induction : Bool := {
   descr := "solve_by_sat: milestone 9c (M9_PLAN 6.8, 6.9), for each data binder of a goal whose type is a \
     non-indexed inductive type with data fields, one rule: structural induction if the type is recursive, case \
     analysis otherwise; its case children re-enter the goal with the binder substituted and the binders after it \
-    introduced again; also `(induction := true)` in the tactic call"
+    introduced again; an instance binder (its type a class) never gets one (M9_PLAN 6.14); off by default; also \
+    `(induction := true)` in the tactic call"
 }
 
 register_option solve_by_sat.inductionRaw : Bool := {
@@ -192,10 +195,11 @@ register_option solve_by_sat.inductionUsing : String := {
 }
 
 register_option solve_by_sat.inductionProofFields : Bool := {
-  defValue := ({} : CompileOptions).inductionProofFields
+  defValue := false
   descr := "solve_by_sat: milestone 9c-2 (M9_PLAN 6.10), meaningful only with `induction`: the candidate test also \
     accepts types whose constructor fields are data or propositions (`Fin`, `Subtype`, `Vector`); a propositional \
-    field becomes a case hypothesis of its case child; also `(inductionProofFields := true)` in the tactic call"
+    field becomes a case hypothesis of its case child. Unset (the default), it follows solve_by_sat.induction \
+    (M9_PLAN 6.14); set (by set_option, -D or `(inductionProofFields := b)` in the tactic call), it is its value"
 }
 
 register_option solve_by_sat.inductionUsingMutant : String := {
@@ -280,7 +284,9 @@ def compileOptionsOf (opts : Options) : CompileOptions :=
     ihMutant := solve_by_sat.inductionMutant.get opts == "ih",
     inductionUsing := let u := solve_by_sat.inductionUsing.get opts
       if u.trimAscii.isEmpty then #[] else (u.splitOn ",").toArray.map fun s => s.trimAscii.toString.toName,
-    inductionProofFields := solve_by_sat.inductionProofFields.get opts,
+    -- M9_PLAN 6.14: unset, it follows `induction` (`CompileOptions.proofFields`)
+    inductionProofFields := if opts.contains `solve_by_sat.inductionProofFields then
+      some (solve_by_sat.inductionProofFields.get opts) else none,
     inductionUsingMutant := solve_by_sat.inductionUsingMutant.get opts,
     byCases := solve_by_sat.byCases.get opts,
     byContra := solve_by_sat.byContra.get opts,
@@ -435,20 +441,38 @@ syntax solveBySatInductionProofFields := "(" &"inductionProofFields" " := " (&"t
 syntax solveBySatByCases := "(" &"byCases" " := " (&"true" <|> &"false") ")"
 syntax solveBySatByContra := "(" &"byContra" " := " (&"true" <|> &"false") ")"
 
-/-- `solve_by_sat [h₁, …] (nodes := N) (iffEq := b) (rewrite := b) (eqTrans := b)
-(rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)
-(inductionUsing := [p₁, …]) (inductionProofFields := b) (byCases := b) (byContra := b)` searches for a backward-chaining proof of at most
-`N` nodes (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every
-argument is optional, and they come in this order. `(iffEq := b)` sets the option `solve_by_sat.iffEq`
-(M9_PLAN 2.1) for this call; `(rewrite := b)`, `(eqTrans := b)` and `(rewriteSymbols := […])` set
-`solve_by_sat.rewrite`, `solve_by_sat.eqTrans` and `solve_by_sat.rewriteSymbols` (M9_PLAN 3.1);
-`(rewriteLiberal := b)` sets `solve_by_sat.rewriteLiberal` (M9_PLAN 6.3); `(rewriteMiddle := b)` sets
-`solve_by_sat.rewriteMiddle` (M9_PLAN 6.7); `(cases := b)` sets
-`solve_by_sat.cases` (M9_PLAN 5.1); `(induction := b)` sets `solve_by_sat.induction` (M9_PLAN 6.8, 6.9);
-`(inductionUsing := […])` and `(inductionProofFields := b)` set `solve_by_sat.inductionUsing` and
-`solve_by_sat.inductionProofFields` (M9_PLAN 6.10); `(byCases := b)` and `(byContra := b)` set `solve_by_sat.byCases` and
-`solve_by_sat.byContra` (M9_PLAN 6.12, 6.13): case splits `p ∨ ¬p` by `Classical.em`, and proof by contradiction by
-`Classical.byContradiction`. **Both make proofs classical**: a proof that uses either depends on `Classical.choice`. -/
+/-- `solve_by_sat [h₁, …] (nodes := N) (iffEq := b) (rewrite := b) (eqTrans := b) (rewriteSymbols := [c₁, …])
+(rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b) (inductionUsing := [p₁, …])
+(inductionProofFields := b) (byCases := b) (byContra := b)` searches for a backward-chaining proof of at most `N`
+nodes (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every argument is optional, and
+they come in this order. Each `(name := v)` sets the option `solve_by_sat.name` for this call; the options can also be
+set with `set_option`.
+
+The options and their defaults (M9_PLAN 6.14):
+
+| option | default | what it does |
+| --- | --- | --- |
+| `nodes` | 8 | the largest proof searched for (call argument only) |
+| `iffEq` | on | `↔` heads also give the equations `L = R` and `R = L` (`propext`) (M9_PLAN 2.1) |
+| `rewrite` | on | equality rules made per use, strict selection (M9_PLAN 3.1) |
+| `eqTrans` | on | with `rewrite`, `Eq.trans` in the equality core |
+| `rewriteSymbols` | automatic | with `rewrite`, the source symbols |
+| `rewriteTrim` | on | with `rewrite`, rules another clause covers are left out (option only) (M9_PLAN 6.3) |
+| `rewriteLiberal` | off | with `rewrite`, the liberal selection (M9_DESIGN 6.5) |
+| `rewriteMiddle` | off | with `rewrite`, the middle selection (M9_PLAN 6.7) |
+| `cases` | on | `Or.elim`, `Exists.elim`, `False.elim` on `∨`, `∃`, `False` heads (M9_PLAN 5.1) |
+| `induction` | off | induction or case analysis on data binders, never on an instance binder (M9_PLAN 6.8, 6.14) |
+| `inductionUsing` | empty | with `induction`, listed induction principles (M9_PLAN 6.10) |
+| `inductionProofFields` | follows `induction` | with `induction`, types with proof fields (M9_PLAN 6.10, 6.14) |
+| `byCases` | off | case splits `p ∨ ¬p` by `Classical.em` (M9_PLAN 6.12) |
+| `byContra` | off | proof by contradiction, `Classical.byContradiction` (M9_PLAN 6.12, 6.13) |
+| `nodeBounds`, `exclusivePairs` | on | milestone 8's refinements R1 and R2 (options only; `refinements := false` turns both off) |
+| `verbose` | off | report the forest, the CNF and the proof (option only) |
+
+**Classical options:** `byCases` and `byContra` make proofs classical: a proof that uses either depends on
+`Classical.choice`. Every other option is constructive; the defaults add at most the axiom `propext` (from `iffEq`
+and the rewriting rules). Options named `…Mutant`, `inductionRaw`, `rewriteMiddleVersion`, `checkBounds` and
+`outcomeLog` are for testing only. -/
 syntax (name := solveBySat) "solve_by_sat" " [" ident,* "]" (ppSpace atomic(solveBySatNodes))?
   (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
   (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?

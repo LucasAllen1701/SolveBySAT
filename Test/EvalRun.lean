@@ -162,7 +162,7 @@ def evalCompileOptions (fl : List String) : CompileOptions :=
     -- `middleUntyped` or `middleReach` (absent: `Rules.Middle.chosen`)
     -- 9c-2 (M9_PLAN 6.10): `inductionProofFields` in the flags (absent: off); `inductionUsing` in the flags passes each
     -- spec's `using` (`runSat`'s `using`), absent: none
-    inductionProofFields := fl.contains "inductionProofFields",
+    inductionProofFields := some (fl.contains "inductionProofFields"),
     -- 9b-2 (M9_PLAN 6.12): `byCases` and `byContra` in the flags (absent: off)
     byCases := fl.contains "byCases", byContra := fl.contains "byContra",
     rewriteMiddle := fl.contains "rewriteMiddle",
@@ -221,7 +221,7 @@ out as covered (rule, the rule that covers it), and the case hypotheses from min
 def induct9c2Json (C : Compiled) : List (String × Json) :=
   let minor := C.clauseInfo.filter fun ci => match ci.origin with | .minorHyp .. => true | _ => false
   [("induct_using", toJson (C.opts.inductionUsing.map (·.toString))),
-   ("induct_proof_fields", toJson C.opts.inductionProofFields),
+   ("induct_proof_fields", toJson C.opts.proofFields),
    ("principles_rejected", toJson (C.principlesRejected.map fun (n, w) => Json.arr #[Json.str n.toString, Json.str w])),
    ("induct_covered", toJson (C.inductCovered.map fun (a, b) => Json.arr #[Json.str a, Json.str b])),
    ("minor_hyps", toJson minor.size)]
@@ -391,7 +391,7 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
   let base := if copts.rewrite then base ++ rulesJson C ++ [("eqTrans", toJson copts.eqTrans)] else base
   let base := if copts.cases then base ++ casesJson C else base
   let base := if copts.induction then base ++ inductJson C else base
-  let base := if copts.induction && (copts.inductionProofFields || !copts.inductionUsing.isEmpty) then
+  let base := if copts.induction && (copts.proofFields || !copts.inductionUsing.isEmpty) then
     base ++ induct9c2Json C else base
   let base := base ++ classicalJson C
   let flags ← evalFlags
@@ -481,7 +481,7 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
           | .ok nodes => (if copts.rewrite || copts.iffEq then rulesUsedJson C nodes else []) ++
               (if copts.cases then casesUsedJson C nodes else []) ++
               (if copts.induction then inductUsedJson C nodes else []) ++
-              (if copts.induction && (copts.inductionProofFields || !copts.inductionUsing.isEmpty) then
+              (if copts.induction && (copts.proofFields || !copts.inductionUsing.isEmpty) then
                 induct9c2UsedJson C nodes else []) ++
               (if copts.byCases || copts.byContra then classicalUsedJson C nodes else [])
           | .error _ => []
@@ -1084,7 +1084,7 @@ def settings9a : String → Option CompileOptions
   | "rwtrimcasesind" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true }
   -- 9c-2 (M9_PLAN 6.10, "Sizes"): 9c's with inductionProofFields, and each spec's `using` as inductionUsing
   -- (`runSizes9a` sets it)
-  | "rwtrimcasesindpf" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true, inductionProofFields := true }
+  | "rwtrimcasesindpf" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true, inductionProofFields := some true }
   -- 9b-2 (M9_PLAN 6.12, "Sizes"): 9b's `rwtrimcases` with byContra and byCases
   | "rwtrimcasesbcc" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, byCases := true, byContra := true }
   | _ => none
@@ -1125,7 +1125,7 @@ unsafe def runSizes9a (specsPath results started : System.FilePath) (N : Nat) (s
       let i := E.info
       let ruleRec := if copts.rewrite then rulesJson C else []
       let ruleRec := ruleRec ++ (if copts.induction then inductJson C else []) ++
-        (if copts.inductionProofFields || !copts.inductionUsing.isEmpty then induct9c2Json C else []) ++
+        (if copts.proofFields || !copts.inductionUsing.isEmpty then induct9c2Json C else []) ++
         classicalJson C
       appendLine results (Json.mkObj ([("key", jStr s!"{s.key}|{st}"), ("point", jStr s.key), ("setting", jStr st),
         ("status", jStr "ok"), ("N", toJson N), ("vars", toJson E.cnf.nVars), ("clauses", toJson n),

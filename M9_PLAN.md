@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9c-2 are complete (sections 2 to 5, amendments 6.1 to 6.13). 9b-2, case splits on a proposition and proof by contradiction, is planned and pre-registered in 6.12, with two fixes in 6.13. Then the close of milestone 9, and milestone 10, the last (6.11).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: 9a-1 to 9b-2 are complete (sections 2 to 5, amendments 6.1 to 6.14). The defaults are decided (6.14), and milestone 9 is closing: the defaults stage, the SPEC revision, then the archive and the merge. Milestone 10, the last, follows (6.11, 6.14).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -1254,3 +1254,81 @@ The proofs, the node counts, the Lean term and the locality are those of 6.12.
 The node-bound fixpoints already handle the new cycle, so their code does not change.
 
 **Decision** (the owner, 6 December 2026): **fixes A and B are accepted,** with the argument's answers. The argument is committed before step 5.
+
+### 6.14 After 9b-2: the defaults, and the close of milestone 9 (7 December 2026)
+
+**9b-2 record.** NOTES.md ("9b-2") and `eval/m9b2/EVAL9B2.md` have the details. The stage was checked independently:
+
+- M9_PLAN.md and M9_DESIGN.md on `m9` have the md5 sums given;
+- the classical benchmark was committed before the argument and the code, and the earlier benchmarks are unchanged;
+- EVAL9B2.md regenerates byte-identically;
+- the comparisons with 9a-5 recompute from the results files;
+- `run_all` exited with status 0.
+
+What it found:
+
+- **A bug, found by `run_all` before the evaluation and fixed** (`bd920ac`). A candidate from a case hypothesis can carry a universe level variable. Two tests cover it.
+- **The heartbeat deviation.** The Lean suite's comparison runs at 3,200,000 heartbeats in both settings, by the owner's decision. `M9Lean`'s `m9b_nested` needs about 1.6 million with both options on, and is proved at the same N as without them.
+- **Group F3 is empty,** 0 per tier (the owner's decision, 6 December 2026). Every one of the 207 population goals with a classical constant also has an obstacle out of reach, mostly `of_decide_eq_true`.
+- **Group B4, the classical benchmark** (24 goals): every option off 0; `byContra` and `byCases` 15; with `iffEq`, `rewrite` and `cases` 19; with `induction` too, 21. By area:
+  - proof by contradiction 8 of 8;
+  - case splits 7 of 8;
+  - combined 6 of 8.
+
+  Every proof is at its hand count, except `split_em`, which is at 1 against 6.
+- **The cost on goals that do not need the options.**
+  - Group R's CNF at N = 5 is 3.47 times 9b's, pooled (median 2.47).
+  - Group B: 21 proved against 9a-5's 29, with 8 lost to timeouts.
+  - Group R: 187 against 196, with 10 lost to timeouts and 1 gained.
+  - No stop fired, and every goal proved by both is proved at the same N.
+  - **The profile of `m9b_nested`:** the forest grows from 6 goal positions to 49, and the CNF from 147,843 clauses to 4,375,285. Encoding takes 421 s of 543 s. The two options compound, because the excluded-middle hypotheses `¬p` create goal positions that get contradiction rules of their own.
+
+**Decisions** (the owner, 7 December 2026):
+
+1. **9b-2 is accepted,** with its deviations. `byCases` and `byContra` stay off by default. A cheaper placement of the contradiction rules is recorded in `claude/LATER.md`.
+2. **The defaults of `solve_by_sat`:**
+
+   | option | default |
+   | --- | --- |
+   | `nodeBounds`, `exclusivePairs` | on (milestone 8) |
+   | `iffEq` | **on** |
+   | `rewrite` (strict selection), with `eqTrans` and `rewriteTrim` | **on** |
+   | `cases` | **on** |
+   | `rewriteMiddle`, `rewriteLiberal` | off |
+   | `induction` | off |
+   | `inductionProofFields` | follows `induction`, unless it is set explicitly |
+   | `inductionUsing` | empty |
+   | `byCases`, `byContra` | off |
+
+   - This default is 9a-5's measured strict setting: 29 of 40 on group B and 196 of 400 on group R, on the new machine.
+   - **It is constructive.** The only axiom it adds is `propext`.
+3. **Instance binders are never `induction` candidates.** 9c's candidates included 29 instances, used in no proof (6.11, 6.12).
+4. **For milestone 10, the owner decided:**
+   - **`solve_by_sat!`** tries the defaults first. If they fail, it turns on everything useful and constructive: `rewriteMiddle`, and `induction` with its proof fields.
+   - **Classical moves are not part of `solve_by_sat!`.** They come from a shorthand, `(classical := true)`, which turns on `byCases` and `byContra` and works with either tactic.
+   - **A "Try this" suggestion,** through core's `TryThis`. It offers the `exact` term and a pinned call: `solve_by_sat` with only the lemmas used, the N found and the options used. A test checks that every suggestion re-elaborates and closes its goal.
+
+   Milestone 10 is planned after the merge, with the N-search wrapper, the final evaluation, user documentation and the owner's own testing (6.11).
+
+**The close of milestone 9.**
+
+1. **The defaults stage.**
+   - **The defaults of decision 2,** and the instance rule of decision 3, are built in `CompileOptions` and documented in the tactic's docstring.
+   - **Every existing test is pinned** to the options it was written for: where a test relied on the old defaults (every milestone 9 option off), it sets them explicitly. No test changes its meaning, and the off-switches still give milestone 8's 54 encodings and the 20-spec sets, byte-identical, with the options set off explicitly.
+   - **The evaluation harness** sets every option explicitly, so that no recorded run depends on a tactic default.
+   - **New tests:**
+     - goals proved by a plain `solve_by_sat [H] (nodes := N)` through each default option;
+     - `inductionProofFields` following `induction`, and set explicitly against it;
+     - an instance binder getting no `induction` rule, with `verbose` saying why.
+   - **A measurement:** the Lean suite with every milestone 9 option off, against the new defaults, at Lean's default 200,000 heartbeats. Record proofs at the same least N, lower and higher, gained, and lost to heartbeats or time. It is reported, not a stop. It tells milestone 10's documentation what the defaults cost.
+   - **The full `run_all`,** with its exit status.
+2. **The SPEC revision,** written by Claude in the claude.ai project. It covers milestone 9 as built, from these sources:
+   - M9_DESIGN;
+   - this plan's amendments;
+   - the arguments in NOTES.md;
+   - the reports of 9a-1 to 9b-2.
+3. **The archive and the merge,** as for milestone 8 (M8_PLAN 4.7):
+   - this plan's last amendment and the revised SPEC are committed on `m9`;
+   - its head is tagged `m9-data`;
+   - the code, the reports, their `report.py` files and the test fixtures are merged into `main` by a true merge;
+   - every other file under `eval/m9a1/` to `eval/m9b2/` stays only on `m9-data`.

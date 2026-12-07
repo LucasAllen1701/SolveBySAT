@@ -1,0 +1,48 @@
+/-
+The close of milestone 9 (M9_PLAN 6.14), the defaults stage, step 2: every test sets the milestone 9 options it was
+written for, instead of relying on the tactic's defaults.
+
+- `pin_option solve_by_sat.X v` (a command, `v` is `true`, `false` or a string): sets the option for the rest of the file
+  **unless it is already set**, by `-D` on the command line or by an earlier `set_option`. The Lean suites of
+  `run_all.sh` switch one option with `-D` (`Test/m9b_lean.sh`'s `-Dsolve_by_sat.cases=true`, …); a plain
+  `set_option` at the top of a file would override them, `pin_option` does not. Each Lean test file pins every
+  milestone 9 option to the value it had when the file was written (every option off, `eqTrans` and `rewriteTrim` on),
+  right after its imports; a test that needs another value sets it in its call or with `set_option … in`, as before.
+- `SolveBySat.Pin.m9Off`: the compiler options of the same values, for the executables and the harness, which call
+  `compile` directly (in place of `{}` or the default argument).
+-/
+import Lean
+import SolveBySat
+
+namespace SolveBySat.Pin
+
+open Lean Elab Command
+
+/-- Set an option for the rest of the file unless it is already set (by `-D` or an earlier `set_option`). -/
+syntax (name := pinOption) "pin_option " ident ppSpace (ident <|> str) : command
+
+@[command_elab pinOption] def elabPinOption : CommandElab := fun stx => do
+  let name := stx[1].getId
+  let v := stx[2]
+  if (← getOptions).contains name then return
+  let decl ← IO.toEIO (fun e => Exception.error stx (toString e)) (getOptionDecl name)
+  let dv : DataValue ← match v.isStrLit?, v.isIdent with
+    | some s, _ => pure (.ofString s)
+    | none, true =>
+      match v.getId with
+      | `true => pure (.ofBool true)
+      | `false => pure (.ofBool false)
+      | _ => throwErrorAt v "pin_option: expected true, false or a string"
+    | _, _ => throwErrorAt v "pin_option: expected true, false or a string"
+  unless decl.defValue.sameCtor dv do
+    throwErrorAt v "pin_option: {name} does not take a value of this kind"
+  modifyScope fun sc => { sc with opts := sc.opts.insert name dv }
+
+/-- Every milestone 9 compiler option at the value it had before the defaults stage: all off, `eqTrans` and
+`rewriteTrim` on (the structure's defaults before 6.14). -/
+def m9Off : CompileOptions :=
+  { iffEq := false, rewrite := false, eqTrans := true, rewriteSymbols := none, rewriteLiberal := false,
+    rewriteMiddle := false, rewriteMiddleVersion := none, rewriteTrim := true, cases := false, induction := false,
+    inductionRaw := false, inductionUsing := #[], inductionProofFields := false, byCases := false, byContra := false }
+
+end SolveBySat.Pin

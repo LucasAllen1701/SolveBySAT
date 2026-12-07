@@ -15,6 +15,22 @@ Messages that the probe tactic logs about rejected rules (`Iff`'s own substituti
 check matches errors only.
 -/
 import Test.M8Rules
+import Test.Pin
+
+-- The milestone 9 options this file was written for (M9_PLAN 6.14, the defaults stage; `Test/Pin.lean`): each is
+-- set unless `-D` sets it, so the Lean suites of `run_all.sh` still switch them.
+pin_option solve_by_sat.iffEq false
+pin_option solve_by_sat.rewrite false
+pin_option solve_by_sat.eqTrans true
+pin_option solve_by_sat.rewriteTrim true
+pin_option solve_by_sat.rewriteLiberal false
+pin_option solve_by_sat.rewriteMiddle false
+pin_option solve_by_sat.cases false
+pin_option solve_by_sat.induction false
+pin_option solve_by_sat.inductionProofFields false
+pin_option solve_by_sat.inductionUsing ""
+pin_option solve_by_sat.byCases false
+pin_option solve_by_sat.byContra false
 
 set_option Elab.async false   -- the rules are top-level declarations added during the proof
 

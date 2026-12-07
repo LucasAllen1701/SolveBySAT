@@ -11,6 +11,22 @@ Milestone 8c-1 (M8_PLAN 3.4.3, 3.4.5, 4.4): R1's early exit and the model check,
 Run: `lake env lean Test/M8C1Lean.lean` — success means no errors.
 -/
 import SolveBySat
+import Test.Pin
+
+-- The milestone 9 options this file was written for (M9_PLAN 6.14, the defaults stage; `Test/Pin.lean`): each is
+-- set unless `-D` sets it, so the Lean suites of `run_all.sh` still switch them.
+pin_option solve_by_sat.iffEq false
+pin_option solve_by_sat.rewrite false
+pin_option solve_by_sat.eqTrans true
+pin_option solve_by_sat.rewriteTrim true
+pin_option solve_by_sat.rewriteLiberal false
+pin_option solve_by_sat.rewriteMiddle false
+pin_option solve_by_sat.cases false
+pin_option solve_by_sat.induction false
+pin_option solve_by_sat.inductionProofFields false
+pin_option solve_by_sat.inductionUsing ""
+pin_option solve_by_sat.byCases false
+pin_option solve_by_sat.byContra false
 
 /-! ## The early exit -/
 

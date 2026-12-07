@@ -20,6 +20,7 @@ import SolveBySat
 import Test.EvalCommon
 import Test.M8Rules
 import Test.M8Diag
+import Test.Pin
 
 open Lean Meta SolveBySat Eval
 
@@ -832,7 +833,7 @@ unsafe def runProbeRules (specsPath results : System.FilePath) : IO UInt32 := do
       let H := M8.probeH s.H R.rules
       let mut rej := #[]
       for c in H do
-        try discard <| compile goal #[c]
+        try discard <| compile goal #[c] SolveBySat.Pin.m9Off
         catch e => rej := rej.push (Json.arr #[c.toString, ← msgOf e])
       return Json.mkObj (M8.rulesJson R ++ [("probe_H_size", toJson H.size), ("H_rejected", Json.arr rej)])
     appendLine results ((Json.mkObj [("key", jStr s.key), ("probe_group", jStr s.probeGroup)]).mergeObj r |>.mergeObj
@@ -843,7 +844,7 @@ unsafe def runProbeRules (specsPath results : System.FilePath) : IO UInt32 := do
 
 /-- The forest a spec's run builds: H as in `runSat` (probe rules when `probe`), each constant
 compiled on its own and the rejected ones left out. -/
-def specForest (s : Spec) (copts : CompileOptions := {}) : MetaM (Forest × Compiled) := do
+def specForest (s : Spec) (copts : CompileOptions := SolveBySat.Pin.m9Off) : MetaM (Forest × Compiled) := do
   let (goal, _) ← goalOf s
   let H ← if s.probe then do
       let R ← M8.generate goal s.H
@@ -886,12 +887,12 @@ unsafe def runIffEqCount (specsPath results : System.FilePath) : IO UInt32 := do
     let t0 ← IO.monoMsNow
     let r ← runMeta env do
       let (goal, _) ← goalOf s
-      let on : CompileOptions := { iffEq := true }
+      let on : CompileOptions := { SolveBySat.Pin.m9Off with iffEq := true }
       let mut acc := #[]
       let mut accOff := #[]
       for c in s.H do
         try discard <| compile goal #[c] on; acc := acc.push c catch _ => pure ()
-        try discard <| compile goal #[c]; accOff := accOff.push c catch _ => pure ()
+        try discard <| compile goal #[c] SolveBySat.Pin.m9Off; accOff := accOff.push c catch _ => pure ()
       let C ← compile goal acc on
       let (g, l) := C.iffEqCounts
       let perConst := acc.filterMap fun c =>
@@ -919,7 +920,7 @@ unsafe def runRules9a (specsPath results : System.FilePath) : IO UInt32 := do
   for s in specs.filter (!done.contains ·.key) do
     let t0 ← IO.monoMsNow
     let r ← runMeta env do
-      let (_, C) ← specForest s { iffEq := true, rewrite := true, rewriteTrim := false }
+      let (_, C) ← specForest s { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := false }
       let st := C.ruleStats
       let row := fun (k : Rules.Key) => Json.arr #[Json.str k.kind.name, Json.str k.symbol,
         toJson (k.pos8a st.sigs), Json.str k.row.name]
@@ -1065,32 +1066,27 @@ settings. `none` is the forest of 8c-1 (no rules: for a probe point, with 8a's r
 `rw` has `iffEq` and `rewrite`, `rwnt` the same with `eqTrans` off. Every setting encodes with R1
 and R2 on. -/
 def settings9a : String → Option CompileOptions
-  | "none" => some {}
-  | "rw" => some { iffEq := true, rewrite := true, rewriteTrim := false }
-  | "rwnt" => some { iffEq := true, rewrite := true, eqTrans := false, rewriteTrim := false }
+  | "none" => some SolveBySat.Pin.m9Off
+  | "rw" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := false }
+  | "rwnt" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, eqTrans := false, rewriteTrim := false }
   -- 9a-4 (M9_PLAN 6.3): 9a-3's setting with rewriteTrim
-  | "rwtrim" => some { iffEq := true, rewrite := true, rewriteTrim := true }
+  | "rwtrim" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true }
   -- 9b (M9_PLAN 5.4): 9a-4's setting with cases
-  | "rwtrimcases" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true }
+  | "rwtrimcases" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true }
   -- 9b-m (M9_PLAN 6.6): the same two settings with the liberal variant
-  | "rwtrimlib" => some { iffEq := true, rewrite := true, rewriteTrim := true, rewriteLiberal := true }
-  | "rwtrimcaseslib" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, rewriteLiberal := true }
+  | "rwtrimlib" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, rewriteLiberal := true }
+  | "rwtrimcaseslib" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, rewriteLiberal := true }
   -- 9a-5 (M9_PLAN 6.7, step 3): 9b's `rwtrimcases` with each version of the middle variant
-  | "rwtrimcasesmidtyped" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true,
-                                    rewriteMiddle := true, rewriteMiddleVersion := some .typed }
-  | "rwtrimcasesmiduntyped" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true,
-                                      rewriteMiddle := true, rewriteMiddleVersion := some .untyped }
-  | "rwtrimcasesmidreach" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true,
-                                    rewriteMiddle := true, rewriteMiddleVersion := some .reach }
+  | "rwtrimcasesmidtyped" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, rewriteMiddle := true, rewriteMiddleVersion := some .typed }
+  | "rwtrimcasesmiduntyped" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, rewriteMiddle := true, rewriteMiddleVersion := some .untyped }
+  | "rwtrimcasesmidreach" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, rewriteMiddle := true, rewriteMiddleVersion := some .reach }
   -- 9c (M9_PLAN 6.8, "Sizes"): 9b's `rwtrimcases` with induction
-  | "rwtrimcasesind" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true }
+  | "rwtrimcasesind" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true }
   -- 9c-2 (M9_PLAN 6.10, "Sizes"): 9c's with inductionProofFields, and each spec's `using` as inductionUsing
   -- (`runSizes9a` sets it)
-  | "rwtrimcasesindpf" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true,
-                                 inductionProofFields := true }
+  | "rwtrimcasesindpf" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, induction := true, inductionProofFields := true }
   -- 9b-2 (M9_PLAN 6.12, "Sizes"): 9b's `rwtrimcases` with byContra and byCases
-  | "rwtrimcasesbcc" => some { iffEq := true, rewrite := true, rewriteTrim := true, cases := true, byCases := true,
-                               byContra := true }
+  | "rwtrimcasesbcc" => some { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, rewriteTrim := true, cases := true, byCases := true, byContra := true }
   | _ => none
 
 /-- 9a-2 (M9_PLAN 3.3): `countOnly` sizes per family at node bound `N`, R1 and R2 on, in each of
@@ -1159,7 +1155,7 @@ unsafe def runDiag (specsPath results started : System.FilePath) (N : Nat) (sett
     if rw.isSome && s.probe then continue
     appendLine started (Json.mkObj [("key", jStr s.key)]).compress
     let t0 ← IO.monoMsNow
-    let (P, C) ← runMeta env (specForest s (rw.getD {}))
+    let (P, C) ← runMeta env (specForest s (rw.getD SolveBySat.Pin.m9Off))
     let parts : Option M8Diag.RuleParts := rw.map fun _ =>
       M8Diag.RuleParts.ofForest P ((C.rules.map (·.clause)).foldl min P.clauses.size)
     let emit := fun (sec : String) (j : Json) => do

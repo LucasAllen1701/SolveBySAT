@@ -21,6 +21,22 @@ and `scope` (`¬tgt` usable outside its position) each give a decoder rejection;
 Run: `lake env lean Test/M9b2Lean.lean` — success means no errors.
 -/
 import SolveBySat
+import Test.Pin
+
+-- The milestone 9 options this file was written for (M9_PLAN 6.14, the defaults stage; `Test/Pin.lean`): each is
+-- set unless `-D` sets it, so the Lean suites of `run_all.sh` still switch them.
+pin_option solve_by_sat.iffEq false
+pin_option solve_by_sat.rewrite false
+pin_option solve_by_sat.eqTrans true
+pin_option solve_by_sat.rewriteTrim true
+pin_option solve_by_sat.rewriteLiberal false
+pin_option solve_by_sat.rewriteMiddle false
+pin_option solve_by_sat.cases false
+pin_option solve_by_sat.induction false
+pin_option solve_by_sat.inductionProofFields false
+pin_option solve_by_sat.inductionUsing ""
+pin_option solve_by_sat.byCases false
+pin_option solve_by_sat.byContra false
 
 #guard !(SolveBySat.CompileOptions.byCases {})
 #guard !(SolveBySat.CompileOptions.byContra {})

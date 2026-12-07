@@ -19,6 +19,22 @@ whole Lean suite is run with `-Dsolve_by_sat.iffEq=true` (`Test/m9a1_lean.sh`).
 Run: `lake env lean Test/M9Lean.lean` — success means no errors.
 -/
 import SolveBySat
+import Test.Pin
+
+-- The milestone 9 options this file was written for (M9_PLAN 6.14, the defaults stage; `Test/Pin.lean`): each is
+-- set unless `-D` sets it, so the Lean suites of `run_all.sh` still switch them.
+pin_option solve_by_sat.iffEq false
+pin_option solve_by_sat.rewrite false
+pin_option solve_by_sat.eqTrans true
+pin_option solve_by_sat.rewriteTrim true
+pin_option solve_by_sat.rewriteLiberal false
+pin_option solve_by_sat.rewriteMiddle false
+pin_option solve_by_sat.cases false
+pin_option solve_by_sat.induction false
+pin_option solve_by_sat.inductionProofFields false
+pin_option solve_by_sat.inductionUsing ""
+pin_option solve_by_sat.byCases false
+pin_option solve_by_sat.byContra false
 
 -- the option is off by default (M9_PLAN 1, owner decision 4)
 #guard !(SolveBySat.CompileOptions.iffEq {})
@@ -1097,7 +1113,7 @@ open Lean Meta SolveBySat in
 #eval show MetaM Unit from do
   let goal := (← getConstInfo ``List.getElem?_of_mem).type
   let H := #[``List.getElem?_eq_getElem, ``List.getElem_of_mem]
-  let o : CompileOptions := { iffEq := true, rewrite := true, cases := true, rewriteLiberal := true }
+  let o : CompileOptions := { SolveBySat.Pin.m9Off with iffEq := true, rewrite := true, cases := true, rewriteLiberal := true }
   -- with the fix: compiles, and some rule is made at an `Exists` node (strict selection makes none there)
   let C ← compile goal H o
   unless C.rules.size > 0 do throwError "no rules"

@@ -37,6 +37,7 @@ recorded with its reason and left out; this is not a stop (§2.3, "Bookkeeping")
 -/
 import Lean
 import SolveBySat
+import Test.Pin
 
 open Lean Meta
 
@@ -225,7 +226,7 @@ elab "solve_by_sat_probe" "[" hs:ident,* "]" "(" &"nodes" ":=" n:num ")" : tacti
   let mut H := #[]
   let mut rej := #[]
   for c in M8.probeH hmain R.rules do
-    try discard <| SolveBySat.compile goal #[c]; H := H.push c
+    try discard <| SolveBySat.compile goal #[c] SolveBySat.Pin.m9Off; H := H.push c
     catch e => rej := rej.push m!"{c}: {e.toMessageData}"
   unless rej.isEmpty do logInfo m!"rejected by the compiler: {rej.toList}"
   let ids : Array Ident := H.map mkIdent

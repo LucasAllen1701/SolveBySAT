@@ -8,6 +8,7 @@ Run: `lake env lean Test/M9b2Profile.lean` (no heartbeat limit; about 15 minutes
 options on). The output is recorded in NOTES.md ("9b-2", step 6) and eval/m9b2/profile_m9b_nested.txt.
 -/
 import SolveBySat
+import Test.Pin
 
 open Lean Meta Elab SolveBySat
 
@@ -46,5 +47,5 @@ def profileOne (label : String) (copts : CompileOptions) (goal : Expr) (N : Nat)
 #eval show TermElabM Unit from do
   let ty ← Term.elabTerm (← `(∀ (A B C : Prop), (A ∨ B) ∨ C → C ∨ B ∨ A)) none
   let goal ← instantiateMVars ty
-  profileOne "cases (byCases, byContra off)" { cases := true } goal 9
-  profileOne "cases, byCases, byContra" { cases := true, byCases := true, byContra := true } goal 9
+  profileOne "cases (byCases, byContra off)" { SolveBySat.Pin.m9Off with cases := true } goal 9
+  profileOne "cases, byCases, byContra" { SolveBySat.Pin.m9Off with cases := true, byCases := true, byContra := true } goal 9

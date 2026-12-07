@@ -6703,3 +6703,50 @@ Everything else in 6.12 holds as written, with the choices stated above:
 
 Regression: `Test/run_all.sh` (milestones 0 to 9b-2) exit status 0 on 7 December 2026, 592 min, tree `764f953`
 (`eval/m9b2/run_all_end.log`).
+
+## End of milestone 9: the defaults (M9_PLAN 6.14)
+
+The first part of the close of milestone 9: amendment 6.14's decisions 2 and 3 (`iffEq`, `rewrite`, `cases` on by
+default; `inductionProofFields` follows `induction`; instance binders never `induction` candidates), after every test
+is pinned to the options it was written for. Plan: step 1 the amendment (`5f32288`, md5 `b4e06882…`); step 2 the pins,
+checked by the whole of `run_all.sh` before any default changes; step 3 the defaults; step 4 the tests and the
+measurement; step 5 this section's end.
+
+#### Step 2: pinning the tests
+
+- **How.** The tactic reads the options `solve_by_sat.*`; the harness and the test executables build `CompileOptions`
+  values and call `compile` directly. Both are pinned to the values before 6.14 (every milestone 9 option off,
+  `eqTrans` and `rewriteTrim` on, `inductionUsing` empty).
+  - `Test/Pin.lean` (new, in lib `TestUtil`): the command `pin_option solve_by_sat.X v`, which sets an option for the
+    rest of the file **unless it is already set**, and `SolveBySat.Pin.m9Off`, the compiler options of those values.
+    A plain `set_option` at the top of a file would not do: the Lean suites of `run_all.sh` switch one option with `-D`
+    (`m9a1_lean.sh` `iffEq`, `m9a2_lean.sh` `rewrite`, `m9a4_lean.sh` `rewriteTrim`, `m9b_lean.sh` `cases`,
+    `m9c_lean.sh` `induction`, `m9c2_lean.sh` `inductionProofFields` and `inductionUsing`, `m9b2_lean.sh` `byCases`
+    and `byContra`), and a file's `set_option` overrides `-D`; `pin_option` leaves an option given by `-D` alone
+    (checked: `getOptions` contains an option set by `-D` and not one left at its default).
+- **The Lean test files**, each with `import Test.Pin` and twelve `pin_option` lines after its imports (`iffEq`,
+  `rewrite`, `rewriteLiberal`, `rewriteMiddle`, `cases`, `induction`, `inductionProofFields`, `byCases`, `byContra`
+  false; `eqTrans`, `rewriteTrim` true; `inductionUsing` ""): `Test/M2.lean`, `M3.lean`, `M4Lean.lean`, `M5Lean.lean`,
+  `M7Lean.lean` (also its `solveCore` checks, which read the file's options), `M8C1Lean.lean`, `M8Probe.lean` (also the
+  probe tactic of `M8Rules`, which calls `solve_by_sat` in the file's scope), `M9Lean.lean`, `M9a5Lean.lean`,
+  `M9cLean.lean`, `M9c2Lean.lean`, `M9c2Fix.lean`, `M9b2Lean.lean`, `SynthTactic.lean`. A call or `set_option … in`
+  that sets an option itself keeps doing so; the suites' `-D` keeps switching it. So the shell scripts of `run_all.sh`
+  are pinned through the files and need no change.
+- **The executables**, each `compile` with the default argument now given `SolveBySat.Pin.m9Off`: `Test/Bench.lean`
+  (45), `CountOnly.lean` (23), `EvalPool.lean` (82, 110, 114, 115), `M8Rules.lean` (228), `EvalScaling.lean` (55, 58),
+  `M8DiagTest.lean` (193, 213), `EvalNumerals.lean` (196, 202, 278, 280, 307, 308, 331, 332, 391).
+- **The harness** (`Test/EvalRun.lean`): `evalCompileOptions` already sets every milestone 9 option from
+  `SOLVE_BY_SAT_EVAL_FLAGS` (absent: off), so every recorded run's options were explicit; pinned besides: the
+  `compile` calls at 835 and 894, 9a-1's `iffeq-count` (`{ m9Off with iffEq := true }`), 9a-2's `rules9a`
+  (`{ m9Off with iffEq, rewrite, rewriteTrim := false }`), `specForest`'s default (`m9Off`) and 1162's `rw.getD m9Off`.
+  The size and diagnosis settings of `settings9a` (`none`, `rw`, `rwnt`, `rwtrim`, `rwtrimcases`, `rwtrimlib`,
+  `rwtrimcaseslib`, the three `rwtrimcasesmid…`, `rwtrimcasesind`, `rwtrimcasesindpf`, `rwtrimcasesbcc`) were
+  structure literals over `{}`: each is now `{ m9Off with … }` (found after the check run had started; it was stopped
+  10 minutes in and restarted with them). `Test/eval_driver.py` only passes the variable; it needs no change.
+  `Test/M9b2Profile.lean`: `{ m9Off with cases … }`. `Test/M9Lean.lean`'s liberal-fix check (its `CompileOptions`
+  literal): `{ m9Off with … }`.
+- **Not pinned, deliberately:** the guards of the defaults (`#guard !(CompileOptions.iffEq {})` in `M9Lean.lean`, and
+  the same for `rewrite`, `induction`, `rewriteMiddle`, `inductionProofFields`, `inductionUsing`, `byCases`,
+  `byContra`): they test the structure's defaults, which step 3 changes by decision; they are updated there. The
+  forest-level differentials (`test_m9diff` to `test_m9b2diff`) and the milestone 0 to 5 executables build forests
+  and encodings without the compiler's options.

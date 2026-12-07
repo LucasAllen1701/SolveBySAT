@@ -1,0 +1,7 @@
+solve_by_sat: N = 5, 1131 variables, 12093 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: N = 3, 177 variables, 877 clauses; proof with 3 nodes: fun A#0 B#1 C#2 a3@g0 a4@g0 a5@g0 => a4@g0(a3@g0(a5@g0))
+solve_by_sat: N = 2, 108 variables, 359 clauses; proof with 2 nodes: fun P#0 Q#1 a#2 h hp => h(hp)
+solve_by_sat: N = 1, 21 variables, 65 clauses; proof with 1 nodes: fun n#0 => Nat.le_refl
+Test/M2.lean:53:0: warning: declaration uses `sorry`
+solve_by_sat: N = 2, 87 variables, 209 clauses; proof with 2 nodes: fun Q#0 P0#1 k#2 h q => h(q)
+solve_by_sat: N = 1, 5 variables, 10 clauses; proof with 1 nodes: True.intro

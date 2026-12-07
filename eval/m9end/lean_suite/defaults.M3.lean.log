@@ -1,0 +1,196 @@
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 138 variables, 535 clauses; proof with 3 nodes: fun A#0 B#1 ha hb => And.intro(ha, hb)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 72 variables, 254 clauses; proof with 2 nodes: fun A#0 B#1 hb => Or.inr(hb)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 265 variables, 593 clauses; proof with 2 nodes: fun a#0 b#1 h => Exists.intro(h)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 28 variables, 65 clauses; proof with 1 nodes: fun A#0 B#1 h h.left h.right => h.right
+Test/M3.lean:53:0: warning: declaration uses `sorry`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:60:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M3.lean:58:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:69:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M3.lean:65:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 3 nodes, more than N = 2
+Test/M3.lean:80:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M3.lean:77:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 3 nodes, more than N = 2
+  ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:87:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M3.lean:83:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+Test/M3.lean:98:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M3.lean:95:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+  ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:105:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M3.lean:101:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+Test/M3.lean:116:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M3.lean:113:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+  ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:121:2: error: solve_by_sat: no proof with at most 0 nodes exists in the class
+Test/M3.lean:119:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 0 nodes exists in the class
+solve_by_sat: cases: elimination clauses Or.elim 1, False.elim 1; 2 case positions
+solve_by_sat: N = 1, 35 variables, 69 clauses; proof with 1 nodes: fun A#0 B#1 h => h
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 31 variables, 65 clauses; proof with 1 nodes: fun A#0 B#1 h h.left h.right => h
+solve_by_sat: cases: elimination clauses Exists.elim 1, False.elim 1; 1 case positions
+solve_by_sat: N = 1, 107 variables, 196 clauses; proof with 1 nodes: fun P#0 h => h
+solve_by_sat: iffEq: 2 propext paths added (0 from constants of H, 2 from local hypotheses)
+solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#2, ?x#2)
+rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?y#4, ?x#3) ← c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#3, ?y#4)
+rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#5, ?z#7) ← c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?x#5, ?y#6), c:Eq(lvl:succ(lvl:zero), sort(lvl:zero), ?y#6, ?z#7)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 119 variables, 447 clauses; proof with 2 nodes: fun A#0 B#1 h h.mp h.mpr h.propext h.propext_symm ha => h.mp(ha)
+solve_by_sat: cases: elimination clauses Or.elim 1, False.elim 1; 2 case positions
+Test/M3.lean:141:2: error: solve_by_sat: no proof with at most 0 nodes exists in the class
+Test/M3.lean:139:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses Or.elim 1, False.elim 1; 2 case positions
++ ---
+  error: solve_by_sat: no proof with at most 0 nodes exists in the class
+solve_by_sat: hypothesis bad is introduced but gives no clause:
+solve_by_sat: the clause variable f#1 is applied to arguments in f 0: not first order
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 16 variables, 35 clauses; proof with 1 nodes: fun A#0 ha => ha
+Test/M3.lean:147:20: warning: Variable name `bad` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _bad
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:155:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M3.lean:153:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 253 variables, 621 clauses; proof with 2 nodes: fun R#0 y#1 r => Exists.intro(r)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:165:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M3.lean:161:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+Test/M3.lean:176:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M3.lean:173:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+  ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 680 variables, 2788 clauses; proof with 3 nodes: fun g#0 k#1 Q#2 R#3 P0#4 h q r => h(q, r)
+theorem A4a : ∀ (g : Nat → Int) (k : Nat) (Q R : Int → Prop) (P0 : Prop),
+  (∀ (y : Int) (u : Nat), Q y → R (g u) → P0) → (∀ (y' : Int), Q y') → (∀ (t : Int), R t) → P0 :=
+fun g k Q R P0 h q r => h (g k) k (q (g k)) (r (g k))
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:195:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M3.lean:190:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 3 nodes, more than N = 2
+Test/M3.lean:207:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M3.lean:203:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 3 nodes, more than N = 2
+  ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#6, ?x#6)
+rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#8, ?x#7) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?y#8)
+rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?z#11) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?y#10), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#10, ?z#11)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 4, 713 variables, 2729 clauses; proof with 4 nodes: fun R0#0 Q#1 T#2 hp h q t => And.intro(h(q), t)
+theorem A4b : ∀ (R0 : Prop) (Q T : { x // x = 3 } → Prop) (hp : 3 = 3),
+  (∀ (s : { x // x = 3 }), Q s → R0) → (∀ (s : { x // x = 3 }), Q s) → (∀ (s : { x // x = 3 }), T s) → R0 ∧ T ⟨3, hp⟩ :=
+fun R0 Q T hp h q t => ⟨h ⟨3, hp⟩ (q ⟨3, hp⟩), t ⟨3, hp⟩⟩
+solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#6, ?x#6)
+rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#8, ?x#7) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?y#8)
+rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?z#11) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?y#10), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#10, ?z#11)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M3.lean:223:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M3.lean:218:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
++ rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#6, ?x#6)
++ rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#8, ?x#7) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?y#8)
++ rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?z#11) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?y#10), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#10, ?z#11)
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#6, ?x#6)
+rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#8, ?x#7) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?y#8)
+rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?z#11) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?y#10), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#10, ?z#11)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 4 nodes, more than N = 3
+Test/M3.lean:235:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M3.lean:231:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
++ rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#6, ?x#6)
++ rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#8, ?x#7) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?y#8)
++ rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?z#11) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#9, ?y#10), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#10, ?z#11)
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 4 nodes, more than N = 3
+  ---
+  error: solve_by_sat: no proof with at most 3 nodes exists in the class

@@ -1,0 +1,27 @@
+solve_by_sat: N = 3, 132 variables, 529 clauses; proof with 3 nodes: fun A#0 B#1 ha hb => And.intro(ha, hb)
+solve_by_sat: N = 2, 68 variables, 250 clauses; proof with 2 nodes: fun A#0 B#1 hb => Or.inr(hb)
+solve_by_sat: N = 2, 261 variables, 589 clauses; proof with 2 nodes: fun a#0 b#1 h => Exists.intro(h)
+solve_by_sat: N = 1, 26 variables, 63 clauses; proof with 1 nodes: fun A#0 B#1 h h.left h.right => h.right
+Test/M3.lean:53:0: warning: declaration uses `sorry`
+solve_by_sat: N = 1, 28 variables, 62 clauses; proof with 1 nodes: fun A#0 B#1 h => h
+solve_by_sat: N = 1, 29 variables, 63 clauses; proof with 1 nodes: fun A#0 B#1 h h.left h.right => h
+solve_by_sat: N = 1, 102 variables, 191 clauses; proof with 1 nodes: fun P#0 h => h
+solve_by_sat: N = 2, 70 variables, 285 clauses; proof with 2 nodes: fun A#0 B#1 h h.mp h.mpr ha => h.mp(ha)
+solve_by_sat: hypothesis bad is introduced but gives no clause:
+solve_by_sat: the clause variable f#1 is applied to arguments in f 0: not first order
+solve_by_sat: N = 1, 14 variables, 33 clauses; proof with 1 nodes: fun A#0 ha => ha
+Test/M3.lean:147:20: warning: Variable name `bad` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _bad
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 2, 249 variables, 617 clauses; proof with 2 nodes: fun R#0 y#1 r => Exists.intro(r)
+solve_by_sat: N = 3, 674 variables, 2782 clauses; proof with 3 nodes: fun g#0 k#1 Q#2 R#3 P0#4 h q r => h(q, r)
+theorem A4a : ∀ (g : Nat → Int) (k : Nat) (Q R : Int → Prop) (P0 : Prop),
+  (∀ (y : Int) (u : Nat), Q y → R (g u) → P0) → (∀ (y' : Int), Q y') → (∀ (t : Int), R t) → P0 :=
+fun g k Q R P0 h q r => h (g k) k (q (g k)) (r (g k))
+solve_by_sat: N = 4, 681 variables, 2697 clauses; proof with 4 nodes: fun R0#0 Q#1 T#2 hp h q t => And.intro(h(q), t)
+theorem A4b : ∀ (R0 : Prop) (Q T : { x // x = 3 } → Prop) (hp : 3 = 3),
+  (∀ (s : { x // x = 3 }), Q s → R0) → (∀ (s : { x // x = 3 }), Q s) → (∀ (s : { x // x = 3 }), T s) → R0 ∧ T ⟨3, hp⟩ :=
+fun R0 Q T hp h q t => ⟨h ⟨3, hp⟩ (q ⟨3, hp⟩), t ⟨3, hp⟩⟩

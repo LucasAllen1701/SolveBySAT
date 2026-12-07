@@ -1,0 +1,131 @@
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 67 variables, 197 clauses; proof with 1 nodes: fun n#0 => Eq.refl
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M4Lean.lean:61:2: error: solve_by_sat: no proof with at most 0 nodes exists in the class
+Test/M4Lean.lean:59:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
++ rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 0 nodes exists in the class
+Test/M4Lean.lean:66:0: warning: declaration uses `sorry`
+Test/M4Lean.lean:70:0: warning: declaration uses `sorry`
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#10, ?α#11, ?y#13, ?x#12) ← c:Eq(?u_1#10, ?α#11, ?x#12, ?y#13)
+rw.Eq.trans@H#3: c:Eq(?u_1#14, ?α#15, ?x#16, ?z#18) ← c:Eq(?u_1#14, ?α#15, ?x#16, ?y#17), c:Eq(?u_1#14, ?α#15, ?y#17, ?z#18)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M4Lean.lean:77:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M4Lean.lean:75:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#10, ?α#11, ?y#13, ?x#12) ← c:Eq(?u_1#10, ?α#11, ?x#12, ?y#13)
++ rw.Eq.trans@H#3: c:Eq(?u_1#14, ?α#15, ?x#16, ?z#18) ← c:Eq(?u_1#14, ?α#15, ?x#16, ?y#17), c:Eq(?u_1#14, ?α#15, ?y#17, ?z#18)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#8, ?α#9, ?y#11, ?x#10) ← c:Eq(?u_1#8, ?α#9, ?x#10, ?y#11)
+rw.Eq.trans@H#3: c:Eq(?u_1#12, ?α#13, ?x#14, ?z#16) ← c:Eq(?u_1#12, ?α#13, ?x#14, ?y#15), c:Eq(?u_1#12, ?α#13, ?y#15, ?z#16)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M4Lean.lean:82:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M4Lean.lean:80:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#8, ?α#9, ?y#11, ?x#10) ← c:Eq(?u_1#8, ?α#9, ?x#10, ?y#11)
++ rw.Eq.trans@H#3: c:Eq(?u_1#12, ?α#13, ?x#14, ?z#16) ← c:Eq(?u_1#12, ?α#13, ?x#14, ?y#15), c:Eq(?u_1#12, ?α#13, ?y#15, ?z#16)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#10, ?α#11, ?y#13, ?x#12) ← c:Eq(?u_1#10, ?α#11, ?x#12, ?y#13)
+rw.Eq.trans@H#3: c:Eq(?u_1#14, ?α#15, ?x#16, ?z#18) ← c:Eq(?u_1#14, ?α#15, ?x#16, ?y#17), c:Eq(?u_1#14, ?α#15, ?y#17, ?z#18)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 276 variables, 725 clauses; proof with 2 nodes: fun y#0 => Exists.intro(Eq.refl)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 103 variables, 329 clauses; proof with 1 nodes: fun T#0 P0#1 t#2 Q#3 h => h
+Test/M4Lean.lean:90:43: warning: Variable name `Q` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _Q
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M4Lean.lean:90:76: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M4Lean.lean:103:2: error: solve_by_sat: no proof with at most 0 nodes exists in the class
+Test/M4Lean.lean:101:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 0 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M4Lean.lean:111:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M4Lean.lean:108:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+expected error: solve_by_sat: documented limitation (NOTES.md, milestone 4): the model grounds y#2 at node 0 to a candidate whose type, or the variable's type, is unknown to the encoder, so no typing clause applied to the pair; Lean rejects it: ill-typed grounding of y#2 at node 0: the model gives Q✝ : Nat →
+Test/M4Lean.lean:118:0: warning: declaration uses `sorry`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 5, 1141 variables, 12103 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 5, 1141 variables, 12103 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 53 variables, 154 clauses; proof with 1 nodes: fun n#0 => Eq.refl
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 67 variables, 197 clauses; proof with 1 nodes: fun n#0 => Eq.refl

@@ -1,0 +1,16 @@
+Test/M8C1Lean.lean:43:2 # heartbeats 21
+Test/M8C1Lean.lean:43:2 noproof 1
+Test/M8C1Lean.lean:51:2 # heartbeats 152
+Test/M8C1Lean.lean:51:2 noproof 1
+Test/M8C1Lean.lean:60:2 # heartbeats 150
+Test/M8C1Lean.lean:60:2 noproof 1
+Test/M8C1Lean.lean:65:2 # heartbeats 182
+Test/M8C1Lean.lean:65:2 proof least 2
+Test/M8C1Lean.lean:77:2 # heartbeats 3
+Test/M8C1Lean.lean:77:2 noproof 3
+Test/M8C1Lean.lean:85:2 # heartbeats 6128
+Test/M8C1Lean.lean:85:2 proof least 5
+Test/M8C1Lean.lean:92:2 # heartbeats 4582
+Test/M8C1Lean.lean:92:2 proof least 5
+Test/M8C1Lean.lean:99:2 # heartbeats 2571
+Test/M8C1Lean.lean:99:2 noproof 4

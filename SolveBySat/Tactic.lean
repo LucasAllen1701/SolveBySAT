@@ -318,6 +318,8 @@ def Compiled.ruleLine (C : Compiled) (R : RuleInfo) : String :=
 
 /-- Prove the closed type `goal` from the constants `H` with at most `N` nodes. -/
 def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
+  -- the defaults stage (M9_PLAN 6.14, testing only): the heartbeats of the call, before `outcomeLog`'s least-N search
+  let hb0 ← IO.getNumHeartbeats
   let C ← compile goal H (compileOptionsOf (← getOptions))
   let C := if solve_by_sat.forgetTypes.get (← getOptions) then { C with forest := C.forest.forgetTypes } else C
   -- 9a-4 (testing only): the rules made and left out at this call (not part of the outcome)
@@ -413,6 +415,7 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
           proof with {sk.size} nodes: {renderSkeleton C.forest sk 0}"
     -- 9a-4 (testing only): the least proof size, by solving each smaller N until there is no proof
     if !(solve_by_sat.outcomeLog.get opts).isEmpty then
+      logOutcome s!"# heartbeats {((← IO.getNumHeartbeats) - hb0) / 1000}"
       let mut least := match readSkeleton C.forest E.vars model with | .ok sk => sk.size | .error _ => N
       let enc := if solve_by_sat.refinements.get opts then base else base.allOff
       while least > 1 do
@@ -531,8 +534,10 @@ elab_rules : tactic
       let g ← g.revertAll
       g.withContext do
         let goal ← instantiateMVars (← g.getType)
+        let hb0 ← IO.getNumHeartbeats
         let t ← try solveCore goal H N
           catch e => do
+            logOutcome s!"# heartbeats {((← IO.getNumHeartbeats) - hb0) / 1000}"
             let m := (← e.toMessageData.toString).replace "\n" " "
             logOutcome (if (m.splitOn "no proof with at most").length > 1 then s!"noproof {N}" else s!"error {m.take 200}")
             throw e

@@ -1,0 +1,81 @@
+Test/M9cLean.lean:66:2 # rules 0 left out 0
+Test/M9cLean.lean:53:2 # rules 0 left out 0
+Test/M9cLean.lean:70:2 # rules 0 left out 0
+Test/M9cLean.lean:79:2 # rules 0 left out 0
+Test/M9cLean.lean:58:2 # rules 0 left out 0
+Test/M9cLean.lean:75:2 # rules 0 left out 0
+Test/M9cLean.lean:49:2 # rules 7 left out 2
+Test/M9cLean.lean:62:2 # rules 5 left out 1
+Test/M9cLean.lean:79:2 # heartbeats 351
+Test/M9cLean.lean:79:2 proof least 3
+Test/M9cLean.lean:66:2 # heartbeats 2721
+Test/M9cLean.lean:66:2 proof least 4
+Test/M9cLean.lean:53:2 # heartbeats 2704
+Test/M9cLean.lean:53:2 proof least 4
+Test/M9cLean.lean:70:2 # heartbeats 5721
+Test/M9cLean.lean:100:50 # rules 7 left out 2
+Test/M9cLean.lean:70:2 proof least 5
+Test/M9cLean.lean:58:2 # heartbeats 9347
+Test/M9cLean.lean:58:2 proof least 4
+Test/M9cLean.lean:75:2 # heartbeats 42190
+Test/M9cLean.lean:75:2 proof least 7
+Test/M9cLean.lean:100:50 # heartbeats 116446
+Test/M9cLean.lean:100:50 noproof 5
+Test/M9cLean.lean:49:2 # heartbeats 210915
+Test/M9cLean.lean:62:2 # heartbeats 267521
+Test/M9cLean.lean:49:2 proof least 6
+Test/M9cLean.lean:62:2 proof least 7
+Test/M9cLean.lean:105:2 # rules 0 left out 0
+Test/M9cLean.lean:105:2 # heartbeats 1347
+Test/M9cLean.lean:105:2 noproof 3
+Test/M9cLean.lean:110:2 # rules 0 left out 0
+Test/M9cLean.lean:110:2 # heartbeats 4435
+Test/M9cLean.lean:110:2 noproof 3
+Test/M9cLean.lean:115:2 # rules 5 left out 1
+Test/M9cLean.lean:115:2 # heartbeats 175760
+Test/M9cLean.lean:115:2 noproof 6
+Test/M9cLean.lean:120:2 # rules 0 left out 0
+Test/M9cLean.lean:120:2 # heartbeats 1294
+Test/M9cLean.lean:120:2 noproof 3
+Test/M9cLean.lean:125:2 # rules 0 left out 0
+Test/M9cLean.lean:125:2 # heartbeats 3062
+Test/M9cLean.lean:125:2 noproof 4
+Test/M9cLean.lean:131:2 # rules 0 left out 0
+Test/M9cLean.lean:131:2 # heartbeats 25457
+Test/M9cLean.lean:131:2 noproof 6
+Test/M9cLean.lean:136:2 # rules 0 left out 0
+Test/M9cLean.lean:136:2 # heartbeats 148
+Test/M9cLean.lean:136:2 noproof 2
+Test/M9cLean.lean:142:50 # rules 2 left out 2
+Test/M9cLean.lean:142:50 # heartbeats 65897
+Test/M9cLean.lean:142:50 noproof 6
+Test/M9cLean.lean:147:2 # rules 0 left out 0
+Test/M9cLean.lean:147:2 # heartbeats 1131
+Test/M9cLean.lean:147:2 noproof 4
+Test/M9cLean.lean:152:2 # rules 0 left out 0
+Test/M9cLean.lean:152:2 # heartbeats 3217
+Test/M9cLean.lean:152:2 noproof 4
+Test/M9cLean.lean:157:2 # rules 5 left out 1
+Test/M9cLean.lean:157:2 # heartbeats 198911
+Test/M9cLean.lean:157:2 noproof 7
+Test/M9cLean.lean:162:2 # rules 0 left out 0
+Test/M9cLean.lean:162:2 # heartbeats 967
+Test/M9cLean.lean:162:2 noproof 4
+Test/M9cLean.lean:167:2 # rules 0 left out 0
+Test/M9cLean.lean:167:2 # heartbeats 1747
+Test/M9cLean.lean:167:2 noproof 5
+Test/M9cLean.lean:173:2 # rules 0 left out 0
+Test/M9cLean.lean:173:2 # heartbeats 13722
+Test/M9cLean.lean:173:2 noproof 7
+Test/M9cLean.lean:178:2 # rules 0 left out 0
+Test/M9cLean.lean:178:2 # heartbeats 222
+Test/M9cLean.lean:178:2 noproof 3
+Test/M9cLean.lean:189:2 # rules 0 left out 0
+Test/M9cLean.lean:189:2 # heartbeats 6116
+Test/M9cLean.lean:189:2 noproof 6
+Test/M9cLean.lean:199:2 # rules 6 left out 2
+Test/M9cLean.lean:199:2 # heartbeats 87322
+Test/M9cLean.lean:199:2 noproof 6
+Test/M9cLean.lean:213:2 # rules 0 left out 0
+Test/M9cLean.lean:213:2 # heartbeats 604
+Test/M9cLean.lean:213:2 noproof 3

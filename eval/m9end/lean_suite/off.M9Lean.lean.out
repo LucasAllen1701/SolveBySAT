@@ -1,0 +1,224 @@
+Test/M9Lean.lean:48:2 # heartbeats 469
+Test/M9Lean.lean:48:2 proof least 1
+Test/M9Lean.lean:59:2 # heartbeats 458
+Test/M9Lean.lean:59:2 proof least 1
+Test/M9Lean.lean:70:2 # heartbeats 98
+Test/M9Lean.lean:70:2 proof least 1
+Test/M9Lean.lean:73:2 # heartbeats 98
+Test/M9Lean.lean:73:2 proof least 1
+Test/M9Lean.lean:91:2 # heartbeats 106
+Test/M9Lean.lean:91:2 proof least 1
+Test/M9Lean.lean:102:2 # heartbeats 413
+Test/M9Lean.lean:102:2 proof least 1
+Test/M9Lean.lean:114:2 # heartbeats 458
+Test/M9Lean.lean:114:2 proof least 1
+Test/M9Lean.lean:118:2 # heartbeats 3334
+Test/M9Lean.lean:118:2 proof least 1
+Test/M9Lean.lean:125:2 # heartbeats 26
+Test/M9Lean.lean:125:2 noproof 0
+Test/M9Lean.lean:130:2 # heartbeats 26
+Test/M9Lean.lean:130:2 noproof 0
+Test/M9Lean.lean:135:2 # heartbeats 9
+Test/M9Lean.lean:135:2 noproof 0
+Test/M9Lean.lean:140:2 # heartbeats 9
+Test/M9Lean.lean:140:2 noproof 0
+Test/M9Lean.lean:145:2 # heartbeats 11
+Test/M9Lean.lean:145:2 noproof 0
+Test/M9Lean.lean:150:2 # heartbeats 18
+Test/M9Lean.lean:150:2 noproof 0
+Test/M9Lean.lean:158:2 # heartbeats 19
+Test/M9Lean.lean:158:2 noproof 8
+Test/M9Lean.lean:164:2 # heartbeats 19
+Test/M9Lean.lean:164:2 noproof 8
+Test/M9Lean.lean:170:2 # heartbeats 8
+Test/M9Lean.lean:170:2 noproof 8
+Test/M9Lean.lean:176:2 # heartbeats 8
+Test/M9Lean.lean:176:2 noproof 8
+Test/M9Lean.lean:182:2 # heartbeats 10
+Test/M9Lean.lean:182:2 noproof 8
+Test/M9Lean.lean:188:2 # heartbeats 15
+Test/M9Lean.lean:188:2 noproof 8
+Test/M9Lean.lean:195:2 # heartbeats 8
+Test/M9Lean.lean:195:2 noproof 1
+Test/M9Lean.lean:208:2 mutant # heartbeats 464
+Test/M9Lean.lean:208:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun a#0 b#1 => Nat.not_le.propext error: node 0: the head (?b < ?a) =   (?a ≤ ?b → False) of Nat.not_le.propext does not unify with t
+Test/M9Lean.lean:219:2 mutant # heartbeats 463
+Test/M9Lean.lean:219:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun a#0 b#1 => Nat.not_le.propext_symm error: node 0: the head (?a ≤ ?b → False) =   (?b < ?a) of Nat.not_le.propext_symm does not un
+Test/M9Lean.lean:229:2 mutant # heartbeats 99
+Test/M9Lean.lean:229:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 h h.mp h.mpr h.propext h.propext_symm => h.propext error: node 0: the head B✝ = A✝ of h.propext does not unify with the t
+Test/M9Lean.lean:239:2 mutant # heartbeats 99
+Test/M9Lean.lean:239:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 h h.mp h.mpr h.propext h.propext_symm => h.propext_symm error: node 0: the head A✝ = B✝ of h.propext_symm does not unify 
+Test/M9Lean.lean:249:2 mutant # heartbeats 107
+Test/M9Lean.lean:249:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 C#2 h h.left h.right h.right.mp h.right.mpr h.right.propext h.right.propext_symm => h.right.propext error: node 0: the he
+Test/M9Lean.lean:259:2 mutant # heartbeats 415
+Test/M9Lean.lean:259:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun P#0 Q#1 h h.mp h.mpr h.propext h.propext_symm => h.propext error: node 0: the head Q✝ ?x = P✝ ?x of h.propext does not unify with
+Test/M9Lean.lean:274:2 # heartbeats 44
+Test/M9Lean.lean:274:2 noproof 0
+Test/M9Lean.lean:300:2 # heartbeats 7
+Test/M9Lean.lean:300:2 noproof 0
+Test/M9Lean.lean:328:2 # rules 4 left out 0
+Test/M9Lean.lean:328:2 # heartbeats 4931
+Test/M9Lean.lean:328:2 proof least 3
+Test/M9Lean.lean:340:2 # rules 4 left out 1
+Test/M9Lean.lean:340:2 # heartbeats 1992
+Test/M9Lean.lean:340:2 proof least 2
+Test/M9Lean.lean:351:2 # rules 9 left out 0
+Test/M9Lean.lean:351:2 # heartbeats 26844
+Test/M9Lean.lean:351:2 proof least 4
+Test/M9Lean.lean:365:2 # rules 7 left out 0
+Test/M9Lean.lean:365:2 # heartbeats 19805
+Test/M9Lean.lean:365:2 noproof 4
+Test/M9Lean.lean:368:2 # rules 7 left out 0
+Test/M9Lean.lean:368:2 # heartbeats 35415
+Test/M9Lean.lean:368:2 proof least 5
+Test/M9Lean.lean:373:2 # rules 6 left out 1
+Test/M9Lean.lean:373:2 # heartbeats 10179
+Test/M9Lean.lean:373:2 proof least 2
+Test/M9Lean.lean:384:2 # rules 4 left out 0
+Test/M9Lean.lean:384:2 # heartbeats 1142
+Test/M9Lean.lean:384:2 proof least 3
+Test/M9Lean.lean:396:2 # rules 6 left out 1
+Test/M9Lean.lean:396:2 # heartbeats 10178
+Test/M9Lean.lean:396:2 proof least 2
+Test/M9Lean.lean:403:2 # rules 7 left out 0
+Test/M9Lean.lean:403:2 # heartbeats 19805
+Test/M9Lean.lean:403:2 noproof 4
+Test/M9Lean.lean:410:2 # rules 4 left out 0
+Test/M9Lean.lean:410:2 # heartbeats 1146
+Test/M9Lean.lean:410:2 noproof 2
+Test/M9Lean.lean:415:2 # rules 4 left out 1
+Test/M9Lean.lean:415:2 # heartbeats 333
+Test/M9Lean.lean:415:2 noproof 1
+Test/M9Lean.lean:420:2 # rules 9 left out 0
+Test/M9Lean.lean:420:2 # heartbeats 10511
+Test/M9Lean.lean:420:2 noproof 3
+Test/M9Lean.lean:425:2 # rules 6 left out 1
+Test/M9Lean.lean:425:2 # heartbeats 646
+Test/M9Lean.lean:425:2 noproof 1
+Test/M9Lean.lean:430:2 # rules 4 left out 0
+Test/M9Lean.lean:430:2 # heartbeats 304
+Test/M9Lean.lean:430:2 noproof 2
+Test/M9Lean.lean:438:2 # heartbeats 6776
+Test/M9Lean.lean:438:2 noproof 8
+Test/M9Lean.lean:444:2 # heartbeats 13198
+Test/M9Lean.lean:444:2 noproof 8
+Test/M9Lean.lean:450:2 # heartbeats 8647
+Test/M9Lean.lean:450:2 noproof 8
+Test/M9Lean.lean:456:2 # heartbeats 31401
+Test/M9Lean.lean:456:2 noproof 8
+Test/M9Lean.lean:462:2 # heartbeats 1474
+Test/M9Lean.lean:462:2 noproof 8
+Test/M9Lean.lean:469:2 # heartbeats 1294
+Test/M9Lean.lean:469:2 noproof 2
+Test/M9Lean.lean:490:2 # rules 7 left out 0
+Test/M9Lean.lean:490:2 # heartbeats 102
+Test/M9Lean.lean:490:2 noproof 0
+Test/M9Lean.lean:511:2 # rules 6 left out 1
+Test/M9Lean.lean:511:2 # heartbeats 117
+Test/M9Lean.lean:511:2 noproof 0
+Test/M9Lean.lean:518:2 # rules 0 left out 0
+Test/M9Lean.lean:518:2 # heartbeats 6
+Test/M9Lean.lean:518:2 noproof 0
+Test/M9Lean.lean:540:2 # rules 6 left out 0
+Test/M9Lean.lean:540:2 # heartbeats 63
+Test/M9Lean.lean:540:2 noproof 0
+Test/M9Lean.lean:560:2 # rules 4 left out 2
+Test/M9Lean.lean:560:2 # heartbeats 74
+Test/M9Lean.lean:560:2 noproof 0
+Test/M9Lean.lean:589:2 # rules 10 left out 0
+Test/M9Lean.lean:589:2 # heartbeats 109
+Test/M9Lean.lean:589:2 noproof 0
+Test/M9Lean.lean:615:2 # rules 9 left out 1
+Test/M9Lean.lean:615:2 # heartbeats 134
+Test/M9Lean.lean:615:2 noproof 0
+Test/M9Lean.lean:698:2 mutant # rules 9 left out 0
+Test/M9Lean.lean:698:2 mutant # heartbeats 171
+Test/M9Lean.lean:698:2 mutant noproof 0
+Test/M9Lean.lean:776:2 mutant # rules 8 left out 1
+Test/M9Lean.lean:776:2 mutant # heartbeats 194
+Test/M9Lean.lean:776:2 mutant noproof 0
+Test/M9Lean.lean:791:2 # rules 3 left out 0
+Test/M9Lean.lean:791:2 # heartbeats 40
+Test/M9Lean.lean:791:2 noproof 0
+Test/M9Lean.lean:806:2 mutant # rules 9 left out 1
+Test/M9Lean.lean:806:2 mutant # heartbeats 13763
+Test/M9Lean.lean:806:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun α#0 inst#1 x#2 y#3 n#4 m#5 h k => rw.HAdd.hAdd.congr.4@root#1(h) error: node 0: the proof of the rule rw.HAdd.hAdd.congr.4@root#1
+Test/M9Lean.lean:810:2 # rules 9 left out 1
+Test/M9Lean.lean:810:2 # heartbeats 13755
+Test/M9Lean.lean:810:2 proof least 2
+Test/M9Lean.lean:842:2 # rules 4 left out 1
+Test/M9Lean.lean:842:2 # heartbeats 2622
+Test/M9Lean.lean:842:2 proof least 3
+Test/M9Lean.lean:848:2 # rules 4 left out 1
+Test/M9Lean.lean:848:2 # heartbeats 831
+Test/M9Lean.lean:848:2 noproof 2
+Test/M9Lean.lean:874:2 # rules 3 left out 3
+Test/M9Lean.lean:874:2 # heartbeats 4396
+Test/M9Lean.lean:874:2 proof least 3
+Test/M9Lean.lean:893:2 # rules 5 left out 0
+Test/M9Lean.lean:893:2 # heartbeats 53
+Test/M9Lean.lean:893:2 noproof 0
+Test/M9Lean.lean:912:2 # rules 4 left out 2
+Test/M9Lean.lean:912:2 # heartbeats 1116
+Test/M9Lean.lean:912:2 proof least 3
+Test/M9Lean.lean:924:2 # rules 4 left out 2
+Test/M9Lean.lean:924:2 # heartbeats 1116
+Test/M9Lean.lean:924:2 proof least 3
+Test/M9Lean.lean:930:2 # rules 4 left out 2
+Test/M9Lean.lean:930:2 # heartbeats 313
+Test/M9Lean.lean:930:2 noproof 2
+Test/M9Lean.lean:937:2 # rules 2 left out 1
+Test/M9Lean.lean:937:2 # heartbeats 1759
+Test/M9Lean.lean:937:2 noproof 8
+Test/M9Lean.lean:979:2 # rules 4 left out 0
+Test/M9Lean.lean:963:2 # heartbeats 142
+Test/M9Lean.lean:963:2 proof least 3
+Test/M9Lean.lean:957:2 # heartbeats 2368
+Test/M9Lean.lean:960:2 # heartbeats 3231
+Test/M9Lean.lean:975:2 # heartbeats 3577
+Test/M9Lean.lean:957:2 proof least 5
+Test/M9Lean.lean:960:2 proof least 3
+Test/M9Lean.lean:971:2 # heartbeats 4983
+Test/M9Lean.lean:975:2 proof least 5
+Test/M9Lean.lean:1007:43 # heartbeats 1326
+Test/M9Lean.lean:1007:43 noproof 4
+Test/M9Lean.lean:971:2 proof least 5
+Test/M9Lean.lean:979:2 # heartbeats 9579
+Test/M9Lean.lean:979:2 proof least 4
+Test/M9Lean.lean:967:2 # heartbeats 56547
+Test/M9Lean.lean:967:2 proof least 9
+Test/M9Lean.lean:1011:63 # heartbeats 1039
+Test/M9Lean.lean:1011:63 noproof 2
+Test/M9Lean.lean:1015:40 # heartbeats 56
+Test/M9Lean.lean:1015:40 noproof 2
+Test/M9Lean.lean:1019:55 # heartbeats 40601
+Test/M9Lean.lean:1019:55 noproof 8
+Test/M9Lean.lean:1024:2 # heartbeats 2747
+Test/M9Lean.lean:1024:2 noproof 4
+Test/M9Lean.lean:1028:55 # heartbeats 1929
+Test/M9Lean.lean:1028:55 noproof 4
+Test/M9Lean.lean:1033:2 # rules 4 left out 0
+Test/M9Lean.lean:1033:2 # heartbeats 3706
+Test/M9Lean.lean:1033:2 noproof 3
+Test/M9Lean.lean:1039:43 # heartbeats 458
+Test/M9Lean.lean:1039:43 noproof 5
+Test/M9Lean.lean:1043:63 # heartbeats 1471
+Test/M9Lean.lean:1043:63 noproof 3
+Test/M9Lean.lean:1047:40 # heartbeats 99
+Test/M9Lean.lean:1047:40 noproof 3
+Test/M9Lean.lean:1051:55 # heartbeats 21332
+Test/M9Lean.lean:1051:55 noproof 9
+Test/M9Lean.lean:1056:2 # heartbeats 12
+Test/M9Lean.lean:1056:2 noproof 5
+Test/M9Lean.lean:1060:55 # heartbeats 1856
+Test/M9Lean.lean:1060:55 noproof 5
+Test/M9Lean.lean:1065:2 # rules 0 left out 0
+Test/M9Lean.lean:1065:2 # heartbeats 2271
+Test/M9Lean.lean:1065:2 noproof 4
+Test/M9Lean.lean:1071:55 # heartbeats 1871
+Test/M9Lean.lean:1071:55 noproof 6
+Test/M9Lean.lean:1088:34 # heartbeats 13
+Test/M9Lean.lean:1088:34 noproof 0
+Test/M9Lean.lean:1110:2 # rules 28 left out 20
+Test/M9Lean.lean:1110:2 # heartbeats 2493
+Test/M9Lean.lean:1110:2 noproof 1

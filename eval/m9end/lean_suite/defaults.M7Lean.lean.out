@@ -1,0 +1,54 @@
+Test/M7Lean.lean:43:2 # rules 5 left out 0
+Test/M7Lean.lean:43:2 # heartbeats 4859
+Test/M7Lean.lean:43:2 proof least 3
+Test/M7Lean.lean:55:2 # rules 5 left out 0
+Test/M7Lean.lean:55:2 # heartbeats 918
+Test/M7Lean.lean:55:2 noproof 2
+Test/M7Lean.lean:61:2 # rules 5 left out 0
+Test/M7Lean.lean:61:2 # heartbeats 4841
+Test/M7Lean.lean:61:2 proof least 3
+Test/M7Lean.lean:67:2 # rules 5 left out 0
+Test/M7Lean.lean:67:2 # heartbeats 918
+Test/M7Lean.lean:67:2 noproof 2
+Test/M7Lean.lean:73:2 # rules 5 left out 0
+Test/M7Lean.lean:73:2 # heartbeats 1207
+Test/M7Lean.lean:73:2 proof least 2
+Test/M7Lean.lean:79:2 # rules 5 left out 0
+Test/M7Lean.lean:79:2 # heartbeats 242
+Test/M7Lean.lean:79:2 noproof 1
+Test/M7Lean.lean:86:2 # rules 5 left out 0
+Test/M7Lean.lean:86:2 # heartbeats 1227
+Test/M7Lean.lean:86:2 proof least 2
+Test/M7Lean.lean:99:2 # rules 5 left out 0
+Test/M7Lean.lean:99:2 # heartbeats 253
+Test/M7Lean.lean:99:2 noproof 1
+Test/M7Lean.lean:105:2 # rules 11 left out 8
+Test/M7Lean.lean:105:2 # heartbeats 3870173
+Test/M7Lean.lean:105:2 proof least 5
+Test/M7Lean.lean:111:2 # rules 11 left out 8
+Test/M7Lean.lean:111:2 # heartbeats 1851815
+Test/M7Lean.lean:111:2 noproof 4
+Test/M7Lean.lean:139:0 # rules 5 left out 3
+Test/M7Lean.lean:139:0 # heartbeats 10115
+Test/M7Lean.lean:139:0 proof least 3
+Test/M7Lean.lean:143:0 # rules 5 left out 3
+Test/M7Lean.lean:143:0 # heartbeats 3125
+Test/M7Lean.lean:143:0 proof least 3
+Test/M7Lean.lean:147:0 # rules 5 left out 3
+Test/M7Lean.lean:147:0 # heartbeats 16757
+Test/M7Lean.lean:147:0 proof least 3
+Test/M7Lean.lean:151:0 # rules 5 left out 3
+Test/M7Lean.lean:151:0 # heartbeats 5149
+Test/M7Lean.lean:151:0 proof least 3
+Test/M7Lean.lean:170:2 # rules 7 left out 1
+Test/M7Lean.lean:170:2 # heartbeats 6603
+Test/M7Lean.lean:170:2 proof least 2
+Test/M7Lean.lean:180:2 # rules 7 left out 1
+Test/M7Lean.lean:180:2 # heartbeats 932
+Test/M7Lean.lean:180:2 noproof 1
+Test/M7Lean.lean:185:2 # rules 4 left out 0
+Test/M7Lean.lean:185:2 # heartbeats 484
+Test/M7Lean.lean:185:2 proof least 1
+Test/M7Lean.lean:195:2 # rules 4 left out 0
+Test/M7Lean.lean:195:2 # heartbeats 69
+Test/M7Lean.lean:195:2 noproof 0

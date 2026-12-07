@@ -1,0 +1,8 @@
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]

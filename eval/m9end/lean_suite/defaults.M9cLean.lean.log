@@ -1,0 +1,12 @@
+solve_by_sat: cases: elimination clauses False.elim 1; 1 case positions
+solve_by_sat: induction: 1 rules (Fin.casesOn.x)
+Test/M9cLean.lean:213:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M9cLean.lean:210:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- info: solve_by_sat: induction: no rule on x: the field isLt of Fin.mk is a proof
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 1 case positions
+  ---
+- info: solve_by_sat: induction: 0 rules; no rule: x: the field isLt of Fin.mk is a proof
++ info: solve_by_sat: induction: 1 rules (Fin.casesOn.x)
+  ---
+  error: solve_by_sat: no proof with at most 3 nodes exists in the class

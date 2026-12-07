@@ -1,0 +1,44 @@
+solve_by_sat: N = 3, 176 variables, 730 clauses; proof with 3 nodes: Exists.intro(Nat.le_refl, n:=Nat.zero)
+solve_by_sat: N = 3, 123 variables, 362 clauses; proof with 3 nodes: Exists.intro(True.intro, n:=Nat.zero)
+Test/M5Lean.lean:57:12: warning: Variable name `n` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _n
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 3, 661 variables, 2373 clauses; proof with 3 nodes: fun Q#0 q => Exists.intro(q(m:=Nat.zero))
+solve_by_sat: N = 4, 361 variables, 1319 clauses; proof with 4 nodes: Exists.intro(True.intro, i:=Int.ofNat(a:=Nat.zero))
+Test/M5Lean.lean:87:15: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 2, 104 variables, 371 clauses; proof with 2 nodes: Exists.intro(Eq.refl)
+solve_by_sat: N = 4, 475 variables, 1769 clauses; proof with 4 nodes: fun f#0 => Exists.intro(True.intro, i:=f(a:=Nat.zero))
+Test/M5Lean.lean:151:15: warning: Variable name `f` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _f
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M5Lean.lean:151:32: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 6, 1802 variables, 9182 clauses; proof with 6 nodes: fun f#0 => And.intro(fun g#2 => True.intro, Exists.intro(True.intro, i:=f(a:=Nat.zero)))
+Test/M5Lean.lean:171:29: warning: Variable name `g` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _g
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M5Lean.lean:171:54: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 1, 1176 variables, 4307 clauses; proof with 1 nodes: fun f#0 => maxL

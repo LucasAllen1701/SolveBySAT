@@ -131,4 +131,8 @@ echo "== the Lean suite with byCases and byContra off and on"
 Test/m9b2_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9b-2 stop rules"
 python3 Test/eval_driver.py m9b2-selftest | grep -E "^FAIL|^driver 9b-2" || status=1
+# The defaults stage (M9_PLAN 6.14): the defaults themselves (unpinned): one goal through each option on by
+# default, inductionProofFields following induction, no induction rule on an instance binder, the axioms
+echo "== Test/M9Defaults.lean"
+lake env lean Test/M9Defaults.lean || status=1
 exit $status

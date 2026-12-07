@@ -1,0 +1,105 @@
+Test/M9b2Lean.lean:56:2 # rules 0 left out 0
+Test/M9b2Lean.lean:59:2 # rules 0 left out 0
+Test/M9b2Lean.lean:63:2 # rules 0 left out 0
+Test/M9b2Lean.lean:68:2 # rules 0 left out 0
+Test/M9b2Lean.lean:107:2 # rules 3 left out 0
+Test/M9b2Lean.lean:76:2 # rules 4 left out 1
+Test/M9b2Lean.lean:72:2 # rules 0 left out 0
+Test/M9b2Lean.lean:85:2 # rules 0 left out 0
+Test/M9b2Lean.lean:80:2 # rules 5 left out 1
+Test/M9b2Lean.lean:56:2 # heartbeats 355
+Test/M9b2Lean.lean:56:2 proof least 4
+Test/M9b2Lean.lean:59:2 # heartbeats 1466
+Test/M9b2Lean.lean:59:2 proof least 5
+Test/M9b2Lean.lean:63:2 # heartbeats 1701
+Test/M9b2Lean.lean:63:2 proof least 5
+Test/M9b2Lean.lean:68:2 # heartbeats 5704
+Test/M9b2Lean.lean:68:2 proof least 6
+Test/M9b2Lean.lean:76:2 # heartbeats 21223
+Test/M9b2Lean.lean:72:2 # heartbeats 23333
+Test/M9b2Lean.lean:76:2 proof least 6
+Test/M9b2Lean.lean:72:2 proof least 7
+Test/M9b2Lean.lean:85:2 # heartbeats 51910
+Test/M9b2Lean.lean:107:2 # heartbeats 60969
+Test/M9b2Lean.lean:80:2 # heartbeats 65231
+Test/M9b2Lean.lean:85:2 proof least 7
+Test/M9b2Lean.lean:107:2 proof least 7
+Test/M9b2Lean.lean:122:2 # rules 3 left out 0
+Test/M9b2Lean.lean:80:2 proof least 8
+Test/M9b2Lean.lean:122:2 # heartbeats 49578
+Test/M9b2Lean.lean:122:2 noproof 9
+Test/M9b2Lean.lean:133:2 # rules 34 left out 20
+Test/M9b2Lean.lean:133:2 # heartbeats 3562
+Test/M9b2Lean.lean:133:2 noproof 1
+Test/M9b2Lean.lean:164:2 # rules 0 left out 0
+Test/M9b2Lean.lean:142:2 # rules 0 left out 0
+Test/M9b2Lean.lean:164:2 # heartbeats 129
+Test/M9b2Lean.lean:164:2 noproof 3
+Test/M9b2Lean.lean:142:2 # heartbeats 15776
+Test/M9b2Lean.lean:142:2 proof least 7
+Test/M9b2Lean.lean:169:2 # rules 0 left out 0
+Test/M9b2Lean.lean:169:2 # heartbeats 659
+Test/M9b2Lean.lean:169:2 noproof 4
+Test/M9b2Lean.lean:174:2 # rules 0 left out 0
+Test/M9b2Lean.lean:174:2 # heartbeats 601
+Test/M9b2Lean.lean:174:2 noproof 4
+Test/M9b2Lean.lean:179:2 # rules 0 left out 0
+Test/M9b2Lean.lean:179:2 # heartbeats 3462
+Test/M9b2Lean.lean:179:2 noproof 5
+Test/M9b2Lean.lean:184:2 # rules 0 left out 0
+Test/M9b2Lean.lean:184:2 # heartbeats 15175
+Test/M9b2Lean.lean:184:2 noproof 6
+Test/M9b2Lean.lean:189:2 # rules 4 left out 1
+Test/M9b2Lean.lean:189:2 # heartbeats 12412
+Test/M9b2Lean.lean:189:2 noproof 5
+Test/M9b2Lean.lean:194:2 # rules 5 left out 1
+Test/M9b2Lean.lean:194:2 # heartbeats 44979
+Test/M9b2Lean.lean:194:2 noproof 7
+Test/M9b2Lean.lean:199:2 # rules 0 left out 0
+Test/M9b2Lean.lean:199:2 # heartbeats 31492
+Test/M9b2Lean.lean:199:2 noproof 6
+Test/M9b2Lean.lean:204:2 # rules 0 left out 0
+Test/M9b2Lean.lean:204:2 # heartbeats 9377
+Test/M9b2Lean.lean:204:2 noproof 6
+Test/M9b2Lean.lean:211:2 # rules 0 left out 0
+Test/M9b2Lean.lean:211:2 # heartbeats 119
+Test/M9b2Lean.lean:211:2 noproof 4
+Test/M9b2Lean.lean:216:2 # rules 0 left out 0
+Test/M9b2Lean.lean:216:2 # heartbeats 513
+Test/M9b2Lean.lean:216:2 noproof 5
+Test/M9b2Lean.lean:221:2 # rules 0 left out 0
+Test/M9b2Lean.lean:221:2 # heartbeats 358
+Test/M9b2Lean.lean:221:2 noproof 5
+Test/M9b2Lean.lean:226:2 # rules 0 left out 0
+Test/M9b2Lean.lean:226:2 # heartbeats 978
+Test/M9b2Lean.lean:226:2 noproof 6
+Test/M9b2Lean.lean:231:2 # rules 0 left out 0
+Test/M9b2Lean.lean:231:2 # heartbeats 2485
+Test/M9b2Lean.lean:231:2 noproof 7
+Test/M9b2Lean.lean:236:2 # rules 4 left out 1
+Test/M9b2Lean.lean:236:2 # heartbeats 8950
+Test/M9b2Lean.lean:236:2 noproof 6
+Test/M9b2Lean.lean:241:2 # rules 4 left out 0
+Test/M9b2Lean.lean:241:2 # heartbeats 18542
+Test/M9b2Lean.lean:241:2 noproof 8
+Test/M9b2Lean.lean:247:2 # rules 0 left out 0
+Test/M9b2Lean.lean:247:2 # heartbeats 7735
+Test/M9b2Lean.lean:247:2 noproof 7
+Test/M9b2Lean.lean:252:2 # rules 0 left out 0
+Test/M9b2Lean.lean:252:2 # heartbeats 7328
+Test/M9b2Lean.lean:252:2 noproof 7
+Test/M9b2Lean.lean:257:2 # rules 0 left out 0
+Test/M9b2Lean.lean:257:2 # heartbeats 212
+Test/M9b2Lean.lean:257:2 proof least 2
+Test/M9b2Lean.lean:287:2 mutant # rules 0 left out 0
+Test/M9b2Lean.lean:287:2 mutant # heartbeats 5696
+Test/M9b2Lean.lean:287:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 a2@g0 a3@g0 => em1.Or.elim(fun em1.Or.elim.case1 => a2@g0(em1.Or.elim.case1), fun em1.Or.elim.case2 => a3@g0(fun a0@g2 =>
+Test/M9b2Lean.lean:293:2 # rules 0 left out 0
+Test/M9b2Lean.lean:293:2 # heartbeats 2425
+Test/M9b2Lean.lean:293:2 noproof 6
+Test/M9b2Lean.lean:303:2 mutant # rules 0 left out 0
+Test/M9b2Lean.lean:303:2 mutant # heartbeats 359
+Test/M9b2Lean.lean:303:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun P#0 a#1 c#2 hc => byContra@0(fun ¬tgt@0 => ¬tgt@0(fun P#0 a#1 c#2 hc => hc)) error: node 2: the head P✝ c✝ of hc does not unify w
+Test/M9b2Lean.lean:314:2 mutant # rules 0 left out 0
+Test/M9b2Lean.lean:314:2 mutant # heartbeats 337
+Test/M9b2Lean.lean:314:2 mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 a1@g0 => False.elim(a1@g0(fun a0@g1 => ¬tgt@0(fun A#0 a1@g0 => a0@g1))) error: the introducing node 0 of node 2 has no parent

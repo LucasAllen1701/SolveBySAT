@@ -1,0 +1,58 @@
+Test/M3.lean:39:2 # heartbeats 243
+Test/M3.lean:39:2 proof least 3
+Test/M3.lean:42:2 # heartbeats 119
+Test/M3.lean:42:2 proof least 2
+Test/M3.lean:45:2 # heartbeats 275
+Test/M3.lean:45:2 proof least 2
+Test/M3.lean:48:2 # heartbeats 38
+Test/M3.lean:48:2 proof least 1
+Test/M3.lean:54:18 # heartbeats 2153
+Test/M3.lean:54:18 noproof 6
+Test/M3.lean:60:2 # heartbeats 2153
+Test/M3.lean:60:2 noproof 6
+Test/M3.lean:69:2 # heartbeats 190
+Test/M3.lean:69:2 noproof 2
+Test/M3.lean:80:2 # heartbeats 8
+Test/M3.lean:80:2 noproof 2
+Test/M3.lean:87:2 # heartbeats 69
+Test/M3.lean:87:2 noproof 1
+Test/M3.lean:98:2 # heartbeats 8
+Test/M3.lean:98:2 noproof 1
+Test/M3.lean:105:2 # heartbeats 173
+Test/M3.lean:105:2 noproof 1
+Test/M3.lean:116:2 # heartbeats 12
+Test/M3.lean:116:2 noproof 1
+Test/M3.lean:121:2 # heartbeats 4
+Test/M3.lean:121:2 noproof 0
+Test/M3.lean:127:2 # heartbeats 41
+Test/M3.lean:127:2 proof least 1
+Test/M3.lean:130:2 # heartbeats 42
+Test/M3.lean:130:2 proof least 1
+Test/M3.lean:134:2 # heartbeats 103
+Test/M3.lean:134:2 proof least 1
+Test/M3.lean:136:2 # heartbeats 132
+Test/M3.lean:136:2 proof least 2
+Test/M3.lean:141:2 # heartbeats 6
+Test/M3.lean:141:2 noproof 0
+Test/M3.lean:148:2 # heartbeats 24
+Test/M3.lean:148:2 proof least 1
+Test/M3.lean:155:2 # heartbeats 6445
+Test/M3.lean:155:2 noproof 6
+Test/M3.lean:158:2 # heartbeats 276
+Test/M3.lean:158:2 proof least 2
+Test/M3.lean:165:2 # heartbeats 175
+Test/M3.lean:165:2 noproof 1
+Test/M3.lean:176:2 # heartbeats 11
+Test/M3.lean:176:2 noproof 1
+Test/M3.lean:186:2 # heartbeats 1107
+Test/M3.lean:186:2 proof least 3
+Test/M3.lean:195:2 # heartbeats 953
+Test/M3.lean:195:2 noproof 2
+Test/M3.lean:207:2 # heartbeats 15
+Test/M3.lean:207:2 noproof 2
+Test/M3.lean:214:2 # heartbeats 1232
+Test/M3.lean:214:2 proof least 4
+Test/M3.lean:223:2 # heartbeats 1686
+Test/M3.lean:223:2 noproof 3
+Test/M3.lean:235:2 # heartbeats 37
+Test/M3.lean:235:2 noproof 3

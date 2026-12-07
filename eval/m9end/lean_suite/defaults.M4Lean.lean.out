@@ -1,0 +1,45 @@
+Test/M4Lean.lean:56:2 # rules 2 left out 2
+Test/M4Lean.lean:56:2 # heartbeats 155
+Test/M4Lean.lean:56:2 proof least 1
+Test/M4Lean.lean:61:2 # rules 2 left out 2
+Test/M4Lean.lean:61:2 # heartbeats 49
+Test/M4Lean.lean:61:2 noproof 0
+Test/M4Lean.lean:67:18 # rules 2 left out 2
+Test/M4Lean.lean:67:18 # heartbeats 8958
+Test/M4Lean.lean:67:18 noproof 6
+Test/M4Lean.lean:71:18 # rules 2 left out 2
+Test/M4Lean.lean:71:18 # heartbeats 11521
+Test/M4Lean.lean:71:18 noproof 6
+Test/M4Lean.lean:77:2 # rules 2 left out 2
+Test/M4Lean.lean:77:2 # heartbeats 8956
+Test/M4Lean.lean:77:2 noproof 6
+Test/M4Lean.lean:82:2 # rules 2 left out 2
+Test/M4Lean.lean:82:2 # heartbeats 11521
+Test/M4Lean.lean:82:2 noproof 6
+Test/M4Lean.lean:86:2 # rules 2 left out 2
+Test/M4Lean.lean:86:2 # heartbeats 365
+Test/M4Lean.lean:86:2 proof least 2
+Test/M4Lean.lean:91:2 # rules 0 left out 0
+Test/M4Lean.lean:91:2 # heartbeats 135
+Test/M4Lean.lean:91:2 proof least 1
+Test/M4Lean.lean:103:2 # rules 0 left out 0
+Test/M4Lean.lean:103:2 # heartbeats 9
+Test/M4Lean.lean:103:2 noproof 0
+Test/M4Lean.lean:111:2 # rules 0 left out 0
+Test/M4Lean.lean:111:2 # heartbeats 120
+Test/M4Lean.lean:111:2 noproof 2
+Test/M4Lean.lean:119:61 # rules 0 left out 0
+Test/M4Lean.lean:119:61 # heartbeats 115
+Test/M4Lean.lean:119:61 error solve_by_sat: documented limitation (NOTES.md, milestone 4): the model grounds y#2 at node 0 to a candidate whose type, or the variable's type, is unknown to the encoder, so no typing clause applied t
+Test/M4Lean.lean:127:2 # rules 0 left out 0
+Test/M4Lean.lean:127:2 # heartbeats 4605
+Test/M4Lean.lean:127:2 proof least 5
+Test/M4Lean.lean:129:2 # rules 0 left out 0
+Test/M4Lean.lean:129:2 # heartbeats 4605
+Test/M4Lean.lean:129:2 proof least 5
+Test/M4Lean.lean:134:2 # rules 2 left out 2
+Test/M4Lean.lean:134:2 # heartbeats 122
+Test/M4Lean.lean:134:2 proof least 1
+Test/M4Lean.lean:136:2 # rules 2 left out 2
+Test/M4Lean.lean:136:2 # heartbeats 139
+Test/M4Lean.lean:136:2 proof least 1

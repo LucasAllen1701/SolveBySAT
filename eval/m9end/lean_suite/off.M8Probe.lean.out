@@ -1,0 +1,26 @@
+Test/M8Probe.lean:42:50 # heartbeats 2192
+Test/M8Probe.lean:42:50 proof least 2
+Test/M8Probe.lean:51:47 # heartbeats 220
+Test/M8Probe.lean:51:47 noproof 1
+Test/M8Probe.lean:60:61 # heartbeats 75481
+Test/M8Probe.lean:60:61 proof least 5
+Test/M8Probe.lean:67:58 # heartbeats 31968
+Test/M8Probe.lean:67:58 proof least 5
+Test/M8Probe.lean:71:58 # heartbeats 12991
+Test/M8Probe.lean:71:58 noproof 4
+Test/M8Probe.lean:86:51 # heartbeats 673
+Test/M8Probe.lean:86:51 proof least 1
+Test/M8Probe.lean:99:55 # heartbeats 14386
+Test/M8Probe.lean:99:55 proof least 4
+Test/M8Probe.lean:109:52 # heartbeats 4695
+Test/M8Probe.lean:109:52 noproof 3
+Test/M8Probe.lean:115:48 # heartbeats 1174
+Test/M8Probe.lean:115:48 proof least 1
+Test/M8Probe.lean:118:52 # heartbeats 9017
+Test/M8Probe.lean:118:52 proof least 3
+Test/M8Probe.lean:123:52 # heartbeats 1736
+Test/M8Probe.lean:123:52 noproof 2
+Test/M8Probe.lean:125:70 # heartbeats 948
+Test/M8Probe.lean:125:70 proof least 4
+Test/M8Probe.lean:134:67 # heartbeats 394
+Test/M8Probe.lean:134:67 noproof 3

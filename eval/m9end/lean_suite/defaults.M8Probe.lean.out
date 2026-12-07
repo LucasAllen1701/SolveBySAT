@@ -1,0 +1,39 @@
+Test/M8Probe.lean:42:50 # rules 0 left out 3
+Test/M8Probe.lean:42:50 # heartbeats 2282
+Test/M8Probe.lean:42:50 proof least 2
+Test/M8Probe.lean:51:47 # rules 0 left out 3
+Test/M8Probe.lean:51:47 # heartbeats 305
+Test/M8Probe.lean:51:47 noproof 1
+Test/M8Probe.lean:60:61 # rules 0 left out 2
+Test/M8Probe.lean:60:61 # heartbeats 75594
+Test/M8Probe.lean:60:61 proof least 5
+Test/M8Probe.lean:67:58 # rules 0 left out 2
+Test/M8Probe.lean:67:58 # heartbeats 32035
+Test/M8Probe.lean:67:58 proof least 5
+Test/M8Probe.lean:71:58 # rules 0 left out 2
+Test/M8Probe.lean:71:58 # heartbeats 13056
+Test/M8Probe.lean:71:58 noproof 4
+Test/M8Probe.lean:86:51 # rules 0 left out 1
+Test/M8Probe.lean:86:51 # heartbeats 795
+Test/M8Probe.lean:86:51 proof least 1
+Test/M8Probe.lean:99:55 # rules 0 left out 1
+Test/M8Probe.lean:99:55 # heartbeats 15501
+Test/M8Probe.lean:99:55 proof least 4
+Test/M8Probe.lean:109:52 # rules 0 left out 1
+Test/M8Probe.lean:109:52 # heartbeats 4797
+Test/M8Probe.lean:109:52 noproof 3
+Test/M8Probe.lean:115:48 # rules 0 left out 1
+Test/M8Probe.lean:115:48 # heartbeats 1310
+Test/M8Probe.lean:115:48 proof least 1
+Test/M8Probe.lean:118:52 # rules 0 left out 1
+Test/M8Probe.lean:118:52 # heartbeats 9136
+Test/M8Probe.lean:118:52 proof least 3
+Test/M8Probe.lean:123:52 # rules 0 left out 1
+Test/M8Probe.lean:123:52 # heartbeats 1851
+Test/M8Probe.lean:123:52 noproof 2
+Test/M8Probe.lean:125:70 # rules 3 left out 0
+Test/M8Probe.lean:125:70 # heartbeats 1349
+Test/M8Probe.lean:125:70 proof least 4
+Test/M8Probe.lean:134:67 # rules 3 left out 0
+Test/M8Probe.lean:134:67 # heartbeats 569
+Test/M8Probe.lean:134:67 noproof 3

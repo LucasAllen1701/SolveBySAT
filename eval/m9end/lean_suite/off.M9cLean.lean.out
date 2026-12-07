@@ -1,0 +1,57 @@
+Test/M9cLean.lean:62:2 # rules 5 left out 1
+Test/M9cLean.lean:79:2 # heartbeats 343
+Test/M9cLean.lean:79:2 proof least 3
+Test/M9cLean.lean:53:2 # heartbeats 2689
+Test/M9cLean.lean:66:2 # heartbeats 2703
+Test/M9cLean.lean:53:2 proof least 4
+Test/M9cLean.lean:66:2 proof least 4
+Test/M9cLean.lean:70:2 # heartbeats 5708
+Test/M9cLean.lean:70:2 proof least 5
+Test/M9cLean.lean:58:2 # heartbeats 9318
+Test/M9cLean.lean:58:2 proof least 4
+Test/M9cLean.lean:100:50 # heartbeats 34554
+Test/M9cLean.lean:100:50 noproof 5
+Test/M9cLean.lean:75:2 # heartbeats 42153
+Test/M9cLean.lean:49:2 # heartbeats 62519
+Test/M9cLean.lean:75:2 proof least 7
+Test/M9cLean.lean:49:2 proof least 6
+Test/M9cLean.lean:62:2 # heartbeats 267535
+Test/M9cLean.lean:62:2 proof least 7
+Test/M9cLean.lean:105:2 # heartbeats 1329
+Test/M9cLean.lean:105:2 noproof 3
+Test/M9cLean.lean:110:2 # heartbeats 4406
+Test/M9cLean.lean:110:2 noproof 3
+Test/M9cLean.lean:115:2 # rules 5 left out 1
+Test/M9cLean.lean:115:2 # heartbeats 175754
+Test/M9cLean.lean:115:2 noproof 6
+Test/M9cLean.lean:120:2 # heartbeats 1284
+Test/M9cLean.lean:120:2 noproof 3
+Test/M9cLean.lean:125:2 # heartbeats 3050
+Test/M9cLean.lean:125:2 noproof 4
+Test/M9cLean.lean:131:2 # heartbeats 25421
+Test/M9cLean.lean:131:2 noproof 6
+Test/M9cLean.lean:136:2 # heartbeats 142
+Test/M9cLean.lean:136:2 noproof 2
+Test/M9cLean.lean:142:50 # heartbeats 34111
+Test/M9cLean.lean:142:50 noproof 6
+Test/M9cLean.lean:147:2 # heartbeats 1114
+Test/M9cLean.lean:147:2 noproof 4
+Test/M9cLean.lean:152:2 # heartbeats 3191
+Test/M9cLean.lean:152:2 noproof 4
+Test/M9cLean.lean:157:2 # rules 5 left out 1
+Test/M9cLean.lean:157:2 # heartbeats 198904
+Test/M9cLean.lean:157:2 noproof 7
+Test/M9cLean.lean:162:2 # heartbeats 956
+Test/M9cLean.lean:162:2 noproof 4
+Test/M9cLean.lean:167:2 # heartbeats 1736
+Test/M9cLean.lean:167:2 noproof 5
+Test/M9cLean.lean:173:2 # heartbeats 13689
+Test/M9cLean.lean:173:2 noproof 7
+Test/M9cLean.lean:178:2 # heartbeats 210
+Test/M9cLean.lean:178:2 noproof 3
+Test/M9cLean.lean:189:2 # heartbeats 6095
+Test/M9cLean.lean:189:2 noproof 6
+Test/M9cLean.lean:199:2 # heartbeats 34543
+Test/M9cLean.lean:199:2 noproof 6
+Test/M9cLean.lean:213:2 # heartbeats 354
+Test/M9cLean.lean:213:2 noproof 3

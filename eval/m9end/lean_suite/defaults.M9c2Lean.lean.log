@@ -1,0 +1,19 @@
+solve_by_sat: induction: the principle Nat.mod.inductionOn is rejected: the motive takes 2 arguments, not one
+solve_by_sat: induction: the principle M9c2Lean.le_ind is rejected: the motive takes 2 arguments, not one
+solve_by_sat: cases: elimination clauses False.elim 1; 2 case positions
+solve_by_sat: induction: 1 rules (Nat.recAux.n)
+solve_by_sat: induction: principles rejected: Nat.mod.inductionOn: the motive takes 2 arguments, not one; M9c2Lean.le_ind: the motive takes 2 arguments, not one
+Test/M9c2Lean.lean:200:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M9c2Lean.lean:197:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+  info: solve_by_sat: induction: the principle Nat.mod.inductionOn is rejected: the motive takes 2 arguments, not one
+  ---
+  info: solve_by_sat: induction: the principle M9c2Lean.le_ind is rejected: the motive takes 2 arguments, not one
+  ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 2 case positions
++ ---
+  info: solve_by_sat: induction: 1 rules (Nat.recAux.n)
+  ---
+  info: solve_by_sat: induction: principles rejected: Nat.mod.inductionOn: the motive takes 2 arguments, not one; M9c2Lean.le_ind: the motive takes 2 arguments, not one
+  ---
+  error: solve_by_sat: no proof with at most 3 nodes exists in the class

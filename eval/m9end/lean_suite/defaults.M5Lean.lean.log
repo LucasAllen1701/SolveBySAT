@@ -1,0 +1,210 @@
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 182 variables, 736 clauses; proof with 3 nodes: Exists.intro(Nat.le_refl, n:=Nat.zero)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:53:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M5Lean.lean:51:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 129 variables, 368 clauses; proof with 3 nodes: Exists.intro(True.intro, n:=Nat.zero)
+Test/M5Lean.lean:57:12: warning: Variable name `n` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _n
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:63:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M5Lean.lean:61:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:68:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M5Lean.lean:66:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 667 variables, 2379 clauses; proof with 3 nodes: fun Q#0 q => Exists.intro(q(m:=Nat.zero))
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:83:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M5Lean.lean:81:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 4, 369 variables, 1327 clauses; proof with 4 nodes: Exists.intro(True.intro, i:=Int.ofNat(a:=Nat.zero))
+Test/M5Lean.lean:87:15: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:98:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M5Lean.lean:96:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:105:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M5Lean.lean:103:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: rewrite: 4 rules (symm: ground 1, H 1; trans: ground 1, H 1)
+rw.Eq.symm@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#6, ?x#5) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#5, ?y#6)
+rw.Eq.trans@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?z#9) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?y#8), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#8, ?z#9)
+rw.Eq.symm@H#2: c:Eq(?u_1#10, ?α#11, ?y#13, ?x#12) ← c:Eq(?u_1#10, ?α#11, ?x#12, ?y#13)
+rw.Eq.trans@H#3: c:Eq(?u_1#14, ?α#15, ?x#16, ?z#18) ← c:Eq(?u_1#14, ?α#15, ?x#16, ?y#17), c:Eq(?u_1#14, ?α#15, ?y#17, ?z#18)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:116:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M5Lean.lean:114:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 4 rules (symm: ground 1, H 1; trans: ground 1, H 1)
++ rw.Eq.symm@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#6, ?x#5) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#5, ?y#6)
++ rw.Eq.trans@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?z#9) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#7, ?y#8), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#8, ?z#9)
++ rw.Eq.symm@H#2: c:Eq(?u_1#10, ?α#11, ?y#13, ?x#12) ← c:Eq(?u_1#10, ?α#11, ?x#12, ?y#13)
++ rw.Eq.trans@H#3: c:Eq(?u_1#14, ?α#15, ?x#16, ?z#18) ← c:Eq(?u_1#14, ?α#15, ?x#16, ?y#17), c:Eq(?u_1#14, ?α#15, ?y#17, ?z#18)
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 119 variables, 389 clauses; proof with 2 nodes: Exists.intro(Eq.refl)
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:135:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M5Lean.lean:131:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
++ rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+Test/M5Lean.lean:146:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M5Lean.lean:143:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
++ rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+  ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 4, 483 variables, 1777 clauses; proof with 4 nodes: fun f#0 => Exists.intro(True.intro, i:=f(a:=Nat.zero))
+Test/M5Lean.lean:151:15: warning: Variable name `f` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _f
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M5Lean.lean:151:32: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:162:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M5Lean.lean:160:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:168:2: error: solve_by_sat: no proof with at most 6 nodes exists in the class
+Test/M5Lean.lean:166:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 6 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 6, 1814 variables, 9194 clauses; proof with 6 nodes: fun f#0 => And.intro(fun g#2 => True.intro, Exists.intro(True.intro, i:=f(a:=Nat.zero)))
+Test/M5Lean.lean:171:29: warning: Variable name `g` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _g
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M5Lean.lean:171:54: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#4: c:Eq(lvl:max(lvl:succ(?u#13), lvl:succ(?v#14)), pi(sort(lvl:max(?u#13, ?v#14)), sort(?u#13)), ?y#16, ?x#15) ← c:Eq(lvl:max(lvl:succ(?u#13), lvl:succ(?v#14)), pi(sort(lvl:max(?u#13, ?v#14)), sort(?u#13)), ?x#15, ?y#16)
+rw.Eq.trans@H#5: c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?x#19, ?z#21) ← c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?x#19, ?y#20), c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?y#20, ?z#21)
+solve_by_sat: rewrite: 4 rules left out (duplicate 1, covered 3)
+rw.Eq.refl@ground#0: covered, by maxL
+rw.Eq.symm@ground#1: covered, by rw.Eq.symm@H#4
+rw.Eq.trans@ground#2: covered, by rw.Eq.trans@H#5
+rw.Eq.refl@H#3: duplicate, by maxL
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 1285 variables, 4677 clauses; proof with 1 nodes: fun f#0 => maxL
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#4: c:Eq(lvl:max(lvl:succ(?u#13), lvl:succ(?v#14)), pi(sort(lvl:max(?u#13, ?v#14)), sort(?u#13)), ?y#16, ?x#15) ← c:Eq(lvl:max(lvl:succ(?u#13), lvl:succ(?v#14)), pi(sort(lvl:max(?u#13, ?v#14)), sort(?u#13)), ?x#15, ?y#16)
+rw.Eq.trans@H#5: c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?x#19, ?z#21) ← c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?x#19, ?y#20), c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?y#20, ?z#21)
+solve_by_sat: rewrite: 4 rules left out (duplicate 1, covered 3)
+rw.Eq.refl@ground#0: covered, by maxL
+rw.Eq.symm@ground#1: covered, by rw.Eq.symm@H#4
+rw.Eq.trans@ground#2: covered, by rw.Eq.trans@H#5
+rw.Eq.refl@H#3: duplicate, by maxL
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M5Lean.lean:185:2: error: solve_by_sat: no proof with at most 0 nodes exists in the class
+Test/M5Lean.lean:183:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#4: c:Eq(lvl:max(lvl:succ(?u#13), lvl:succ(?v#14)), pi(sort(lvl:max(?u#13, ?v#14)), sort(?u#13)), ?y#16, ?x#15) ← c:Eq(lvl:max(lvl:succ(?u#13), lvl:succ(?v#14)), pi(sort(lvl:max(?u#13, ?v#14)), sort(?u#13)), ?x#15, ?y#16)
++ rw.Eq.trans@H#5: c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?x#19, ?z#21) ← c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?x#19, ?y#20), c:Eq(lvl:max(lvl:succ(?u#17), lvl:succ(?v#18)), pi(sort(lvl:max(?u#17, ?v#18)), sort(?u#17)), ?y#20, ?z#21)
++ ---
++ info: solve_by_sat: rewrite: 4 rules left out (duplicate 1, covered 3)
++ rw.Eq.refl@ground#0: covered, by maxL
++ rw.Eq.symm@ground#1: covered, by rw.Eq.symm@H#4
++ rw.Eq.trans@ground#2: covered, by rw.Eq.trans@H#5
++ rw.Eq.refl@H#3: duplicate, by maxL
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 0 nodes exists in the class

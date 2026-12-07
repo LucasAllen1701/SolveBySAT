@@ -8,6 +8,9 @@ written for, instead of relying on the tactic's defaults.
   `set_option` at the top of a file would override them, `pin_option` does not. Each Lean test file pins every
   milestone 9 option to the value it had when the file was written (every option off, `eqTrans` and `rewriteTrim` on),
   right after its imports; a test that needs another value sets it in its call or with `set_option … in`, as before.
+- With the environment variable `SOLVE_BY_SAT_NO_PINS=1`, `pin_option` does nothing: the files run with the tactic's
+  own defaults (the measurement of the defaults stage, `Test/m9end_lean.sh`; `-D` cannot leave an option unset, and
+  unset is what makes `inductionProofFields` follow `induction`).
 - `SolveBySat.Pin.m9Off`: the compiler options of the same values, for the executables and the harness, which call
   `compile` directly (in place of `{}` or the default argument).
 -/
@@ -25,6 +28,7 @@ syntax (name := pinOption) "pin_option " ident ppSpace (ident <|> str) : command
   let name := stx[1].getId
   let v := stx[2]
   if (← getOptions).contains name then return
+  if (← IO.getEnv "SOLVE_BY_SAT_NO_PINS") == some "1" then return
   let decl ← IO.toEIO (fun e => Exception.error stx (toString e)) (getOptionDecl name)
   let dv : DataValue ← match v.isStrLit?, v.isIdent with
     | some s, _ => pure (.ofString s)

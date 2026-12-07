@@ -1,0 +1,53 @@
+Test/M2.lean:39:2 # rules 0 left out 0
+Test/M2.lean:39:2 # heartbeats 4619
+Test/M2.lean:39:2 proof least 5
+Test/M2.lean:42:2 # rules 0 left out 0
+Test/M2.lean:42:2 # heartbeats 381
+Test/M2.lean:42:2 proof least 3
+Test/M2.lean:45:2 # rules 0 left out 0
+Test/M2.lean:45:2 # heartbeats 172
+Test/M2.lean:45:2 proof least 2
+Test/M2.lean:48:2 # rules 0 left out 0
+Test/M2.lean:48:2 # heartbeats 50
+Test/M2.lean:48:2 proof least 1
+Test/M2.lean:54:18 # rules 0 left out 0
+Test/M2.lean:54:18 # heartbeats 2591
+Test/M2.lean:54:18 noproof 4
+Test/M2.lean:62:2 # rules 0 left out 0
+Test/M2.lean:62:2 # heartbeats 2591
+Test/M2.lean:62:2 noproof 4
+Test/M2.lean:67:2 # rules 0 left out 0
+Test/M2.lean:67:2 # heartbeats 131
+Test/M2.lean:67:2 noproof 2
+Test/M2.lean:72:2 # rules 0 left out 0
+Test/M2.lean:72:2 # heartbeats 49
+Test/M2.lean:72:2 noproof 1
+Test/M2.lean:77:2 # rules 0 left out 0
+Test/M2.lean:77:2 # heartbeats 13
+Test/M2.lean:77:2 noproof 0
+Test/M2.lean:84:2 # rules 0 left out 0
+Test/M2.lean:84:2 # heartbeats 109
+Test/M2.lean:84:2 proof least 2
+Test/M2.lean:90:2 # rules 0 left out 0
+Test/M2.lean:90:2 # heartbeats 86
+Test/M2.lean:90:2 noproof 2
+Test/M2.lean:100:2 # rules 0 left out 0
+Test/M2.lean:100:2 # heartbeats 121
+Test/M2.lean:100:2 noproof 2
+Test/M2.lean:107:2 # heartbeats 6
+Test/M2.lean:107:2 error solve_by_sat: the head of Or.elim c has the clause variable c#4 as its head symbol
+Test/M2.lean:122:2 # rules 3 left out 0
+Test/M2.lean:122:2 # heartbeats 996
+Test/M2.lean:122:2 proof least 1
+Test/M2.lean:136:2 # rules 3 left out 0
+Test/M2.lean:136:2 # heartbeats 520
+Test/M2.lean:136:2 proof least 1
+Test/M2.lean:143:2 # heartbeats 3
+Test/M2.lean:143:2 error solve_by_sat: the clause variable f#1 is applied to arguments in f x: not first order
+Test/M2.lean:150:2 # heartbeats 5
+Test/M2.lean:150:2 error solve_by_sat: the clause variable f#8 is applied to arguments in f a₁: not first order
+Test/M2.lean:155:2 # rules 0 left out 0
+Test/M2.lean:155:2 # heartbeats 18
+Test/M2.lean:155:2 proof least 1
+Test/M2.lean:160:2 # heartbeats 2
+Test/M2.lean:160:2 error solve_by_sat: Nat is a type former (its result type is a Sort), neither a proof nor a data constant

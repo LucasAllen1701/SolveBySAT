@@ -1,0 +1,38 @@
+Test/M2.lean:39:2 # heartbeats 4595
+Test/M2.lean:39:2 proof least 5
+Test/M2.lean:42:2 # heartbeats 373
+Test/M2.lean:42:2 proof least 3
+Test/M2.lean:45:2 # heartbeats 163
+Test/M2.lean:45:2 proof least 2
+Test/M2.lean:48:2 # heartbeats 41
+Test/M2.lean:48:2 proof least 1
+Test/M2.lean:54:18 # heartbeats 2571
+Test/M2.lean:54:18 noproof 4
+Test/M2.lean:62:2 # heartbeats 2571
+Test/M2.lean:62:2 noproof 4
+Test/M2.lean:67:2 # heartbeats 124
+Test/M2.lean:67:2 noproof 2
+Test/M2.lean:72:2 # heartbeats 41
+Test/M2.lean:72:2 noproof 1
+Test/M2.lean:77:2 # heartbeats 5
+Test/M2.lean:77:2 noproof 0
+Test/M2.lean:84:2 # heartbeats 101
+Test/M2.lean:84:2 proof least 2
+Test/M2.lean:90:2 # heartbeats 78
+Test/M2.lean:90:2 noproof 2
+Test/M2.lean:100:2 # heartbeats 113
+Test/M2.lean:100:2 noproof 2
+Test/M2.lean:107:2 # heartbeats 3
+Test/M2.lean:107:2 error solve_by_sat: the head of Or.elim c has the clause variable c#4 as its head symbol
+Test/M2.lean:122:2 # heartbeats 25
+Test/M2.lean:122:2 noproof 3
+Test/M2.lean:136:2 # heartbeats 10
+Test/M2.lean:136:2 noproof 3
+Test/M2.lean:143:2 # heartbeats 3
+Test/M2.lean:143:2 error solve_by_sat: the clause variable f#1 is applied to arguments in f x: not first order
+Test/M2.lean:150:2 # heartbeats 4
+Test/M2.lean:150:2 error solve_by_sat: the clause variable f#8 is applied to arguments in f a₁: not first order
+Test/M2.lean:155:2 # heartbeats 13
+Test/M2.lean:155:2 proof least 1
+Test/M2.lean:160:2 # heartbeats 1
+Test/M2.lean:160:2 error solve_by_sat: Nat is a type former (its result type is a Sort), neither a proof nor a data constant

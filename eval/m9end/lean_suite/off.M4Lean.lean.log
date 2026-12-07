@@ -1,0 +1,23 @@
+solve_by_sat: N = 1, 60 variables, 190 clauses; proof with 1 nodes: fun n#0 => Eq.refl
+Test/M4Lean.lean:66:0: warning: declaration uses `sorry`
+Test/M4Lean.lean:70:0: warning: declaration uses `sorry`
+solve_by_sat: N = 2, 261 variables, 707 clauses; proof with 2 nodes: fun y#0 => Exists.intro(Eq.refl)
+solve_by_sat: N = 1, 101 variables, 327 clauses; proof with 1 nodes: fun T#0 P0#1 t#2 Q#3 h => h
+Test/M4Lean.lean:90:43: warning: Variable name `Q` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _Q
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M4Lean.lean:90:76: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+expected error: solve_by_sat: documented limitation (NOTES.md, milestone 4): the model grounds y#2 at node 0 to a candidate whose type, or the variable's type, is unknown to the encoder, so no typing clause applied to the pair; Lean rejects it: ill-typed grounding of y#2 at node 0: the model gives Q✝ : Nat →
+Test/M4Lean.lean:118:0: warning: declaration uses `sorry`
+solve_by_sat: N = 5, 1131 variables, 12093 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: N = 5, 1131 variables, 12093 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: N = 1, 46 variables, 147 clauses; proof with 1 nodes: fun n#0 => Eq.refl
+solve_by_sat: N = 1, 60 variables, 190 clauses; proof with 1 nodes: fun n#0 => Eq.refl

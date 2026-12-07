@@ -1,0 +1,126 @@
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 5, 1141 variables, 12103 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 183 variables, 883 clauses; proof with 3 nodes: fun A#0 B#1 C#2 a3@g0 a4@g0 a5@g0 => a4@g0(a3@g0(a5@g0))
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 112 variables, 363 clauses; proof with 2 nodes: fun P#0 Q#1 a#2 h hp => h(hp)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 23 variables, 67 clauses; proof with 1 nodes: fun n#0 => Nat.le_refl
+Test/M2.lean:53:0: warning: declaration uses `sorry`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M2.lean:62:2: error: solve_by_sat: no proof with at most 4 nodes exists in the class
+Test/M2.lean:60:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 4 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M2.lean:67:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M2.lean:65:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M2.lean:72:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M2.lean:70:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M2.lean:77:2: error: solve_by_sat: no proof with at most 0 nodes exists in the class
+Test/M2.lean:75:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 0 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 2, 91 variables, 213 clauses; proof with 2 nodes: fun Q#0 P0#1 k#2 h q => h(q)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M2.lean:90:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M2.lean:88:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M2.lean:100:2: error: solve_by_sat: no proof with at most 2 nodes exists in the class
+Test/M2.lean:97:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 2 nodes exists in the class
+solve_by_sat: hypothesis h is introduced but gives no clause:
+solve_by_sat: the clause variable f#0 is applied to arguments in f x: not first order
+solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#0, ?x#0)
+rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#2, ?x#1) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#1, ?y#2)
+rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?z#5) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?y#4), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#4, ?z#5)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 444 variables, 2424 clauses; proof with 1 nodes: rw.Eq.refl@ground#0
+Test/M2.lean:121:9: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M2.lean:118:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+  info: solve_by_sat: hypothesis h is introduced but gives no clause:
+  solve_by_sat: the clause variable f#0 is applied to arguments in f x: not first order
+  ---
+- error: solve_by_sat: no proof with at most 3 nodes exists in the class
++ info: solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
++ rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#0, ?x#0)
++ rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#2, ?x#1) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#1, ?y#2)
++ rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?z#5) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?y#4), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#4, ?z#5)
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
++ info: solve_by_sat: N = 3, 444 variables, 2424 clauses; proof with 1 nodes: rw.Eq.refl@ground#0
++ ---
++ warning: Variable name `h` is not explicitly referenced.
++
++ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
++   [apply] _h
++
++ Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: hypothesis h is introduced but gives no clause:
+solve_by_sat: the clause variable f#0 is applied to arguments in f x: not first order
+solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
+rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#0, ?x#0)
+rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#2, ?x#1) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#1, ?y#2)
+rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?z#5) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?y#4), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#4, ?z#5)
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 3, 285 variables, 1207 clauses; proof with 1 nodes: rw.Eq.refl@ground#0
+Test/M2.lean:135:9: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M2.lean:133:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+  info: solve_by_sat: hypothesis h is introduced but gives no clause:
+  solve_by_sat: the clause variable f#0 is applied to arguments in f x: not first order
+  ---
+- info: solve_by_sat: early exit (node bounds): no proof tree exists at any N
++ info: solve_by_sat: rewrite: 3 rules (refl: ground 1; symm: ground 1; trans: ground 1)
++ rw.Eq.refl@ground#0: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#0, ?x#0)
++ rw.Eq.symm@ground#1: c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#2, ?x#1) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#1, ?y#2)
++ rw.Eq.trans@ground#2: c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?z#5) ← c:Eq(lvl:succ(lvl:zero), c:Nat, ?x#3, ?y#4), c:Eq(lvl:succ(lvl:zero), c:Nat, ?y#4, ?z#5)
+  ---
+- error: solve_by_sat: no proof with at most 3 nodes exists in the class
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
++ info: solve_by_sat: N = 3, 285 variables, 1207 clauses; proof with 1 nodes: rw.Eq.refl@ground#0
++ ---
++ warning: Variable name `h` is not explicitly referenced.
++
++ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
++   [apply] _h
++
++ Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: N = 1, 7 variables, 12 clauses; proof with 1 nodes: True.intro

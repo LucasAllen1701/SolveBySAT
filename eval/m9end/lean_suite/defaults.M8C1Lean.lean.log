@@ -1,0 +1,76 @@
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+Test/M8C1Lean.lean:43:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M8C1Lean.lean:39:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
++ rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): every proof has at least 2 nodes, more than N = 1
+  ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M8C1Lean.lean:51:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M8C1Lean.lean:47:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
++ rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
+rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
+rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
+solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
+rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
+rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+Test/M8C1Lean.lean:60:2: error: solve_by_sat: no proof with at most 1 nodes exists in the class
+Test/M8C1Lean.lean:55:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: rewrite: 2 rules (symm: H 1; trans: H 1)
++ rw.Eq.symm@H#2: c:Eq(?u_1#9, ?α#10, ?y#12, ?x#11) ← c:Eq(?u_1#9, ?α#10, ?x#11, ?y#12)
++ rw.Eq.trans@H#3: c:Eq(?u_1#13, ?α#14, ?x#15, ?z#17) ← c:Eq(?u_1#13, ?α#14, ?x#15, ?y#16), c:Eq(?u_1#13, ?α#14, ?y#16, ?z#17)
++ ---
++ info: solve_by_sat: rewrite: 2 rules left out (duplicate 0, covered 2)
++ rw.Eq.symm@ground#0: covered, by rw.Eq.symm@H#2
++ rw.Eq.trans@ground#1: covered, by rw.Eq.trans@H#3
++ ---
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  error: solve_by_sat: no proof with at most 1 nodes exists in the class
+solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
+solve_by_sat: early exit (node bounds): no proof tree exists at any N
+Test/M8C1Lean.lean:77:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M8C1Lean.lean:73:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
++ info: solve_by_sat: cases: elimination clauses False.elim 1; 0 case positions
++ ---
+  info: solve_by_sat: early exit (node bounds): no proof tree exists at any N
+  ---
+  error: solve_by_sat: no proof with at most 3 nodes exists in the class

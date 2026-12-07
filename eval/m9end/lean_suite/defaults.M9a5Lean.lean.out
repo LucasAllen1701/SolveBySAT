@@ -1,0 +1,12 @@
+Test/M9a5Lean.lean:43:2 # rules 16 left out 7
+Test/M9a5Lean.lean:43:2 # heartbeats 940474
+Test/M9a5Lean.lean:43:2 proof least 4
+Test/M9a5Lean.lean:56:2 # rules 3 left out 3
+Test/M9a5Lean.lean:56:2 # heartbeats 1075
+Test/M9a5Lean.lean:56:2 noproof 4
+Test/M9a5Lean.lean:61:2 # rules 5 left out 0
+Test/M9a5Lean.lean:61:2 # heartbeats 90508
+Test/M9a5Lean.lean:61:2 proof least 8
+Test/M9a5Lean.lean:77:2 # rules 3 left out 0
+Test/M9a5Lean.lean:77:2 # heartbeats 56642
+Test/M9a5Lean.lean:77:2 noproof 8

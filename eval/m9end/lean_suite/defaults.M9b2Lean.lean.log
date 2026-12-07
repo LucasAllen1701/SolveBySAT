@@ -1,0 +1,36 @@
+theorem M9b2Lean.m9b2_split_level : ∀ (a : Nat), (∀ (x : Nat), x ≠ a → Goal9b2) → Goal9b2 :=
+fun a h2 =>
+  Exists.elim (lvlEx a) fun x x_1 => Or.elim (Classical.em (x = a)) (fun x => x_1 x) fun x_2 => h2 x fun a => x_2 a
+Test/M9b2Lean.lean:115:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+  info: theorem M9b2Lean.m9b2_split_level : ∀ (a : Nat), (∀ (x : Nat), x ≠ a → Goal9b2) → Goal9b2 :=
+  fun a h2 =>
+-   Exists.elim (lvlEx a) fun x x_1 =>
+-     Exists.elim (lvlEx a) fun x x_2 => Or.elim (Classical.em (x = a)) (fun x => x_2 x) fun x_3 => h2 x fun a => x_3 a
++   Exists.elim (lvlEx a) fun x x_1 => Or.elim (Classical.em (x = a)) (fun x => x_1 x) fun x_2 => h2 x fun a => x_2 a
+theorem M9b2Lean.m9b2_split : ∀ (A B : Prop), (A → B) → (¬A → B) → B :=
+fun A B a a_1 => Or.elim (Classical.em A) (fun x => a x) fun x => a_1 fun a => x a
+Test/M9b2Lean.lean:156:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+  info: theorem M9b2Lean.m9b2_split : ∀ (A B : Prop), (A → B) → (¬A → B) → B :=
+- fun A B a a_1 => Or.elim (Classical.em B) (fun x => x) fun x => a_1 fun a_2 => x (a a_2)
++ fun A B a a_1 => Or.elim (Classical.em A) (fun x => a x) fun x => a_1 fun a => x a
+Test/M9b2Lean.lean:287:2: error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
+skeleton: fun A#0 B#1 a2@g0 a3@g0 => em1.Or.elim(fun em1.Or.elim.case1 => a2@g0(em1.Or.elim.case1), fun em1.Or.elim.case2 => a3@g0(fun a0@g2 => em1.Or.elim.case2(a0@g2)))
+error: node 3: the head A✝ → False of em1.Or.elim.case1 does not unify with the target A✝
+Test/M9b2Lean.lean:284:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+  error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
+- skeleton: fun A#0 B#1 a2@g0 a3@g0 => em0.Or.elim(fun em0.Or.elim.case1 => em0.Or.elim.case1, fun em0.Or.elim.case2 => a3@g0(fun a0@g2 => em0.Or.elim.case2(a2@g0(a0@g2))))
+- error: node 1: the head B✝ → False of em0.Or.elim.case1 does not unify with the target B✝
++ skeleton: fun A#0 B#1 a2@g0 a3@g0 => em1.Or.elim(fun em1.Or.elim.case1 => a2@g0(em1.Or.elim.case1), fun em1.Or.elim.case2 => a3@g0(fun a0@g2 => em1.Or.elim.case2(a0@g2)))
++ error: node 3: the head A✝ → False of em1.Or.elim.case1 does not unify with the target A✝
+Test/M9b2Lean.lean:314:2: error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
+skeleton: fun A#0 a1@g0 => False.elim(a1@g0(fun a0@g1 => ¬tgt@0(fun A#0 a1@g0 => a0@g1)))
+error: the introducing node 0 of node 2 has no parent
+Test/M9b2Lean.lean:311:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+  error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
+- skeleton: fun A#0 a1@g0 => byContra@0(fun ¬tgt@0 => a1@g0(fun a0@g1 => ¬tgt@0(fun A#0 a1@g0 => a0@g1)))
++ skeleton: fun A#0 a1@g0 => False.elim(a1@g0(fun a0@g1 => ¬tgt@0(fun A#0 a1@g0 => a0@g1)))
+  error: the introducing node 0 of node 2 has no parent

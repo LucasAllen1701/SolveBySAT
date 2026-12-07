@@ -1,0 +1,30 @@
+fun x a =>
+  Nat.succ_ne_self x.succ
+    ((fun a b h => congrArg (fun y => y.succ) h) x.succ x ((fun {α} x y h => Eq.symm h) x x.succ a))
+Test/M7Lean.lean:138:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- info: fun x a => Ne.symm (fun a => Nat.succ_ne_self x a) a
++ info: fun x a =>
++   Nat.succ_ne_self x.succ
++     ((fun a b h => congrArg (fun y => y.succ) h) x.succ x ((fun {α} x y h => Eq.symm h) x x.succ a))
+fun x a => Nat.succ_ne_self x ((fun {α} x y h => Eq.symm h) x x.succ a)
+Test/M7Lean.lean:142:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- error: solve_by_sat: no proof with at most 3 nodes exists in the class
++ info: fun x a => Nat.succ_ne_self x ((fun {α} x y h => Eq.symm h) x x.succ a)
+fun {n} n_1 a x_0 x_0_1 a_1 =>
+  Nat.succ_ne_self x_0_1.succ
+    ((fun {α} x y h => Eq.symm h) x_0_1.succ x_0_1.succ.succ
+      ((fun a b h => congrArg (fun y => y.succ) h) x_0_1 x_0_1.succ a_1))
+Test/M7Lean.lean:146:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- info: fun {n} n_1 a x_0 x_0_1 a_1 => Ne.symm (fun a => Nat.succ_ne_self x_0_1 a) a_1
++ info: fun {n} n_1 a x_0 x_0_1 a_1 =>
++   Nat.succ_ne_self x_0_1.succ
++     ((fun {α} x y h => Eq.symm h) x_0_1.succ x_0_1.succ.succ
++       ((fun a b h => congrArg (fun y => y.succ) h) x_0_1 x_0_1.succ a_1))
+fun {n} n_1 a x_0 x_0_1 a_1 => Nat.succ_ne_self x_0_1 ((fun {α} x y h => Eq.symm h) x_0_1 x_0_1.succ a_1)
+Test/M7Lean.lean:150:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- error: solve_by_sat: no proof with at most 3 nodes exists in the class
++ info: fun {n} n_1 a x_0 x_0_1 a_1 => Nat.succ_ne_self x_0_1 ((fun {α} x y h => Eq.symm h) x_0_1 x_0_1.succ a_1)

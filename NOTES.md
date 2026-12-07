@@ -6665,3 +6665,41 @@ Everything else in 6.12 holds as written, with the choices stated above:
   `B4_off` (every milestone 9 option off), `B4_bcc` (byContra, byCases), `B4_rwcbcc` (iffEq, rewrite, cases, byContra,
   byCases), `B4_rwcbcci` (the same with induction), `B` and `R` (9b's iffEq, rewrite, cases with byContra, byCases).
   Sizes: R at N = 5 in `rwtrimcases` and `rwtrimcasesbcc`.
+
+#### Step 7: the runs
+
+- The pilot (5 runs per part, `2dc0455`): no stop; projection 3.3 h of runs (6.12's bound: 48 h), so the full run
+  started detached at 02:16 on 7 December (`Test/m9b2_full.sh`). R ran at about twice the pilot's time per run. Runs,
+  sizes and the final `check` ended at 09:57 with **1336 records and 0 stops** (`1d7b8be`).
+- **Outcomes** (EVAL9B2.md): B4 with every option off 0 of 24; with `byContra` and `byCases` 15; with `iffEq`,
+  `rewrite`, `cases` too 19; with `induction` too 21. All 8 contradiction goals, 7 of 8 splits (`split_eq_trichotomy` a
+  timeout), 6 of 8 combined goals (`mixed_split_rewrite` and `mixed_split_exists` timeouts). Each proof at its hand
+  count, except `split_em` at N = 1 (hand count 6): its target `A ∨ ¬A` is the head of its own excluded-middle clause.
+  B 21 of 40 (9a-5: 29), 21 at the same N, 8 lost to timeouts. R 187 of 400 (9a-5: 196): 186 at the same N, 10 lost to
+  timeouts, 1 gained (`main:A/Int.le_of_add_le_add_left`, N = 8); no R proof uses a split or a contradiction rule.
+  Candidates per spec in R: median 2, at most 25; 33 left out, each because it mentions a hypothesis. Contradiction rules
+  per spec in R: median 15, at most 172.
+- **Sizes at N = 5** (R, `rwtrimcases` against `rwtrimcasesbcc`, 400 of 400 measured in both): ×3.465 in all, median
+  ×2.467 per spec; the largest relative growth in families 12 and 13 (×63), 11 (×5.2), 6 (×4.5), 5 (×4.0). R1's early
+  exit: 2 specs in 9b's setting, 0 with the options (the maximum ratio, ×217543,
+  `main:B/Std.WP.Id.instLawfulWPMonadAttach/3`, is one of them: 1 clause, then 217,543 with s(root) = 1).
+
+#### Step 8: the report
+
+- `python3 eval/m9b2/report.py` → `eval/m9b2/EVAL9B2.md` (`764f953`): written three times, byte-identical (md5
+  `2455c65e6220…`), twice under `PYTHONHASHSEED` 1 and 12345; with the runs moved away it prints the missing files and
+  exits 1, writing nothing. Sections: the groups; F3 (empty, with the 207 goals, their classical constants and their
+  out-of-reach obstacles); outcomes; proved at N; rules used; B4 goal by goal and by area; candidates and contradiction
+  rules per spec, with the reasons for candidates left out; clauses per family; B and R against 9a-5; and the profile
+  of `m9b_nested` (the owner's request). Added after the data, before the commit: the reasons for candidates left out,
+  the early-exit counts and the profile section (the draft lacked them).
+
+#### Step 9: the end record
+
+- `Test/m9b2_end.sh` → `eval/m9b2/run_all_end.log`: **`run_all` exit status 0**, started 2026-12-07 11:23, ended 21:16,
+  592 min, tree `764f953` (clean). Every section passes, the 9b-2 ones included: off-switch 54/54 and 40/40, the
+  differentials (0 mismatches in 9000; mutations link, scope, sb), `M9b2Lean.lean`, the Lean suite at 3200000
+  heartbeats (304 calls, PASS: 108 at the same least N, 1 lower, none higher, no proof lost), the stop rules 41/41.
+
+Regression: `Test/run_all.sh` (milestones 0 to 9b-2) exit status 0 on 7 December 2026, 592 min, tree `764f953`
+(`eval/m9b2/run_all_end.log`).

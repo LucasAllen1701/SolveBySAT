@@ -40,7 +40,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9c-2 acceptance (about 8.5 h on the new machine)
+Test/run_all.sh                    # milestones 0 to 9b-2 acceptance (about 10 h on the new machine)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -114,6 +114,17 @@ python3 Test/m9c2_setup.py specs; python3 Test/m9c2_run.py runs pilot|full; … 
 setsid nohup Test/m9c2_full.sh > eval/m9c2/full_driver.log 2>&1 &   # 9c-2: the 651 runs and the sizes (about 10 h)
 setsid nohup Test/m9c2_end.sh > /dev/null 2>&1 &   # end record eval/m9c2/run_all_end.log, with run_all's exit status
 python3 eval/m9c2/report.py               # 9c-2: eval/m9c2/EVAL9C2.md
+Test/m9b2_offswitch.sh                    # 9b-2: byCases, byContra off give the DIMACS before 9b-2 (in run_all.sh)
+lake build test_m9b2diff && .lake/build/bin/test_m9b2diff 600 4   # 9b-2: differentials with excluded middle and contradiction, mutations (in run_all.sh)
+lake env lean Test/M9b2Lean.lean          # 9b-2: the 6.12 tests, axioms, tactic-level mutations (in run_all.sh)
+Test/m9b2_lean.sh                         # 9b-2: the Lean suite with byCases, byContra off and on, 3200000 heartbeats (in run_all.sh)
+python3 Test/eval_driver.py m9b2-selftest # 9b-2: the driver's stop rules, exit 18 (in run_all.sh)
+lake env lean Test/M9b2Profile.lean       # 9b-2: the profile of m9b_nested (about 10 min)
+python3 Test/m9b2_setup.py inputs ../m7-data; python3 Test/m9b2_setup.py specs   # 9b-2: group F3 (empty), the specs, expect_*.jsonl
+python3 Test/m9b2_run.py runs pilot|full; … sizes|project|check|status   # 9b-2: the steps of the run
+setsid nohup Test/m9b2_full.sh > eval/m9b2/full_driver.log 2>&1 &   # 9b-2: the 536 runs and the sizes (about 8 h)
+setsid nohup Test/m9b2_end.sh > /dev/null 2>&1 &   # end record eval/m9b2/run_all_end.log, with run_all's exit status
+python3 eval/m9b2/report.py               # 9b-2: eval/m9b2/EVAL9B2.md
 ```
 
 ## Layout and where the data lives
@@ -174,7 +185,7 @@ elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `
 and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
 (`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
 
-## Status (6 December 2026)
+## Status (7 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -281,7 +292,25 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
       decision: M8Probe's P2 exceeds 200000).
     - Results: B3 0, 22 and 24 of 24; F2 0 of 139; B2 37 and R 190 against 9c's 37 and 191 (one timeout at the same N).
       The first evaluation stopped on 6.11's bug; its data is at `b8e0506`.
-  - **Next** (M9_PLAN 6.11): 9b-2 (`byContradiction`, `byCases`), then milestone 9 closes (the defaults, including
+  - **9b-2 is done** (NOTES.md, "9b-2"; `eval/m9b2/EVAL9B2.md`): M9_PLAN 6.12 with amendment 6.13.
+    - `CompileOptions.byCases` (option `solve_by_sat.byCases`, or `(byCases := true)` last in the call) and `byContra`
+      (`solve_by_sat.byContra`, `(byContra := true)`), off by default; **both make proofs classical**
+      (`Classical.choice`). `byCases`: an excluded-middle clause `p ∨ ¬p` (`Classical.em`) with its `Or.elim` for each
+      candidate (targets of proposition positions and clause heads, not True/False, every variable owned), in the
+      innermost scope whose variables it uses (global, a goal position, or a case position: fix A). `byContra`: every
+      proposition position g gets a built-in contradiction rule whose premise F_g (target False) has the hypothesis
+      `¬tgt(g)`, whose premise resumes g (fix B: literal rp, family 15; 9c's sb carried along the edge). Decoded as
+      `Classical.byContradiction` and `Classical.em`; a candidate's level variables get fresh level metavariables.
+    - Testing-only `solve_by_sat.byContraMutant` (`em`/`link`/`scope`/`sb`).
+    - Harness: `byCases`, `byContra` in `SOLVE_BY_SAT_EVAL_FLAGS`, run kind `bench4` (`Test/MathBench4.lean`), setting
+      `rwtrimcasesbcc`, records `em_candidates`, `em_scopes`, `em_left_out`, `contra_rules`, `em_used`, `contra_used`,
+      `not_tgt_used`; driver stop rules with `SOLVE_BY_SAT_EVAL_M9B2=<expect.jsonl>` (exit 18). The Lean suite's
+      comparison runs at 3200000 heartbeats (owner's decision: M9Lean's `m9b_nested` needs more than 1600000 with both
+      options; its profile is in NOTES and EVAL9B2.md).
+    - Group F3 is empty (0 per tier: every goal with a classical constant also has an out-of-reach obstacle, mostly
+      `of_decide_eq_true`); owner's decision: no substitute. Results: B4 0, 15, 19, 21 of 24; B 21 and R 187 against
+      9a-5's 29 and 196 (all losses timeouts; R gains 1); R's CNFs ×3.47 at N = 5.
+  - **Next** (M9_PLAN 6.11): milestone 9 closes (the defaults, including
     whether `rewrite` uses the middle variant and whether `induction` leaves out instances; the SPEC revision; the
     merge). Milestone 10 is the last. 9d and the lazy option are out of scope (`claude/LATER.md` in the claude.ai
     project).

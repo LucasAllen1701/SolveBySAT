@@ -1,0 +1,213 @@
+# Solve By SAT: milestone 10 plan (the last)
+
+Lucas Allen · 9 December 2026
+
+**Status: planned (9 December 2026).** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+
+## 1. Aims, stages and rules
+
+| Stage | Work |
+| --- | --- |
+| 10a | The features: N search, a time limit, feedback while it runs, cancellation, the heartbeat message, `solve_by_sat!`, `(classical := true)` and "Try this" (section 2) |
+| 10b | The user guide (section 3) |
+| 10c | The final evaluation and the limits study, pre-registered (section 4) |
+| 10d | The owner's own testing, and fixes (section 5) |
+| 10e | The release: SPEC revision, merge, tag `v1.0.0` (section 6) |
+
+**The machine** (from 10a). Milestone 10 runs on a third computer, used only for computation:
+
+- an Intel Core i5-10400 (6 cores, 12 threads, 2.9 to 4.3 GHz);
+- 31 GiB of memory, with **no swap**;
+- a 233 GB disk.
+
+The rules for it:
+
+- **The memory cap is 24 GB per run,** with `MemorySwapMax=0`. That leaves about 7 GiB for the system and the programs beside it. With no swap, the margin matters.
+- **One run at a time** in evaluations, so that solve times are comparable.
+- **No large scratch files.** No DIMACS dumps and no CNFs kept on disk; counts are recorded instead.
+- **Results are compared only within one machine.** Every comparison in 10c runs its own baseline here.
+
+**Rules carried over:**
+
+- the standing rules of the handoff note;
+- pre-registration of every evaluation;
+- an argument written before code where an encoding changes (none is planned);
+- every test sets its options explicitly (`pin_option`, M9_PLAN 6.15);
+- `run_all`'s exit status in every end record.
+
+**The CNF does not change.** 10a's features act around the encoder. For a given N and set of options, every CNF is byte-identical to milestone 9's, which the off-switch scripts check.
+
+**Branch.** The work runs on a branch `m10` made from `main` (`52b457d`). At the end, it is merged into `main` and tagged (section 6).
+
+## 2. 10a: the features
+
+### 2.1 N search
+
+- **When `(nodes := N)` is left out,** the tactic searches for the smallest proof:
+  1. it compiles once;
+  2. it starts at R1's lower bound s(root), or at 1;
+  3. it encodes and solves at each N in turn, up to a maximum, which is 10 by default (option `maxNodes`);
+  4. the first satisfiable N gives the proof, which is minimal if every smaller N was answered UNSAT.
+
+  An early exit with s(root) = ∞ ends the search at once.
+- **When `(nodes := N)` is given,** the meaning is unchanged: one CNF for "at most N nodes", not minimised.
+- **Messages.**
+  - **Every N answered UNSAT:** "no proof with at most 10 nodes exists in the class".
+  - **The time limit cut the search short** (2.2): "no proof with at most k nodes; stopped at N = k + 1 after T s".
+  - **A proof found after a smaller N hit a limit** is not certified minimal, and the message says so.
+- **Pinning first.** Today, leaving out `(nodes := N)` means N = 8. Every test that leaves it out is pinned to `(nodes := 8)` before the change, as the defaults stage pinned options (M9_PLAN 6.15). `run_all` must then give the same results as milestone 9's end record.
+
+### 2.2 A time limit
+
+- **The option** `timeout` (in seconds, for the whole call; 0 means none) bounds the search. Its default is provisional at 60 s, and is set by amendment after 10c's limits study.
+- **The solver** gets the time left as its own limit. When the limit is reached, the tactic stops with the message of 2.1, and says how to allow more time.
+- **Where Lean's own limits stop the call first,** they still apply: `maxHeartbeats` (2.5), and the user cancelling (2.4).
+
+### 2.3 Feedback while it runs
+
+- **Claude Code first finds what Lean 4.36 can show while a tactic is still running,** and records it in NOTES.md. Lean's editor usually shows a tactic's messages only when it finishes. Places to look include incremental elaboration's snapshot reporting, messages logged from a task, and the language server's progress reporting.
+- **It implements the best available,** in this order:
+  1. **live lines in the editor,** one per N, for example "N = 4: 1.2M clauses, solving…";
+  2. otherwise, **the same lines on the standard error stream,** which `lake build` and `lake env lean` show as they come;
+  3. **always, a summary when the call ends:** each N tried, with its CNF size, its time and its answer. On success it goes in the "Try this" message (2.8); on failure, in the error.
+- **If live editor lines are impossible in 4.36,** that is recorded with the evidence. It is not a stop.
+
+### 2.4 Cancellation
+
+- **When Lean cancels the elaboration,** for example because the user edits the file, the tactic stops within about a second, and **kills the solver process**. Today the solver runs as a separate program and is not stopped.
+- **The tactic checks for cancellation while it waits for the solver,** and between N, through Lean's cancellation token or `checkSystem`.
+- **A test** cancels a long call (a CNF that takes the solver well over a second) through the cancellation token. It checks that the call ends, and that no solver process is left behind.
+
+### 2.5 The heartbeat message
+
+When a call runs out of heartbeats, the error says:
+
+- that `solve_by_sat` ran out of heartbeats;
+- at which N, and while doing what: compiling, encoding or decoding;
+- the CNF size so far;
+- how to raise the limit (`set_option maxHeartbeats …`), and that a smaller H, a smaller N, or fewer options reduce the cost.
+
+### 2.6 `solve_by_sat!`
+
+- **It takes the same arguments as `solve_by_sat`,** and runs in two phases:
+  1. the call as given, with the defaults and N search;
+  2. if that finds no proof, the same call with `rewriteMiddle`, `induction` and its proof fields turned on.
+
+  Options given in the call apply to both phases.
+- **Classical moves are not included** (M9_PLAN 6.14). `(classical := true)` adds them to both phases.
+- **Each phase has the full time limit,** and the messages name the phase that found the proof, or the reason each phase failed.
+
+### 2.7 `(classical := true)`
+
+A shorthand that turns on `byCases` and `byContra`, in both tactics, also as `set_option solve_by_sat.classical`. The documentation and the summary say that the proof may then use `Classical.choice`.
+
+### 2.8 "Try this"
+
+On success, the tactic offers suggestions through core's `TryThis`:
+
+1. **a pinned call:** `solve_by_sat` with only the constants of H the proof uses, `(nodes := k)` at the N found, and the options it needed that differ from the defaults;
+2. **the proof term,** as `exact …`.
+
+`solve_by_sat.suggest` (default true) turns this off.
+
+**Every suggestion must work when pasted.** A test re-elaborates each suggestion and checks that it closes its goal. It runs on at least 30 goals: the Lean tests of milestones 2 to 9, and goals from each benchmark. If a printed term does not re-elaborate, the pretty-printer's settings are adjusted (for example explicit arguments where needed). If it still fails, that suggestion is left out and only the pinned call is offered, and the rate is reported.
+
+### 2.9 Tests and acceptance
+
+- **The pins:** the full `run_all` after pinning gives milestone 9's results.
+- **For each feature, a Lean test file** with its successes and failures. Each uses an explicit time limit, so that the tests do not depend on the machine.
+- **The off-switch scripts:** byte-identical CNFs.
+- **The full `run_all`,** with its exit status.
+
+10a is accepted when all of these pass.
+
+## 3. 10b: the user guide
+
+- **`README.md` in the repository is the user guide,** written by Claude Code from the code and SPEC.md, reviewed by Claude in the claude.ai project, then by the owner. It covers:
+  1. what `solve_by_sat` is, in one paragraph, and what it is not;
+  2. **installation:** Lean 4.36.0, the `require` line for a Lake project, and the SAT solver (the CaDiCaL that ships with Lean);
+  3. **a quick start,** with three examples;
+  4. **the options,** with defaults and what each costs (SPEC 7.6; M9_PLAN 6.15's measurement);
+  5. **N search, the time limit, the feedback, and "Try this";**
+  6. **`solve_by_sat!` and `(classical := true)`:** constructive against classical proofs, and `#print axioms`;
+  7. **what it can prove,** with an example per kind (SPEC 2.3), and **what it cannot** (SPEC 2.4), in plain terms;
+  8. **tips:**
+     - keep H small;
+     - when to turn on `induction`;
+     - splitting on any proposition with `have h := Classical.em p`, then `cases`;
+     - core Lean has no `by_contra`, so use `apply Classical.byContradiction`;
+  9. **troubleshooting:** the messages and what to do about each.
+- **Every Lean example in the guide is compiled by a test** (`Test/Readme.lean`), so the guide cannot drift from the code.
+- **The docstrings** of both tactics agree with the guide.
+
+## 4. 10c: the final evaluation and the limits study (pre-registered)
+
+### 4.1 The final evaluation
+
+- **The population.** Milestone 7's main run: 3,000 Tier A and 3,000 Tier B goals (`eval/final/results.jsonl` on tag `m7-data`, md5 `944cc58e53ee2b4ce17ee1e83d29bab1`), whatever their status in milestone 7, so that coverage is estimated for the same population.
+- **The sample.** 300 goals per tier, ranked by the SHA-256 of `"10001:<key>"`, ascending, ties broken by the key. The sample file `eval/m10/sample.tsv` has one line per goal, `<tier>\t<key>`, Tier A first. Its md5 is recorded before any run.
+- **The specs.** Each goal uses milestone 7's spec: the oracle H and the tier.
+- **The settings,** each with N from 1 to 10:
+  - **off:** every milestone 9 option off, as milestone 8's tactic;
+  - **defaults:** `iffEq`, `rewrite` and `cases`;
+  - **bang:** as `solve_by_sat!`. The defaults first, and for goals not proved, the second phase of 2.6.
+- **The limits:** solver 20 s per call, N loop 120 s, watchdog 300 s, P = 1, the 24 GB cap. These are milestone 7's time limits, so the "off" setting is comparable in kind with milestone 7's records.
+- **A consistency check,** before the runs: 9a-5's `strict_B` (40 runs) on this machine, at its settings and a 10 GB cap. Where both machines answered an N, the answers must agree. The speed ratio is recorded.
+- **Stop rules:**
+  - a decoder failure, or an internal error;
+  - at an N that both answered, "off" SAT and "defaults" UNSAT, or "defaults" SAT and the second phase UNSAT. Adding clauses cannot remove a proof.
+- **The report** gives:
+  - coverage per tier and setting, with Wilson 95% intervals, beside milestone 7's 4.7% and 27.9%;
+  - the transitions between settings;
+  - proved at N;
+  - certified "no proof ≤ 10" answers;
+  - time and peak memory;
+  - the rules used, by kind.
+
+### 4.2 The limits study
+
+- **Group L1:** every benchmark goal not proved in its stage's setting with every useful option. That setting is:
+  - `MathBench`: `B_all`;
+  - `MathBench2`: `B2_rwci`;
+  - `MathBench3`: `B3` with every option;
+  - `MathBench4`: `B4` with `induction`.
+
+  Claude Code lists them from the stages' results files, with their settings, before any run.
+- **Group L2:** 50 goals of 9a-5's `strict_R` that ended at a solver timeout or a memory crash, ranked by the SHA-256 of `"10002:<key>"`, in their 9a-5 setting.
+- **The limits:** solver 300 s per call, N loop 1,800 s, watchdog 3,600 s, the 24 GB cap, **N from 1 to 12.**
+- **Recorded:** the outcome, the N, the time to the proof, and the peak memory.
+- **The report** says how many limits were only impatience, and what time limit would have proved what share. That sets 2.2's default, by amendment.
+
+### 4.3 Pilot and projection
+
+Run 5 runs of each part, then project the whole stage. If the projection exceeds 96 hours, propose a reduction and wait. Otherwise run detached, and push a status file as you go.
+
+### 4.4 The report
+
+`eval/m10/FINAL.md`, from the data files alone, with a data guard, regenerating byte-identically. It states facts.
+
+## 5. 10d: the owner's testing
+
+- **The owner uses `solve_by_sat`** on goals of their own choosing, from the user guide alone. Each finding goes in `TESTING.md` in the repository, with:
+  - the goal and the call;
+  - what was expected, and what happened;
+  - the messages.
+- **Claude triages the findings** in the claude.ai project. Each is one of:
+  - a bug;
+  - a confusing message or document;
+  - a limitation of the class, already stated or not;
+  - a wish.
+- **Fixes go into a stage 10d-fix,** with a regression test for each and the full `run_all`. A wish is recorded in `LATER.md` unless the owner wants it in 1.0.0.
+- **This repeats** until the owner is satisfied.
+
+## 6. 10e: the release
+
+- **SPEC.md** is revised for milestone 10 by Claude, in the claude.ai project.
+- **The merge:** `m10` is merged into `main` as for milestones 8 and 9, with its bulk data on a tag `m10-data`.
+- **The release:**
+  - `main` is tagged `v1.0.0`, with release notes;
+  - a check that a fresh Lake project with `require solvebysat from git "…" @ "v1.0.0"` builds, and proves the guide's quick-start examples.
+
+## 7. Amendments
+
+None yet.

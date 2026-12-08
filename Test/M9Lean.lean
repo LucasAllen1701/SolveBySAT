@@ -115,7 +115,7 @@ example (a b : Nat) : (b < a) = (¬ a ≤ b) := by
 
 set_option solve_by_sat.iffEq true in
 example (A B C : Prop) (h : C ∧ (A ↔ B)) : A = B := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 /-! ## Minimality: N = 1 is the least N (at N = 0 there is no proof) -/
 
@@ -155,37 +155,37 @@ example (P Q : Nat → Prop) (h : ∀ x : Nat, P x ↔ Q x) : P 0 = Q 0 := by
 #guard_msgs in
 set_option solve_by_sat.iffEq false in
 example (a b : Nat) : (¬ a ≤ b) = (b < a) := by
-  solve_by_sat [Nat.not_le]
+  solve_by_sat [Nat.not_le] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.iffEq false in
 example (a b : Nat) : (b < a) = (¬ a ≤ b) := by
-  solve_by_sat [Nat.not_le]
+  solve_by_sat [Nat.not_le] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.iffEq false in
 example (A B : Prop) (h : A ↔ B) : A = B := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.iffEq false in
 example (A B : Prop) (h : A ↔ B) : B = A := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.iffEq false in
 example (A B C : Prop) (h : C ∧ (A ↔ B)) : A = B := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.iffEq false in
 example (P Q : Nat → Prop) (h : ∀ x : Nat, P x ↔ Q x) : P 0 = Q 0 := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 -- `(iffEq := false)` in the call overrides the option
 /-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
@@ -435,31 +435,31 @@ example (P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a := by
 #guard_msgs in
 set_option solve_by_sat.rewrite false in
 example (Q : Prop → Prop) (a b : Nat) (h : Q (¬ a ≤ b)) : Q (b < a) := by
-  solve_by_sat [Nat.not_le] (iffEq := true)
+  solve_by_sat [Nat.not_le] (nodes := 8) (iffEq := true)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.rewrite false in
 example (a : Nat) : Nat.succ (a + 0) = Nat.succ a := by
-  solve_by_sat [Nat.add_zero]
+  solve_by_sat [Nat.add_zero] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.rewrite false in
 example (f : Nat → Int) (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : f a = f c := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.rewrite false in
 example {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.rewrite false in
 example (P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a := by
-  solve_by_sat []
+  solve_by_sat [] (nodes := 8)
 
 -- `(rewrite := false)` in the call overrides the option
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/

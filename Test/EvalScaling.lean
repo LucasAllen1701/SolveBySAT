@@ -13,6 +13,7 @@ templates are real. Nothing is solved.
 import SolveBySat
 import Lean
 import Test.BenchForests
+import Test.Pin
 
 open Lean Meta SolveBySat
 
@@ -52,10 +53,10 @@ def main (args : List String) : IO UInt32 := do
   let mut acc := #[]
   let mut rej := #[]
   for c in H do
-    match ← ((compile goal #[c]).toIO ctx { env }).toBaseIO with
+    match ← ((compile goal #[c] SolveBySat.Pin.m9Off).toIO ctx { env }).toBaseIO with
     | .ok _ => acc := acc.push c
     | .error e => rej := rej.push (c.toString, toString e)
-  let (C, _, _) ← (compile goal acc).toIO ctx { env }
+  let (C, _, _) ← (compile goal acc SolveBySat.Pin.m9Off).toIO ctx { env }
   let P := C.forest
   let t0 ← IO.monoNanosNow
   let E := encode P N { opts with countOnly := mode == "count" }

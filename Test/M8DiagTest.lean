@@ -43,6 +43,7 @@ import SolveBySat
 import Lean
 import Test.BenchForests
 import Test.M8Diag
+import Test.Pin
 
 open Lean Meta SolveBySat
 
@@ -190,7 +191,7 @@ def r3Checks (env : Environment) : IO (Nat × Nat) := do
   -- the copy against the encoder
   let compileLean (name : String) : IO Forest := do
     let ((goal, H), _, _) ← (leanGoal name).toIO { fileName := "<m8diag>", fileMap := default } { env }
-    let (C, _, _) ← (compile goal H).toIO { fileName := "<m8diag>", fileMap := default } { env }
+    let (C, _, _) ← (compile goal H SolveBySat.Pin.m9Off).toIO { fileName := "<m8diag>", fileMap := default } { env }
     pure C.forest
   let mut cases : Array (String × Forest × Nat) := #[("R", rForest, 1), ("R", rForest, 2), ("R", rForest, 3),
     ("K", kForest, 3), ("K", kForest, 1)]
@@ -210,7 +211,7 @@ def main : IO UInt32 := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := `Init }] {}
   let ((goal, H), _, _) ← (leanGoal "L1").toIO { fileName := "<m8diag>", fileMap := default } { env }
-  let (C, _, _) ← (compile goal H).toIO { fileName := "<m8diag>", fileMap := default } { env }
+  let (C, _, _) ← (compile goal H SolveBySat.Pin.m9Off).toIO { fileName := "<m8diag>", fileMap := default } { env }
   let P := C.forest
   -- 8b's hand count is of the encoding without the milestone 8 flags (on by default since 8c-1)
   let o0 : EncodeOptions := { nodeBounds := false, exclusivePairs := false }

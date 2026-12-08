@@ -16,6 +16,7 @@ predicate symbols for the "near" mode. Compilation only; nothing is encoded or s
 import Lean
 import SolveBySat
 import Test.EvalCommon
+import Test.Pin
 
 open Lean Meta SolveBySat Eval
 
@@ -79,7 +80,7 @@ unsafe def pool (out : System.FilePath) : IO UInt32 := do
   for n in kept do
     let r ← runMeta env do
       tryCatchRuntimeEx
-        (do let C ← compile (mkConst ``True) #[n]
+        (do let C ← compile (mkConst ``True) #[n] SolveBySat.Pin.m9Off
             return [("accepted", toJson true), ("heads", toJson (headSyms C n))])
         fun e => do return [("accepted", toJson false), ("reason", jStr ((← msgOf e).take 200).toString)]
     if r.head? == some ("accepted", toJson true) then nAcc := nAcc + 1
@@ -107,12 +108,12 @@ unsafe def syms (specsPath out : System.FilePath) : IO UInt32 := do
         let pos := (j.getObjValAs? Nat "pos").toOption.getD 0
         let some (g, _, _) := (← candidates thm).1[pos]? | throwError "no candidate"
         pure g
-      let C0 ← compile goal #[]
+      let C0 ← compile goal #[] SolveBySat.Pin.m9Off
       let root := (C0.forest.goals[0]?.bind (symOf ·.tgt)).toList
       let mut acc := #[]
       for c in H do
-        try discard <| compile goal #[c]; acc := acc.push c catch _ => pure ()
-      let C ← compile goal acc
+        try discard <| compile goal #[c] SolveBySat.Pin.m9Off; acc := acc.push c catch _ => pure ()
+      let C ← compile goal acc SolveBySat.Pin.m9Off
       let hs := acc.foldl (fun s c => headSyms C c |>.foldl (fun s x => if s.contains x then s else s.push x) s) #[]
       return [("root", toJson root), ("H_heads", toJson hs), ("H_accepted", toJson (acc.map (·.toString)))]
     h.putStrLn (Json.mkObj ([("key", j.getObjValD "key")] ++ r)).compress

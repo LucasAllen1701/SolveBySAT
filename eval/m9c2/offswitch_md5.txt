@@ -1,0 +1,21 @@
+# 9c-2 off-switch reference: DIMACS md5 of eval/m9a4/specs_offswitch.jsonl at N = 3, setting rwtrimcasesind (iffEq, rewrite, rewriteTrim, cases, induction), written by 9c's eval_run (commit 46890bb, before any 9c-2 code)
+136d0d5f2e158704545b5c645e9d61b7  0.cnf
+9c0c529cec6e088f356d3153bca2c845  1.cnf
+2c367f8f6188375a2b74f00563e03ed5  2.cnf
+c533b490bc0da191621063298ad799bf  3.cnf
+1335481baef4525c67de12df1165d824  4.cnf
+1b49938a82b06a476f82ee07782e4397  5.cnf
+c780ab9790def162e4f08b493a882449  6.cnf
+a30507e3556d64b3bf85bf5402a6b53a  7.cnf
+5226cd0fd490b7d7a422e35c79a2b87a  8.cnf
+0ad4fc20d0d3c66e0ccaacb231c93ace  9.cnf
+7a0f438bc6d114338657ba66b3c27d23  10.cnf
+f22db41397b00ed3fee2b1e119284bee  11.cnf
+952628539b62771455831d8061c77657  12.cnf
+e3838952d315a47cd12ee407fcafab67  13.cnf
+cd6ab74d60f4cf64297ce79e278380e9  14.cnf
+1f7a39528458d8318010aa5ade10819d  15.cnf
+448cc023b3ba3d0a284e0e5878c15788  16.cnf
+daaf187cac26b3876de99a876ce94b02  17.cnf
+18106194b989dd9eb601b70897888206  18.cnf
+7a8081caca8355018de287d966d87fa3  19.cnf

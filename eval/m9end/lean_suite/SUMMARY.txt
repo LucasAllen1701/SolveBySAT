@@ -1,0 +1,32 @@
+The Lean suite, every milestone 9 option off against the defaults (M9_PLAN 6.14), at 200000 heartbeats
+306 calls: 107 proved at the same least N, 2 lower, 0 higher; 4 gained; 0 lost; 172 no proof in both; 19 other outcomes the same in both; 2 other outcomes changed
+GAINED Test/M2.lean:122:2: 'noproof 3' off, proof least 1 with the defaults
+GAINED Test/M2.lean:136:2: 'noproof 3' off, proof least 1 with the defaults
+LOWER Test/M7Lean.lean:139:0: least 4 off, 3 with the defaults
+GAINED Test/M7Lean.lean:143:0: 'None' off, proof least 3 with the defaults
+LOWER Test/M7Lean.lean:147:0: least 4 off, 3 with the defaults
+GAINED Test/M7Lean.lean:151:0: 'None' off, proof least 3 with the defaults
+CHANGED Test/M9b2Lean.lean:287:2: 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 a2@g0 a3@g0 => em0.Or.elim(fun em0.Or.elim.case1 => em0.Or' off, 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 B#1 a2@g0 a3@g0 => em1.Or.elim(fun em1.Or.elim.case1 => a2@g0(' with the defaults
+CHANGED Test/M9b2Lean.lean:314:2: 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 a1@g0 => byContra@0(fun ¬tgt@0 => a1@g0(fun a0@g1 => ¬tgt@0(fu' off, 'mutant error solve_by_sat: decoder failed on a satisfiable CNF (bug). skeleton: fun A#0 a1@g0 => False.elim(a1@g0(fun a0@g1 => ¬tgt@0(fun A#0 a1@g0 =>' with the defaults
+The 10 most expensive calls, off (heartbeats in thousands, before the least-N search):
+    940474 Test/M9a5Lean.lean:43:2 proof least 4
+    341116 Test/M9c2Lean.lean:236:2 proof least 4
+    305996 Test/M7Lean.lean:105:2 proof least 5
+    267535 Test/M9cLean.lean:62:2 proof least 7
+    198904 Test/M9cLean.lean:157:2 noproof 7
+    175754 Test/M9cLean.lean:115:2 noproof 6
+    145162 Test/M7Lean.lean:111:2 noproof 4
+     90508 Test/M9a5Lean.lean:61:2 proof least 8
+     75481 Test/M8Probe.lean:60:61 proof least 5
+     65154 Test/M9b2Lean.lean:80:2 proof least 8
+The 10 most expensive calls, defaults (heartbeats in thousands, before the least-N search):
+   3870173 Test/M7Lean.lean:105:2 proof least 5
+   1851815 Test/M7Lean.lean:111:2 noproof 4
+    940474 Test/M9a5Lean.lean:43:2 proof least 4
+    341167 Test/M9c2Lean.lean:236:2 proof least 4
+    267521 Test/M9cLean.lean:62:2 proof least 7
+    210915 Test/M9cLean.lean:49:2 proof least 6
+    198911 Test/M9cLean.lean:157:2 noproof 7
+    175760 Test/M9cLean.lean:115:2 noproof 6
+    116446 Test/M9cLean.lean:100:50 noproof 5
+     90508 Test/M9a5Lean.lean:61:2 proof least 8

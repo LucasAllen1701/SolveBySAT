@@ -6757,3 +6757,116 @@ measurement; step 5 this section's end.
   (283 of them, in 10 files) is exactly 16 lines lower: the pin block (`import Test.Pin`, a blank line, two comment
   lines and twelve `pin_option` lines). The build has 118 jobs against 115 (`Test.Pin`). So pinning changed no
   result.
+
+#### Step 3: the defaults (`0450702`)
+
+- **Decision 2.** `CompileOptions` defaults: `iffEq`, `rewrite` (the strict selection, with `eqTrans` and
+  `rewriteTrim`, both already on) and `cases` **on**; `rewriteLiberal`, `rewriteMiddle`, `induction`, `byCases`,
+  `byContra` off; `inductionUsing` empty. `inductionProofFields` is now an `Option Bool`, `none` by default, and
+  `CompileOptions.proofFields` (`inductionProofFields.getD induction`) is what the compiler (`compileInductions`), the
+  decoder (`analyzeAlts`) and the harness's records read. The tactic option `solve_by_sat.inductionProofFields` stays
+  a `Bool` (`defValue := false`, as before); `compileOptionsOf` gives `none` when the option is not set
+  (`Options.contains`) and `some b` when it is (by `set_option`, `-D` or `(inductionProofFields := b)` in the call).
+  The `register_option` defaults of `iffEq`, `rewrite` and `cases` are the structure's, so they are now true too.
+- **Decision 3.** `inductCandidate` first asks `isClass?` of the binder's type: a class is never a candidate, with
+  the reason "it is an instance binder (its type is the class C): never an induction candidate (M9_PLAN 6.14)", which
+  `verbose` prints as a note ("induction: no rule on inst: …") and in the summary line. It replaces 6.11's narrower
+  rule (only an instance's proof-field case analysis was refused, `isInst`), which is removed.
+- **The docstring** of `solve_by_sat`: a table of every option with its default (with `nodes`, `nodeBounds`,
+  `exclusivePairs`, `verbose`), a paragraph "Classical options" (`byCases` and `byContra` make proofs classical,
+  depending on `Classical.choice`; every other option is constructive, and the defaults add at most `propext`), and
+  the testing-only options named. The option descriptions of `iffEq`, `rewrite`, `cases`, `induction` and
+  `inductionProofFields` say the same.
+- **Nothing else changed.** The tests that change with the defaults, by decision and not weakened:
+  - the guards on the defaults state the new ones, each with a comment: `Test/M9Lean.lean`'s
+    `CompileOptions.iffEq {}`, `rewrite {}`, `cases {}` and the three options' `defValue`; `Test/M9c2Lean.lean`'s
+    `(inductionProofFields {}).isNone` and `!(proofFields {})`;
+  - **deviation:** `Test/M9c2Fix.lean`'s 6.11 test of an instance binder (`[Pointed α]`, a class with a proof field)
+    expected 6.11's reason; it now expects 6.14's. The binder still gets no rule, and the CNF (1110 variables, 5191
+    clauses) and the proof (`h`, 1 node) are the same; only the text of the reason changed;
+  - the harness carries the `Option`: `Pin.m9Off` has `inductionProofFields := some false`, `evalCompileOptions`
+    `some (flag present)`, `rwtrimcasesindpf` `some true`, and the record `induct_proof_fields` is `proofFields`.
+- **Checked at the commit:** the 13 pinned Lean files pass with the new defaults (M2, M3, M4Lean, M5Lean, M7Lean,
+  M8C1Lean, M8Probe, M9Lean, M9a5Lean, M9cLean, M9c2Lean, M9c2Fix, M9b2Lean), and every off-switch script passes,
+  byte-identical, with the options set off explicitly: `m8c1` 54 of 54; `m9a4`, `m9b`, `m9a5` 20 of 20; `m9c` and
+  `m9c2` 54 and 20; `m9b2` 54 and 40 (the 20 specs at N = 3 and 5). The `m9c2` and `m9b2` sets run with `induction`
+  on; none of their specs has an instance binder, so decision 3 changes none of them.
+
+#### Step 4: the tests and the measurement (`a382c40`)
+
+- **`Test/M9Defaults.lean`** (new; not pinned, since it tests the defaults themselves; in `run_all.sh`, last):
+  - the defaults: `#guard`s on `CompileOptions {}` (every milestone 9 option, and `proofFields` with `induction` on
+    and off, set and unset) and on `compileOptionsOf {}` (an unset option) and with `inductionProofFields` set false;
+  - with the bounds model check on, a plain `solve_by_sat [] (nodes := N)` through each option on by default, at its
+    least N, with the no-proof error at N − 1 and at N with the option set off in the call: `iffEq` (`A = B` from
+    `A ↔ B`, N = 1), `rewrite` (`P b` from `a = b` and `P a`, N = 4), `cases` (`C` from `A ∨ B`, `A → C`, `B → C`,
+    N = 5). The prompt writes `solve_by_sat [H]`; these goals need no constant, so `H` is empty;
+  - `inductionProofFields` follows `induction`: 9c-2's `Fin` goal (`hq` needs the proof field `isLt`) is proved with
+    `(induction := true)` alone at N = 3; not at 2; not at 3 with `(inductionProofFields := false)` in the call, nor
+    with `set_option solve_by_sat.inductionProofFields false`, nor without `induction`;
+  - decision 3: the goal `∀ {α} [Inhabited α] (P : α → Prop), (∀ x, P x) → P default` compiled with `induction`
+    (`Inhabited` is a structure with one data field, which 9c's candidate test accepted): no induction clause, the
+    reason in `inductLeftOut`, and the note; and through the tactic with `verbose`, its whole output under
+    `#guard_msgs` (the note, the summary "induction: 0 rules; no rule: inst: …", the proof `h`);
+  - `collectAxioms` on the four proofs (`d_iffEq`, `d_rewrite`, `d_cases`, `d_fin`): no `Classical.choice`, nothing but
+    `propext`; `#print axioms d_iffEq` is `[propext]`.
+- **Testing-only additions for the measurement** (they change no result of any other test):
+  - `pin_option` does nothing when the environment variable `SOLVE_BY_SAT_NO_PINS=1` is set, so the pinned files run
+    with the tactic's own defaults. `-D` cannot stand in: it can only set an option, and an unset
+    `inductionProofFields` is what follows `induction`.
+  - With `solve_by_sat.outcomeLog` set, each call also logs `# heartbeats K`: `IO.getNumHeartbeats` from the start of
+    `solveCore` (or of the elaborator, when the call fails) to the outcome, before the least-N search, divided by
+    1000 (the unit of `maxHeartbeats`). Every suite skips lines containing `" # "` (m9a4 reads only `" # rules "`).
+- **The off-switches:** checked at step 3's commit (above) and again by `run_all.sh`.
+- **`Test/m9end_lean.sh`, the measurement** (`eval/m9end/lean_suite/`, `SUMMARY.txt`; 8 December 2026, 08:15 to
+  09:20). The Lean suite of 9b-2 (12 files), in two settings, both at Lean's default 200000 heartbeats (a file's own
+  `set_option maxHeartbeats` keeps its value: R1e in M7Lean, and M9a5Lean, M9cLean, M9c2Lean, are at 0), both with
+  the bounds model check: **off**, every milestone 9 option off by `-D` (as before 6.14); **defaults**,
+  `SOLVE_BY_SAT_NO_PINS=1` and no `-D`. A call that sets an option keeps it in both. Result:
+
+  ```
+  306 calls: 107 proved at the same least N, 2 lower, 0 higher; 4 gained; 0 lost; 172 no proof in both;
+  19 other outcomes the same in both; 2 other outcomes changed
+  ```
+
+  - **Gained 4:** `M2.lean:122` and `:136` (`(1 : Nat) = 1` from a hypothesis that gives no clause: no proof at 3
+    off, proved at 1 by the rewriting core's `Eq.refl`); `M7Lean.lean:143` and `:151` (R2a and R2b through `solveCore`
+    at N = 3: no proof off, proved at 3). **Lower 2:** `M7Lean.lean:139` and `:147` (the same goals at N = 4: least 4
+    off, 3 with the defaults). These are the pinned files' expected outputs, which the pins keep.
+  - **Lost 0, to heartbeats or to time:** no call lost a proof, and no log has a heartbeat error.
+  - **Changed 2,** both under a testing mutation (`M9b2Lean.lean:287` and `:314`): the mutation is caught in both
+    settings (the decoder fails on a satisfiable CNF, as the test expects); only the skeleton differs.
+  - **Time:** 1087 s off, 2762 s with the defaults. Nearly all of the difference is M7Lean (143 s against 1668 s):
+    R1e, `List.getLast_eq_head_reverse` at N = 5 and 4, under its own `maxHeartbeats 0`.
+  - **The 10 most expensive calls** (heartbeats in thousands, before the least-N search):
+
+    | off | | defaults | |
+    | --- | --- | --- | --- |
+    | 940474 | M9a5Lean:43 proof 4 | 3870173 | M7Lean:105 proof 5 (R1e) |
+    | 341116 | M9c2Lean:236 proof 4 | 1851815 | M7Lean:111 no proof 4 (R1e) |
+    | 305996 | M7Lean:105 proof 5 | 940474 | M9a5Lean:43 proof 4 |
+    | 267535 | M9cLean:62 proof 7 | 341167 | M9c2Lean:236 proof 4 |
+    | 198904 | M9cLean:157 no proof 7 | 267521 | M9cLean:62 proof 7 |
+    | 175754 | M9cLean:115 no proof 6 | 210915 | M9cLean:49 proof 6 |
+    | 145162 | M7Lean:111 no proof 4 | 198911 | M9cLean:157 no proof 7 |
+    | 90508 | M9a5Lean:61 proof 8 | 175760 | M9cLean:115 no proof 6 |
+    | 75481 | M8Probe:60 proof 5 | 116446 | M9cLean:100 no proof 5 |
+    | 65154 | M9b2Lean:80 proof 8 | 90508 | M9a5Lean:61 proof 8 |
+
+    Every call above 200000 runs under its file's `maxHeartbeats 0`; under Lean's default limit each would fail in
+    both settings. The defaults raise the cost of calls that do not need them: R1e (three constants, two of them
+    equations) costs 12.6 times its heartbeats off (3.87 million against 0.31 million at N = 5), and M9cLean:49 (with
+    `induction`) 3.4 times (0.21 million against 0.06 million, proved at 6 in both). The other expensive calls cost the same in both settings. That is what milestone 10's
+    documentation should say the defaults cost.
+- **`run_all.sh`** (`eval/m9end/run_all_end.log`): exit status 0, 625 min (8 December 2026, 09:20:49 to
+  19:46:23), tree `a382c40`. Against the step-2 check (`run_all_pinned.log`), once times and source positions are
+  normalized: the same lines, the same results, and one section more (`== Test/M9Defaults.lean`, which passes
+  silently); the only other difference is the name of `m9a2_lean.sh`'s temporary log directory. Source positions in
+  `Test/M9Lean.lean` moved by up to 3 lines (step 3's comments on the guards). The off-switches pass (54 of 54, and
+  every 20-spec set, byte-identical), and so do the Lean suites of 9a-1 to 9b-2, which run with every option pinned
+  except the one each switches.
+- `CLAUDE.md`: the new defaults, the rule that tests set their options explicitly (`pin_option`, `Pin.m9Off`), the
+  new commands.
+
+Regression: `Test/run_all.sh` (milestones 0 to 9b-2 and the defaults stage) exit status 0 on 8 December 2026,
+625 min, tree `a382c40` (`eval/m9end/run_all_end.log`).

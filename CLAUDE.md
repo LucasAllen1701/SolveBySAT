@@ -21,6 +21,11 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 - If the decoder fails on a satisfiable CNF, it is a bug in the compiler or encoder: find
   it, do not work around it.
 - Never weaken or delete a test to make it pass.
+- **Tests set their options explicitly** (M9_PLAN 6.14): no test, script or harness path relies on a tactic default.
+  A Lean test file starts with `import Test.Pin` and a `pin_option solve_by_sat.X v` line for every milestone 9
+  option (it sets the option unless `-D` or an earlier `set_option` did, so the Lean suites' `-D` still switch it); an
+  executable or the harness passes `SolveBySat.Pin.m9Off` (or `{ m9Off with … }`) to `compile`, never `{}` or the
+  default argument. A new option gets a pin in every file. Only `Test/M9Defaults.lean` tests the defaults themselves.
 - Record every deviation in `NOTES.md`; end each milestone's notes with a "Regression"
   line.
 - Commit or push only when asked.
@@ -40,7 +45,7 @@ to the claude.ai project's copy; never edit it here) is the design it follows.
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9b-2 acceptance (about 10 h on the new machine)
+Test/run_all.sh                    # milestones 0 to 9b-2 and the defaults acceptance (about 10.5 h on the new machine)
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -125,6 +130,8 @@ python3 Test/m9b2_run.py runs pilot|full; … sizes|project|check|status   # 9b-
 setsid nohup Test/m9b2_full.sh > eval/m9b2/full_driver.log 2>&1 &   # 9b-2: the 536 runs and the sizes (about 8 h)
 setsid nohup Test/m9b2_end.sh > /dev/null 2>&1 &   # end record eval/m9b2/run_all_end.log, with run_all's exit status
 python3 eval/m9b2/report.py               # 9b-2: eval/m9b2/EVAL9B2.md
+lake env lean Test/M9Defaults.lean        # the defaults (M9_PLAN 6.14): one goal per default option, proof fields, instances, axioms (in run_all.sh)
+Test/m9end_lean.sh                        # the defaults: the Lean suite, every option off against the defaults, 200000 heartbeats → eval/m9end/lean_suite/SUMMARY.txt (about 1 h)
 ```
 
 ## Layout and where the data lives
@@ -185,7 +192,7 @@ elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `
 and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
 (`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
 
-## Status (7 December 2026)
+## Status (8 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -203,8 +210,14 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
     option `solve_by_sat.checkBounds` (the model check).
   - Not built: R3 (simulated, projected ratio 0.9925 > 0.8, 4.6), R4 (set aside), R5 (dropped) (4.5).
 - **Milestone 9 (`M9_PLAN.md`), on branch `m9`** (made from `main` at `c3086d1`): rewriting first (9a), then cases
-  and induction (9b–9d, planned after 9a-3). The design is `M9_DESIGN.md` (at the root since 9a-3, identical to the claude.ai project's). Every milestone 9
-  option is off by default (owner decision 4), except `rewriteTrim` (on since 9a-4; it acts only with `rewrite`). At the end, code and reports go to `main` and the data to a tag.
+  and induction (9b–9d, planned after 9a-3). The design is `M9_DESIGN.md` (at the root since 9a-3, identical to the claude.ai project's). **The defaults are M9_PLAN 6.14's**
+  (decision 2, since the defaults stage): `iffEq`, `rewrite` (strict selection, with `eqTrans` and `rewriteTrim`) and
+  `cases` **on**; `rewriteMiddle`, `rewriteLiberal`, `induction`, `byCases`, `byContra` off; `inductionUsing` empty;
+  `inductionProofFields` follows `induction` unless set (`CompileOptions.inductionProofFields : Option Bool`, read
+  through `CompileOptions.proofFields`). The defaults are constructive (`propext` at most); `byCases` and `byContra`
+  make proofs classical. Decision 3: an instance binder (`isClass?`) is never an `induction` candidate. Until 6.14
+  every milestone 9 option was off by default (owner decision 4) except `rewriteTrim`; the tests are pinned to that
+  (`Test/Pin.lean`). At the end, code and reports go to `main` and the data to a tag.
   - **9a-1 is done** (NOTES.md, "9a-1: ↔ as equations"): `CompileOptions.iffEq`, option `solve_by_sat.iffEq` or
     `(iffEq := true)` in the call (after `(nodes := N)`): every `↔` head on any split path also gives the paths
     `L = R` (recipe `propext`, suffix `.propext`) and `R = L` (`Eq.symm`, `.propext_symm`); a path that cannot be
@@ -310,9 +323,14 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
     - Group F3 is empty (0 per tier: every goal with a classical constant also has an out-of-reach obstacle, mostly
       `of_decide_eq_true`); owner's decision: no substitute. Results: B4 0, 15, 19, 21 of 24; B 21 and R 187 against
       9a-5's 29 and 196 (all losses timeouts; R gains 1); R's CNFs ×3.47 at N = 5.
-  - **Next** (M9_PLAN 6.11): milestone 9 closes (the defaults, including
-    whether `rewrite` uses the middle variant and whether `induction` leaves out instances; the SPEC revision; the
-    merge). Milestone 10 is the last. 9d and the lazy option are out of scope (`claude/LATER.md` in the claude.ai
+  - **The defaults stage is done** (NOTES.md, "End of milestone 9: the defaults"; M9_PLAN 6.14): every test pinned
+    (checked by `run_all` before the change, `eval/m9end/run_all_pinned.log`), the defaults, `Test/M9Defaults.lean`,
+    the measurement (`eval/m9end/lean_suite/SUMMARY.txt`: 306 calls, 0 lost, 4 gained, 2 lower, 0 higher), the end
+    record `eval/m9end/run_all_end.log` (exit status 0). Testing only: `SOLVE_BY_SAT_NO_PINS=1` makes `pin_option`
+    do nothing; `outcomeLog` also logs `# heartbeats K` per call.
+  - **Next** (M9_PLAN 6.14, "The close"): the SPEC revision (in the claude.ai project), then the archive tag `m9-data`
+    and the merge into `main`, in a later prompt. Milestone 10 is the last (decision 4: `solve_by_sat!`,
+    `(classical := true)`, "Try this"). 9d and the lazy option are out of scope (`claude/LATER.md` in the claude.ai
     project).
 - Milestone 9 rules: M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's. SPEC.md is revised
   in the claude.ai project at the end of the milestone, not here.

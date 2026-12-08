@@ -11,11 +11,22 @@ The close of milestone 9 (M9_PLAN 6.14), the defaults stage: the tactic's defaul
 - The defaults are constructive: the axioms of the proofs found by them (`Lean.collectAxioms`) are `propext` at most,
   never `Classical.choice`.
 
-This file is not pinned (`Test/Pin.lean`): it tests the defaults themselves. It is not in the Lean suites' file lists.
+This file is not pinned (`Test/Pin.lean`) for the milestone 9 options: it tests their defaults themselves. It is not in
+the Lean suites' file lists. Since milestone 10 it pins the new options of milestone 10 (no time limit, no feedback, no
+suggestions), which are not milestone 9's defaults.
 
 Run: `lake env lean Test/M9Defaults.lean` — success means no errors.
 -/
 import SolveBySat
+import Test.Pin
+
+-- The milestone 10 options (M10_PLAN 2; `Test/Pin.lean`): no time limit, no feedback and no suggestions, as the file
+-- was written.
+pin_option solve_by_sat.maxNodes 10
+pin_option solve_by_sat.timeout 0
+pin_option solve_by_sat.classical false
+pin_option solve_by_sat.feedback false
+pin_option solve_by_sat.suggest false
 
 open Lean Meta Elab Command
 

@@ -7,7 +7,7 @@ name = "SolveBySat"
 
 [[lean_lib]]
 name = "TestUtil"
-roots = ["Test.Util", "Test.Pin"]
+roots = ["Test.Util", "Test.Pin", "Test.M10Util"]
 
 [[lean_lib]]
 name = "EvalLib"

@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
-if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 Test.MathBench4 test_m9cdiff test_m9c2diff test_m9b2diff >"$log" 2>&1; then
+if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 Test.MathBench4 test_m9cdiff test_m9c2diff test_m9b2diff Test.M10Util >"$log" 2>&1; then
   grep -v '^trace' "$log"; rm -f "$log"; exit 1
 fi
 grep -v '^trace' "$log" | tail -1; rm -f "$log"
@@ -135,4 +135,15 @@ python3 Test/eval_driver.py m9b2-selftest | grep -E "^FAIL|^driver 9b-2" || stat
 # default, inductionProofFields following induction, no induction rule on an instance binder, the axioms
 echo "== Test/M9Defaults.lean"
 lake env lean Test/M9Defaults.lean || status=1
+# Milestone 10, stage 10a (M10_PLAN 2): the Lean tests of the features (N search, feedback, the heartbeat message,
+# solve_by_sat!, classical, "Try this" with the re-elaboration test); the time limit and cancellation with the test
+# solver Test/m10_slow_solver.py (a CNF of more than 1000 clauses gets no answer). Each is capped (a hang fails).
+for f in M10Search M10Feedback M10Heartbeats M10Bang M10Classical M10TryThis; do
+  echo "== Test/$f.lean"
+  timeout 3600 lake env lean "Test/$f.lean" || status=1
+done
+for f in M10Timeout M10Cancel; do
+  echo "== Test/$f.lean (test solver)"
+  SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 timeout 1800 lake env lean "Test/$f.lean" || status=1
+done
 exit $status

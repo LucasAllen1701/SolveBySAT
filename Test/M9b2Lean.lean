@@ -37,6 +37,13 @@ pin_option solve_by_sat.inductionProofFields false
 pin_option solve_by_sat.inductionUsing ""
 pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
+-- The milestone 10 options (M10_PLAN 2; `Test/Pin.lean`): no time limit, no feedback and no suggestions, as the file
+-- was written.
+pin_option solve_by_sat.maxNodes 10
+pin_option solve_by_sat.timeout 0
+pin_option solve_by_sat.classical false
+pin_option solve_by_sat.feedback false
+pin_option solve_by_sat.suggest false
 
 #guard !(SolveBySat.CompileOptions.byCases {})
 #guard !(SolveBySat.CompileOptions.byContra {})

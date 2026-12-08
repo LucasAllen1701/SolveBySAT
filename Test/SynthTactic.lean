@@ -22,6 +22,13 @@ pin_option solve_by_sat.inductionProofFields false
 pin_option solve_by_sat.inductionUsing ""
 pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
+-- The milestone 10 options (M10_PLAN 2; `Test/Pin.lean`): no time limit, no feedback and no suggestions, as the file
+-- was written.
+pin_option solve_by_sat.maxNodes 10
+pin_option solve_by_sat.timeout 0
+pin_option solve_by_sat.classical false
+pin_option solve_by_sat.feedback false
+pin_option solve_by_sat.suggest false
 
 theorem chain_k0 : ∀ x y z w : Nat, x ≤ y → y ≤ z → z ≤ w → x ≤ w := by
   solve_by_sat [Nat.le_trans] (nodes := 5)

@@ -260,9 +260,6 @@ def logOutcome (what : String) : MetaM Unit := do
   let h ← IO.FS.Handle.mk path .append
   h.putStrLn s!"{← getFileName}:{pos.line}:{pos.column} {if mutant then "mutant " else ""}{what}"
 
-/-- Default node bound when `(nodes := N)` is omitted. -/
-def defaultNodes : Nat := 8
-
 /-- The compiler options from the `solve_by_sat.*` options. -/
 def compileOptionsOf (opts : Options) : CompileOptions :=
   let syms := solve_by_sat.rewriteSymbols.get opts
@@ -430,7 +427,569 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
       logOutcome s!"proof least {least}"
     return t
 
+/-! ## Milestone 10 (M10_PLAN 2): the call around the encoder
+
+The encoder and the compiler are unchanged: for a given N and options, the CNF is milestone 9's. Around them:
+
+- **N search** (2.1): without `(nodes := N)`, the tactic compiles once and solves at N = s(root) (R1's lower bound, or
+  1 without R1), s(root) + 1, …, up to `maxNodes`; the first satisfiable N gives the proof, minimal when every smaller
+  N was answered UNSAT or excluded by the bounds. With `(nodes := N)`, one CNF for "at most N nodes", as before.
+- **A time limit** (2.2): `timeout` seconds for the whole call (0: none); the solver gets the time left.
+- **Feedback** (2.3): one line per N while the call runs (in the editor through the tactic's incremental snapshot,
+  otherwise on the standard error stream), and a summary when it ends.
+- **Cancellation** (2.4): the solver is killed within 50 ms of the elaboration's cancellation token being set
+  (`runSolverWith`), and the token is checked between steps.
+- **The heartbeat message** (2.5), **`solve_by_sat!`** (2.6), **`(classical := true)`** (2.7), **"Try this"** (2.8).
+-/
+
+register_option solve_by_sat.maxNodes : Nat := {
+  defValue := 10
+  descr := "solve_by_sat: milestone 10 (M10_PLAN 2.1), without `(nodes := N)`, the largest N the search tries; also \
+    `(maxNodes := k)` in the tactic call"
+}
+
+register_option solve_by_sat.timeout : Nat := {
+  defValue := 60
+  descr := "solve_by_sat: milestone 10 (M10_PLAN 2.2), the time limit of the whole call in seconds (0: none); the SAT \
+    solver gets the time left. Provisional default 60, to be set after the limits study (M10_PLAN 4.2); also \
+    `(timeout := s)` in the tactic call"
+}
+
+register_option solve_by_sat.feedback : Bool := {
+  defValue := true
+  descr := "solve_by_sat: milestone 10 (M10_PLAN 2.3), one line per N while the call runs (in the editor, or on the \
+    standard error stream when the tactic has no incremental snapshot, as under `lake build`), and a summary when \
+    it ends: each N tried, its CNF size, its time and its answer"
+}
+
+register_option solve_by_sat.classical : Bool := {
+  defValue := false
+  descr := "solve_by_sat: milestone 10 (M10_PLAN 2.7), turns on solve_by_sat.byCases and solve_by_sat.byContra (unless \
+    the call sets them); the proof may then depend on `Classical.choice`; also `(classical := true)` in the call"
+}
+
+register_option solve_by_sat.suggest : Bool := {
+  defValue := true
+  descr := "solve_by_sat: milestone 10 (M10_PLAN 2.8), on success, \"Try this\" suggestions: the pinned call \
+    (`solve_by_sat` with the constants of H the proof uses, `(nodes := k)` and the options it needed) and the proof \
+    term as `exact …` when it elaborates again"
+}
+
+/-- The encoder options from the `solve_by_sat.*` options (as `solveCore` builds them). -/
+def encodeOptionsOf (opts : Options) : EncodeOptions :=
+  let base : EncodeOptions := { staticTyping := solve_by_sat.staticTyping.get opts,
+                                typingClause := solve_by_sat.typingClause.get opts,
+                                nodeBounds := solve_by_sat.nodeBounds.get opts,
+                                exclusivePairs := solve_by_sat.exclusivePairs.get opts,
+                                resumeMutant := solve_by_sat.casesMutant.get opts == "resume",
+                                eigUncondMutant := solve_by_sat.casesMutant.get opts == "eigUncond",
+                                caseEigMutant := solve_by_sat.casesMutant.get opts == "caseEig",
+                                resumeIntroMutant := solve_by_sat.casesMutant.get opts == "resumeIntro",
+                                reentryLinkMutant := solve_by_sat.inductionMutant.get opts == "link",
+                                reentryFreshMutant := solve_by_sat.inductionMutant.get opts == "fresh",
+                                substMutant := solve_by_sat.inductionMutant.get opts == "subst",
+                                contraLinkMutant := solve_by_sat.byContraMutant.get opts == "link",
+                                contraScopeMutant := solve_by_sat.byContraMutant.get opts == "scope",
+                                contraSbMutant := solve_by_sat.byContraMutant.get opts == "sb" }
+  if solve_by_sat.refinements.get opts then base else base.allOff
+
+/-- A count for a feedback line: `812`, `12.3k`, `1.2M`. -/
+def fmtCount (n : Nat) : String :=
+  let dec (x d : Nat) : String := s!"{x / d}.{(x % d) * 10 / d}"
+  if n < 1000 then toString n
+  else if n < 1000000 then (if n < 100000 then dec n 1000 else toString (n / 1000)) ++ "k"
+  else (if n < 100000000 then dec n 1000000 else toString (n / 1000000)) ++ "M"
+
+/-- Milliseconds as seconds, `12.34`. -/
+def fmtSecs (ms : Nat) : String :=
+  let c := (ms % 1000) / 10
+  s!"{ms / 1000}.{if c < 10 then "0" else ""}{c}"
+
+/-! ### Feedback while the call runs (M10_PLAN 2.3) -/
+
+/-- Where the lines of a running call go. In the editor, the tactic (marked `incremental`) resolves its own snapshot
+with a chain of promises, each resolved with one line: the language server reports each as it is resolved, while the
+tactic still runs (NOTES.md, "10a: the features", step 4). Without a snapshot (`lake build`, `lake env lean`, or the
+tactic nested under a tactic that is not incremental), the lines go to the standard error stream. -/
+structure Progress where
+  on : Bool := false
+  tail? : Option (IO.Ref (IO.Promise Language.SnapshotTree)) := none
+  fileName : String := ""
+  pos : Position := ⟨1, 0⟩
+  /-- The lines so far (for the tests). -/
+  lines : IO.Ref (Array String)
+
+/-- Start the feedback of a call (resolving the tactic's snapshot, when there is one). -/
+def Progress.start : TacticM Progress := do
+  let lines ← IO.mkRef #[]
+  let on := solve_by_sat.feedback.get (← getOptions)
+  let fileName ← getFileName
+  let pos := (← getFileMap).toPosition ((← getRef).getPos?.getD 0)
+  if !on then return { lines }
+  let some snap := (← readThe Term.Context).tacSnap? | return { on, fileName, pos, lines }
+  let p0 ← IO.Promise.new
+  let t0 : Language.SnapshotTask Language.SnapshotTree :=
+    { stx? := none, reportingRange := .skip, cancelTk? := none, task := p0.resultD default }
+  let fin : Tactic.TacticFinishedSnapshot := { diagnostics := .empty, moreSnaps := #[t0], state? := none }
+  let ft : Language.SnapshotTask Tactic.TacticFinishedSnapshot :=
+    { stx? := none, reportingRange := .skip, cancelTk? := none, task := .pure fin }
+  let inner : Tactic.TacticParsedSnapshotInner Tactic.TacticParsedSnapshot :=
+    { desc := "solve_by_sat", diagnostics := .empty, stx := ← getRef, finished := ft, inner? := none }
+  snap.new.resolve { transformed := { raw := inner }, next := #[] }
+  return { on, tail? := some (← IO.mkRef p0), fileName, pos, lines }
+
+/-- One line while the call runs. -/
+def Progress.line (P : Progress) (s : String) : IO Unit := do
+  unless P.on do return
+  P.lines.modify (·.push s)
+  match P.tail? with
+  | none => IO.eprintln s; (← IO.getStderr).flush
+  | some r =>
+    let nxt ← IO.Promise.new
+    let d ← Language.Snapshot.Diagnostics.ofMessageLog
+      (MessageLog.empty.add { fileName := P.fileName, pos := P.pos, severity := .information, data := s })
+    let tn : Language.SnapshotTask Language.SnapshotTree :=
+      { stx? := none, reportingRange := .skip, cancelTk? := none, task := nxt.resultD default }
+    (← r.get).resolve (.mk { diagnostics := d } #[tn])
+    r.set nxt
+
+/-- End the chain of snapshots. -/
+def Progress.close (P : Progress) : IO Unit := do
+  if let some r := P.tail? then (← r.get).resolve (.mk { diagnostics := .empty } #[])
+
+/-! ### One run: compile once, then each N -/
+
+/-- The answer at one N. -/
+inductive StepAnswer where
+  | noProof
+  | proof (size : Nat)
+  | timeLimit
+  | earlyExit
+  deriving Inhabited
+
+structure NStep where
+  N : Nat
+  vars : Nat := 0
+  clauses : Nat := 0
+  ms : Nat := 0
+  answer : StepAnswer
+  deriving Inhabited
+
+/-- How a run ended. -/
+inductive Ended where
+  /-- A proof at `N` (`minimal`: every smaller N was answered UNSAT or excluded by the bounds). -/
+  | proof (t : Expr) (N : Nat) (minimal : Bool)
+  /-- No proof with at most `k` nodes, certified (every N answered UNSAT, or excluded by the bounds). -/
+  | noProof (k : Nat)
+  /-- The time limit stopped the run at `N`; no proof with at most `k` nodes is certified. -/
+  | timeLimit (k N : Nat)
+  deriving Inhabited
+
+structure Run where
+  C : Compiled
+  /-- With R1: s(root) (`some none`: no proof tree at any N). Without: `none`. -/
+  bound : Option (Option Nat)
+  search : Bool
+  compileMs : Nat
+  steps : Array NStep := #[]
+  ended : Ended
+  totalMs : Nat
+  /-- The skeleton of the proof, when there is one. -/
+  skel : Array SkelNode := #[]
+
+/-- What a run is doing, for the heartbeat message (M10_PLAN 2.5). -/
+structure Doing where
+  what : String := "compiling"
+  N? : Option Nat := none
+  /-- The largest CNF so far: (N, variables, clauses). -/
+  largest? : Option (Nat × Nat × Nat) := none
+
+/-- The heartbeat message (M10_PLAN 2.5). -/
+def heartbeatMessage (d : Doing) : MetaM MessageData := do
+  let lim := maxHeartbeats.get (← getOptions)
+  let at_ := match d.N? with | some N => s!"at N = {N}, " | none => ""
+  let size := match d.largest? with
+    | some (N, v, c) => s!"the largest CNF so far has {fmtCount v} variables and {fmtCount c} clauses (N = {N})"
+    | none => "no CNF was built yet"
+  return m!"solve_by_sat: ran out of heartbeats {at_}while {d.what}; {size}.\n\
+    The limit is maxHeartbeats = {lim} (thousands); raise it with `set_option maxHeartbeats <n> in` before the \
+    declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options \
+    reduce the cost."
+
+/-- The verbose report of the compiled forest (as `solveCore` gives it). -/
+def logVerboseCompiled (C : Compiled) : MetaM Unit := do
+  for note in C.notes do logInfo note
+  let (g, l) := C.iffEqCounts
+  if C.opts.iffEq && g + l > 0 then
+    logInfo m!"solve_by_sat: iffEq: {g + l} propext paths added ({g} from constants of H, {l} from local hypotheses)"
+  if C.opts.rewrite && !C.rules.isEmpty then
+    logInfo m!"solve_by_sat: rewrite: {C.rules.size} rules ({C.ruleSummary})\n{"\n".intercalate (C.rules.toList.map C.ruleLine)}"
+  let tr := C.ruleStats.trimmed
+  if C.opts.rewrite && C.opts.rewriteTrim && !tr.isEmpty then
+    let nd := (tr.filter (·.2.2.1 == .duplicate)).size
+    let lines := tr.toList.map fun (n, _, r, b) => s!"{n}: {r.name}, by {b}"
+    logInfo m!"solve_by_sat: rewrite: {tr.size} rules left out (duplicate {nd}, covered {tr.size - nd})\n{"\n".intercalate lines}"
+  if C.opts.cases then
+    let lo := C.casesLeftOut
+    logInfo m!"solve_by_sat: cases: elimination clauses {C.elimSummary}; {C.forest.cases.size} case positions\
+      {if lo.isEmpty then "" else s!"; left out: {", ".intercalate (lo.toList.map (·.1))}"}"
+  if C.opts.induction then
+    let rs := C.forest.clauses.filter (·.elim == some .induct)
+    let lo := C.inductLeftOut
+    logInfo m!"solve_by_sat: induction: {rs.size} rules\
+      {if rs.isEmpty then "" else s!" ({", ".intercalate (rs.toList.map (·.name))})"}\
+      {if lo.isEmpty then "" else s!"; no rule: {"; ".intercalate (lo.toList.map fun (n, w) => s!"{n}: {w}")}"}"
+    if !C.principlesRejected.isEmpty then
+      logInfo m!"solve_by_sat: induction: principles rejected: {"; ".intercalate (C.principlesRejected.toList.map fun (n, w) => s!"{n}: {w}")}"
+    if !C.inductCovered.isEmpty then
+      logInfo m!"solve_by_sat: induction: rules left out (covered): {"; ".intercalate (C.inductCovered.toList.map fun (n, b) => s!"{n} by {b}")}"
+  if C.opts.byCases then
+    let ls := C.ems.toList.map fun e => s!"{e.template} ({match e.scope with
+      | .global => "global" | .goal g => s!"goal {g}" | .case j => s!"case {j}"})"
+    logInfo m!"solve_by_sat: byCases: {C.ems.size} excluded-middle clauses\
+      {if ls.isEmpty then "" else s!": {", ".intercalate ls}"}\
+      {if C.emLeftOut.isEmpty then "" else s!"; left out: {"; ".intercalate (C.emLeftOut.toList.map fun (t, w) => s!"{t}: {w}")}"}"
+  if C.opts.byContra then
+    logInfo m!"solve_by_sat: byContra: {C.contras.size} contradiction rules"
+
+/-- R1's model check (testing only, `solve_by_sat.checkBounds`), as in `solveCore`. -/
+def checkModelBounds (C : Compiled) (E : Encoding) (N : Nat) (model : Array Bool) : MetaM Unit := do
+  let B := NodeBounds.compute C.forest
+  match readSkeleton C.forest E.vars model with
+  | .error e => throwError "solve_by_sat: internal: {e}"
+  | .ok sk =>
+    for n in sk do
+      unless B.gpLive N n.node n.goal && B.clLive N n.node n.clause do
+        throwError "solve_by_sat: internal: node {n.node} of the decoded proof (goal position \
+          {n.goal}, clause {n.clause}) violates the node bounds (M8_PLAN 3.4)"
+      for (j, β) in C.forest.clauses[n.clause]!.cases.zip n.caseChildren do
+        unless B.zcLive β j do
+          throwError "solve_by_sat: internal: case child {β} (case position {j}) of the decoded proof \
+            violates the node bounds (M9_PLAN 5.1)"
+
+/-- The solver was stopped by cancellation: raise Lean's interrupt. -/
+def throwCancelled : MetaM α := do
+  Core.checkInterrupted
+  throwInterruptException
+
+/-- Encode at `N` (and write the DIMACS text) on a dedicated thread, waiting for it while the deadline has not passed
+and the token is not set: `.error false` at the deadline, `.error true` on cancellation (the task is then left to
+finish; pure code cannot be stopped). The task's heartbeats are added to the calling thread's. -/
+def encodeTask (P : Forest) (N : Nat) (enc : EncodeOptions) (deadline? : Option Nat)
+    (cancelTk? : Option IO.CancelToken) : IO (Except Bool (Encoding × String)) := do
+  let t ← IO.asTask (prio := .dedicated) do
+    let h0 ← IO.getNumHeartbeats
+    let E := encode P N enc
+    let d := E.cnf.toDimacs
+    -- (forces both before the heartbeats are read)
+    let n := d.length + E.cnf.nVars
+    let h1 ← IO.getNumHeartbeats
+    return (E, d, h1 - h0, n)
+  let mut wait := 1
+  repeat
+    if ← IO.hasFinished t then break
+    let cancelled ← match cancelTk? with
+      | some tk => tk.isSet
+      | none => pure false
+    if cancelled || (← IO.checkCanceled) then
+      IO.cancel t
+      return .error true
+    if let some d := deadline? then
+      if (← IO.monoMsNow) ≥ d then
+        IO.cancel t
+        return .error false
+    IO.sleep wait.toUInt32
+    wait := min 50 (2 * wait)
+  let (E, d, hb, _) ← IO.ofExcept t.get
+  IO.addHeartbeats hb
+  return .ok (E, d)
+
+/-- Compile `goal` with `H` and solve at `N` (given), or at each N of the search. `t0` is the start of the call
+(`IO.monoMsNow`), from which the time limit counts. Errors of the compiler propagate; the heartbeat limit gives the
+message of M10_PLAN 2.5. -/
+def runPhase (goal : Expr) (H : Array Name) (nodes? : Option Nat) (P : Progress) (t0 : Nat) : MetaM Run := do
+  let opts ← getOptions
+  let doing ← IO.mkRef ({} : Doing)
+  tryCatchRuntimeEx (go opts doing) fun e => do
+    if e.isMaxHeartbeat then throwError (← heartbeatMessage (← doing.get)) else throw e
+where
+  go (opts : Options) (doing : IO.Ref Doing) : MetaM Run := do
+    let hb0 ← IO.getNumHeartbeats
+    let timeout := solve_by_sat.timeout.get opts
+    let deadline? := if timeout == 0 then none else some (t0 + 1000 * timeout)
+    let cancelTk? := (← readThe Core.Context).cancelTk?
+    let cmdline := Lean.internal.cmdlineSnapshots.get opts
+    let C ← compile goal H (compileOptionsOf opts)
+    let C := if solve_by_sat.forgetTypes.get opts then { C with forest := C.forest.forgetTypes } else C
+    if C.opts.rewrite then logOutcome s!"# rules {C.rules.size} left out {C.ruleStats.trimmed.size}"
+    let verbose := solve_by_sat.verbose.get opts
+    if verbose then logVerboseCompiled C
+    let compileMs := (← IO.monoMsNow) - t0
+    let enc := encodeOptionsOf opts
+    let bound : Option (Option Nat) := if enc.nodeBounds then some ((enc.bounds C.forest).s[0]?.join) else none
+    let search := nodes?.isNone
+    let maxN := solve_by_sat.maxNodes.get opts
+    let finish (steps : Array NStep) (ended : Ended) (skel : Array SkelNode := #[]) : MetaM Run := do
+      return { C, bound, search, compileMs, steps, ended, totalMs := (← IO.monoMsNow) - t0, skel }
+    -- the Ns to try
+    let Ns : Array Nat ← match nodes? with
+      | some N =>
+        if N == 0 then throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
+        pure #[N]
+      | none =>
+        match bound with
+        | some none =>
+          if verbose then logInfo m!"solve_by_sat: early exit (node bounds): no proof tree exists at any N"
+          P.line s!"solve_by_sat: no proof tree exists at any N (node bounds)"
+          return ← finish #[] (.noProof maxN)
+        | some (some k) =>
+          if k > maxN then
+            if verbose then
+              logInfo m!"solve_by_sat: early exit (node bounds): every proof has at least {k} nodes, more than \
+                maxNodes = {maxN}"
+            P.line s!"solve_by_sat: every proof has at least {k} nodes, more than maxNodes = {maxN} (node bounds)"
+            return ← finish #[] (.noProof maxN)
+          pure ((List.range (maxN + 1 - max k 1)).toArray.map (· + max k 1))
+        | none => pure ((List.range maxN).toArray.map (· + 1))
+    let mut steps : Array NStep := #[]
+    for N in Ns do
+      Core.checkInterrupted
+      if let some d := deadline? then
+        if (← IO.monoMsNow) ≥ d then
+          return ← finish steps (.timeLimit (N - 1) N)
+      doing.modify fun s => { s with what := "encoding", N? := some N }
+      let ts ← IO.monoMsNow
+      -- with a time limit, or in the editor, the encoding (pure code, which cannot check for cancellation) runs as a
+      -- task that the call stops waiting for at the deadline or on cancellation; its heartbeats are added to the
+      -- call's. Otherwise (the command line with no time limit) it runs inline, as in milestone 9.
+      let (E, dimacs?) ← if deadline?.isSome || !cmdline then
+          match ← encodeTask C.forest N enc deadline? cancelTk? with
+          | .ok r => pure (r.1, some r.2)
+          | .error true => throwCancelled
+          | .error false =>
+            steps := steps.push { N, ms := (← IO.monoMsNow) - ts, answer := .timeLimit }
+            return ← finish steps (.timeLimit (N - 1) N)
+        else pure (encode C.forest N enc, none)
+      let (v, c) := (E.cnf.nVars, E.cnf.clauses.size)
+      Core.checkSystem "solve_by_sat"
+      doing.modify fun s => { s with what := "solving", largest? := match s.largest? with
+        | some (_, _, c') => if c > c' then some (N, v, c) else s.largest?
+        | none => some (N, v, c) }
+      -- R1's early exit: no proof has at most N nodes, so nothing was encoded or solved
+      if E.info.earlyExit then
+        if verbose then
+          logInfo m!"solve_by_sat: early exit (node bounds): {match E.info.rootSize with
+            | some k => s!"every proof has at least {k} nodes, more than N = {N}"
+            | none => "no proof tree exists at any N"}"
+        steps := steps.push { N, answer := .earlyExit }
+        continue
+      P.line s!"solve_by_sat: N = {N}: {fmtCount v} variables, {fmtCount c} clauses, solving…"
+      match ← runSolverWith E.cnf deadline? cancelTk? (dimacs? := dimacs?) with
+      | .cancelled => throwCancelled
+      | .timeout =>
+        steps := steps.push { N, vars := v, clauses := c, ms := (← IO.monoMsNow) - ts, answer := .timeLimit }
+        return ← finish steps (.timeLimit (N - 1) N)
+      | .unsat =>
+        steps := steps.push { N, vars := v, clauses := c, ms := (← IO.monoMsNow) - ts, answer := .noProof }
+      | .sat model =>
+        Core.checkSystem "solve_by_sat"
+        doing.modify fun s => { s with what := "decoding" }
+        let t ← decode C E model
+        if solve_by_sat.checkBounds.get opts then checkModelBounds C E N model
+        let sk := match readSkeleton C.forest E.vars model with | .ok sk => sk | .error _ => #[]
+        if verbose then
+          logInfo m!"solve_by_sat: N = {N}, {E.cnf.nVars} variables, {E.cnf.clauses.size} clauses; \
+            proof with {sk.size} nodes: {renderSkeleton C.forest sk 0}"
+        steps := steps.push { N, vars := v, clauses := c, ms := (← IO.monoMsNow) - ts, answer := .proof sk.size }
+        -- 9a-4 (testing only): the least proof size, by solving each smaller N until there is no proof
+        if !(solve_by_sat.outcomeLog.get opts).isEmpty then
+          logOutcome s!"# heartbeats {((← IO.getNumHeartbeats) - hb0) / 1000}"
+          let mut least := if sk.isEmpty then N else sk.size
+          while least > 1 do
+            let E' := encode C.forest (least - 1) enc
+            if E'.info.earlyExit then break
+            match ← runSolver E'.cnf with
+            | .unsat => break
+            | .sat m' =>
+              match readSkeleton C.forest E'.vars m' with
+              | .ok sk => least := min (least - 1) sk.size
+              | .error _ => least := least - 1
+          logOutcome s!"proof least {least}"
+        let minimal := search && steps.all fun s => match s.answer with
+          | .noProof | .earlyExit | .proof _ => true | .timeLimit => false
+        return ← finish steps (.proof t N minimal) sk
+    -- every N answered: no proof
+    finish steps (.noProof (Ns.back?.getD 0))
+
+/-- Whether the run's options make a classical proof possible. -/
+def classicalOn (opts : Options) : Bool := solve_by_sat.byCases.get opts || solve_by_sat.byContra.get opts
+
+/-- The summary of a run (M10_PLAN 2.3): each N tried, its CNF size, its time and its answer. -/
+def Run.summary (R : Run) (opts : Options) (who : String := "solve_by_sat") : String := Id.run do
+  let timeout := solve_by_sat.timeout.get opts
+  let mode := if R.search then s!"N search up to maxNodes = {solve_by_sat.maxNodes.get opts}" else
+    match R.steps[0]? with | some s => s!"N = {s.N} given" | none => "N given"
+  let lim := if timeout == 0 then "no time limit" else s!"time limit {timeout} s"
+  let mut ls : Array String := #[s!"{who}: summary ({mode}, {lim}):",
+    s!"  compiled in {fmtSecs R.compileMs} s: {R.C.forest.goals.size} goal positions, {R.C.forest.clauses.size} clauses"]
+  if R.search then
+    match R.bound with
+    | some none => ls := ls.push "  node bounds: no proof tree exists at any N"
+    | some (some k) => if k > 1 then ls := ls.push s!"  N < {k}: no proof (node bounds: every proof has at least {k} nodes)"
+    | none => pure ()
+  for s in R.steps do
+    let a := match s.answer with
+      | .noProof => "no proof"
+      | .proof k => s!"proof with {k} nodes"
+      | .timeLimit => "stopped by the time limit"
+      | .earlyExit => "no proof (node bounds)"
+    ls := ls.push (match s.answer with
+      | .earlyExit => s!"  N = {s.N}: {a}"
+      | .timeLimit => if s.clauses == 0 then s!"  N = {s.N}: stopped by the time limit while encoding, {fmtSecs s.ms} s"
+        else s!"  N = {s.N}: {fmtCount s.vars} variables, {fmtCount s.clauses} clauses, {fmtSecs s.ms} s, {a}"
+      | _ => s!"  N = {s.N}: {fmtCount s.vars} variables, {fmtCount s.clauses} clauses, {fmtSecs s.ms} s, {a}")
+  match R.ended with
+  | .proof _ N minimal =>
+    if !R.search then ls := ls.push s!"  N = {N} was given: the proof is not minimised"
+    if R.search then
+      if !minimal then ls := ls.push "  the proof is not certified minimal: a smaller N hit a limit"
+      else if N > 1 then ls := ls.push s!"  the proof is minimal: no proof with fewer than {N} nodes exists in the class"
+  | _ => pure ()
+  if classicalOn opts then
+    ls := ls.push "  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`"
+  ls := ls.push s!"  total {fmtSecs R.totalMs} s"
+  return "\n".intercalate ls.toList
+
+/-- The failure message of a run that found no proof (M10_PLAN 2.1, 2.2). -/
+def Run.failure (R : Run) (opts : Options) : String :=
+  let timeout := solve_by_sat.timeout.get opts
+  let more := s!"The time limit of {timeout} s was reached: allow more time with `(timeout := s)` in the call or \
+    `set_option solve_by_sat.timeout s` (0: no limit)."
+  match R.ended with
+  | .noProof k => s!"solve_by_sat: no proof with at most {k} nodes exists in the class"
+  | .timeLimit k N =>
+    if R.search then s!"solve_by_sat: no proof with at most {k} nodes; stopped at N = {N} after {fmtSecs R.totalMs} s\n{more}"
+    else s!"solve_by_sat: stopped at N = {N} after {fmtSecs R.totalMs} s, before the solver answered\n{more}"
+  | .proof .. => "solve_by_sat: internal: a proof is not a failure"
+
+/-! ### The call -/
+
+/-- The arguments of a call, and which options it gives. -/
+structure Args where
+  H : Array Name := #[]
+  nodes? : Option Nat := none
+  maxNodes? : Option Nat := none
+  timeout? : Option Nat := none
+  classical? : Option Bool := none
+  bools : Array (Name × Bool) := #[]
+  strs : Array (Name × String) := #[]
+
+/-- The options of the call: the arguments given, and `classical`. -/
+def Args.apply (a : Args) (o : Options) : Options := Id.run do
+  let mut o := o
+  if let some k := a.maxNodes? then o := solve_by_sat.maxNodes.set o k
+  if let some s := a.timeout? then o := solve_by_sat.timeout.set o s
+  if let some b := a.classical? then o := solve_by_sat.classical.set o b
+  -- M10_PLAN 2.7: `classical` turns on byCases and byContra, unless the call sets them
+  if solve_by_sat.classical.get o then
+    unless a.bools.any (·.1 == `solve_by_sat.byCases) do o := solve_by_sat.byCases.set o true
+    unless a.bools.any (·.1 == `solve_by_sat.byContra) do o := solve_by_sat.byContra.set o true
+  for (n, b) in a.bools do o := o.setBool n b
+  for (n, s) in a.strs do o := o.set n s
+  return o
+
+/-- M10_PLAN 2.6: the second phase of `solve_by_sat!`: `rewriteMiddle`, `induction` and its proof fields on, unless the
+call sets them. -/
+def Args.phase2 (a : Args) (o : Options) : Options := Id.run do
+  let mut o := o
+  for n in [`solve_by_sat.rewriteMiddle, `solve_by_sat.induction, `solve_by_sat.inductionProofFields] do
+    unless a.bools.any (·.1 == n) do o := o.setBool n true
+  return o
+
+/-- M10_PLAN 2.8: the options of a pinned call, against the options in scope (`scope`, those a pasted call gets): the
+options the call turned off, and the options it turned on, when the proof uses what they add (with `filter := false`,
+every option it set). -/
+def pinnedOptions (R : Run) (t : Expr) (eff scope : Options) (filter : Bool := true) : Array String := Id.run do
+  let used := t.getUsedConstants
+  let ruleClauses := R.C.rules.map (·.clause)
+  let usesRule := R.skel.any fun n => ruleClauses.contains n.clause
+  let usesInduct := R.skel.any fun n => R.C.forest.clauses[n.clause]!.elim == some .induct
+  let usesElim := R.skel.any fun n => match R.C.forest.clauses[n.clause]!.elim with
+    | some .or | some .ex | some .falso => true | _ => false
+  let usesEm := used.contains ``Classical.em
+  let usesContra := used.contains ``Classical.byContradiction
+  let mut out := #[]
+  let mut inductionPasted := solve_by_sat.induction.get scope
+  -- in the order of the call's arguments
+  for (o, uses) in [(solve_by_sat.iffEq, true), (solve_by_sat.rewrite, usesRule), (solve_by_sat.eqTrans, usesRule),
+      (solve_by_sat.rewriteLiberal, usesRule), (solve_by_sat.rewriteMiddle, usesRule), (solve_by_sat.cases, usesElim),
+      (solve_by_sat.induction, usesInduct)] do
+    let v := o.get eff
+    if v != o.get scope && (!v || !filter || uses) then
+      out := out.push s!"({o.name.componentsRev.head!} := {v})"
+      if o.name == `solve_by_sat.induction then inductionPasted := v
+  -- the string options, when they differ (and what they act on is used)
+  let syms := solve_by_sat.rewriteSymbols.get eff
+  if syms != solve_by_sat.rewriteSymbols.get scope && (!filter || usesRule) then
+    let i := out.findIdx? (·.startsWith "(rewriteLiberal") |>.getD (out.findIdx? (·.startsWith "(rewriteMiddle")
+      |>.getD (out.findIdx? (·.startsWith "(cases") |>.getD (out.findIdx? (·.startsWith "(induction") |>.getD out.size)))
+    out := out.insertIdxIfInBounds i s!"(rewriteSymbols := [{", ".intercalate ((syms.splitOn ",").map (·.trimAscii.toString))}])"
+  let using_ := solve_by_sat.inductionUsing.get eff
+  if using_ != solve_by_sat.inductionUsing.get scope && (!filter || usesInduct) then
+    out := out.push s!"(inductionUsing := [{", ".intercalate ((using_.splitOn ",").map (·.trimAscii.toString))}])"
+  -- unset, `inductionProofFields` follows `induction`
+  let pf (o : Options) (ind : Bool) := if o.contains `solve_by_sat.inductionProofFields then
+    solve_by_sat.inductionProofFields.get o else ind
+  let v := pf eff (solve_by_sat.induction.get eff)
+  if v != pf scope inductionPasted && (!filter || usesInduct || !v) then
+    out := out.push s!"(inductionProofFields := {v})"
+  for (o, uses) in [(solve_by_sat.byCases, usesEm), (solve_by_sat.byContra, usesContra)] do
+    let v := o.get eff
+    if v != o.get scope && (!v || !filter || uses) then
+      out := out.push s!"({o.name.componentsRev.head!} := {v})"
+  return out
+
+/-- The text of a pinned call. -/
+def pinnedCall (H : Array Name) (N : Nat) (os : Array String) : String :=
+  s!"solve_by_sat [{", ".intercalate (H.toList.map toString)}] (nodes := {N}){String.join (os.toList.map (" " ++ ·))}"
+
+/-- How the last `exact` suggestion was made (for the tests): the pretty-printer setting whose text elaborated again,
+or why it was left out. -/
+initialize lastExactInfo : IO.Ref String ← IO.mkRef ""
+
+/-- The `exact` suggestion for the proof `e` of the main goal, if its printed text, parsed again, elaborates in `s0` (the
+state before the call): with the default pretty-printer settings, then with `pp.analyze`, then with `pp.explicit`, each
+also under `expose_names` (core's `TryThis` does the same for inaccessible names). -/
+def exactSuggestion (e : Expr) (s0 : Tactic.SavedState) : TacticM (Option String) := do
+  let settings : List (String × (Options → Options)) :=
+    [("default", id), ("pp.analyze", (pp.analyze.set · true)), ("pp.explicit", (pp.explicit.set · true))]
+  let mut why : Array String := #[]
+  for (name, st) in settings do
+    let txt? : Except String String ← withOptions (fun o => st (pp.mvars.set o false)) do
+      try
+        let stx ← PrettyPrinter.delab e
+        let tac ← `(tactic| exact $stx)
+        let f ← PrettyPrinter.ppTactic tac
+        pure (.ok (f.pretty 100000))
+      catch ex => pure (.error (← ex.toMessageData.toString))
+    let txt ← match txt? with
+      | .ok t => pure t
+      | .error m => do why := why.push s!"{name}: not printed ({m})"; continue
+    for (cand, tag) in [(txt, name), (s!"(expose_names; {txt})", s!"{name}, expose_names")] do
+      match Parser.runParserCategory (← getEnv) `tactic cand with
+      | .error err => why := why.push s!"{tag}: does not parse ({err})"
+      | .ok stx =>
+        if ← Lean.Meta.Tactic.TryThis.isValidTactic s0 ⟨stx⟩ then
+          lastExactInfo.set tag
+          return some cand
+        why := why.push s!"{tag}: does not elaborate"
+  lastExactInfo.set s!"left out: {"; ".intercalate why.toList}"
+  return none
+
 syntax solveBySatNodes := "(" &"nodes" " := " num ")"
+syntax solveBySatMaxNodes := "(" &"maxNodes" " := " num ")"
+syntax solveBySatTimeout := "(" &"timeout" " := " num ")"
+syntax solveBySatClassical := "(" &"classical" " := " (&"true" <|> &"false") ")"
 syntax solveBySatIffEq := "(" &"iffEq" " := " (&"true" <|> &"false") ")"
 syntax solveBySatRewrite := "(" &"rewrite" " := " (&"true" <|> &"false") ")"
 syntax solveBySatEqTrans := "(" &"eqTrans" " := " (&"true" <|> &"false") ")"
@@ -444,18 +1003,179 @@ syntax solveBySatInductionProofFields := "(" &"inductionProofFields" " := " (&"t
 syntax solveBySatByCases := "(" &"byCases" " := " (&"true" <|> &"false") ")"
 syntax solveBySatByContra := "(" &"byContra" " := " (&"true" <|> &"false") ")"
 
-/-- `solve_by_sat [h₁, …] (nodes := N) (iffEq := b) (rewrite := b) (eqTrans := b) (rewriteSymbols := [c₁, …])
-(rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b) (inductionUsing := [p₁, …])
-(inductionProofFields := b) (byCases := b) (byContra := b)` searches for a backward-chaining proof of at most `N`
-nodes (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every argument is optional, and
-they come in this order. Each `(name := v)` sets the option `solve_by_sat.name` for this call; the options can also be
-set with `set_option`.
+/-- The arguments of `solve_by_sat` and `solve_by_sat!`, in this order. -/
+syntax solveBySatArgs := " [" ident,* "]" (ppSpace atomic(solveBySatNodes))? (ppSpace atomic(solveBySatMaxNodes))?
+  (ppSpace atomic(solveBySatTimeout))? (ppSpace atomic(solveBySatClassical))?
+  (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
+  (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?
+  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace atomic(solveBySatCases))? (ppSpace atomic(solveBySatInduction))?
+  (ppSpace atomic(solveBySatInductionUsing))? (ppSpace atomic(solveBySatInductionProofFields))?
+  (ppSpace atomic(solveBySatByCases))? (ppSpace solveBySatByContra)?
 
-The options and their defaults (M9_PLAN 6.14):
+/-- Read the arguments. -/
+def parseArgs (stx : Syntax) : TacticM Args := do
+  match stx with
+  | `(solveBySatArgs| [$hs,*] $[$cfg]? $[$mx]? $[$to]? $[$cl]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]?
+        $[$ind]? $[$iu]? $[$ipf]? $[$bcs]? $[$bct]?) =>
+    let num? := fun (s : Option Syntax) => s.map fun s => s[3].isNatLit?.getD 0
+    -- a value `(&"true" <|> &"false")` is a node of kind `token.true` / `token.false`
+    let boolOf := fun (s : Syntax) => s[3].getKind == `token.true || s[3][0].getAtomVal == "true"
+    let mut bools : Array (Name × Bool) := #[]
+    for (n, s?) in [(`solve_by_sat.iffEq, ie.map (·.raw)), (`solve_by_sat.rewrite, rw.map (·.raw)),
+        (`solve_by_sat.eqTrans, et.map (·.raw)), (`solve_by_sat.rewriteLiberal, rl.map (·.raw)),
+        (`solve_by_sat.rewriteMiddle, rm.map (·.raw)), (`solve_by_sat.cases, cs.map (·.raw)),
+        (`solve_by_sat.induction, ind.map (·.raw)), (`solve_by_sat.inductionProofFields, ipf.map (·.raw)),
+        (`solve_by_sat.byCases, bcs.map (·.raw)), (`solve_by_sat.byContra, bct.map (·.raw))] do
+      if let some s := s? then bools := bools.push (n, boolOf s)
+    let mut strs : Array (Name × String) := #[]
+    if let some s := iu then
+      match s with
+      | `(solveBySatInductionUsing| (inductionUsing := [$ps,*])) =>
+        let ns ← ps.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
+        strs := strs.push (`solve_by_sat.inductionUsing, ",".intercalate (ns.toList.map toString))
+      | _ => throwUnsupportedSyntax
+    if let some s := rs then
+      match s with
+      | `(solveBySatRewriteSymbols| (rewriteSymbols := [$cs,*])) =>
+        let ns ← cs.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
+        strs := strs.push (`solve_by_sat.rewriteSymbols, ",".intercalate (ns.toList.map toString))
+      | _ => throwUnsupportedSyntax
+    let H ← hs.getElems.mapM fun h => realizeGlobalConstNoOverloadWithInfo h
+    return { H, nodes? := num? (cfg.map (·.raw)), maxNodes? := num? (mx.map (·.raw)),
+             timeout? := num? (to.map (·.raw)), classical? := cl.map (boolOf ·.raw), bools, strs }
+  | _ => throwUnsupportedSyntax
+
+/-- The suggestions of the last call that offered them (for the tests): the pinned call, then the `exact` term if it was
+offered. -/
+initialize lastSuggestions : IO.Ref (Array String) ← IO.mkRef #[]
+
+/-- Run one call (`bang`: `solve_by_sat!`) on the main goal. -/
+def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
+  let s0 ← saveState
+  let scope ← getOptions
+  let t0 ← IO.monoMsNow
+  let P ← Progress.start
+  try
+    let g0 ← getMainGoal
+    let g ← g0.revertAll
+    let goal ← g.withContext do instantiateMVars (← g.getType)
+    let base := a.apply (← getOptions)
+    let phases : Array (String × Options) :=
+      if bang then #[(" (the call as given)", base),
+                     (" (with rewriteMiddle, induction and its proof fields)", a.phase2 base)]
+      else #[("", base)]
+    let mut fails : Array String := #[]
+    for h : i in [0:phases.size] do
+      let (label, opts) := phases[i]
+      let who := if bang then s!"solve_by_sat! phase {i + 1}{label}" else "solve_by_sat"
+      if bang then P.line s!"solve_by_sat!: phase {i + 1}{label}"
+      let tp ← if bang then IO.monoMsNow else pure t0
+      let hb0 ← IO.getNumHeartbeats
+      -- (the catch is in `MetaM`, as in milestone 9: `TacticM`'s would restore the state, and with it drop the messages
+      -- logged before the error, such as `verbose`'s)
+      let r? ← liftMetaM <| withOptions (fun _ => opts) <| g.withContext do
+        try
+          let R ← runPhase goal a.H a.nodes? P tp
+          match R.ended with
+          | .proof .. => pure (Except.ok R)
+          | _ => throwError (R.failure opts ++ (if P.on then "\n" ++ R.summary opts who else ""))
+        catch e =>
+          if e.isInterrupt || e.isRuntime then throw e
+          logOutcome s!"# heartbeats {((← IO.getNumHeartbeats) - hb0) / 1000}"
+          let m := (← e.toMessageData.toString).replace "\n" " "
+          logOutcome (if (m.splitOn "no proof with at most").length > 1 then s!"noproof {a.nodes?.getD 0}" else s!"error {m.take 200}")
+          -- a phase of `solve_by_sat!` that fails gives way to the next, unless the failure is a bug or the
+          -- heartbeat limit (which the next phase would share)
+          let fatal := (m.splitOn "solve_by_sat: internal").length > 1 || (m.splitOn "ran out of heartbeats").length > 1
+          if bang && !fatal then pure (Except.error (← e.toMessageData.toString)) else throw e
+      match r? with
+      | .error msg => fails := fails.push s!"phase {i + 1}{label}: {msg}"
+      | .ok R =>
+        let .proof t N _ := R.ended | throwError "solve_by_sat: internal: a run without a proof"
+        withOptions (fun _ => opts) <| g.withContext do
+          unless ← isDefEq (← inferType t) goal do
+            throwError "solve_by_sat: internal: the decoded term does not have the goal type"
+        g.assign t
+        replaceMainGoal []
+        let found := if bang then some s!"solve_by_sat!: the proof was found in phase {i + 1}{label}" else none
+        let summary := if P.on then some (R.summary opts who) else none
+        let info := "\n".intercalate (found.toList ++ summary.toList)
+        if solve_by_sat.suggest.get opts then
+          withOptions (fun _ => opts) <| suggest R t N g0 s0 callStx (if info.isEmpty then none else some info) scope
+        else if !info.isEmpty then
+          logInfo info
+        return
+    throwError "solve_by_sat!: no proof in either phase.\n{"\n".intercalate fails.toList}"
+  finally
+    P.close
+where
+  /-- M10_PLAN 2.8: the suggestions, with the summary below them. -/
+  suggest (R : Run) (t : Expr) (N : Nat) (g0 : MVarId) (s0 : Tactic.SavedState) (callStx : Syntax)
+      (summary : Option String) (scope : Options) : TacticM Unit := do
+    let eff ← getOptions
+    let used := t.getUsedConstants
+    let Hused := a.H.filter used.contains
+    let os := pinnedOptions R t eff scope
+    let osFull := pinnedOptions R t eff scope (filter := false)
+    -- the pinned call; when it has fewer constants or options than the call that found the proof, it is run at N (on
+    -- its own thread, so that its heartbeats do not count against the declaration's); if it finds no proof, the call's
+    -- own constants and options are given, whose CNF at N is the one solved
+    let mut call := pinnedCall Hused N os
+    if Hused.size != a.H.size || os != osFull then
+      let ok ← try
+          let .ok stx := Parser.runParserCategory (← getEnv) `tactic call | pure false
+          let a' ← parseArgs stx[1]
+          let o' := solve_by_sat.verbose.set (solve_by_sat.feedback.set (a'.apply scope) false) false
+          let goal ← instantiateMVars (← inferType t)
+          let act ← withOptions (fun _ => o') <| Core.wrapAsync (fun _ => do
+            let R' ← (runPhase goal a'.H (some N) { lines := ← IO.mkRef #[] } (← IO.monoMsNow)).run'
+            return match R'.ended with | .proof .. => true | _ => false) (← readThe Core.Context).cancelTk?
+          let tk ← BaseIO.asTask (prio := .dedicated) (act ()).toBaseIO
+          match ← IO.wait tk with
+          | .ok b => pure b
+          | .error e => if e.isInterrupt then throw e else pure false
+        catch e =>
+          if e.isInterrupt then throw e
+          pure false
+      unless ok do call := pinnedCall a.H N osFull
+    lastSuggestions.set #[]
+    let e ← instantiateMVars (mkMVar g0)
+    let ex? ← g0.withContext <| exactSuggestion e s0
+    let mut sugg : Array Lean.Meta.Tactic.TryThis.Suggestion := #[{ suggestion := .string call }]
+    if let some ex := ex? then sugg := sugg.push { suggestion := .string ex }
+    lastSuggestions.set (#[call] ++ ex?.toArray)
+    let footer : MessageData := match summary with
+      | some s => m!"\n{s}"
+      | none => .nil
+    if sugg.size == 1 then
+      Lean.Meta.Tactic.TryThis.addSuggestion callStx sugg[0]! (origSpan? := callStx) (footer := footer)
+    else
+      Lean.Meta.Tactic.TryThis.addSuggestions callStx sugg (origSpan? := callStx) (footer := footer)
+
+/-- `solve_by_sat [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (classical := b) (iffEq := b) (rewrite := b)
+(eqTrans := b) (rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)
+(inductionUsing := [p₁, …]) (inductionProofFields := b) (byCases := b) (byContra := b)` searches for a
+backward-chaining proof (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every argument
+is optional, and they come in this order. Each `(name := v)` other than `nodes` sets the option `solve_by_sat.name`
+for this call; the options can also be set with `set_option`.
+
+**N search.** Without `(nodes := N)`, the tactic compiles the goal once, then encodes and solves at N = s(root) (the
+least size the node bounds allow, or 1), s(root) + 1, …, up to `maxNodes`: the first N with a proof gives it, and the
+proof is minimal (every smaller N was answered "no proof"). With `(nodes := N)`, it solves once, for a proof of at most
+N nodes, not minimised. While it runs, it shows one line per N (in the editor; under `lake build`, on the standard
+error stream), and when it ends, a summary: each N tried, its CNF size, its time and its answer. On success it offers
+"Try this": the pinned call (the constants of H the proof uses, `(nodes := k)`, the options it needed) and the proof
+term as `exact …`. It stops at the time limit, kills the SAT solver when the elaboration is cancelled (an edit of the
+file), and says how to raise the heartbeat limit when it runs out.
+
+The options and their defaults (M9_PLAN 6.14, M10_PLAN 2):
 
 | option | default | what it does |
 | --- | --- | --- |
-| `nodes` | 8 | the largest proof searched for (call argument only) |
+| `nodes` | absent: N search | the largest proof searched for, at one N (call argument only) |
+| `maxNodes` | 10 | without `nodes`, the largest N the search tries |
+| `timeout` | 60 | the time limit of the whole call, in seconds (0: none); provisional, set after the limits study |
+| `classical` | off | turns on `byCases` and `byContra`: the proof may depend on `Classical.choice` |
 | `iffEq` | on | `↔` heads also give the equations `L = R` and `R = L` (`propext`) (M9_PLAN 2.1) |
 | `rewrite` | on | equality rules made per use, strict selection (M9_PLAN 3.1) |
 | `eqTrans` | on | with `rewrite`, `Eq.trans` in the equality core |
@@ -469,81 +1189,32 @@ The options and their defaults (M9_PLAN 6.14):
 | `inductionProofFields` | follows `induction` | with `induction`, types with proof fields (M9_PLAN 6.10, 6.14) |
 | `byCases` | off | case splits `p ∨ ¬p` by `Classical.em` (M9_PLAN 6.12) |
 | `byContra` | off | proof by contradiction, `Classical.byContradiction` (M9_PLAN 6.12, 6.13) |
+| `feedback` | on | the lines while it runs and the summary (option only) (M10_PLAN 2.3) |
+| `suggest` | on | the "Try this" suggestions on success (option only) (M10_PLAN 2.8) |
 | `nodeBounds`, `exclusivePairs` | on | milestone 8's refinements R1 and R2 (options only; `refinements := false` turns both off) |
 | `verbose` | off | report the forest, the CNF and the proof (option only) |
 
-**Classical options:** `byCases` and `byContra` make proofs classical: a proof that uses either depends on
-`Classical.choice`. Every other option is constructive; the defaults add at most the axiom `propext` (from `iffEq`
-and the rewriting rules). Options named `…Mutant`, `inductionRaw`, `rewriteMiddleVersion`, `checkBounds` and
-`outcomeLog` are for testing only. -/
-syntax (name := solveBySat) "solve_by_sat" " [" ident,* "]" (ppSpace atomic(solveBySatNodes))?
-  (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
-  (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?
-  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace atomic(solveBySatCases))? (ppSpace atomic(solveBySatInduction))?
-  (ppSpace atomic(solveBySatInductionUsing))? (ppSpace atomic(solveBySatInductionProofFields))?
-  (ppSpace atomic(solveBySatByCases))? (ppSpace solveBySatByContra)? : tactic
+**Classical options:** `byCases` and `byContra` (and `classical`, which turns both on) make proofs classical: a proof
+that uses either depends on `Classical.choice`. Every other option is constructive; the defaults add at most the axiom
+`propext` (from `iffEq` and the rewriting rules). Options named `…Mutant`, `inductionRaw`, `rewriteMiddleVersion`,
+`checkBounds` and `outcomeLog` are for testing only. See also `solve_by_sat!`. -/
+syntax (name := solveBySat) "solve_by_sat" solveBySatArgs : tactic
 
-elab_rules : tactic
-  | `(tactic| solve_by_sat [$hs,*] $[$cfg]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]? $[$ind]? $[$iu]? $[$ipf]? $[$bcs]? $[$bct]?) => do
-    let N ← match cfg with
-      | some c => match c with
-        | `(solveBySatNodes| (nodes := $k)) => pure k.getNat
-        | _ => throwUnsupportedSyntax
-      | none => pure defaultNodes
-    -- a value `(&"true" <|> &"false")` is a node of kind `token.true` / `token.false`
-    let boolOf := fun (s : Syntax) => s[3].getKind == `token.true || s[3][0].getAtomVal == "true"
-    let iffEq? : Option Bool := ie.map (boolOf ·.raw)
-    let rewrite? : Option Bool := rw.map (boolOf ·.raw)
-    let eqTrans? : Option Bool := et.map (boolOf ·.raw)
-    let liberal? : Option Bool := rl.map (boolOf ·.raw)
-    let middle? : Option Bool := rm.map (boolOf ·.raw)
-    let cases? : Option Bool := cs.map (boolOf ·.raw)
-    let induction? : Option Bool := ind.map (boolOf ·.raw)
-    let proofFields? : Option Bool := ipf.map (boolOf ·.raw)
-    let byCases? : Option Bool := bcs.map (boolOf ·.raw)
-    let byContra? : Option Bool := bct.map (boolOf ·.raw)
-    let using? : Option String ← match iu with
-      | some s => match s with
-        | `(solveBySatInductionUsing| (inductionUsing := [$ps,*])) => do
-          let ns ← ps.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
-          pure (some (",".intercalate (ns.toList.map toString)))
-        | _ => throwUnsupportedSyntax
-      | none => pure none
-    let syms? : Option String ← match rs with
-      | some s => match s with
-        | `(solveBySatRewriteSymbols| (rewriteSymbols := [$cs,*])) => do
-          let ns ← cs.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
-          pure (some (",".intercalate (ns.toList.map toString)))
-        | _ => throwUnsupportedSyntax
-      | none => pure none
-    let H ← hs.getElems.mapM fun h => realizeGlobalConstNoOverloadWithInfo h
-    withOptions (fun o =>
-      let o := match iffEq? with | some b => solve_by_sat.iffEq.set o b | none => o
-      let o := match rewrite? with | some b => solve_by_sat.rewrite.set o b | none => o
-      let o := match eqTrans? with | some b => solve_by_sat.eqTrans.set o b | none => o
-      let o := match liberal? with | some b => solve_by_sat.rewriteLiberal.set o b | none => o
-      let o := match middle? with | some b => solve_by_sat.rewriteMiddle.set o b | none => o
-      let o := match cases? with | some b => solve_by_sat.cases.set o b | none => o
-      let o := match induction? with | some b => solve_by_sat.induction.set o b | none => o
-      let o := match proofFields? with | some b => solve_by_sat.inductionProofFields.set o b | none => o
-      let o := match byCases? with | some b => solve_by_sat.byCases.set o b | none => o
-      let o := match byContra? with | some b => solve_by_sat.byContra.set o b | none => o
-      let o := match using? with | some v => solve_by_sat.inductionUsing.set o v | none => o
-      match syms? with | some v => solve_by_sat.rewriteSymbols.set o v | none => o) <|
-    liftMetaTactic fun g => do
-      let g ← g.revertAll
-      g.withContext do
-        let goal ← instantiateMVars (← g.getType)
-        let hb0 ← IO.getNumHeartbeats
-        let t ← try solveCore goal H N
-          catch e => do
-            logOutcome s!"# heartbeats {((← IO.getNumHeartbeats) - hb0) / 1000}"
-            let m := (← e.toMessageData.toString).replace "\n" " "
-            logOutcome (if (m.splitOn "no proof with at most").length > 1 then s!"noproof {N}" else s!"error {m.take 200}")
-            throw e
-        unless ← isDefEq (← inferType t) goal do
-          throwError "solve_by_sat: internal: the decoded term does not have the goal type"
-        g.assign t
-        return []
+/-- `solve_by_sat! [h₁, …] …` takes the arguments of `solve_by_sat` and runs in two phases (M10_PLAN 2.6):
+
+1. the call as given (the defaults, and N search unless `(nodes := N)` is given);
+2. if that finds no proof, the same call with `rewriteMiddle`, `induction` and its proof fields
+   (`inductionProofFields`) turned on, unless the call sets them.
+
+Options given in the call apply to both phases. Each phase has the full time limit (`timeout`). The messages name the
+phase that found the proof, or say why each phase failed. Classical moves are not included: `(classical := true)` adds
+them to both phases. -/
+syntax (name := solveBySatBang) "solve_by_sat!" solveBySatArgs : tactic
+
+@[tactic solveBySat, incremental] def evalSolveBySat : Tactic := fun stx => do
+  evalCall false (← parseArgs stx[1]) stx
+
+@[tactic solveBySatBang, incremental] def evalSolveBySatBang : Tactic := fun stx => do
+  evalCall true (← parseArgs stx[1]) stx
 
 end SolveBySat

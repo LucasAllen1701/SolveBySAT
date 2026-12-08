@@ -85,4 +85,97 @@ def runSolver (F : CNF) (solver? : Option String := none) : IO SatResult := do
   finally
     IO.FS.removeFile path
 
+/-! ## Milestone 10 (M10_PLAN 2.2, 2.4): a solver run with a deadline and cancellation
+
+`runSolver` above blocks until the solver exits. `runSolverWith` starts the solver as a child process, reads its
+output on two dedicated threads (so that a large model cannot fill the pipe), and polls the child every 1 to 50 ms.
+At the deadline, or when the cancellation token is set, or when the calling task is cancelled (`IO.checkCanceled`),
+it kills the solver (SIGTERM, then SIGKILL after 1 s) and waits for it, so that no solver process is left behind.
+The CNF is the same, and so is the answer when the solver finishes. -/
+
+/-- The outcome of `runSolverWith`. -/
+inductive SolveOutcome where
+  | sat (model : Array Bool)
+  | unsat
+  /-- The deadline passed before the solver answered; the solver was killed. -/
+  | timeout
+  /-- The cancellation token was set (or the task cancelled); the solver was killed. -/
+  | cancelled
+  deriving Inhabited
+
+/-- The process id of the last solver `runSolverWith` started (for the cancellation test). -/
+initialize lastSolverPid : IO.Ref UInt32 ← IO.mkRef 0
+
+/-- Kill `child` (SIGTERM; SIGKILL if it has not exited after 1 s) and reap it. -/
+def killAndReap {cfg : IO.Process.StdioConfig} (child : IO.Process.Child cfg) : IO Unit := do
+  try child.kill catch _ => pure ()
+  for _ in [0:100] do
+    if (← child.tryWait).isSome then return
+    IO.sleep 10
+  try
+    let _ ← IO.Process.output { cmd := "kill", args := #["-KILL", toString child.pid] }
+  catch _ => pure ()
+  let _ ← child.wait
+
+/-- Run the solver on `F` until it answers, the monotonic clock passes `deadline?` (ms, `IO.monoMsNow`), or
+`cancelTk?` is set. A returned model is checked against every clause, as in `runSolver`. `dimacs?`: `F.toDimacs`, when
+the caller has it already. -/
+def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option IO.CancelToken := none)
+    (solver? : Option String := none) (dimacs? : Option String := none) : IO SolveOutcome := do
+  let solver ← match solver? with
+    | some s => pure s
+    | none => findSolver
+  let (h, path) ← IO.FS.createTempFile
+  try
+    h.putStr (dimacs?.getD F.toDimacs)
+    h.flush
+    let quiet := if (System.FilePath.mk solver).fileStem == some "cadical" then #["-q"] else #[]
+    let child ← IO.Process.spawn { cmd := solver, args := quiet.push path.toString,
+                                   stdin := .null, stdout := .piped, stderr := .piped }
+    lastSolverPid.set child.pid
+    let outT ← IO.asTask (prio := .dedicated) child.stdout.readToEnd
+    let errT ← IO.asTask (prio := .dedicated) child.stderr.readToEnd
+    let mut wait := 1
+    let mut stop : Option SolveOutcome := none
+    let mut code : UInt32 := 0
+    repeat
+      if let some c ← child.tryWait then
+        code := c
+        break
+      let cancelled ← match cancelTk? with
+        | some tk => tk.isSet
+        | none => pure false
+      if cancelled || (← IO.checkCanceled) then
+        stop := some .cancelled
+        break
+      if let some d := deadline? then
+        if (← IO.monoMsNow) ≥ d then
+          stop := some .timeout
+          break
+      IO.sleep wait.toUInt32
+      wait := min 50 (2 * wait)
+    if let some o := stop then
+      killAndReap child
+      let _ ← IO.wait outT
+      let _ ← IO.wait errT
+      return o
+    let out ← IO.ofExcept (← IO.wait outT)
+    let err ← match ← IO.wait errT with
+      | .ok s => pure s
+      | .error _ => pure ""
+    -- CaDiCaL exits with 10 (SAT) / 20 (UNSAT); anything else is a failure.
+    unless code == 10 || code == 20 do
+      throw <| IO.userError s!"SAT solver '{solver}' exited with code {code}:\n{err}"
+    match parseSolverOutput F.nVars out with
+    | .error e => throw <| IO.userError s!"SAT solver '{solver}': {e}"
+    | .ok r =>
+      match r with
+      | .sat m =>
+        unless F.satisfiedBy m do
+          throw <| IO.userError s!"SAT solver '{solver}' returned a model that violates the CNF"
+        return .sat m
+      | .unsat => return .unsat
+  finally
+    IO.FS.removeFile path
+
 end SolveBySat

@@ -2,7 +2,7 @@
 
 Lucas Allen · 27 November 2026
 
-**Status: 9a-1 to 9b-2 are complete (sections 2 to 5, amendments 6.1 to 6.14). The defaults are decided (6.14), and milestone 9 is closing: the defaults stage, the SPEC revision, then the archive and the merge. Milestone 10, the last, follows (6.11, 6.14).** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
+**Status: milestone 9 is complete (sections 2 to 5, amendments 6.1 to 6.15). `iffEq`, `rewrite` and `cases` are on by default; `induction`, `byCases` and `byContra` are options. The data is archived on tag `m9-data`, and the code and reports are merged into `main` (6.15). Milestone 10, the last, follows.** The design is `M9_DESIGN.md` in the claude.ai project, revised on 27 November 2026 after milestone 8; this plan follows it and records the owner's decisions on it.
 
 ## 1. Aims, stages and rules
 
@@ -1332,3 +1332,63 @@ What it found:
    - its head is tagged `m9-data`;
    - the code, the reports, their `report.py` files and the test fixtures are merged into `main` by a true merge;
    - every other file under `eval/m9a1/` to `eval/m9b2/` stays only on `m9-data`.
+
+### 6.15 The defaults stage, and the end of milestone 9 (8 December 2026)
+
+**The defaults stage.** NOTES.md ("End of milestone 9: the defaults") has the details. The stage was checked independently: M9_PLAN.md and M9_DESIGN.md on `m9` have the md5 sums given, the defaults in `CompileOptions` are those of 6.14, and `run_all` exited with status 0.
+
+- **Pinning first.** Every test, executable and harness path that relied on a tactic default now sets its milestone 9 options explicitly, through a command `pin_option` that a suite's `-D` can still override, and through `Pin.m9Off`. With the defaults still unchanged, the whole of `run_all` gave the same results as 9b-2's end record (`4920f35`, exit status 0).
+- **The defaults** (6.14, decisions 2 and 3) are built:
+  - `iffEq`, `rewrite` and `cases` are on;
+  - `inductionProofFields` is an `Option Bool` that follows `induction` unless set;
+  - an instance binder (`isClass?`) is never an `induction` candidate, with a `verbose` reason. This replaces 6.11's narrower rule;
+  - the docstring lists every option with its default, and says which options make proofs classical.
+- **Tests.** `Test/M9Defaults.lean` covers:
+  - the defaults;
+  - a plain `solve_by_sat` through each default option at its least N (`iffEq` at 1, `rewrite` at 4, `cases` at 5);
+  - `inductionProofFields` following `induction`;
+  - an `[Inhabited α]` binder getting no rule;
+  - `collectAxioms`: the defaults' proofs use `propext` at most.
+
+  The off-switches are byte-identical with the options set off explicitly. One expected message in `Test/M9c2Fix.lean` changed by decision: the reason text of the instance rule. The binder still gets no rule, and the CNF and proof are the same.
+- **The measurement.** The Lean suite, 306 calls at Lean's default heartbeat limit, with every milestone 9 option off against the defaults:
+  - 107 proved at the same least N, 2 lower, 0 higher, 4 gained and **0 lost**;
+  - the defaults raise the cost of some calls that do not need them, by up to 12.6 times in heartbeats, and the suite took 2,762 s against 1,087 s.
+- **The end record:** `run_all` exit status 0, 625 min, tree `a382c40`.
+
+**SPEC.md is revised for milestone 9** in the claude.ai project (md5 `daa6db0f2677a7af0a36163b661679bd`). It covers:
+
+- the options and their defaults;
+- the proof class with milestone 9's rules;
+- the clauses each option adds (4.7), and the new literals (5.4);
+- families 12 to 15 (6.12 to 6.14), and the extensions of the bounds and the exactness argument;
+- the options' costs (7.6), and the decoder's recipes;
+- the tests and validation, and every evaluation of the milestone (9.7).
+
+Work set aside is in `LATER.md` in the claude.ai project.
+
+**Milestone 9's result.**
+
+- **Built, as options:**
+  - `↔` as equations;
+  - equality rules made per use, with three selections and exact trimming;
+  - elimination of `∨`, `∃` and `False`;
+  - induction and case analysis on simple inductive types, with listed principles and proof fields;
+  - proof by contradiction and case splits on a proposition.
+
+  Each was argued before it was built, tested against an extended reference prover, and evaluated with no stop.
+- **On by default:** `iffEq`, `rewrite` (strict selection) and `cases`. These are constructive.
+- **Off by default:** `induction`, because of its cost on goals that do not need it, and `byCases` and `byContra`, which are classical.
+- **The benchmarks of mathematical proofs:** 31 of 40, 37 of 40, 24 of 24 and 21 of 24 with every useful option.
+- **Rewriting** raised the estimated Tier B coverage from 27.9% to about 40%.
+
+**The end of milestone 9.**
+
+- **Archive.** The head of `m9`, with this amendment and the revised SPEC, is tagged `m9-data`. `m9` is then kept as an archive and takes no more commits.
+- **Merge.** The code and the reports of `m9` are merged into `main` by a true merge, so every commit that NOTES.md and the reports cite stays reachable. The kept files are:
+  - outside `eval/`, everything: the code, the tests and the four benchmarks, M9_PLAN.md, M9_DESIGN.md, NOTES.md, SPEC.md and CLAUDE.md;
+  - in each of `eval/m9a1/` to `eval/m9b2/`, `eval/m9bm/` and `eval/m9end/`, the report and the `report.py` that writes it. For `eval/m9end/`, the report is `lean_suite/SUMMARY.txt` and the two `run_all` logs;
+  - the fixtures that `Test/run_all.sh` reads.
+
+  Every other file under those directories stays only on `m9-data`. Each report regenerates there, not on `main`.
+- **Milestone 10, the last,** starts from the updated `main`, after its plan is written and accepted in the claude.ai project (6.11, 6.14).

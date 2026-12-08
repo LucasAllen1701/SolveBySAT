@@ -16,6 +16,7 @@ Both are deterministic (goals in corpus order). Run under `Test/capped.sh`.
 import Lean
 import SolveBySat
 import Test.EvalCommon
+import Test.Pin
 
 open Lean Meta SolveBySat Eval
 
@@ -193,13 +194,13 @@ def forGoals (env : Environment) (names : Std.HashMap String Name)
 
 def hcompile (H : Array Name) (g : Expr) : MetaM Json := do
   let msg := fun (e : Exception) => do return (← e.toMessageData.toString)
-  let goalOk ← try discard <| compile g #[]; pure none catch e => some <$> msg e
+  let goalOk ← try discard <| compile g #[] SolveBySat.Pin.m9Off; pure none catch e => some <$> msg e
   if let some m := goalOk then
     return Json.mkObj [("goal_rejected", jStr m)]
   let mut acc := #[]
   let mut rej := #[]
   for c in H do
-    try discard <| compile g #[c]; acc := acc.push (jStr c.toString)
+    try discard <| compile g #[c] SolveBySat.Pin.m9Off; acc := acc.push (jStr c.toString)
     catch e => rej := rej.push (Json.arr #[jStr c.toString, jStr (← msg e)])
   return Json.mkObj [("accepted", Json.arr acc), ("rejected", Json.arr rej)]
 
@@ -275,9 +276,9 @@ def inspectGoal (spec : Json) (names : Std.HashMap String Name) (withSbe : Bool)
   let heads := (← acc.get).map fun (c, k) => Json.arr #[jStr c, jStr k]
   let mut accH := #[]
   for c in H do
-    if ← (try discard <| compile g #[c]; pure true catch _ => pure false) then accH := accH.push c
+    if ← (try discard <| compile g #[c] SolveBySat.Pin.m9Off; pure true catch _ => pure false) then accH := accH.push c
   let notes ← try (do
-      let C ← compile g accH
+      let C ← compile g accH SolveBySat.Pin.m9Off
       C.notes.mapM fun m => do return jStr ((← m.toString).take 200).toString)
     catch e => pure #[jStr s!"(compile with H failed: {((← e.toMessageData.toString).take 120).toString})"]
   let mut fields : List (String × Json) := [("key", spec.getObjValD "key"), ("goal", jStr ((toString (← ppExpr g)).take 400).toString),
@@ -304,8 +305,8 @@ def forestOf (spec : Json) (names : Std.HashMap String Name) : MetaM Json := do
     pure c.1
   let mut accH := #[]
   for c in H do
-    if ← (try discard <| compile g #[c]; pure true catch _ => pure false) then accH := accH.push c
-  let C ← compile g accH
+    if ← (try discard <| compile g #[c] SolveBySat.Pin.m9Off; pure true catch _ => pure false) then accH := accH.push c
+  let C ← compile g accH SolveBySat.Pin.m9Off
   let F := C.forest
   let goals := F.goals.mapIdx fun i gp => jStr s!"g{i}: tgt {gp.tgt}  eig {gp.eig}  hyps {gp.hyps}  types {gp.tgtTypes.map fun (p, t) => s!"{p}:{t.map toString}"}"
   let cls := F.clauses.mapIdx fun i c => jStr s!"c{i} {c.name}: head {c.head}  vars {c.vars}  prems {c.prems}  local {c.localOf}  builtin {c.builtin}  data {c.dataVal.map toString}  types {c.headTypes.map fun (p, t) => s!"{p}:{t.map toString}"}"
@@ -328,8 +329,8 @@ def diag (spec : Json) (names : Std.HashMap String Name) (N : Nat) : MetaM Json 
     pure c.1
   let mut accH := #[]
   for c in H do
-    if ← (try discard <| compile g #[c]; pure true catch _ => pure false) then accH := accH.push c
-  let C ← compile g accH
+    if ← (try discard <| compile g #[c] SolveBySat.Pin.m9Off; pure true catch _ => pure false) then accH := accH.push c
+  let C ← compile g accH SolveBySat.Pin.m9Off
   let mut out := #[]
   -- milestone 7's encodings: the milestone 8 flags (on by default since 8c-1) pinned off
   for (name, F, o) in [("as run", C.forest, ({ nodeBounds := false, exclusivePairs := false } : EncodeOptions)),
@@ -388,7 +389,7 @@ partial def scanTerm (e : Expr) : StateRefT ScanSt MetaM Unit := do
 def tmplScan (H : Array Name) (g : Expr) : MetaM Json := do
   let mut acc := #[]
   for c in H do
-    if ← (try discard <| compile g #[c]; pure true catch _ => pure false) then acc := acc.push c
+    if ← (try discard <| compile g #[c] SolveBySat.Pin.m9Off; pure true catch _ => pure false) then acc := acc.push c
   let mut exprs := #[(← preprocess g)]
   for c in acc do
     let ci ← getConstInfo c

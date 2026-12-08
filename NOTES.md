@@ -3440,3 +3440,3536 @@ depth(α) ≥ d(g) and α + s(g) ≤ N, and a node with `cl(α, c)` has depth(α
   check, with the same proof node counts in each. No test needed a removed file. The code is `m8-data`'s, unchanged;
   the reports regenerate on `m8-data` (they were checked byte-identical at the end of each stage, and 8d's again by
   the owner).
+
+## Milestone 9: rewriting first, then cases and induction (M9_PLAN.md)
+
+### 9a-1: ↔ as equations (M9_PLAN 2; 27 November 2026)
+
+- **Start.** `main` at `c3086d1`, pulled; `lake build` succeeds; machine checks as at the end of milestone 8 (cgroup
+  memory controller delegated, `vm.overcommit_memory = 1`, `systemd-run --user` running, CaDiCaL 2.1.2, 7 GB RAM,
+  8 cores). Start record `eval/m9a1/run_all_start.log`: `Test/run_all.sh` exit 0 at `c3086d1` (140 min), nothing
+  edited or rebuilt in that tree while it ran. The 9a-1 work was done meanwhile in a separate worktree of `m9`.
+- **Branch and plan.** `m9` from `main`. `M9_PLAN.md` as given, md5 `6cf1b0bc3118…`, as required (`889ec1d`).
+- **Report guards** (milestone 8's hazard; `118c4cb`). Each `eval/m8*/report.py` now has a list `DATA_FILES` of the
+  data files it reads, and its `__main__` block calls `require_data()` before `main()`: if one is absent it prints
+  "the data for this report is on tag m8-data; see eval/README.md" and exits 1. `m8a`'s also checks its run
+  folder's `results.jsonl`, `sizes.jsonl` and `header.json` (the folder is an argument). Nothing else in the scripts
+  changed. The lists are exactly the files each script opened when run on `m8-data` (traced with a Python audit
+  hook on `open`).
+  - *On `m9`:* all five stop with the message, exit 1; the five reports' md5 sums are unchanged.
+  - *On an `m8-data` worktree with the guarded scripts copied in:* all five regenerate byte-identically:
+    PROBE.md `44a850dbd2b1…`, DIAG.md `97b344cade3d…`, SCALE.md `776ef317873b…`, R3SIM.md `f7b5871a9dc8…`,
+    EVAL8.md `55736ef45bf8…`, as required.
+  - `eval/README.md` and CLAUDE.md now describe the guard instead of the hazard.
+- **What is built** (M9_PLAN 2.1; `000fe68`). `SolveBySat/` changes: `Compile.lean`, `Decode.lean`, `Tactic.lean`.
+  - `CompileOptions` (new; `compile goal H (opts := {})`), with `iffEq` (default false) and the testing-only
+    `iffEqMutant`. Every existing call of `compile` passes no options, so it builds exactly the forest it built.
+  - `Split` gains `propEq` and `propEqSymm` (name suffixes `propext`, `propext_symm`). With `iffEq`, `splitPaths`
+    appends `[propEq]` and `[propEqSymm]` to the paths of every `↔` head, after its other paths, recursively, so
+    nested `↔` (in `∧` or `↔` heads, at any depth) get them too. Along such a path the head `A ↔ B` becomes
+    `@Eq.{1} Prop A B` (or `B = A`), compiled like any atom: its sides are term templates (SPEC 4.5), and each path
+    has fresh binders and its own premise goal positions (SPEC 4.2), as every split path has.
+  - `Step` gains `propEq` and `propEqSymm`: the decoder builds `@propext A B e` and
+    `@Eq.symm.{1} Prop A B (@propext A B e)`. Checked against 4.36: `propext : ∀ {a b : Prop}, (a ↔ b) → a = b`,
+    `Eq.symm : ∀ {α : Sort u_1} {a b : α}, a = b → b = a`. `Lean.levelOne`/`levelZero` are deprecated in 4.36;
+    `Level.one`/`Level.zero` are used.
+  - *Dropped paths.* An `iffEq` path of a constant of H, or of a local hypothesis of a non-root goal position, that
+    fails to compile is dropped with a note ("the ↔-as-equation path … is dropped"), restoring the compiler state, so
+    the constant's or hypothesis's other paths and its acceptance are unaffected. A root hypothesis's paths already
+    give a note each when they fail (milestone 3, amendment 2); the `iffEq` paths use that. In the 200 specs below no
+    path was dropped and no constant's acceptance changed; the only case found by hand is a root hypothesis whose
+    every path fails (tested in M9Lean).
+  - *Tactic.* Option `solve_by_sat.iffEq` (default from `CompileOptions`, false) and `(iffEq := true|false)` in the
+    call, after the optional `(nodes := N)` (fixed order; `(nodes := N)` is now `atomic`, so that `(iffEq := …)`
+    alone parses). The value parses as a node of kind `token.true`/`token.false`. Testing-only
+    `solve_by_sat.iffEqMutant`.
+  - *`verbose`* prints "iffEq: K propext paths added (G from constants of H, L from local hypotheses)" **only when
+    K > 0**. Decision: printed for every call, the line ("0 propext paths added") changed the guarded `verbose` output
+    of many existing tests whose goals have no `↔` (in M2, M3, M4Lean, M5Lean and M8C1Lean) under `-Dsolve_by_sat.iffEq=true`; with the
+    condition they pass unchanged.
+  - *Harness.* `iffEq` in `SOLVE_BY_SAT_EVAL_FLAGS` turns the compile option on for `eval_run run|sizes`, in every
+    `compile` call of a run (the goal alone, each constant alone, the whole); the harness's default stays off. A run
+    with it records `iffeq_paths` [from H, local]. New read-only `eval_run iffeq-count SPECS OUT`. The other
+    subcommands (`dimacs`, `diag`, …) compile with the options off.
+- **Tests** (M9_PLAN 2.2).
+  - *Off-switch.* `Test/m8c1_offswitch.sh` (in `run_all.sh`) builds the 54 encodings with the default options, so
+    with `iffEq` off: 54/54 byte-identical to `eval/m8b/dimacs_md5.txt` (start and end records). The Lean suite and
+    the differentials give the same answers as at `c3086d1` (below).
+  - *`Test/M9Lean.lean`* (new, in `run_all.sh` and in the three-setting suite of `Test/m8c1_lean.sh`): the six tests
+    of 2.2, each proved at N = 1 with `(iffEq := true)` and its one-node term guarded by `#print` (`propext
+    Nat.not_le`, `Eq.symm (propext Nat.not_le)`, `propext h`, `Eq.symm (propext h)`, `propext h.right`,
+    `propext (h 0)`); minimality: N = 1 is the least N, and N = 0 gives the no-proof message for each; with `iffEq`
+    off each fails with "no proof with at most 8 nodes" (the off tests set the option explicitly, so the file also
+    passes under `-Dsolve_by_sat.iffEq=true`); the option form; `(iffEq := false)` overriding the option; the default
+    is false; the `verbose` counts (6 = 2 from H + 4 local) and a root hypothesis whose paths are all dropped.
+  - *Mutation check* (`solve_by_sat.iffEqMutant`, the recipes swapped): each of the six fails with "decoder failed
+    on a satisfiable CNF (bug)", the decoder's "the head B = A of h.propext does not unify with the target A = B"
+    (and likewise for each); none produces a proof. The errors are guarded in M9Lean.
+  - *The Lean suite with `iffEq` on* (`Test/m9a1_lean.sh`, new, in `run_all.sh`): every file passes with
+    `iffEq` off and on, with the model check; decoded proofs per file the same in both (M2 6, M3 12, M4Lean 7,
+    M5Lean 8; the other files print none), with the same node counts.
+  - **A test that expects a failure now succeeds with `iffEq` on** (recorded, as asked): M8Probe's
+    "no proof with at most 3 nodes" for P4 (`Q (¬ a ≤ b) → Q (b < a)` with the probe's rules). With `iffEq` the path
+    `Nat.not_le.propext_symm` gives `(b < a) = (¬ a ≤ b)` in one node, so P4's minimal N is 3 instead of 4 (the
+    saving M9_PLAN 2.2 predicts for the N = 2 goals of 8a). P3's and P4's exact `#print` guards change too (P3's proof
+    becomes `propext Nat.not_le` instead of the probe's lemma). **The expectations are unchanged**: the three guards
+    are pinned to `iffEq` off (`set_option solve_by_sat.iffEq false in`, a no-op under the default), as 8c-1 pinned
+    exact guards to the flags off; the twins with `iffEq` on check P3 at N = 1 and P4 at N = 3, with N = 2 failing.
+    For the owner to confirm.
+  - *Differentials:* unaffected (their forests are generated directly); run in `run_all.sh`, 0 mismatches.
+- **The 8a checks** (M9_PLAN 2.2; data in `eval/m9a1/`, `eval/m9a1/CHECKS.md` from `python3 Test/m9a1_check.py
+  ../m8-data`). Inputs from an `m8-data` worktree (`Test/m9a1_setup.py`; md5 sums in `eval/m9a1/inputs.md5`;
+  milestone 7's specs from `eval/m8a/inputs/specs_full.jsonl`, checked against its `MD5SUMS`).
+  - *The count* (`eval_run iffeq-count`, milestone 7's H, `iffEq` on, `eval/m9a1/count.jsonl`): **158** `propext`
+    paths from constants of H over the 200 specs, exactly twice 8a's `probe_propext` (79), and equal to it for
+    **every** spec (0 differences); 56 specs, 77 constants. Paths from local hypotheses: **4**, all in
+    `main:B/List.find?_eq_some_iff_append/67`. No path dropped; no accepted H changed.
+  - *The 8 proofs* (`SOLVE_BY_SAT_EVAL_FLAGS=nodeBounds,exclusivePairs,iffEq python3 Test/eval_driver.py run
+    eval/m9a1/specs_8.jsonl eval/m9a1/runs8`: milestone 7's specs with the baselines off, milestone 7's limits and
+    cap, node bounds and exclusive pairs on): **all 8 proved at the expected N**, decoded and kernel-checked.
+
+    | goal | N in 8a | N expected | N | proof |
+    | --- | --- | --- | --- | --- |
+    | `B/Std.DTreeMap.Raw.mem_of_mem_union_of_not_mem_left/5` | 1 | 1 | 1 | `Std.DTreeMap.Raw.contains_eq_false_iff_not_mem.propext` |
+    | `B/BitVec.not_self_ne/2` | 1 | 1 | 1 | `ne_comm.propext` |
+    | `B/Std.TreeMap.inter_equiv_empty_comm/14` | 2 | 1 | 1 | `Bool.eq_iff_iff.propext_symm` |
+    | `B/Std.DHashMap.getKey?_eq_some_getKeyD/3` | 2 | 1 | 1 | `Std.DHashMap.contains_iff_mem.propext_symm` |
+    | `B/String.Slice.Pos.next_eq_iff/21` | 3 | 3 | 3 | `String.Slice.Pos.next_le_iff_lt.propext(fun a0@g9 => h(a0@g9))` |
+    | `B/UInt64.lt_add_one/7` | 1 | 1 | 1 | `UInt64.eq_iff_toBitVec_eq.propext` |
+    | `B/UInt64.toUInt8_le/11` | 1 | 1 | 1 | `UInt64.le_iff_toNat_le.propext` |
+    | `B/Std.TreeMap.inter_equiv_empty_comm/13` | 2 | 1 | 1 | `Bool.eq_iff_iff.propext_symm` |
+
+    The three N = 2 goals of 8a use the `R = L` path, as predicted.
+- **Surprising.**
+  - The count agrees per spec, not only in total, although 8a built its equations from the raw types with
+    `forallTelescope` (at most 6 split steps deep) and the compiler splits the preprocessed types without a depth
+    limit: no constant of these specs has an `↔` that preprocessing hides or exposes, or one deeper than 6 steps.
+  - Only one of the 200 goals has a local `↔` hypothesis.
+  - The `String.Slice` proof's `propext` path keeps its constant's premise (the `fun a0@g9 => h(a0@g9)` child): the
+    `propext` paths of a conditional `↔` lemma are conditional equations.
+- **Spec and plan.** M9_PLAN 2.1's "`(iffEq := true)` in the tactic call" needed new syntax: the tactic took only
+  `(nodes := N)`. The two arguments are in a fixed order. Nothing else in 2.1 or 2.2 was wrong for 4.36.
+- **`SolveBySat/` changes** are only those above; with `iffEq` off every forest, CNF and proof is milestone 8's.
+- **Regression (end of 9a-1):** `Test/run_all.sh` exit 0 at `4400e87` (`eval/m9a1/run_all_end.log`, 146 min; the
+  start record at `c3086d1` took 140 min): M0 902/902, M1 26/26, M4 7/7, M5 13/13, `countOnly` 44/44, M8 diagnostics
+  10/10, 41/41 and 91/91; M2, M3, M4Lean, M5Lean, M7Lean, M8Probe, M8C1Lean and M9Lean pass; the differentials with
+  `m8off`, `r1`, `r1r2` (M1 20/20, M5 10/10 each) have 0 mismatches; the exactness self-tests 13/13 and 10/10; the
+  off-switch gives 54/54 DIMACS identical to `eval/m8b/dimacs_md5.txt` with every milestone 9 option off; the Lean
+  suite (with M9Lean) passes in the three settings with the model check; the Lean suite passes with `iffEq` off and
+  on, with the model check and the same decoded proofs per file. The 8a checks pass (`eval/m9a1/CHECKS.md`).
+
+### 9a-2: equality rules made per use (M9_PLAN 3, amendment 6.1; 28 November 2026)
+
+- **Start.** `m9` at `ace4171`, pulled (up to date). `M9_PLAN.md` with amendment 6.1 and the new status line, md5
+  `94b611dae7e1…` as required (`aa3cec0`). `lake build` succeeds; machine checks as in 9a-1 (cgroup memory controller
+  delegated, `vm.overcommit_memory = 1`, `systemd-run --user`, CaDiCaL 2.1.2, 7.7 GB RAM, 8 cores). Nothing changed
+  since 9a-1's end record (`eval/m9a1/run_all_end.log`, at `4400e87`), which serves as the start record.
+- **M9_DESIGN.md** is in the claude.ai project, not on this machine: the build follows M9_PLAN 3 and 6.1, which
+  restate its 6.4 and 6.5. Where they leave something open, the choice made is recorded below.
+
+#### What is built (`998ae1e`)
+
+- **Options.** `CompileOptions.rewrite` (default false), `eqTrans` (default true, read only with `rewrite`),
+  `rewriteSymbols : Option (Array Name)` (default `none`: automatic). Tactic options `solve_by_sat.rewrite`,
+  `solve_by_sat.eqTrans`, `solve_by_sat.rewriteSymbols` (a comma list of constants; empty: automatic). Call
+  arguments after `(iffEq := b)`, in a fixed order: `(rewrite := b) (eqTrans := b) (rewriteSymbols := [c₁, …])`
+  (each `atomic`, as `(nodes := N)` is, so any subset parses; `(iffEq := b)` is now `atomic` too, which changes no
+  existing call). Testing-only options: `rewriteIneligibleMutant`, `rewriteContextMutant`, `rewriteLiberal`.
+- **Where the code is.** The pure part, the selection and the clause shapes, is `SolveBySat.Rules` at the end of
+  `Forest.lean` (with `Forest.extend`, which appends clauses to a flattened forest). The compiler's part is `addRules`
+  in `Compile.lean`; the decoder's is the `.rule k` origin in `Decode.lean`. No module was added (SPEC 3's layout).
+  8a's eligibility function moved from `Test/M8Rules.lean` to `SolveBySat.rewriteEligible`, unchanged; `M8.eligible`
+  calls it.
+- **Definitions as built.**
+  - *Term positions* of a rigid node (`Compile.computeSig`, per symbol and number of arguments; an `app` node per
+    head eigenvariable): the binders of the symbol's type, read without reduction as in 8a (`forallTelescope`), that
+    8a's `eligible` accepts and that the result type does not mention (amendment 4.1 decision 3). A symbol whose type
+    ends in a sort other than `Prop` or in a proposition has none (8a's `symKind?`). Positions past the type's
+    binders (an over-applied symbol) are not term positions. Numbered as in 8a (6.1, clarification 3): the template
+    index less the symbol's universe levels (constants) or less the head (`app`).
+  - *Context* of a node: every template argument that is not a term position (levels, types, instances, proofs,
+    arguments the result type mentions, an `app` node's head).
+  - *Rows*: a context with no variables is `ground`; one whose variables are all eigenvariables of the root is
+    `root` (the rule is a clause local to the root, `localOf = some 0`, usable at every node); one whose variables
+    all belong to one clause of H (clause and level variables) is `H` (the rule is global and polymorphic in fresh
+    copies of them, with the closure of their types). Any other context (an eigenvariable of another goal position,
+    a local hypothesis's clause variable, a mix) fits no row and gives no rule (counted, `spine_nodes_no_row`).
+  - *Per use* (M9_DESIGN 6.4): a rule's key is (kind, row, the node with its term positions blanked, position), the
+    `H` row's variables renamed in order of first occurrence; contexts are compared after `Level.normalize` (the
+    templates are built from preprocessed expressions).
+  - *Kinds*: at the root of a target atom, a **substitution** `a = b → P(…b…) → P(…a…)`; at every node below,
+    a **congruence** `a = b → f(…a…) = f(…b…)` (also for a `Prop`-valued node, such as an `Eq` or an `LE.le` inside
+    a term: an equation at `Prop`). The other term positions are quantified (`x_j`), the context fixed.
+  - *Strict selection* (M9_DESIGN 6.5). Sources: every clause that is not built in and not a data clause whose head
+    is an `Eq` atom (H, local hypotheses, `propext` paths). Source symbols: the symbols of the sources' rigid sides;
+    **an eigenvariable is rigid** (`eig:<name>`; it is fixed in the proof), a clause variable is not. (With
+    eigenvariables left out, the root test of 3.2, whose only source is `h : x = y`, gets no rule.) Terms of interest:
+    every target atom that is not a data position (from the atom itself) and each source's two sides. On each, the
+    path from its root down to every rigid occurrence of a source symbol (the occurrence itself excluded) is a spine;
+    every node on it gets a rule at the position leading down; a spine that passes a non-term position (a type, an
+    instance, a binder, a projection) gives none (counted, `spines_broken`). Rules are deduplicated by key, in order
+    of first occurrence. `rewriteSymbols` replaces the source symbols only.
+  - *The liberal variant* (counted): every term position of every node of every atom (non-data targets and the heads
+    of non-built-in, non-data clauses), as above. Its extra rules are the liberal keys that are not strict; only
+    substitution and congruence keys are counted (the core it would add follows from rules that are not built).
+  - *The equality core* (6.1, clarification 1): after the rules are compiled, one `refl`, `symm` and (with
+    `eqTrans`) `trans` per (level, type) of every `Eq` atom that is a target (rule premises included), a source's
+    head, or a congruence rule's head, keyed and rowed like the rules. A kind is left out if H has the constant
+    (`Eq.refl`, `Eq.symm`, `Eq.trans`). (So H's polymorphic `Eq.symm`, whose head is an `Eq` atom over H variables,
+    is a source and gives a `refl` and `trans` in the `H` row: tested in M9Lean.)
+  - *Names*: `rw.<symbol>.<kind>.<8a position>@<row>#<index>`, `rw.Eq.<kind>@<row>#<index>`.
+- **Construction** (`addRules`). The compiler records, with `rewrite` on, every rigid node of every atom with its
+  local context, and the term positions of each symbol (`CState.nodes`, `sigs`); nothing is recorded with it off.
+  After the forest is compiled, `Rules.select` runs on it, and for each selected rule:
+  - the statement `∀ ctx a b xs, a = b → …` and the proof (`congrArg`, and `Eq.mpr` of it for a substitution;
+    `Eq.refl`, `Eq.symm`, `Eq.trans` for the core; all checked against 4.36) are built in the occurrence's local
+    context; the position's type is the symbol's binder type there (`instantiateForall`, preprocessed);
+  - **the static motive check**: the motive `fun y => f(…y…)`, with the other term positions as placeholders, and
+    the proof are type-checked (`Meta.check`) and the proof's type must be the statement; on failure the rule is
+    dropped with a note ("dropped by the static motive check");
+  - the statement is compiled as a clause, global or local to the root (`compileClauseAlong`, origin `.rule k`); a
+    statement that cannot be compiled is dropped with a note;
+  - **the shape check**: the compiled clause's head and premise targets must equal `Rules.mkRule`'s (or
+    `mkCore`'s) up to a renaming of variables, with the same locality, or the compiler stops with an internal error
+    (a bug, not an outcome). It found one bug while building (below).
+  No declaration is added. With `rewrite` off the forest, CNF and proof are milestone 8's (54/54 below).
+- **Decoder.** A `.rule k` node applies the stored proof (at fresh level metavariables; for a rule local to the
+  root, applied to the root node's free variables) with the stored statement. Two additions, both for rule nodes
+  only: (1) before `isDefEq`, the head is matched against the target syntactically, application by application
+  (`synMatch`): `isDefEq` solved `Nat.succ ?a =?= Nat.succ (a + 0)` by `?a := a` (Nat offset arithmetic), a
+  defeq but different assignment, after which the child `Nat.add_zero` no longer fitted `a = a` (the first test of a
+  congruence failed with "decoder failed on a satisfiable CNF"); (2) the proof's type must be the clause's statement,
+  or the node fails (the context mutation's catch, below).
+- **`verbose`** prints "rewrite: K rules (subst: ground n, …; congr: …)" and one line per rule (its clause), only
+  when K > 0; dropped rules are reported among the notes.
+- **The harness.** `rewrite` and `noEqTrans` in `SOLVE_BY_SAT_EVAL_FLAGS` (the harness's default stays off).
+  Constants are accepted with `rewrite` off (a rule never rejects a constant; the whole is compiled with it). A run
+  records the rules made by kind and row (`rules`), the liberal extras, the rules dropped, the sources and symbols,
+  and, when proved, `rules_used` and `rules_used_by`. An internal error of the rules is a stop (exit 3). New:
+  `eval_run rules9a` (the rules per spec, strict and liberal) and `sizes9a` (3.3's counts); `eval_run diag` takes the
+  settings `rw` and `rwnt`, and M8Diag's M3 is split by whether a pair involves a rule's object (only when asked,
+  so milestone 8's outputs are unchanged).
+
+#### Tests (M9_PLAN 3.2, 6.1 clarification 4)
+
+- **Off-switch**: `Test/m8c1_offswitch.sh` with every milestone 9 option off: 54/54 DIMACS byte-identical
+  (`eval/m9a2/offswitch.log`).
+- **`Test/M9Lean.lean`** (9a-2 section): each test proved at its least N, N − 1 failing, `#print` guarding the term,
+  and failing with "no proof with at most 8 nodes" when `rewrite` is off:
+  - `Q (¬ a ≤ b) → Q (b < a)` with `iffEq` and `rewrite`: N = 3, `Eq.mpr (congrArg Q …)` of `Nat.not_le`'s `R = L`
+    path; the substitution is at an `app` atom (`Q` an eigenvariable, 6.1 clarification 2), local to the root;
+  - `Nat.succ (a + 0) = Nat.succ a` from `Nat.add_zero`: N = 2, `congrArg Nat.succ`;
+  - the chain `f a = f c` from `a = b`, `b = c` (`f : Nat → Int`): N = 4 with `Eq.trans` at `Nat`; with
+    `eqTrans := false` no proof at N = 4 (at N = 5 one exists: the substitution rule of `Eq` at `Int`, made for the
+    target, chains two congruences). **An `Eq` substitution rule at type τ is `Eq.trans` at τ**, so the chain that
+    needs `Eq.trans` must need it at a type where the target makes no `Eq` rule: hence `Nat → Int`;
+  - `∀ {α} [Add α] (x y : α), x = y → x + x = y + x`: N = 2, the congruence of `HAdd.hAdd` at position 4 over the
+    root's `α` and instance, a clause local to the root;
+  - `P a` from `a = b` and `P b` (an `app` atom, 6.1 clarification 2): N = 3;
+  - the option form, `(rewrite := false)` overriding the option, the defaults, the `verbose` report (and no line
+    when there is no rule), H's `Eq.symm` left as it is.
+- **The static check**. As built, a rule at a term position always has a type-correct motive: the positions whose
+  replacement breaks typing (a later binder or the result depends on them) are exactly those eligibility excludes.
+  So no natural input makes the motive check fail. The test of "a rule the static check drops" is a rule whose
+  statement cannot be compiled: the substitution at a position of `And` (its premise `b ∧ x0` has clause-variable
+  components, SPEC 4.5), dropped with a note. **For the owner** (below).
+- **Mutation checks** (M9_PLAN 3.2):
+  - *Ineligible positions* (`rewriteIneligibleMutant`; with `rewriteSymbols := [Nat]`, `Nat` occurs at type
+    positions): the rules at type positions (`Eq`'s 0, `HAdd.hAdd`'s 0, 1, 2, `instHAdd`'s 0, `OfNat.ofNat`'s 0) are
+    all dropped by the static motive check ("Application type mismatch"). The rule at `HAdd.hAdd`'s position 3 (the
+    instance) is **kept**: replacing an instance by another of the same type is type-correct; only eligibility
+    excludes instance positions. **For the owner** (below).
+  - *Wrong context* (`rewriteContextMutant`: a rule's proof taken from a rule of the same kind, symbol and position
+    in another context, after the static check): the congruence of `HAdd.hAdd` at `α` gets the proof made at `Nat`;
+    the decoder's check (2) stops it ("the proof of the rule … does not prove its statement"); no proof. Without that
+    check the mismatch reaches `Meta.check` / the kernel, after a long `isDefEq` (a heartbeat timeout in the first
+    version of the test).
+  - *Selection dropped* (`rewriteLiberal`): below, in the Lean suite and the differentials.
+- **Differentials** (`Test/M9Diff.lean`, `test_m9diff 600 4`, in `run_all.sh`): random forests with equation
+  sources (global and local), `g(κ, ·)`/`Q(κ, ·)` with κ a constant, a root eigenvariable or an H clause variable
+  (so all three rows occur), an `app` atom, and the rules made by `Rules.select`, `mkRule`, `selectCore`, `mkCore`
+  (a fixed typing oracle), appended with `Forest.extend`; encoder against `Reference` at N = 1 to 5: 600 forests
+  (593 with rules, 4,902 rules), 3,000 comparisons, 773 provable, **430 proofs use a generated rule, 0 mismatches**.
+  Selection dropped (200 forests): 1,000 comparisons, **0 proofs lost**, 12 gained, 0 mismatches
+  (`eval/m9a2/diff.log`). `Forest.extend` also lists a local clause in its goal position's `hyps`, which
+  `Reference` reads (the encoder reads `localOf`); the compiler does not, so skeletons render as before.
+- **The Lean suite** (`Test/m9a2_lean.sh`, in `run_all.sh`, with the model check): `off` (rewrite and iffEq off),
+  `on` (both on), `liberal` (both on, selection dropped); `Test/m9a2_classify.py` classifies each guard that
+  differs. `off`: all 8 files pass unchanged. `on`: 1 file unchanged, 7 differ, 16 guards differ in messages only (the `verbose` rule lines, CNF sizes), 4 expected failures became proofs, **0 proofs lost, 0 new decoder or internal errors, 0 unguarded errors**. `liberal`: 8 files differ, 52 guards in messages only, 6 expected failures became proofs, 0 lost, 0 bug, 0 unguarded. Decoded proofs per file are never fewer (M2: off 6, on 10, liberal 10; the others equal) (`eval/m9a2/lean_suite.log`, `lean_classify.log`).
+  - **Expected failures that became proofs** (recorded; expectations unchanged; for the owner): M2's two
+    `(1 : Nat) = 1` tests (lines 102 and 117: `rw.Eq.refl@ground` in one node, where the hypothesis gives no clause);
+    M7Lean's R2a and R2b at N = 3 (lines 126 and 134: `Nat.succ_ne_self x (Eq.symm a)` through the `symm` rule at
+    `Nat`, where milestone 7 needed `Ne.symm` and 4 nodes).
+
+#### The 11 proofs of 8a (M9_PLAN 3.2)
+
+- Milestone 7's spec of each (`eval/m9a2/specs_11.jsonl`, `Test/m9a2_setup.py`; 8a's rules checked against
+  `probe_extra_used`), `iffEq` and `rewrite` on (`eval_run rules9a` → `eval/m9a2/rules_11.jsonl`).
+- **14 of the 17 rules** (kind, symbol, 8a position) the 11 proofs used have a strict rule of the same kind, symbol and
+  position. The 3 that do not, in 2 proofs, have the same reason: **the equation used has a variable on the side that
+  matches**, so no source symbol occurs where the rule is needed:
+  - `A/Int.le_of_add_le_add_left` (`LE.le` substitution at 2 and 3): 8a rewrote `b ≤ c` with
+    `Eq.symm (Int.neg_add_cancel_left)`, i.e. `b` into `-a + (a + b)`; the equation's sides are `-a + (a + b)`
+    (symbol `HAdd.hAdd`, which the target does not contain) and the clause variable `b`;
+  - `B/Option.choice_eq_some/9` (`Option.some` congruence at 1): 8a used `Subsingleton.elim : a = b`, both sides
+    clause variables.
+  Both are liberal candidates.
+- **The runs** at 8a's N (`eval/m9a2/runs11/`, the N loop 1 to 8a's N, milestone 7's limits, R1 and R2 on):
+  **9 of 11 proved at 8a's N**, each using generated rules; the two above have no proof ≤ their 8a N.
+
+#### Deviations, and points for the owner
+
+1. **The static motive check never fails on a natural rule** (3.1, 3.2 "one where the static motive check drops a
+   rule"). With 8a's eligibility, a rule at a term position always has a type-correct motive. The positions where
+   replacing the argument breaks typing are those that a later binder or the result type mentions, and eligibility
+   excludes exactly those. The check is built and runs on every rule, and every corpus rule passes it (3.3 below).
+   The Lean test of a drop is therefore the closest one that exists: a rule whose *statement* cannot be compiled
+   (substitution at an `And` position), dropped with a note. The motive check itself is tested by the mutation.
+2. **Instance positions** (3.2, the ineligible-position mutation). The motive check catches rules at type positions
+   and dependent positions. It cannot catch a rule at an instance position: replacing an instance by another term of
+   the same class type is type-correct, so the rule is sound, and only eligibility excludes it. The test guards both
+   facts. The closest check to "must be caught by the static motive check" is "a rule at a position excluded for a
+   typing reason (a type, or a position another binder or the result mentions) must be caught", and that is what
+   passes.
+3. **The wrong-context mutation is caught by the decoder**, by its new check that a rule's proof proves the clause
+   it was compiled from. The plan names the kernel or a differential mismatch. The differentials cannot see a
+   context error, because their forests have no proofs. Without the new check, the mismatch reaches `Meta.check` and
+   the kernel only after a long `isDefEq`.
+4. **Eigenvariables count as source symbols.** They are rigid, so the root-row test of 3.2 can get a rule. This
+   makes the strict selection larger than one that takes constants only.
+5. **Kinds by place.** The plan says "substitution and congruence". As built, a target atom's own symbol gets
+   substitution and every node below it gets congruence, including `Prop`-valued nodes (an `Eq` or `LE.le` inside a
+   term gives an equation at `Prop`). A substitution rule of `Eq` at type τ is `Eq.trans` at τ, so `eqTrans := false`
+   removes transitivity only at types where no target makes an `Eq` rule. The chain test was chosen so that the
+   chain needs `Eq.trans` at such a type.
+6. **The measurement's settings** (3.3, 6.1 clarification 5). `none` recounts all 400 points (with 8a's rules as
+   lemmas, and without rules). `rw` and `rwnt` are measured on each goal's point without rules (milestone 7's H),
+   since 8a's rules and 9a-2's rules are alternatives. The comparison "against 8a's rules" pairs each goal's `rw` count
+   with 8c-1's count for the same goal with 8a's rules.
+7. **The liberal count** covers substitution and congruence keys only (3.3, "the number of rules the liberal variant
+   would generate"). The core it would add depends on rules that are not built.
+8. **The decoder's syntactic match for rule nodes** (`synMatch`) is new decoder behaviour. It applies only to `.rule`
+   nodes, so with `rewrite` off nothing changes.
+9. **The tests whose expected failure becomes a proof** (with `rewrite` on: M2 102 and 117, M7Lean 126 and 134; with
+   selection dropped also M9Lean 345 and 383). Their expectations are unchanged, as instructed.
+10. **M9_DESIGN.md** was not available here (point 4 and point 5 may differ from its wording).
+
+#### The measurement (M9_PLAN 3.3, 6.1 clarification 5; `eval/m9a2/RULES.md`)
+
+- Pilot and projection: `eval/m9a2/pilot/PROJECTION.md` (about 10 h, under the 24 h bound, so no reduction was
+  proposed). Run detached (`Test/m9a2_full.sh`, `eval/m9a2/full_driver.log`), `STATUS.md` pushed as it went. Wall time:
+  sizes N = 5 0.79 h, N = 10 5.36 h, then the diagnostics `rw` and `rwnt` at N = 5. No crash, memout or stop.
+- **Consistency:** the recount with `rewrite` off equals 8c-1's r1r2 counts (clauses, variables, every family, early
+  exit) at **400 of 400 points**, at N = 5 and at N = 10.
+- Pooled clauses over the 200 goals (N = 5 / N = 10): no rules 233 M / 1,886 M; 8a's rules as lemmas 1,199 M / 8,784 M;
+  `rw` 1,039 M / 7,757 M (0.867 / 0.883 of 8a's); `rwnt` 910 M / 6,775 M (0.759 / 0.771). Per goal, the median ratio to
+  8a's rules is 0.43 / 0.38 (`rw`) and 0.37 / 0.33 (`rwnt`); 151 / 153 (`rw`) and 155 / 157 (`rwnt`) of 200 goals are
+  smaller than with 8a's rules. Against no rules, `rw` is 4.46 / 4.11 times larger pooled (median per goal 4.62 / 4.80).
+- Families: with `rw`, groundness (8) falls from 39.4 % of the clauses (8a's rules) to 23.3 % at N = 5, and
+  decomposition (5) rises from 57.7 % to 73.6 %. Early exits: 13 points without rules, 1 with 8a's rules, 1 with `rw`.
+- Rules made (`rw`): 2,352 over 200 goals (median 11 per goal); substitution 410, congruence 537, refl 553, symm 515,
+  trans 337; rows ground 1,499, root 344, H 509. `rwnt` has 2,015 (no trans). The liberal variant would add 2,900
+  substitution and congruence rules (median 12 per goal). 41 rules dropped at 23 goals, **0 by the static motive
+  check**, 41 because the statement could not be compiled (a clause variable as head symbol: 40; not first order: 1).
+  265 spines pass a non-term position; 0 spine nodes have a context that fits no row.
+- Level-symbol share of decomposition (M3, N = 5, 187 goals): no rules 11.7 %, 8a's rules 38.3 %, `rw` 18.6 %, `rwnt`
+  16.6 %; pairs that involve a rule's object are 60.4 % (`rw`) and 55.5 % (`rwnt`) of the decomposition clauses, of
+  which level pairs 14.3 % and 11.8 %. The M3 recount equals the encoder in every setting.
+- `report.py` writes `RULES.md` from the data files only (it stops with a message naming the missing file if one is
+  absent); it regenerates byte-identically, twice and under `PYTHONHASHSEED` 1 and 12345 (md5 `3a647fe39ad7…`).
+
+#### Surprising
+
+- **`isDefEq` solves rule premises by offset arithmetic.** On `Nat.succ (a + 0) = Nat.succ a` the decoder's `isDefEq`
+  assigned the rule's metavariable through `Nat` literal/offset unification, so the instantiated proof did not match the
+  clause. Hence `synMatch` before `isDefEq` for rule nodes (deviation 8).
+- **The shape check found a compiler bug at once.** The rule statements were first compiled after the atom's level
+  map had been restored, so level parameters became constants; `Rules.mkRule` disagreed and M7Lean stopped with the
+  internal error. Fixed by recording each atom's level map with its location.
+- **A substitution rule of `Eq` is transitivity** at that type, so `eqTrans := false` removes fewer rules than
+  expected (deviation 5): `rwnt` has 337 fewer rules than `rw`, but its CNF is 12 % smaller than `rw`'s.
+- **Rules make the CNF larger than no rules, and smaller than 8a's rules**: 4.5 times the clauses of milestone 7's H
+  at N = 5, 0.87 times those of 8a's rules (pooled; median per goal 0.43). The growth is in decomposition, not in
+  groundness, unlike 8a's rules.
+- **The first context-mutation test hit a heartbeat timeout**, because its goal's CNF had 1.7 M clauses; the decoder
+  check that a rule's proof proves its clause now catches it at once (deviation 3).
+
+- **Regression (end of 9a-2):** `Test/run_all.sh` exit 0 at `699e14b` (`eval/m9a2/run_all_end.log`, 242 min; the start
+  record is 9a-1's end record at `4400e87`, 146 min; the difference is the new 9a-2 tests): M0 902/902, M1 26/26, M4 7/7,
+  M5 13/13, `countOnly` 44/44, M8 diagnostics 10/10, 41/41 and 91/91; the differentials with `m8off`, `r1`, `r1r2` (M1
+  20/20, M5 10/10 each) have 0 mismatches; the exactness self-tests 13/13 and 10/10; the off-switch gives 54/54 DIMACS
+  identical to `eval/m8b/dimacs_md5.txt`; the Lean suite passes in the three settings and with `iffEq` off and on, with
+  the model check; the differentials with rules have 0 mismatches (3,000 comparisons, 430 proofs using a rule) and
+  selection dropped loses no proof; the Lean suite with `rewrite` off passes and with `rewrite` on and selection dropped
+  has 0 proofs lost, 0 new decoder or internal errors and 0 unguarded errors (4 and 6 expected failures became proofs,
+  recorded above).
+
+### 9a-3: evaluation (M9_PLAN 4, amendment 6.2; 28 November 2026)
+
+#### Start
+
+- `git pull` on `m9` (nothing new); `lake build` and the harness executables rebuilt; the machine checks of CLAUDE.md
+  pass (cgroup v2 with the memory controller delegated, `vm.overcommit_memory = 1`, 7 GB RAM, 8 CPUs). No file of
+  `SolveBySat/`, `Test/` or `lakefile.toml` changed since 9a-2's end record (`eval/m9a2/run_all_end.log`, at `699e14b`),
+  which serves as the start record.
+- `M9_PLAN.md`: amendment 6.2 and the new status line, md5 `c201768016958081fabe570d1bf30e71` as given (`58f98f4`).
+- `M9_DESIGN.md` at the root, md5 `b5b51b883c318f4a955dda8f75a04dbf` as given (`5357a81`).
+
+#### M9_DESIGN.md against what 9a-1 and 9a-2 built
+
+Read in full. Beyond the deviations accepted in 6.2, decision 1, what is built differs from the note in two
+places (the code is unchanged, as instructed):
+
+1. **Who builds a rule's proof term** (6.2: "the decoder builds each proof term directly, with `congrArg`, `Eq.mpr`
+   and `propext`"). For a rule of 9a-2 the compiler (`addRules`) builds the proof once, with `congrArg` and `Eq.mpr`
+   (or `Eq.refl`/`Eq.symm`/`Eq.trans` for the core), checks it statically, and stores it with the rule
+   (`RuleInfo.proof`); the decoder applies the stored term to the node's arguments. The terms are those the note
+   describes, and no declaration is generated. The `propext` paths of 9a-1 are built by the decoder from their
+   recipes, as the note says.
+2. **`verbose` gives no reason per rule** (6.2: "`verbose` lists the rules generated and the reason for each"). It
+   lists every rule with its name (symbol, kind, 8a position, row) and its clause, and the counts by kind and row, but
+   not the source or spine that selected it.
+
+Also as built, consistent with the note but more specific than it: the equality core (6.4, "`Eq.refl`, `Eq.symm` and
+`Eq.trans` as built-in clauses") is made per use too, one per (level, type) of an `Eq` atom of a target, a source head
+or a congruence head, in the row of that occurrence.
+
+#### Inputs, sample and specs (M9_PLAN 4.1, 4.2)
+
+- `eval/m9a3/inputs/` holds byte copies of the inputs, one file per tag and path (`m8-data__m8a__specs.jsonl` is
+  `m8-data:eval/m8a/specs.jsonl`), with md5 sums in `eval/m9a3/inputs.md5`. The pinned ones match:
+  `population.jsonl` `69230cf4…`, milestone 7's `final/results.jsonl` `944cc58e…`. Added to the list of the prompt:
+  `m8-data:eval/m8c1/sizes_N5/results.jsonl` (`93f029f8…`), for group 1's sizes against 8c-1's.
+- `Test/m9a3_setup.py` writes `sample.tsv`, `specs.jsonl`, `expect.jsonl` and `setup.txt`, and stops (exit 5) on any
+  failed check. **The checks pass:**
+  - the group populations are 846, 472 and 878;
+  - `sample.tsv` has md5 `b311e0be3034d3e1f139135cebbb9c76`, and its first keys are as given.
+- Group 3's population: 976 main-run proofs in milestone 7, less 8a's 50 controls and 8d's 50 proved controls. Two
+  goals are in both control sets, so 878 remain, as the plan says.
+- **`specs.jsonl`** (md5 `df207d0b…`) has 400 specs: group 1 in 8a's spec order, then the sample. Each is milestone
+  7's spec of the goal (`m7-data:eval/specs_full.jsonl`) with `baselines` false and a `group` field, which the harness
+  ignores.
+- **Group 1's 8c-1 proofs:** 71, of which **48 have an empty `probe_extra_used`**, as your count says. These are 48 of
+  8a's 50 controls; no rewriting goal is among them. The other 23 used the probe's rules, and are the list of 4.4.
+
+#### Harness (9a-3)
+
+- **`eval_run`:** a proof's record also has `propext_used`, its nodes on an `iffEq` path, and `propext_used_by`
+  (`H` / `local`). Both are written when `rewrite` or `iffEq` is on. Nothing else in `eval_run` changed, and
+  `SolveBySat/` is unchanged.
+- **The stop rules of 4.4** are in `Test/eval_driver.py`, active when `SOLVE_BY_SAT_EVAL_M9A3=eval/m9a3/expect.jsonl`
+  is set:
+  - `m9a3_stop` checks every new result while the shard runs, and also the crash records the driver writes;
+  - on a stop it kills the shard, drops the unfinished marker (that goal reruns on resume), records the stop in
+    `driver.jsonl` and exits with **10**;
+  - a decoder failure also stops through the shard's exit 3.
+- **The lost-proof rule, as built,** is stricter than "the run ends within every limit without a proof at or below
+  its earlier N". It fires on any certificate that there is no proof at or below the earlier N `Ne`:
+  - UNSAT or the early exit at some N ≥ `Ne`, even if a timeout follows;
+  - no proof up to Nmax;
+  - a proof only above `Ne`;
+  - a crash record whose run passed `Ne` (`last_N > Ne`).
+
+  A run that hits a limit before `Ne` is not a stop. Adding clauses cannot remove a proof, so each of these cases
+  contradicts the earlier proof. A run that ends at a limit after `Ne` is treated as a stop, not as a limit.
+- **The exactness rule** (groups 2 and 3) is as written: a proof that has empty `rules_used` and `propext_used` = 0, at
+  an N in milestone 7's UNSAT set. That set is read as 8d's `reference_of` reads it: the UNSAT rows, plus every N below
+  `last_N` for a crash or a timeout without rows.
+- **The test** is `Test/m9a3_stopcheck.sh`, in `run_all.sh`:
+  - `eval_driver.py m9a3-selftest` runs 19 hand-made cases: a decoder failure; five lost-proof cases; two exactness
+    cases; a goal missing from the expectations; and ten agreements, including a group 1 goal with the probe's rules
+    that is not proved, which is listed and is not a stop;
+  - one real run through the driver, with a control goal proved at N = 2: it exits 0 with its true expectation, and
+    exits 10 with a hand-made expectation that says the earlier proof is at N = 1.
+- **`Test/m9a3_run.py`:**
+  - `runs pilot|full` calls the driver with `SOLVE_BY_SAT_EVAL_FLAGS=nodeBounds,exclusivePairs,iffEq,rewrite`
+    (`eqTrans` at its default, on), the expectations, and the driver's defaults, which are milestone 7's limits:
+    solver 20 s, N loop 120 s, watchdog 300 s, a 2.5 GB cap, shards of 50, one at a time, N from 1 to 10;
+  - `sizes` runs `eval_run sizes9a` in setting `rw`, at N = 5 and at each run's last N: the proof's N, 10 for no
+    proof, the last N attempted for a timeout or memout, and `last_N` for a crash. It runs after the runs, in its
+    own capped processes (chunks of 20 runs of the same N, one process at a time, as in 9a-2), and a killed process
+    is recorded as `memout` or `crash`;
+  - `rules` runs `eval_run rules9a` (the strict rules with kind, symbol, 8a position and row, plus the liberal keys)
+    for the explanations of 4.4;
+  - `Test/m9a3_full.sh` runs all of it detached and publishes `eval/m9a3` (`STATUS.md` included) after every shard
+    and chunk.
+
+#### Pilot and projection (M9_PLAN 4.5)
+
+- The pilot: the first 10 specs of group 1 and the top 5 of each fresh group, 25 runs in 552 s, then their sizes in
+  179 s. No stop. Outcomes: proved 10, timeout 6, crash (OOM) 5, no proof ≤ 10 4.
+- Projection (`eval/m9a3/pilot/PROJECTION.md`): 7.34 h of runs and 0.79 h of sizes, **8.1 h**, under the bound of about
+  24 h, so the full run started without a reduction (`setsid nohup Test/m9a3_full.sh`).
+- **The pilot's runs count.** Their header has code `1b92fad`, not dirty. Between the pilot and the full run only
+  `Test/m9a3_run.py` (the `rules` command) and `Test/m9a3_full.sh` changed; `eval_run` and `eval_driver.py` did not.
+  The full run resumed past the pilot's 25 runs.
+
+#### Results (`eval/m9a3/EVAL9A.md`)
+
+- **The full run**: 400 of 400 runs, 2.53 h of driver time over 2 sessions (pilot and full), then the sizes (N = 5:
+  1,527 s; last N: 1,245 s) and the rules (seconds). It finished at 21:37 on 28 November, with **no stop** and **no
+  decoder failure**. `report.py` writes `EVAL9A.md` byte-identically twice and under `PYTHONHASHSEED` 1 and 12345 (md5
+  `02bc53eb5781537e99568fb8ac339200`).
+- Outcomes over the 400: proved 193, timeout 111, crash 70 (all OOM in the SAT phase), no proof ≤ 10 26.
+- **Group 1** (8a's 200 specs, against 8c-1's rerun with the probe's rules as lemmas):
+  - Tier B 38 proved (8c-1: 16), Tier A 7 (8c-1: 5), controls 49 (8c-1: 50).
+  - Of 8c-1's 71 proofs, 68 are proved again: 65 at the same N (corrected in 9a-4) and 3 at a lower N (from 2 to 1, all through a `propext`
+    path, which is part of a clause in 9a-1 and not a node of its own). One Tier B goal now times out, one Tier A goal
+    has no proof ≤ 10, and one control crashes (below).
+  - Clauses at N = 5, over the 200 goals: pooled 1.20 × 10⁹ in 8c-1 against 1.04 × 10⁹ in 9a-3 (ratio 0.867); per
+    goal the median ratio is 0.43 [0.20, 0.95], and 151 of 200 are smaller in 9a-3.
+- **Group 2** (fresh rewriting goals, all unproved in milestone 7): Tier B 41 of 100 proved (Wilson 95% [0.319,
+  0.508], applied to 846: 347 [270, 430]); Tier A 8 of 50 ([0.083, 0.285], applied to 472: 76 [39, 135]). Of the 49
+  proofs, 46 are of goals milestone 7 certified as "no proof ≤ 10", and 3 of goals it crashed on.
+- **Group 3** (fresh controls): 50 of 50 proved, each at milestone 7's N, none using a rule.
+- **Exactness**: 49 proofs (all in group 2) are at an N where milestone 7's answer was UNSAT; every one uses a
+  generated rule or a `propext` path.
+- **The rules in the 193 proofs** (nodes): congruence 93, substitution 24, `Eq.symm` 6, `Eq.trans` 5, `Eq.refl` 3;
+  row ground 107, root 13, H 11; and 19 nodes on a `propext` path from H (none from a local hypothesis). 97 proofs
+  use no rule (all controls); the most common kind sets are congruence alone (46) and `propext` alone (13).
+
+#### Surprising
+
+1. **The pilot overestimated the run by a factor of 3** (7.34 h projected, 2.53 h taken). The projection counted
+   a crash as the 300 s watchdog; the 70 crashes of the full run are all OOM kills by the cap, after 45.7 s on average
+   (at most 84.5 s). The other 330 runs took 17.6 s on average.
+2. **CNFs are smaller with rules made per use than with 8a's rules as lemmas** for 151 of 200 group 1 goals at N = 5,
+   although 9a-3 also has the `propext` paths and the equality core. The largest ratio is 8.1×, for a control
+   (`List.modify_id/6`, proved at N = 1 in both).
+3. **A control is lost to memory.** `main:B/Int8.lt_of_le_of_ne/0` (8a's control, proved at N = 8 in 8c-1) is killed
+   by the cap (OOM) in the SAT phase at N = 8 after 51 s. Its CNF at N = 8 has 13.8 × 10⁶ clauses (at N = 5, 2.61 ×
+   10⁶, 3.4× 8c-1's). This is not a stop: 4.4's lost-proof rule is for a run that "ends within every limit", and this
+   run ended at the cap before an answer at N = 8.
+4. Three goals are proved at a **lower N** than in 8c-1 (2 → 1), each through a `propext` path that 8c-1 needed as a
+   separate rule node.
+5. The rules that 9a-3 makes but no proof uses dominate: 3,358 strict rules over the 330 runs that compiled them
+   (median 10 per run), for 131 rule nodes in proofs.
+
+#### The list of 4.4: group 1 goals that 8c-1 proved with the probe's rules
+
+23 goals. 21 are proved again by 9a-3, 18 at 8c-1's N and 3 at a lower N. **Two are not proved, both for
+"selection"**: 9a-3 does not make a rule of the same kind, symbol and position that the 8c-1 proof used.
+
+- `main:B/Option.choice_eq_some/9` (Tier B; 8c-1 proved at N = 3; 9a-3 timeout): 8c-1's proof used
+  `_probe.Option.some.congr.«1»`, a congruence rule on argument 1 of `Option.some`. 9a-3 makes no `Option.some`
+  congruence rule for this goal (`eval/m9a3/rules.jsonl`). The reason is the one 9a-2 found ("The 11 proofs of
+  8a"): 8a used `Subsingleton.elim : a = b`, whose sides are both clause variables, so no source symbol occurs where
+  the rule is needed. It is a liberal candidate.
+- `main:A/Int.le_of_add_le_add_left` (Tier A; 8c-1 proved at N = 8; 9a-3 no proof ≤ 10): 8c-1's proof used
+  `_probe.LE.le.subst.«2»` and `_probe.LE.le.subst.«3»`, substitution into either side of `≤`. 9a-3 makes neither
+  (`eval/m9a3/rules.jsonl`); the `Eq.symm` the proof also used is made. The reason is the one 9a-2 found: 8a rewrote
+  `b` into `-a + (a + b)` with `Eq.symm (Int.neg_add_cancel_left)`, an equation with a variable on the side that
+  matches (`b`) and a symbol the target does not contain on the other. It is a liberal candidate.
+
+No goal falls in the other classes (equality core, `propext` path, limit, context).
+
+Regression: `Test/run_all.sh` exit 0 at `58a5d66` (milestones 0 to 9a-3, the 9a-3 stop rules included; 0 FAIL lines),
+228 min (21:40 to 01:28), `eval/m9a3/run_all_end.log`.
+
+### 9a-4: trimming that keeps every proof (M9_PLAN 6.3; 29 November 2026)
+
+Start record: 9a-3's end record (`eval/m9a3/run_all_end.log`, `Test/run_all.sh` exit 0 at `58a5d66`). Since then
+only `d9fecf7` (documents and data), so it was not rerun. Machine checks of CLAUDE.md: cgroup v2 with `memory`
+delegated, `vm.overcommit_memory = 1`, 7.6 GB RAM, 8 cores, toolchain 4.36.0; `lake build` clean. M9_PLAN.md has md5
+`aa4d0045…` after the 6.3 edit, and M9_DESIGN.md (the owner's revised copy) `031d5214…`.
+
+#### The argument, checked against the encoding (written before building)
+
+**Definitions.** Let R be a generated rule (a clause with origin `.rule`) and B another clause of the forest. B
+**covers** R under σ and a bijection π of premise indices when:
+
+1. *Shape.* σ maps the clause variables of B (term and level) to terms over R's clause frame, is the identity on every
+   other variable, and gives σ(head B) = head R and σ(tgt(prem_i B)) = tgt(prem_π(i) R) for every i. The two clauses
+   have the same number of premises.
+2. *Determined.* Every variable of B occurs in B's head or in a premise target (a variable that occurs only in a type
+   does not count).
+3. *Values.* Each σ(x) is a variable of R's clause frame (a clause variable of R or, for R local to the root, a root
+   eigenvariable), or a ground term. A level variable goes to a level variable or a ground level, a term variable to
+   a term variable or a ground term that is term-kind (not a level, not `⟨proof⟩`, not open).
+4. *Ground values occur.* A ground σ(x) occurs as a subterm of an atom (a target or a head) of a clause or goal
+   position that is not a generated rule or a rule's premise: it is a candidate of 6.8 in the trimmed forest.
+5. *Types.* For each term variable x of B with a known type T_B(x): σ(x) is a variable y with a known type and
+   σ(T_B(x)) = T_R(y), or a ground term g whose recorded type is unknown, not closed, or equal to σ(T_B(x)). For each
+   non-ground rigid position p of R's head (and of each premise target, through π) with a known type in B:
+   R's type at p is known and equal to σ of B's.
+6. *Plain premises.* No premise goal position of R or of B has eigenvariables or local clauses (local hypotheses or
+   built-in connective rules), and neither clause has data positions.
+7. *Availability.* B is not a built-in rule or a data clause, and B is global, or local to the root, or local to the
+   same goal position as R.
+
+B is a **duplicate** of R when, in addition, σ is a bijective renaming of the variables of B onto those of R.
+
+**Why a proof using R becomes a proof using B, with the same nodes.** Take a proof (a model labelled by values,
+6.11) in the untrimmed forest. At each node α that applies a removed R, apply B instead; the child that solved
+premise π(i) of R now solves premise i of B. B's clause slots at α get θ_B(x) = σ(x)θ_R, where θ_R is R's
+instantiation at α. Nothing else changes. Family by family:
+
+- **Matching (6.4).** σ(head B)θ_R = (head R)θ_R = the target at α. The predicate symbols are equal because σ does
+  not touch the head symbol (heads and targets are never bare variables, `Forest.check`). The kind filter holds: both
+  are proof clauses.
+- **Tree shape (6.2).** B has as many premises as R, so α has the same children. Only the child indices change, by π.
+  `cl(α, B) ∧ y(α, β, i) ⇒ gp(β, prem_i B)`: the child now solves B's premise position, and
+  tgt(prem_i B)θ_B = tgt(prem_π(i) R)θ_R, the target it already proved.
+- **Links (6.6).** The parent link copies B's clause frame into the child's goal slots, so the child's target has the
+  same value as before. Its own clause, clause slots and descendants are unchanged: their goal positions are premises
+  of clauses below, and their frames are linked from the child's clause slots. No local clause is introduced at the
+  child (condition 6: premises of R and of B have no binders or local clauses), so no introducer link starts there.
+  The introducer link of B, if B is local to the root, copies the root's eigenvariable slots.
+- **Context and scope (6.3, 6.7).** B global: no `u` at α. B local to the root: `u(α, 0)`, because node 0 solves the
+  root and is an ancestor of every node. B local to the same goal position as R: the same introducer γ as R's. A value
+  θ_B(x) is a value of R's frame or ground (condition 3), so its escape set is one R's slots had at α, or {0} (a root
+  eigenvariable), or empty: the scope clauses hold at α.
+- **Groundness and typing (6.8).** Each variable of B needs an active candidate with its value and the right type.
+  If σ(x) = y, x takes the candidate that grounded y; if σ(x) = g ground, the ground object g, which exists in the
+  trimmed forest and is a candidate (condition 4). The types agree by condition 5: the type of x at α is
+  σ(T_B(x))θ_R = T_R(y)θ_R, which the original proof's typing clause made equal to the candidate's type. An unknown
+  type on B's side emits no typing clause, so it can only allow more. Under the static decision (both types closed)
+  the candidate is kept, because the closed types are equal.
+
+  The swap also deactivates objects that other variables may have used as candidates: R's head objects at α, and the
+  target objects of R's premise positions at the children. Every non-ground rigid position of R corresponds to a
+  rigid position of B with the same symbol and the same value, because σ(x) is never a non-ground compound term
+  (condition 3). So each such grounding moves to B's object at the same path (or to the child's object on B's
+  premise position). The typing clause still holds there by condition 5's position part. Ground subterms of R that
+  sit under a variable of B lie inside a ground σ(x), which occurs in a kept atom (condition 4), so their ground
+  objects still exist.
+- **Determined arguments (2.2).** Condition 2 makes σ a function of the matching, so θ_B is determined by the target
+  and the children. Conditions 3 and 4 make each value a candidate.
+- **Symmetry breaking (6.10).** Only the order of α's children changes. The breadth-first constraint needs the
+  canonical numbering, and any tree can be renumbered breadth-first with parents before children. Renumbering changes
+  no matching, link, scope or introducer fact (`u`, `anc` and `esc` are renumbered with the nodes). N is unchanged.
+- **Node bounds and exclusive pairs (6.10.1, 6.10.2).** Both are computed on the trimmed forest and hold in every
+  model of its structural clauses, which include the new proof. The early exit fires only when s(root) > N in the
+  trimmed forest, and the new proof has N nodes. Pair, candidate and frame pruning are exact for any forest.
+
+B is kept, because a rule is never removed in favour of a clause that is itself removed. So one pass over the nodes
+leaves a proof that uses only kept clauses. It has the same N and is in the trimmed forest's class. The decoder needs
+no change: it decodes whichever clause the model applies, B's recipe (or B's stored rule proof).
+
+**Cases left out, and why.**
+
+- σ(x) a non-ground compound term (for example a context variable of an `H`-row rule mapped to `List α` with α a root
+  eigenvariable). θ_B(x) would need a candidate with that compound value. The objects with that value at α are R's
+  own (inactive under B), or lie under a goal slot, which is not a candidate. The argument gives none, so such an R is
+  not removed.
+- A premise of R or B with binders or local clauses, including the built-in rule of a connective target (`∧`, `∨`,
+  `↔`, `∃`, `True`). The child may have used R's premise's built-in rule, which B's premise does not have if its
+  target is less specific. Not removed, even for an exact duplicate, to keep the rule simple.
+- Data positions on R or B: the optional data children would need their own correspondence. Not removed.
+- Types that cannot be checked (condition 5 with R's type unknown and B's known), and ground values that occur only
+  in rules (condition 4). Not removed.
+
+Each rule that matches some clause under condition 1 but fails another condition is recorded with the first condition
+it fails (`trim_skipped`).
+
+**Process.** The rules are taken in clause order. For each rule R that has not been pinned, the first coverer found is
+used: first a duplicate, then a covering clause, each searched first among the clauses that are not rules, then among
+the rules, in clause order, skipping removed ones. R is then removed, and its coverer is **pinned** (never removed
+later). A pinned clause is kept, so no removed rule is covered by a removed clause. The first example of 6.3 is the
+substitution rule of `Eq` at 8a position 1, `a = b → b = c → a = c` with premises in that order. It is removed as a
+duplicate of `Eq.trans` at the same type, a later rule, which is then pinned.
+
+#### Implementation
+
+- **`SolveBySat.Rules` (end of `Forest.lean`).** `trim F isRule` is pure and works on a compiled forest. It returns
+  the rules removed (`Trimmed`: clause, coverer, reason, premise permutation) and the shape matches that failed a
+  later condition (`skipped`, with the first condition that failed). `matchInst` is the one-way match of condition 1,
+  and `trimCheck` checks conditions 2 to 7 on a match. `coveredAtAll` asks whether some clause covers a rule at all,
+  ignoring the order and the pins; it is used by the mutation check. `Forest.dropClauses` removes clauses together
+  with their premise and data goal positions and their local clauses (recursively), renumbers what remains, and
+  filters `varTypes`, `levelVars` and `groundTypes` to what is left. The last of these keeps the ground subterms of
+  kept atoms and values. With nothing to drop it returns the forest unchanged.
+- **Compiler.** `CompileOptions.rewriteTrim` (option `solve_by_sat.rewriteTrim`) acts only with `rewrite`. After
+  `addRules`, `applyTrim` builds the forest, runs `Rules.trim` and `dropClauses`, and remaps everything the compiler
+  keeps by clause or goal id: `rules`, origins `.rule k`, `goalInfo`, `clauseInfo`, `varTypes`, `levelVars` and
+  `groundOrder`. `RuleStats.trimmed` and `trimSkipped` record what it did. The encoder and the decoder are unchanged.
+- **Tactic.** With `verbose`, a line "rewrite: k rules left out (duplicate d, covered c)" follows the rule list, with
+  one line per rule removed: "name: reason, by coverer". The count line above it counts the rules kept.
+  `rewriteLiberal` (option `solve_by_sat.rewriteLiberal`, or `(rewriteLiberal := true)` last in the call) is now a
+  documented user option, off by default. Its doc comment states the trade-off: more rules, so possibly more proofs,
+  and larger CNFs.
+- **Harness.** `rewriteTrim` in `SOLVE_BY_SAT_EVAL_FLAGS` sets the option. Absent, it is off: the harness default
+  for flags stays off, and 9a-3's settings (`rw`, `rwnt`, `rules9a`) pin it off explicitly. The new setting `rwtrim`
+  is 9a-3's with trimming. A run with trimming records `rules_made_total`, `rules_removed_total`, `rules_removed`
+  (by reason, kind and row), `rules_removed_list` ([name, reason, coverer]) and `trim_skipped`. New subcommand:
+  `eval_run dimacs9a SPECS OUTDIR N SETTING`.
+- **On by default** since the end of 9a-4: `CompileOptions.rewriteTrim := true`, so `solve_by_sat.rewriteTrim`
+  defaults to true. It changes nothing without `rewrite`, which stays off by default. `rewrite`, `iffEq`, the
+  selection and every other default are unchanged.
+
+#### Tests
+
+- **Off-switch.** With trimming off and `rewrite` on: `Test/m9a4_offswitch.sh` writes 20 DIMACS files (the 20
+  specs of `eval/m9a4/specs_offswitch.jsonl`, setting `rw`, N = 3). They are byte-identical to
+  `eval/m9a4/offswitch_md5.txt`, which was recorded with 9a-3's code (`719a9eb`) before building. With `rewrite` off:
+  the 54 encodings of `Test/m8c1_offswitch.sh` are unchanged. Both are in `run_all.sh`. With trimming off, all 400
+  `sizes_N5` records equal 9a-3's in every field but times and memory (`Test/m9a4_run.py check`).
+- **Differentials** (`test_m9diff`, in `run_all.sh`). On each random forest with rules where trimming removes some,
+  the reference prover runs on the untrimmed forest and the encoder on the trimmed one, for N = 1 to 5. The test
+  needs at least 500 comparisons, at least 50 where the untrimmed proof uses a removed rule, and 0 mismatches.
+- **Mutation check** (in `test_m9diff`). Leaving out one more rule, one that no clause covers at all
+  (`coveredAtAll` false), must give at least one mismatch.
+- **Lean suite** (`Test/m9a4_lean.sh`, in `run_all.sh`). The eight Lean test files run with `rewrite` and `iffEq` on,
+  trimming off and on, with the model check (`checkBounds`). Every call has the same outcome both ways. A proved
+  call has the same least proof size, found by searching downward from the proof. No decoder, internal or model-check
+  error appears outside the mutation tests.
+- **Stop rule** (`Test/m9a4_stopcheck.sh`, in `run_all.sh`). `eval_driver.py m9a4-selftest` checks 14 hand-made
+  cases. End to end, a real run exits 0 with its true expectation and 11 with a hand-made wrong N.
+- **`Test/M9Lean.lean`**:
+  - a duplicate removed, shown in `verbose`;
+  - a rule covered by `Eq.trans`;
+  - the rule list with trimming off;
+  - the `rewriteLiberal` guards and a proof that only liberal rules give;
+  - the default guards (`rewriteTrim` on, `rewriteLiberal` off);
+  - twins, with trimming on, of the four exact `verbose` rule lists of 9a-2, which are now pinned off.
+
+#### Deviations and decisions
+
+- **A testing-only tactic option, `solve_by_sat.outcomeLog`** (a file path). Each call appends a line
+  "file:line:col [mutant ]outcome", where the outcome is "proof least k", "noproof N" or "error …". A line
+  "# rules n left out m" counts the rules. `Test/m9a4_lean.sh` compares these lines with trimming off and on. The
+  least proof size is found by searching downward from the proof (as for `checkBounds`), because `(nodes := N)` alone
+  does not say which N a proof needs. The option changes nothing else.
+- **The `mutant` marker.** M9Lean's mutation tests (`iffEqMutant`, `rewriteContextMutant`, `rewriteIneligibleMutant`)
+  expect decoder errors, so the suite's check for a decoder error leaves out calls marked `mutant`. Their outcomes are
+  still compared off against on.
+- **Sorted logs.** Lean 4.36 elaborates theorem bodies in parallel, so the order of log lines is not fixed. The
+  comparison sorts the lines.
+- **9a-2's suite check pins trimming off** (`Test/m9a2_lean.sh`, settings `on` and `liberal`), so that it stays 9a-2's
+  check. Likewise, the four exact `verbose` guards of 9a-2 in `Test/M9Lean.lean` pin it off, each with a twin with it
+  on (as milestone 8 did for R1).
+- **The stop rule (6.3), as built** (`m9a4_stop` in `Test/eval_driver.py`, exit 11). It stops on a decoder failure.
+  It also stops when a goal that 9a-3 proved at N3 is proved at another N, or is not proved although the run gave an
+  answer at N3: some N ≥ N3 was UNSAT or exited early, the N loop ended with no proof up to Nmax, or a crash record
+  passed N3 (`last_N` > N3). A timeout, memout or crash at an N ≤ N3 with no such answer is a limit, not a stop, as
+  in 9a-3's lost-proof rule (a run that ends within every limit). A goal that 9a-3 did not prove never stops the
+  run; a proof found for one is reported.
+- **The pilot projection overestimated the run.** It projected 7.5 h, against 2.57 h measured. It counted each pilot
+  crash at the 300 s watchdog, but every crash was the memory cap, at 23 to 86 s. The projection was under the 24 h
+  bound either way, so the full run started at once.
+- **The first end record failed, and was rerun.** In `eval/m9a4/run_all_first.log` (285.6 min), the three-settings
+  Lean suite (`Test/m8c1_lean.sh`) failed on two of the new 9a-4 guards in `Test/M9Lean.lean`. They are the
+  duplicate example of 6.3 and the example covered by `Eq.trans`. Their exact `verbose` output includes the CNF size,
+  which depends on R1 and R2: with both off, 13,005 and 23,994 clauses, where the guards expect 6,682 and 11,927.
+  The proof and the rules left out are the same in all three settings. Both guards are now pinned to
+  `nodeBounds` and `exclusivePairs` on, the defaults they were written under, as milestone 8 pinned its exact
+  guards. `M9Lean.lean` then passes in all three settings, and the end record was run again. Every other section of
+  the first log passed.
+
+#### Results
+
+- **Tests.** All pass (`eval/m9a4/tests/`, cut from the end record by `Test/m9a4_tests.py`). Test output:
+  - Off-switches: 54 of 54 and 20 of 20 DIMACS files byte-identical.
+  - Differential with trimming: 286 forests with 719 rules removed, 1,430 comparisons, 88 where the untrimmed proof
+    uses a removed rule, 0 mismatches.
+  - Mutation: 605 comparisons, 236 mismatches.
+  - Lean suite with trimming off and on: 191 calls, all equal (77 proved with the same least size, 102 no proof,
+    12 other errors); 73 calls with rules removed.
+  - Stop rule: 14 of 14 hand-made cases, plus exit 0 and exit 11 end to end.
+- **Measurement** (countOnly, N = 5, 400 specs):
+  - Rules: 4,589 made; 228 removed as duplicates, 1,160 as covered; 3,201 kept.
+  - The largest groups are `refl` and `symm` at a type, covered by the same rule made for H's polymorphic `Eq` atoms
+    (`H` row): 340 and 312.
+  - Next comes `Eq.subst.1`, a duplicate of `Eq.trans` (166) or covered by H's `Eq.trans` (110).
+  - Shape matches kept by the conditions: 256 for a non-ground compound value, 35 for a ground value only in rules,
+    27 for data positions, 3 for types.
+  - Clauses over the 300 rewriting specs: 1,737,612,591 → 1,496,009,084, ratio 0.8610. Matching shrinks most
+    (0.598), decomposition 0.878, groundness 0.834. Per spec: median 0.890, from 0.567 to 1.000.
+- **Decision rule.** 0.8610 ≤ 0.9, so the rerun was made.
+- **Rerun** (400 runs, 2.57 h of driver time, against 9a-3's 2.53 h; the stop rule did not fire):
+  - **194 proved against 9a-3's 193.** No proof lost, every one at 9a-3's N (171 with the same skeleton). One gained:
+    `main:A/Nat.add_right_comm` (rewrite_A), a timeout at N = 5 in 9a-3, proved at N = 6 in 21.1 s.
+  - On the 193 goals proved in both: clauses at the proof's N pooled 0.851, total time pooled 0.790.
+  - **89 runs end at a higher N or with another outcome.**
+    - 54 timeouts and 16 crashes reached a higher N.
+    - 12 timeouts at N became crashes at a higher N: trimming finished N within the time, and the next N's CNF passed
+      the 2.5 GB cap.
+    - 3 timeouts and 1 crash became "no proof up to Nmax"; 2 crashes became timeouts at the same N.
+    - No run ended at a lower N.
+  - All 79 crashes are the memory cap in the SAT phase.
+
+Regression: `Test/run_all.sh` exit 0 on the tree of this commit (milestones 0 to 9a-4, with the 9a-4 off-switch, Lean
+suite and stop rule; 0 FAIL lines), 286 min (17:17 to 22:03), `eval/m9a4/run_all_end.log`. The first end record
+(`eval/m9a4/run_all_first.log`) failed only on the two guards described above.
+
+### 9b: family 1, the motive is the current goal (M9_PLAN 5, amendment 6.4; 30 November 2026)
+
+**Start.** `git pull` on `m9`: already up to date at `5489611`. `lake build`: no work. Machine checks of CLAUDE.md:
+cgroup v2 with `memory` delegated to the user service, `vm.overcommit_memory = 1`, `systemd-run --user`, python3,
+elan, toolchain 4.36.0 with its CaDiCaL 2.1.2; Intel i7-10510U, 8 threads, 7.6 GB. Nothing has changed since 9a-4's
+end record, so `eval/m9a4/run_all_end.log` (exit 0) is the start record. M9_PLAN.md with the three edits of the
+9b prompt has md5 `66674d240c3bd7d41202e800edc78b91`, as required (commit `9a8d414`).
+
+**The benchmark (5.3), committed before any 9b code.** `Test/MathBench.lean`, 40 theorems in namespace
+`MathBench`, 8 per area (logic, orders, divisibility and parity, sets as predicates, lists). Each statement is the
+goal; the harness reads it as a Tier A goal (the theorem's type). Each proof uses only `intro`, `rcases`/`obtain`,
+`exact`, `apply`, `constructor`, `rw` and term-mode projections and constructors (`absurd` for ex falso); none uses
+`decide`, `simp` or `omega`. It compiles on 4.36.0, and every lemma name was checked there (`Int.lt_or_ge` does
+not exist; `Int.lt_or_le` does). H lists the lemmas the proof names, checked against the source mechanically.
+Labels: `cases` when the proof eliminates an `∨`, an `∃` or `False` (`rcases`/`obtain` on `∨` or `∃`, `absurd`),
+`rewrite` when it rewrites with an equation, `both`, `neither`; `∧`/`↔` projections count for neither. Counts:
+cases 20, both 10, neither 7, rewrite 3. The manifest `eval/m9b/bench.jsonl` (key `bench:<name>`, `thm`, area,
+statement as written, H, label) is written by `Test/m9b_bench_manifest.py`. `Test.MathBench` is added to the
+`EvalLib` roots of `lakefile.toml` so that the harness can import it. md5:
+- `Test/MathBench.lean` `209df0ca7a391b8000ea05617f764b15`
+- `eval/m9b/bench.jsonl` `e81d31ba67737403108d7bf02f5bdae4`
+
+`solve_by_sat` has not been run on them.
+
+#### The argument (5.1), written before any 9b code
+
+**Notation.** An *elimination clause* e has no head. Its child indices are, in order, its premises, its data
+positions (both those of the clause c it is made from, on fresh variables), then its cases. Each case i of e
+is a *case position* j = (e, i): a pseudo position that no node solves. It has a frame (see 2 below), an
+eigenvariable x for `Exists.elim`, and the case hypotheses, which are clauses local to j (`caseOf j`). New
+literals, allocated only when the forest has cases:
+- zc(β, j): β is case child i of a node applying e;
+- r(α, β): β is a case child of α (any elimination clause, any case);
+- rs(β): β resumes.
+
+`False.elim` has one ordinary premise, the position `False`, and no cases.
+
+**Two parts of 5.1 do not hold as written.** Claude Code stopped here (step 4). The owner approved both fixes and the three deviations below (M9_PLAN amendment 6.5, 30 November 2026).
+
+1. *"The parent link copies the elimination clause's frame into β's goal slots. Those static variables are
+   distinct from g's, so the two do not clash."* This holds for vars(e), the fresh copies of c's variables, when
+   g does not lie below e in the forest. It fails in two cases:
+   - when c is a local hypothesis or a split path of one: then Env(e) is the goal frame of the position g₀ that
+     c is local to, and the resumed g can be any position below g₀, whose frame contains g₀'s;
+   - when g lies below e (e applied inside the proof of one of its own premises): then g's frame contains vars(e).
+
+   In both cases slot (β, goal, v) gets two links. The resume link sets it to α's goal slot, the value in the
+   instance of g that α solves. The case link sets it to α's clause slot, the value in e's instance, which comes
+   through the introducer link of e (from the node that entered g₀) or from e's own variables. Those are
+   different instances when g₀ (or e) is entered twice on the path, so the two values can differ. Both are
+   equalities, so the clash only over-constrains: it is a lost proof, never a false one.
+
+   **Fix:** the case position's frame is a fresh copy v′ of every variable v of e's frame, recorded as a pair
+   (v′, v). The exception is a root eigenvariable, which keeps its name: the root is entered only at node 0, and
+   every copy of a root eigenvariable is linked, through parent, introducer and resume links, to node 0's code.
+   So its two links always agree. Keeping root eigenvariables unrenamed matters for `rewrite`. A case
+   hypothesis such as `x = a` with `x` a root eigenvariable keeps the source symbol `eig:x`, and its contexts
+   keep the row `root` (M9_PLAN 3.1). The case link is then cl(α, e) ∧ y(α, β, kᵢ) ⇒ L(β, goal, v′) =
+   L(α, clause, v). The case hypotheses are compiled with v′ for v; their Lean free variables are e's, so
+   their proofs are unchanged.
+2. *"A node's `u` names a node that entered its goal position"* together with *"built-in rules of g stay
+   usable at a resuming node"*. A built-in rule needs `cl(β, c) ⇒ u(β, β)` (SPEC 6.3), so at a resuming β
+   it names β itself. **Fix:** the entering restriction applies to the local clauses that are not built in. A
+   built-in rule at a resuming β reads β's own goal slots, which the resume links make α's. Its proof term
+   reads only the target.
+
+Everything below assumes these two fixes.
+
+**The proof class (SPEC 2.2, extended).** A node solves an *instance* of a proposition position g: the target
+under the values of g's frame, together with a context of hypotheses and eigenvariables. Besides SPEC 2.2's
+step, a node may apply an elimination clause e, at any proposition position and with no head to match:
+- c's clause variables get values (determined arguments and typing as for any clause), and its premises and
+  data positions are proved by children that enter their positions;
+- for each case i, there is a *case child* that solves the **same instance**. It introduces no binders of g.
+  Its context is the parent's plus the case hypotheses of i, instantiated by e's values, and plus the fresh
+  eigenvariable x for `Exists.elim`.
+
+`False.elim`'s premise is an ordinary child at the position `False`. Scope is extended: x may occur only in
+values of clause variables of nodes in the case child's subtree, the case child included. A case hypothesis
+that does not compile as a clause is absent. The size is still the number of nodes. In Lean such a tree is
+`Or.elim h (fun a => p₁) (fun b => p₂)`, `Exists.elim h (fun x a => p)` or `False.elim p`, with motive the
+target.
+
+**The encoding.** Each family of SPEC 6, then the refinements. *Completeness* means a proof of the class gives a model; *soundness* means a model gives a proof.
+
+The model from a proof is built as follows:
+- number the nodes breadth first, and give each node its cl and gp, with gp = g for a case child;
+- set the y of every child edge, case edges at their case index;
+- set zc, r and rs to their meanings;
+- for u: a local clause of g₀ names the node that **entered** g₀ and introduced it; a case hypothesis names its
+  case child; a built-in rule names its own node;
+- label every object and slot by its value. At a case child, a slot of g's frame holds the value in the resumed
+  instance, a copy v′ holds v's value in e's instance, and x holds its eigenvariable code.
+
+- **6.1 node assignment.** Unchanged: a case child solves exactly one position. zc, r and rs are in no
+  at-most-one group.
+- **6.2 tree shape, with case children.**
+  - A case index k of e is required like a premise: cl(α, e) ⇒ some y(α, β, k). No `gp` clause names its
+    position. Instead the resume clause r(α, β) ∧ gp(α, g) ⇒ gp(β, g) applies for each proposition position g.
+  - Definitions, both directions:
+    - cl(α, e) ∧ y(α, β, k) ⇒ r(α, β) and zc(β, j) for each case index k of e;
+    - r(α, β) ⇒ ∨ y(α, β, k) over all case indices k;
+    - r(α, β) ∧ y(α, β, k) ⇒ ∨ cl(α, e) over the e that have k as a case index;
+    - zc(β, j) ⇒ ∨_α y(α, β, kⱼ), and zc(β, j) ∧ y(α, β, kⱼ) ⇒ cl(α, eⱼ);
+    - r(α, β) ⇒ rs(β), and rs(β) ⇒ ∨_α r(α, β).
+  - Completeness: these hold of the real tree. Soundness: an active β ≠ 0 has exactly one parent edge, so in
+    every model rs(β), r(α, β) and zc(β, j) are true exactly when β is a case child (of α, of case j), and a
+    case child's position is its parent's, by the resume clause and the at-most-one.
+  - A model of the plan's per-clause form (`cl ∧ y ∧ gp ⇒ gp`) is a model of this one and conversely, so r
+    only shares the condition among elimination clauses (it is what makes the resume links per node pair rather
+    than per elimination clause).
+- **6.3 context.**
+  - Global clauses: unchanged.
+  - A local clause of g₀ that is not built in: also u(δ, γ) ∧ cl(δ, c) ⇒ ¬rs(γ). Its introducer is a node that
+    entered g₀. In the proof one exists among δ's ancestors (or δ itself), since only entering nodes introduce
+    binders. In a model it is the node whose free variables the decoder uses.
+  - A case hypothesis h of j: cl(δ, h) ⇒ some u(δ, γ), and u(δ, γ) ∧ cl(δ, h) ⇒ zc(γ, j); with u ⇒ anc, γ is a
+    case child of j that is δ or an ancestor of δ. This is the locality of 5.1.
+  - Built-in rules: unchanged (fix 2). An elimination clause made from a local hypothesis is local like it. One
+    made from a case hypothesis is local to j like it.
+- **Matching (6.4), now absent for elimination clauses.**
+  - Only the kind filter remains: ¬gp(α, g) ∨ ¬cl(α, e) for a data position g.
+  - Elimination clauses have no head objects, so they add nothing to decomposition (6.5) or to the candidates
+    of 6.8.
+- **Links (6.6), with resume links and the elimination frame in the case child's goal slots.**
+  - Parent links for e's premises and data positions are as for any clause.
+  - The case link is that of fix 1, for the pairs (v′, v) with v′ below j.
+  - Resume links: r(α, β) ∧ gp(α, g) ⇒ L(β, goal, v) = L(α, goal, v), for v in g's goal frame that occurs
+    below g. **eig(g) is always linked**, whatever frame pruning says: an eigenvariable goal slot is a grounding
+    candidate (6.8), so a resuming node's copy must never be free.
+  - Introducer links are unchanged. For a case hypothesis they read the case child's copies.
+  - Completeness: every link equates two copies of one value. Soundness: a case child's target, and the targets
+    of the built-in rules it may apply, are α's instance; a case hypothesis at δ is Aᵢ under α's values of e.
+- **Eigenvariables, scope and escape (6.7), with x's code at β and the conditional eigenvariable constraint.**
+  - For b in eig(g): gp(β, g) ∧ ¬rs(β) ⇒ L(β, goal, b) = code(β, b). Entering nodes get fresh codes; a case
+    child keeps α's values through the resume link.
+  - For x of j: zc(β, j) ⇒ L(β, goal, x) = code(β, x). Codes are 1 + β·|E| + i over all eigenvariables, case
+    eigenvariables last, so they are distinct.
+  - The occurs check, escape propagation and scope (`cl(α, c) ⇒ ¬esc(s, γ)` for γ > α, and `⇒ anc(γ, α)` for
+    γ < α) are unchanged. A clause variable at a node outside β's subtree has no esc bit β, and x's code has
+    esc {β}, so x occurs only in β's subtree.
+  - x cannot reach the resumed target either. The goal slots at α used below it have esc ⊆ α's ancestors and α
+    itself. This is shown by induction on node order:
+    - an entering node's slots are its own codes or its parent's clause slots, which have esc ⊆ the parent's
+      ancestors and itself by scope or by induction through the introducer link;
+    - a case child's slots are its parent's;
+    - every slot that is read is linked, by frame pruning's argument.
+  - Completeness: in the proof, a clause variable mentions only eigenvariables in scope, which belong to entering
+    ancestors or to case children on its path.
+- **Groundness and typing (6.8).**
+  - The candidates are unchanged, plus x's slot at β (activation zc(β, j)).
+  - A resuming node's eigenvariable slots stay candidates. Their labels equal the entering node's, so the
+    decoder reads the entering node's free variables for them.
+  - e's variables have no head to fix them, so groundness alone determines them (SPEC 2.2, "Determined
+    arguments").
+  - The copies v′ and x get type templates, compiled under the renaming.
+- **Refinements of SPEC 6.10.**
+  - Symmetry breaking: a breadth-first renumbering keeps every case edge and resume.
+  - Pair pruning, candidate pruning and the ladder: unchanged.
+  - Frame pruning: below(j) is the variables below j's clauses and x's type, and below(e) also contains v for
+    every (v′, v) with v′ in below(j).
+  - Exclusive pairs: no new objects; the groups are those of 6.1.
+
+**Node bounds (6.10.1), with weak bounds for elimination clauses.**
+
+Definitions:
+- c ▷ g holds for an elimination clause and every proposition position g.
+- A premise or data position p of e gets d(p) = 1 + b(e), where b(e) = min over g of max(d(g), e(e)), as for
+  any clause.
+- A case position j of e gets d(j) = b(e) + 1.
+- The scope term of a case hypothesis, and of an elimination clause local to j, is e(h) = d(j).
+- cs(e) = 1 + Σ s(p) over e's premises + the number of cases: each case child counts 1.
+- zc(β, j) is live only if d(j) ≤ β.
+
+Why they hold in every model:
+- A node solving g is at depth ≥ d(g). For entering nodes this is as before. A case child is deeper than its
+  parent, which solves the same g.
+- An introducer that is a case child of j has depth ≥ d(j): its parent applies e at depth ≥ b(e).
+- The subtree of a node solving g, entering or resuming, has at least s(g) nodes. It applies some c′ with
+  c′ ▷ g, and an elimination node has at least 1 + Σ s(p) nodes in its premise subtrees plus at least 1 node
+  per case child.
+- Indices in a subtree are distinct and in [α, N), so α + s ≤ N.
+- The early exit is unchanged.
+
+The bounds are weak. Every proposition position g has s(g) ≤ cs(e) for each live e. With `False.elim`,
+s(g) ≤ 1 + s(False). The plan accepts this. The check on models is that every node of every decoded proof
+(`checkBounds`), and every case edge's zc, are live in the tests and the differentials.
+
+**Size: the estimate of 5.1.**
+- New variables: N²/2 for r, N for rs and N·J for zc (J case positions).
+- Definitions: O(N²·(K + Σ cases)) small clauses, with K the number of distinct case indices.
+- Resume gp clauses: N²·G/2.
+- Resume links: about N²·G·F·W in all. Because r is shared, this does not depend on the number of elimination
+  clauses, which is less than the plan's estimate of once per case.
+- Case links: N²·Σⱼ |frame(j)|·W/2, like the premise links of 6.6.
+- Elimination clauses add no matching beyond the kind filter, and no decomposition.
+
+The alternatives:
+- **Copies** would add one goal position per (elimination clause, case, goal position), each with copies of
+  g's local and built-in clauses, and nest when case splits nest. That multiplies G, and with it node
+  assignment, matching (N·G·C·a·W) and links, by up to (1 + cases) per level.
+- **Per-goal elimination clauses** would multiply the elimination clauses by G. With them grow their clause
+  variables (groundness N²·M·(T + E)·W) and links (N²·A·F·W each).
+
+5.4 measures the clauses added per family.
+
+**Accepted deviations (amendment 6.5)**: the shared resume literal r (6.2 above), eigenvariable slots always
+resume-linked (6.6 above), and no elimination clause for `∃` over a proposition. Further details, which are not
+changes to the plan:
+- A head `∃ x : P, A` over a proposition gives no elimination clause (its eigenvariable would be a proof; SPEC 2.1),
+  and a note says so.
+- The four mutation checks are:
+  - the resume clauses and links dropped;
+  - the eigenvariable constraint without ¬rs;
+  - x's code dropped;
+  - the ¬rs clause of 6.3 dropped. Since the decoder takes a goal-local clause's proof from its introducer's
+    free variables, naming a resuming node is then a decoder rejection.
+
+#### The build (5.1, with amendment 6.5)
+
+**Options.** `CompileOptions.cases` (default false), the option `solve_by_sat.cases`, and `(cases := b)`, last in the
+tactic call. With `cases` off no elimination clause, case position or `False.elim` is made, J = 0, and none of the new
+variables or clauses is allocated. The off-switches show it (below).
+
+**Forest** (`SolveBySat/Forest.lean`):
+- `ElimKind` (`or`, `ex`, `falso`) and `CasePos` (elimination clause, case index, `frame` of (copy, original)
+  pairs, `eig`, `hyps`), with `Forest.cases`.
+- Clause fields `elim`, `cases` and `caseOf`, and `Clause.isGlobal`, which is false for goal-local and case-local
+  clauses alike.
+- Every use of `localOf` that means "global" was checked: the reference prover, the context family, introducer links,
+  R1's scope term, `Rules.rowOf`, and trimming. A clause local to a case position is never treated as global.
+  - `Rules.rowOf` requires `isGlobal` for the `hvars` row.
+  - `Rules.atomLocs` skips elimination clauses, which have no head atom.
+  - `trimCheck`'s condition 7 refuses a case-local or elimination clause as a cover: a rule must stay available
+    where the case hypothesis is not.
+- `varsBelowAll` adds the case positions, and `dropClauses` renumbers their clause ids.
+- `Forest.addCases` (pure) builds the same structure on test forests from a splitting oracle, with `copies := false`
+  as the mutation of fix 1.
+
+**Compiler.** `compileClauseAlong` takes `caseOf` and an `elim` flag. After a clause whose head on its split path is
+`A ∨ B` or `∃ x, A` (an H constant, a local hypothesis or a case hypothesis; not built-in, data or rule clauses), the
+same statement is compiled again with `elim := true`. That gives fresh variables and fresh copies of its premise
+positions, no head, and the case positions (`compileCases`).
+- For each case, every frame variable except a root eigenvariable gets a fresh static name (fix 1). Its free
+  variable's kind and its level parameter map are switched to the copy while the case hypothesis is compiled, and
+  its type template is the variable's under the copies.
+- For `∃`, x is a fresh eigenvariable of the case position. `∃` over a proposition gives no elimination clause, with
+  a note (amendment 6.5).
+- Each split path of a case hypothesis that does not compile is left out, with a note and a record in
+  `Compiled.casesLeftOut`.
+- `False.elim` is one global clause, origin `.falseElim`, with the premise position `False`.
+- New origin `.caseHyp j idx`.
+
+**Encoder:**
+- Variables zc, r and rs, after u.
+- Tree shape: case indices are required, with cl ∧ y ⇒ r and zc.
+- Family "12 cases (case children, resume)": the definitions of r, rs and zc, and the resume clauses.
+- Context: case-local clauses name a zc node, and other goal-local clauses that are not built in name a node with ¬rs.
+- Matching: elimination clauses have none.
+- Family "13 cases (case and resume links)": the case links over the copies, and the resume links over g's frame
+  below g plus eig(g).
+- Eigenvariables: the constraint is conditioned on ¬rs, and x gets its code at zc.
+- x's slot is a grounding candidate, and its type template is built at zc.
+- The rank width counts the case eigenvariables' type templates, and `idx` counts their codes.
+- R1: d(j), e(h) = d(j), cs(e) with one node per case, and dead zc literals.
+- Testing-only mutations `resumeMutant`, `eigUncondMutant`, `caseEigMutant`, `resumeIntroMutant`, also through the
+  tactic option `solve_by_sat.casesMutant`.
+- `readSkeleton` reads the case children; `renderSkeleton` shows a case child's binders.
+
+**Decoder:**
+- `Or.elim A B tgt h m₁ m₂`, `Exists.elim.{u} α p tgt h m` (m : ∀ x : α, p x → tgt), and `False.elim.{0} tgt p`, all
+  checked against Lean 4.36 (`Or.elim : a ∨ b → (a → c) → (b → c) → c`, `Exists.elim.{u}`, `False.elim.{u} {C : Sort u}`).
+- The premises are replayed first, then each case child on its body: it introduces the case binders, not g's.
+- A goal-local clause whose introducer resumes is rejected. That is the decoder rejection of the `resumeIntro`
+  mutation.
+- An eigenvariable candidate at a case child is read at the node that entered the goal, or as the case child's own
+  x.
+
+**Reference prover.** `prove` enters a position and calls `attempt`, which applies one clause to an instance. An
+elimination clause matches no head, proves its premises and data positions, then runs `attempt` on the **same
+instance** for each case, with the case hypotheses (envs through the copies) and, for `∃`, a fresh eigenvariable in
+scope there only. One node is reserved per remaining case.
+
+**Tactic and harness:**
+- `verbose` reports `cases: elimination clauses Or.elim n, …; k case positions; left out: …`, plus a note per path
+  left out. `checkBounds` also checks every case edge's zc.
+- The harness: `cases` in `SOLVE_BY_SAT_EVAL_FLAGS` sets `CompileOptions.cases`.
+  - Each run with cases records `elims` (made, by kind), `case_positions` and `cases_left_out`; a proof also records
+    `elims_used` (by kind) and `elim_nesting`.
+  - `run == "bench"` imports `Test.MathBench`.
+  - Setting `rwtrimcases` (9a-4's `rwtrim` with cases) for `sizes9a`.
+
+**Deviations (recorded):**
+- **Where the tests live.** The Lean tests of 5.2 are in `Test/M9Lean.lean`, as 5.2 says. The nested split's least N
+  is 9: `Or.inr` first, then the inner split, rather than 10.
+- **The proof of `m9b_rewrite` (4 nodes) uses** `Exists.elim`, the substitution rule made from the case hypothesis
+  `a = f k`, and `∀ k, P (f k)`.
+- **Testing only: `outcomeLog` and heartbeats.** The 9a-4 option `outcomeLog` re-solves every smaller N inside one
+  tactic call. On `(∃ x, P x ∧ Q x) → ∃ x, P x` at N = 10 with `cases`, that exceeded the default heartbeats in a
+  scratch run. The same call without `outcomeLog` succeeds at N = 10 (a 10-node proof that repeats `Exists.elim`) and at its least
+  N, 3.
+
+#### Tests (5.2)
+
+- **Off-switches.** `Test/m8c1_offswitch.sh`: 54 of 54 DIMACS byte-identical, with `cases` off and every other option
+  at its default. `Test/m9b_offswitch.sh`: 20 of 20 DIMACS of 9a-4's off-switch specs at N = 3 byte-identical to
+  9a-4's code, in its run setting `rwtrim` (iffEq, rewrite, rewriteTrim on) with `cases` off. The md5 sums
+  (`eval/m9b/offswitch_md5.txt`) were recorded with `eval_run` built at `006e8bc`, before any 9b code, in a worktree.
+- **Lean tests** (`Test/M9Lean.lean`, section 9b), each at its least N with the model check, each failing with the
+  no-proof message at N − 1 and with `(cases := false)` at N:
+  - `A ∨ B → B ∨ A` (5);
+  - `(∃ x, P x ∧ Q x) → ∃ x, P x` (3);
+  - `A → ¬A → B` (3);
+  - the nested split (9);
+  - `Nat.le_total` with a goal that needs both cases (5);
+  - the split path `D ∧ (A ∨ B)` (5);
+  - `rewrite` with an `∃` hypothesis whose case hypothesis is `a = f k` (4).
+
+  Also:
+  - `#print` guards of the three terms;
+  - the escape test `∀ y, (∃ x, P x) → P y`, no proof at N = 6;
+  - the `verbose` report of the case hypotheses of `Classical.em` left out (its disjuncts are clause variables).
+- **Fix 2** is `m9b_or_comm`: the only nodes that solve the root are node 0 and the two case children, so every 5-node
+  proof applies `Or.inr`/`Or.inl` at a resuming node.
+- **Differentials** (`Test/M9bDiff.lean`, `test_m9bdiff 600 4`): 600 random forests, 550 with case positions. Heads
+  include `Or(A, B)`, `Ex(A[ξ])` and `False`, global and local, plus `False.elim`.
+  - Every N from 1 to 5: 3,000 comparisons, 588 provable, **0 mismatches**.
+  - 251 proofs use an elimination clause (Or.elim 21, Exists.elim 90, False.elim 283 nodes), and 73 nest two.
+  - Node bounds on every decoded model: 0 violations.
+- **Fix 1** (in `test_m9bdiff`): a hand-made forest. `L : ∀ n, ((A n ∨ B n) → T n) → S n` enters its premise position
+  twice on one branch, at `n := k1` and `n := f k1`, and the outer hypothesis must be split inside the inner instance.
+  The reference and the encoder both find the least N = 8. With `copies := false` the encoder loses the proof at N = 8,
+  while the reference still proves it.
+- **Mutation checks** (in `test_m9bdiff`):
+  - resume links dropped: 549 mismatches;
+  - the eigenvariable constraint unconditional: 71;
+  - x's code dropped: 45;
+  - `u` may name a resuming node: 197 instances where the CNF, plus "some goal-local clause names a resuming
+    introducer", is satisfiable with the mutation, and 0 without it. The decoder rejects such a model: a goal-local
+    proof is its introducer's free variable.
+- **The Lean suite with `cases` on** (`Test/m9b_lean.sh`), with the model check and `cases` off and on: 212 calls, 80
+  proved at the same least size, none lower, no expected failure became a proof, 120 no proof in both, 12 other errors
+  in both (the mutation checks' expected decoder errors). No proof lost.
+- **Stop rules** (`Test/m9b_stopcheck.sh`): the driver's self-test passes, 20 of 20 hand-made cases. End to end, group
+  R's control `main:B/UInt16.toFin_ofNatTruncate_of_le/0` with its true expectation gives exit 0, proved at N = 2.
+  With a hand-made expectation of N = 1 it gives exit 12.
+- Under the 9a-2 and 9a-4 suite settings (rewrite on, liberal), the 9b section changes only the `verbose` guard's
+  listed rules (liberal), which `m9a2_classify.py` counts as a message difference.
+
+#### Evaluation (5.4; `eval/m9b/EVAL9B.md`)
+
+- **The run.** The pilot's projection was 16.0 h, under the bound of 24 h, so the full run was made as planned, detached
+  (`Test/m9b_full.sh`). It took about 2 h 40 min (08:19 to 10:59). The projection counted each pilot crash as the
+  300 s watchdog, but the crashes came much sooner. **No stop rule fired** (exit 12, or 3 for a decoder failure) in
+  any run. All 117 crashes are the 2.5 GB memory cap in the SAT phase.
+- **Group B, the benchmark** (40 goals; proved per setting):
+  - every milestone 9 option off: 7;
+  - `cases`: 24;
+  - `iffEq` and `rewrite`: 9;
+  - all three: 30.
+  - By label, with `cases` and with all three:
+    - neither: 7 of 7 in every setting, each at the same N;
+    - cases: 17 of 20 with `cases`, 16 of 20 with all three;
+    - rewrite: 2 of 3 with `rewrite` (none without it);
+    - both: 5 of 10, with all three only.
+  - Not proved in any setting:
+    - labelled cases: `set_union_inter_distrib` and `list_mem_map_of_forall` (no proof up to 10), and
+      `list_mem_append_comm` (out of memory at N = 6 or 7);
+    - labelled rewrite: `list_mem_singleton`;
+    - labelled both: `order_ge_or_lt_of_le`, `div_add`, `div_mul_of_or`, `parity_even_add`, `list_forall_mem_cons`.
+  - `list_cons_subset_cons` is proved at N = 8 with `cases`, but runs out of memory at N = 7 with all three.
+  - Every goal proved in two settings is proved at the same N in both.
+  - 17 of the 24 proofs with `cases` use an elimination node (Or.elim 13, Exists.elim 4, False.elim 7 nodes), and 4
+    nest two or more. The other 7 are the neither goals.
+- **Group F** (49 goals, all of E5's population, Tier A 43 and Tier B 6): 2 proved, neither of them proved in
+  milestone 7. Both are family 1 alone:
+  - `A/Or.elim`, at N = 5;
+  - `A/Or.resolve_left`, at N = 5.
+  - The other two goals of family 1 alone, `A/exists_prop'` and `A/Int.coe_lcm_dvd_iff`, have no proof up to 10.
+  - None of the 45 goals that also need family 3A is proved: 19 have no proof up to 10, 10 time out and 16 crash.
+    Several end at a lower N than in milestone 7, whose setting had no node bounds, `iffEq`, `rewrite` or `cases`.
+- **Group R** (9a-4's 400 specs with `cases`): 198 proved against 9a-4's 194.
+  - **No proof lost**; all 194 are at 9a-4's N.
+  - 4 gained. 3 timeouts in 9a-4 are proved at the same N. `…utf8DecodeChar?.isUTF8ContinuationByte_of_assemble₃_eq_some_right/22`,
+    a timeout at N = 9 in 9a-4, is proved at N = 2 by `False.elim` of a local hypothesis.
+  - Of the 202 runs proved in neither:
+    - 149 end with the same outcome at the same N;
+    - 43 end at a higher N (33 with the same outcome);
+    - 4 end at a lower N;
+    - 6 change outcome at the same N.
+- **Sizes** (countOnly, N = 5, every spec of F and R measured in both settings):
+  - Pooled clause ratio, with cases over without: F 1.598, R 1.070. Decomposition grows most (F 1.850, R 1.084).
+  - Per spec: median F 1.074, R 1.000. Families 12 and 13 together are under 0.3% of the clauses with cases.
+  - The largest per-spec ratios (up to 431,005, `main:A/String.Pos.prev_le`) are 5 specs whose encoding without cases
+    stops at the early exit (s(root) > 5) and with cases does not, since an elimination clause can solve the root.
+
+#### Deviations and decisions (9b)
+
+- The nested split's least N is 9, not the 10 first written (see Tests).
+- `outcomeLog` (testing only) can hit the heartbeat limit with `cases` on at large N, because it re-solves every
+  smaller N in one call. The same call without it succeeds.
+- `eval/m9b/report.py` was changed once after the data was in, and only in what it prints. Its comparison of group R
+  with 9a-4 counted only changes of outcome kind; it now also splits the unproved runs by the N at which they ended,
+  as 9a-4's notes did. No input, setting, limit or stop rule changed.
+
+#### Surprising (9b)
+
+- **Times are not comparable with 9a-4's.** On the N where both runs report unsat, the median ratio to 9a-4 is 0.571
+  for solve time (250 pairs over 1 s) and 0.459 for encode time (157 pairs over 1 s). This is although the CNFs with
+  cases are larger, so it points to the machine's state during 9a-4's run, not to the encoding.
+  - So group R's 43 unproved runs that end at a higher N, and the 3 timeouts proved at the same N, are not evidence
+    for `cases`. Only the proof at N = 2, impossible without `False.elim`, is.
+  - The 4 that end lower are the larger CNFs passing the memory cap sooner.
+- The projection was six times the actual time, because crashes are fast here.
+
+Regression: `Test/run_all.sh` on the tree of this commit (milestones 0 to 9b, with the 9b off-switch, differentials,
+Lean suite and stop rules), 166 min (11:00 to 13:46), `eval/m9b/run_all_end.log`: 0 FAIL lines, every section's
+verdict PASS, and no error in the Lean files. Its only error messages are the expected ones, which 9a-4's end record
+also has: the mutation checks, and the 9a-2 classifier's listed differences (87 against 9a-4's 86; the extra is the
+9b `verbose` guard under the liberal setting, noted under Tests). The detached launch did not record the exit
+status itself.
+
+### 9b-m: the new machine, memory reruns and the liberal variant (M9_PLAN 6.6; 30 November 2026)
+
+Measurement only: nothing in `SolveBySat/` changed, nor the selection or any default.
+
+#### The new test machine (recorded 30 November 2026)
+
+- CPU: Intel Core i7-3930K @ 3.20 GHz (3.8 GHz max, 1.2 GHz min), 6 physical cores (12 threads), 1 socket, 12 MiB L3.
+- RAM: 16,313,516 kB (15.6 GiB; `free -h` 15Gi), about 2 GiB in use before any run. Swap: 2 GiB partition
+  (`/dev/sda2`), unused by the runs (below).
+- Disk: the working tree is on `/dev/sda3`, a rotating disk (Seagate ST2000DM001, 2 TB), so the solver inputs
+  (`OUTDIR/tmp`) are written to it. The old machine had an NVMe disk.
+- OS: Arch Linux, kernel 7.3.6-arch1-1; systemd 262 (262.2-1-arch); Python 3.14.10.
+- Lean 4.36.0 (commit 611c117bfaf7), installed with elan 4.4.0 from `lean-toolchain`; its bundled CaDiCaL 2.1.2.
+- cgroup v2; the user manager delegates `cpu memory pids`.
+- `vm.overcommit_memory = 1`, set at run time and in `/etc/sysctl.d/99-overcommit.conf` (it was 0).
+- The driver gives both the run slice and each shard's scope `MemoryMax=<cap>M` and `MemorySwapMax=0`. Checked on
+  this machine: a scope and a slice made that way have `memory.swap.max` 0, so no run swaps.
+- While runs go, only Firefox, htop and Claude Code run beside them (owner's rule).
+- Set-up: the repository was already cloned here (on `main`); `m9` was checked out at `f663244`; git's identity on this machine is set in the repository only, to the one on
+  the earlier commits. The first `lake build` of every target failed once with no error message beyond the failed
+  modules' names, and passed when run again with nothing changed. There was no OOM kill in the kernel log.
+
+#### Harness additions (before any 9b-m run)
+
+None of them changes what the encoder or decoder accept; with none of the new flags set, every earlier run is
+unchanged.
+
+- `eval_run run|sizes`: `rewriteLiberal` in `SOLVE_BY_SAT_EVAL_FLAGS` sets `CompileOptions.rewriteLiberal` (it was
+  pinned off). `sizes9a` settings `rwtrimlib` and `rwtrimcaseslib`: 9b's `rwtrim` and `rwtrimcases` with the liberal
+  variant.
+- `Test/eval_driver.py`:
+  - the 9b-m stop rules, `SOLVE_BY_SAT_EVAL_M9BM=<expect.jsonl>`, exit 13 (`m9bm_stop`; hand-made cases in
+    `m9bm-selftest`, which is in `run_all.sh`);
+  - `OUTDIR/peaks.jsonl`: the slice's `memory.peak` for each shard attempt, reset through the driver's descriptor
+    before it, with the keys started. With one run per shard it is the run's peak.
+- `Test/m9bm_run.py` (the stage's steps), `Test/m9bm_start.sh` (suite, calibration, pilot) and `Test/m9bm_full.sh`.
+
+#### What was run
+
+- `Test/m9bm_start.sh` (30 November 19:48 to 1 December 01:31): the full suite, the calibration at 2.5 GB, the sizes
+  consistency check, the pilot (5 memory reruns, 5 + 5 liberal runs and the 2 named goals, 10 liberal sizes specs) and
+  the projection: **12.9 h** (memory reruns 3.4, liberal group R 6.0, liberal sizes 3.4).
+- `Test/m9bm_full.sh` (01:31 to 12:50, with the stop below in between): every run, then the liberal sizes, then
+  `m9bm_run.py check`, all stop rules again against the final references: **649 results, 0 stops**. No stop rule
+  fired during the runs either (no exit 12 or 13, no decoder failure).
+- The report, `eval/m9bm/MEASURE.md` from `eval/m9bm/report.py`, regenerates byte-identically (three runs, hash
+  seeds 1, 999 and 12345).
+
+#### Results (MEASURE.md has the tables)
+
+- **The suite at the start:** exit status 0, 292 min (`eval/m9bm/run_all_start.log`). It took 166 min on the old
+  machine.
+- **Calibration** (2.5 GB): the stop rule holds. Answers agree on all 415 N that both machines answered; the 46 goals
+  proved on both are proved at the same N. **This machine is slower:** median ratio to 9b's times 1.545 for solving
+  (49 N over 1 s; quartiles 1.440 and 1.684) and 1.562 for encoding (10 N). Nine outcomes differ, all at a limit:
+  two proofs of 9b become timeouts (`bench:div_trans` N = 9, `main:B/UInt32.toUInt16_sub/0` N = 9), six timeouts
+  end one N lower, and one 2.5 GB crash is a timeout at the same N.
+- **The memory reruns** (117 at 10 GB, one per shard): 3 proved, 6 no proof ≤ 10, 102 solver timeouts, 6 still at the
+  10 GB cap, no watchdog. Peaks: median 5,745 MB; 10 under 2.5 GB, 45 from 2.5 to 5 GB, 40 from 5 to 7.5 GB, 22 over.
+  76 ended at a higher N than 9b's crash, 30 at the same N, 11 lower. The proofs: `bench:list_cons_subset_cons`
+  (B_all, N = 8), `main:A/Std.DTreeMap.Internal.Impl.balanced_balanceL!` (R, N = 10),
+  `main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5` (R, N = 3). Proved per setting with the reruns in place of
+  9b's crashes: B_all 31 (9b 30), R 200 (198); the other settings unchanged.
+- **The liberal variant** (10 GB), against strict (9b's, or its rerun's): group B 30 against 31, group R 188 against
+  200. **5 goals are proved only with `rewriteLiberal`:** `bench:list_mem_singleton` (N = 4), `bench:order_ge_or_lt_of_le`
+  (N = 8), `main:A/Int.le_of_add_le_add_left` (N = 8), `main:A/Int.lt_add_of_sub_left_lt` (N = 7),
+  `main:B/Option.choice_eq_some/9` (N = 3). **18 goals proved strictly are not proved liberally**, each at a limit
+  before strict's N (17 timeouts, 1 crash at 10 GB); no proof is found at a higher N. Timeouts rise from 162 to 178 in
+  group R, crashes at 10 GB from 5 to 23. Strict's results of the runs 9b finished come from the faster machine: of
+  the 18, 4 are in the calibration, and strict selection proved only one of them on this machine
+  (`bench:list_mem_of_mem_cons_of_ne`, N = 6).
+- **The five named goals:** proved with `rewriteLiberal`: `B/Option.choice_eq_some/9`, `A/Int.le_of_add_le_add_left`
+  (both in `lib_named`, 9a-3's setting with cases, and in `lib_R`), `list_mem_singleton`, `order_ge_or_lt_of_le`. Not
+  proved: `list_forall_mem_cons` (timeout at N = 7; strictly a timeout at N = 10).
+- **Sizes at N = 5:** the consistency check gave 40 of 40 records equal to 9b's. Liberal over strict, pooled clauses:
+  F 1.805 (48 pairs), R 6.622 (400 pairs); median per spec F 1.787, R 3.472; most of the growth is in decomposition
+  (R 7.350) and groundness (R 4.547). Rules made before trimming: F 507 → 1,255, R 4,610 → 12,697; kept: F 373 → 829,
+  R 3,220 → 8,548. One spec raised an internal error (below).
+
+#### Owner decisions during the run (1 December 2026)
+
+- Before the pilot: go on to the full run whatever the projection, without waiting for approval (6.6 said to
+  propose a reduction and wait above about 24 h). The projection was 12.9 h, so the decision was not needed.
+  `Test/m9bm_chain.sh` started the full run when the start script ended with "done".
+- After the internal error below: record it and go on (`PROMPT_m9bm_fix.md`). Every internal error is recorded
+  with its point, setting, rule name and message, and none is skipped or retried with other settings. It is not a
+  stop rule, but more than 10% of the liberal sizes specs with one stops the sizes (`Test/m9bm_run.py`, `IE_LIMIT`).
+  Liberal and strict sizes are compared only on the specs that compiled in both. The fix is the first item of the
+  selection-breadth stage, with a regression test on this spec, a mutation check, a sweep showing that strict
+  selection's rule sets are unchanged, and a rerun of every liberal result the error affected.
+
+### 9b-m: a loose bound variable in the liberal selection (1 December 2026)
+
+- **The record.** The liberal sizes (`eval_run sizes9a … rwtrimcaseslib`, N = 5) stopped at 09:27 with exit 3 on the
+  group F spec `main:A/List.getElem?_of_mem` (`eval/m9bm/sizes_N5/results.jsonl`, key
+  `main:A/List.getElem?_of_mem|rwtrimcaseslib`, status `internal_error`), after 44 specs had been measured. The message:
+  the compiled rule `rw.Exists.congr.1@H#23` (local to none) is
+  `[Eq (∃ (_ : LT.lt ?i#102 (List.length ?u_1#99 ?α#100 ?l#101)), ?a#103) (∃ (_ : …), ?b#104), Eq ?a#103 ?b#104]`,
+  not the selection's clause, which has `bvar:0` where the compiled one has `?i#102` (and `κ0, κ1, κ2` for `u_1, α, l`).
+  The full message is in MEASURE.md, section 5.
+- **Diagnosis.** `Rules.select` (`SolveBySat/Forest.lean`) makes the liberal variant by visiting every node of every
+  atom (`nodePaths atom #[]`) and making a rule at each term position, with no check on the path from the atom to the
+  node. It therefore reaches nodes under a binder (a `lam` body) of an H statement: here the inner `∃ (h : i <
+  l.length), …` under the H lemma's outer `∃ i`. The node's context (`blank`) keeps the node's non-term arguments as
+  they are, so the outer binder's variable stays loose in it (`bvar:0`). The compiler builds the rule's statement
+  from the term and abstracts that variable as a clause variable (`?i`), so the compiled clause is not the
+  selection's, and the shape check (`installRule`, `Compile.lean`) raises the internal error. The rule is global, not
+  local to a case (the owner's first guess, a case eigenvariable, was wrong, as they noted).
+- **Why strict selection never makes such a rule** (from the code): a strict spine runs from an atom's root down to
+  an occurrence of a source symbol, and each step must be a term position of the node it leaves (`isTerm`, from the
+  node's signature, `sigKey`). A binder node (`lam`, `pi`) has no signature, so a spine that passes one is counted in
+  `broken` and gives no rule. So no strict rule is made below a binder, and no strict rule can have a loose bound
+  variable in its context.
+- **No finished run is affected.** The shape check runs on every rule the compiler installs, so every rule of a
+  finished run matched its selection. Of the 649 results of the runs (calibration, memory reruns, liberal), none has
+  an outcome other than proved, no proof ≤ 10, timeout or crash, and none is an internal error. 9b's strict sizes
+  (898 records) and the sizes check (40) are all `ok`. The liberal runs covered groups B and R only; group F is in the
+  liberal sizes alone.
+- Nothing in `SolveBySat/` changed.
+
+Regression: `Test/run_all.sh` exit 0 at `29a1c1b` (milestones 0 to 9b-m, with the 9b-m stop rules: 25 passed, 0
+failed), started 1 December 2026 12:52:47, ended 18:31:56, 339 min, on the new machine (`eval/m9bm/run_all_end.log`;
+166 PASS lines, as in the start record `eval/m9bm/run_all_start.log`, exit 0 in 292 min). `SolveBySat/` is unchanged.
+
+### 9a-5: selection breadth (M9_PLAN 6.7; 2 December 2026)
+
+M9_PLAN amendment 6.7 and M9_DESIGN 6.5 (revised 2 December 2026) are the specification; both were edited as the owner
+wrote them (md5 `f3e33687c9ea…` and `6c59a2447dc8…`) and committed first. CLAUDE.md records the 10 GB cap for every
+evaluation on the new machine (decision 2) and that results are compared only within one machine (decision 3).
+
+#### Step 1: the fix to the liberal variant
+
+- **The fix** (`Rules.select`, `SolveBySat/Forest.lean`): in the liberal loop, a node whose context (`blank node sig`)
+  is open (`Term.isOpen`: a `bvar:i` whose binder is outside it) gives no rule at any of its positions. Nothing else in
+  the selection changed: strict selection, the spines and the keys are as before. `liberalExtra` (a count recorded by
+  strict runs) is derived from the liberal candidates, so it falls where such a candidate existed (2 specs, below).
+- **Testing-only option** `solve_by_sat.rewriteLiberalFixMutant` (`CompileOptions.rewriteLiberalFixMutant`, passed to
+  `Rules.select` as `fixMutant`): the fix reverted. A call under it is marked `mutant` in the outcome log.
+- **Tests** (`Test/M9Lean.lean`, section `liberalFix9a5`, in `run_all.sh` with the file): the goal
+  `List.getElem?_of_mem` with H = `List.getElem?_eq_getElem, List.getElem_of_mem` (whose statement is
+  `∃ i, ∃ h : i < l.length, l[i] = a`), `iffEq`, `rewrite`, `rewriteLiberal` and `cases`: the tactic call compiles and
+  reports no proof at N = 1 (the search's message), and a `MetaM` check compiles it (28 rules) and, with
+  `rewriteLiberalFixMutant`, gets the internal error `the compiled rule rw.Exists.congr.1@H#23 …` (the mutation
+  check). The same internal error is what the code before the fix gives (the sweep's "before", below).
+- **The sweep** (`Test/m9a5_sweep.py`, `eval_run rules9a5 SPECS RESULTS FLAGS`, a harness command that compiles without
+  encoding and records each rule's name, kind, row, position, context, compiled clause (head, premises, variables,
+  locality), and the rules dropped and trimmed). The (spec file, flags) pairs are those of the runs and sizes:
+  9a-3's 400 specs with `iffEq,rewrite`; 9b's group B in its four settings, F and R with `rewriteTrim,iffEq,rewrite`
+  (9b's `rwtrim` sizes) and with `cases` (runs and `rwtrimcases`); 9b-m's `lib_B`, `lib_R` and the liberal sizes of R
+  and F (`…,cases,rewriteLiberal`), and `lib_named` (9a-3's flags with `cases,rewriteLiberal`, no trimming). 1949
+  compilations, run with the binary before the fix (`.lake/build/bin/eval_run_9a5_before`, not committed) and after.
+  - 1948 compiled before; their rule sets after the fix are identical (names, keys, contexts, rows, compiled clauses,
+    and the dropped and trimmed lists): **0 differences**.
+  - One failed before, the one 9b-m found: `main:A/List.getElem?_of_mem` with `…,cases,rewriteLiberal`, internal
+    error. After the fix it compiles, with 28 rules.
+  - `liberal_extra_total` fell from 24 to 23 for that spec in the two strict settings (`rwtrim`, `rwtrimcases`).
+  - The comparison is `eval/m9a5/sweep/SWEEP.md`; the records are in `eval/m9a5/sweep/{before,after}/results.jsonl`.
+- **The liberal sizes of that spec again** (`eval_run sizes9a … 5 rwtrimcaseslib` at 10 GB, `eval/m9a5/sizes_fix/`):
+  status ok, 3,236,376 variables, 19,753,693 clauses, 28 rules (subst 5, congr 10, core 13), encoding 10.8 s, peak
+  740 MB. Strict (9b's `rwtrimcases`): 775,567 variables, 3,973,862 clauses, 5 rules; ratio 4.97 in clauses.
+
+#### Step 2: the middle variant, the argument (written before the code)
+
+**Definitions as built** (`Rules.select`, `SolveBySat/Forest.lean`). Sources, source symbols (or `rewriteSymbols`),
+terms of interest and the predicate `isTerm node k` are strict selection's: the terms of interest are the target of
+every goal position that is not a data position (root path `[]`) and both sides of every source (paths `[2]`, `[3]`
+of its `Eq` head).
+
+- A node at path `q` of a term of interest with root `r` (`q` extends `r`, `q ≠ r`) is **reachable** if every step
+  from `r` down to `q` is a term position: `isTerm (node at q[0:d]) q[d]` for every `d` from `|r|` to `|q| - 1`. This
+  is the test a strict spine makes. A binder (`lam`, `pi`) has no signature, so `isTerm` is false there, and nothing
+  under a binder is reachable; nor is anything inside a type, an instance or a level argument.
+- An **open side** is a source side that is a variable owned by the source's own clause (`owners`).
+- A reachable node `t` at `q` is an **endpoint** if it is
+  - *strict*: `sym? t` is a source symbol (strict selection's condition, eigenvariables as `eig:v`);
+  - *leaf*: a variable owned by a clause;
+  - *open*: any node, when some source has an open side.
+- **Types** (`typed` only): the type of a source side is its source's `Eq` type argument (`as[1]` of the head). The
+  type of a node is given by the map `nodeTypes : (Loc × path) → Term` that the compiler passes in; a node not in
+  the map has an unknown type. Two types *unify* if `Term.unifiableApart` succeeds after every eigenvariable is
+  replaced by a constant `eig:v` on both sides: clause variables (term and level) are renamed apart and unify,
+  eigenvariables are rigid, levels are terms. An unknown type unifies with everything.
+- **`typed`**: the endpoints are the strict ones, the leaves whose type unifies with the type of some source (either
+  side; both sides have the source's type), and, for each open side, the reachable nodes whose type unifies with
+  that side's type.
+- **`untyped`**: strict endpoints, every leaf, and every reachable node when some source has an open side.
+- **`reach`**: every reachable node.
+- **The rules** of a version: for each endpoint `q` (terms of interest in strict selection's order, nodes in
+  pre-order), the occurrences of its spine, `(loc, q[0:d], q[d])` for `d` from `|r|` to `|q| - 1`, of kind `subst` at
+  the atom's root (`d = 0`) and `congr` below, each keyed by `occKey?` (a context that fits no row gives none),
+  deduplicated by key in order of first occurrence. Strict selection's loop and its records (`broken`, `noRow`,
+  `liberalExtra`) are left as they are; the middle variant is a separate loop.
+- **Options.** `CompileOptions.rewriteMiddle` (user option `solve_by_sat.rewriteMiddle`, `(rewriteMiddle := b)` in the
+  call), off by default, uses `rewriteMiddleVersion` if set (testing option `solve_by_sat.rewriteMiddleVersion`,
+  `typed`, `untyped` or `reach`), else the version chosen in step 3. With `rewriteLiberal` also on, the liberal
+  variant is used.
+
+**Containments, by key (before trimming).**
+
+- *strict ⊆ `typed`*: strict selection's rules are exactly the spines to strict endpoints. Its loop takes the same
+  terms of interest, the same nodes `q ≠ r` with `sym? t` a source symbol, and keeps a spine only when every step is a
+  term position, which is reachability; the occurrences and `occKey?` are the same functions, so the keys are the
+  same. Every strict endpoint is an endpoint of `typed`, whatever the types.
+- *`typed` ⊆ `untyped`*: the endpoints of `typed` are those of `untyped` with a condition added, and the rules are a
+  function of the endpoint set (a union of spines), so fewer endpoints give a subset of keys.
+- *`untyped` ⊆ `reach`*: every endpoint is a reachable node.
+- *`reach` ⊆ liberal (fixed)*: a rule of `reach` is an occurrence `(loc, p, k)` with `p` a node of an atom at `loc` and
+  `k` a term position of it. Every `loc` is in `atomLocs`: a target of a goal position that is not a data position,
+  or the head of a source, which is neither built in nor a data clause and, having an `Eq` head, is not an
+  elimination clause. The liberal loop visits every node `p` of such an atom and every `k` with `isTerm`, with the
+  same kind (`subst` iff `p = []`) and the same `occKey?`, so the key is in the liberal set unless the fix removes
+  `p`. It does not: the path from the atom's root to `p` passes no binder (a binder has no signature, so `isTerm`
+  fails at it; the step from an `Eq` head to its side is at the `Eq` node, which is not a binder), and an atom has no
+  loose bound variable, so every `bvar:i` in `blank p` is bound inside `p`: the context is closed.
+- These are containments of the selected keys. The rules built are the selected ones that pass the static motive
+  check and compile; a key is built from its first occurrence, and occurrences with the same key have the same
+  context, so whether it is built does not depend on the version. Step 3 checks the invariant on both the selected
+  and the built keys.
+- So each version can only add proofs at a given N (adding clauses removes no model of a smaller clause set's proof),
+  and can lose them only to the limits.
+
+**Node types for `typed`.** For a candidate endpoint at `q` (a reachable leaf, or any reachable node when some source
+has an open side), its parent `p = q.pop` is a rigid node with a signature (the step from `p` passed `isTerm`), so the
+compiler recorded it (`recordOcc`: expression, local context, instances). The node's expression is the parent's
+argument `getAppArgs[q.back - sig.offset]`; its type is `inferType` in that context, instantiated and preprocessed,
+compiled with `compileTerm` under the atom's level variables (`atomLevels`), with the compiler state saved and
+restored, as `RuleTypes` are. This is computed only with `typed`, in `addRules`, and passed to the pure selection as the
+map. A node whose parent was not recorded, or whose type fails to infer or to compile, is absent from the map.
+
+**Why an unknown type counts as unifying.** The type condition removes an endpoint only when it is certain that no
+instance of the node can be an instance of the side: equal terms have equal types, and two compiled type templates
+that do not unify (clause variables renamed apart, since each use takes fresh copies; eigenvariables fixed) have no
+common instance. Without a type there is no such certainty, so the endpoint is kept, as `untyped` keeps it. This
+keeps `typed` ⊆ `untyped` without assuming anything about the missing type, and keeps strict ⊆ `typed`, since strict
+endpoints never depend on types.
+
+#### Step 2: the middle variant, built and tested
+
+- **Code.** `Rules.Middle` (`typed`, `untyped`, `reach`), `Rules.Middle.chosen` (the version `rewriteMiddle` uses;
+  `typed`, chosen in step 3), `isTermPos`, `termRoots`, `spineTo`, `openSources`, `middleCandidates`,
+  `typesUnify` and the middle loop in `Rules.select` (parameters `middle`, `nodeTypes`, `middleMutant`), all in
+  `SolveBySat/Forest.lean`. Strict selection's loop, the liberal loop and the records are unchanged. In the compiler:
+  `CompileOptions.rewriteMiddle`, `rewriteMiddleVersion` (testing), `rewriteMiddleMutant` (testing),
+  `middleNodeTypes` (the node types for `typed`, computed only then), and `RuleStats.selected` / `middle` (the keys
+  selected before building and trimming, for the invariant of step 3). The tactic: `solve_by_sat.rewriteMiddle`,
+  `(rewriteMiddle := b)` after `(rewriteLiberal := b)` and before `(cases := b)`, and the testing options
+  `solve_by_sat.rewriteMiddleVersion` and `solve_by_sat.rewriteMiddleMutant` (a call under the latter is marked
+  `mutant` in the outcome log). The shape check, the static motive check and trimming are unchanged.
+- **Hand-made forests** (`test_m9a5diff`, `Test/M9a5Diff.lean`, in `run_all.sh`): 24 assertions over 7 forests —
+  `nonterm` (a leaf at `Q`'s context position gives no rule), `binder` (a source symbol under `lam` gives no rule, in
+  strict selection either), `openTyped` (an open side of type `T`: a node of type `T` gets its rule in `typed`, one of
+  type `U` only in `untyped`), `openPoly` (a polymorphic open side keeps it), `openEig` (an eigenvariable type is
+  rigid), `leaf` (a clause-variable leaf of type `T` is an endpoint in `typed`, not in strict selection; of type `U`
+  only in `untyped`), `strict` (strict selection is exactly the two expected rules, and `typed` contains them), and the
+  chain strict ⊆ `typed` ⊆ `untyped` ⊆ `reach` ⊆ liberal on each. All pass. **Mutation checks**, each caught:
+  `noReach` by 8 assertions, `noStrict` 2, `noLeaf` 2, `noOpen` 4, `typeOff` 3, `typeInvert` 6.
+- **Differentials** (same executable, 600 random forests of `Test/M9Diff.lean`'s generator, N = 1 to 5, node types
+  from its typing oracle): `typed` 6076 rules, 3000 comparisons, 795 provable, 453 proofs using a generated rule;
+  `untyped` 6796 rules, 453; `reach` 7003 rules, 455; **0 mismatches** in each. The chain holds on all 600 forests.
+- **Reported, not a test**: the reference with the liberal rules has a proof at a lower N (≤ 5) than with strict
+  selection's on 12 of the 600 forests, and than with `typed`'s, `untyped`'s or `reach`'s on **0**; each version is
+  lower than strict selection on the same 12.
+- **Off-switch** (`Test/m9a5_offswitch.sh`, in `run_all.sh`): with `rewriteMiddle` off, the 20 off-switch specs in
+  `rwtrimcases` give DIMACS byte-identical to the code before 9a-5 (`eval/m9a5/offswitch_md5.txt`, written with the
+  binary built before the fix); `Test/m9b_offswitch.sh` (the 20 in `rwtrim`) and `Test/m8c1_offswitch.sh` (the 54,
+  every option off) pass too: 20/20, 20/20, 54/54.
+- **Lean tests** (`Test/M9a5Lean.lean`, in `run_all.sh` on its own: about 3.5 min): `MathBench`'s
+  `list_mem_singleton` (N = 4) and `order_ge_or_lt_of_le` (N = 8), with 9b-m's H and `iffEq`, `rewrite`, `cases`, are
+  proved as theorems (kernel-checked) with `rewriteMiddle` in `typed`, and `#print` shows the proofs; with
+  `rewriteMiddle` off, no proof at the same N. `Test/M9Lean.lean` passes with the new code.
+
+#### Step 3: selection, before any run
+
+- **The invariant** (`python3 Test/m9a5_run.py keys`, then `invariant`; `eval_run keys9a5`, every version with
+  trimming off; `eval/m9a5/selection/keys.jsonl`, `INVARIANT.md`): strict ⊆ `typed` ⊆ `untyped` ⊆ `reach` ⊆ liberal
+  (fixed), by key, before trimming, on the keys selected and on the keys of the rules built (the equality core
+  included). It was checked for every spec of groups B (40), F (49) and R (400), in both of 9b's settings with rewrite,
+  and for `lib_named`'s two specs: 980 records, **0 violations, 0 internal errors**.
+- **Qualification** (`qualify`; `eval/m9a5/selection/qualify.json`): all 7 recorded liberal proofs (`lib_B` 2,
+  `lib_R` 3, `lib_named` 2) use only rules that are in `typed`'s, `untyped`'s and `reach`'s rules for their spec and
+  setting. Strict selection misses 1 or 2 keys of each. **All 5 goals qualify for every version by the check**, so the
+  qualification runs of 6.7 were not needed (`qualify-runs` ran none).
+- **The choice: `typed`** (`eval/m9a5/selection/CHOICE.md`), the first rule of 6.7: all 5 goals qualify for it.
+  `Rules.Middle.chosen` is `typed`, the version `rewriteMiddle` uses (`rewriteMiddleVersion` stays testing-only).
+- **Sizes at N = 5** (`countOnly`; `Test/m9a5_sizes.sh` → `eval/m9a5/sizes_N5/`; settings
+  `rwtrimcasesmid{typed,untyped,reach}`, which are 9b's `rwtrimcases` with `rewriteMiddle` and the version; 10 GB):
+  all 1347 records were ok, with no internal error. Strict is 9b's `rwtrimcases` (`eval/m9b/sizes_N5`; clause counts
+  do not depend on the machine). Liberal is 9b-m's `rwtrimcaseslib`, with step 1's record for
+  `main:A/List.getElem?_of_mem`, so F's liberal ratio is now 1.853 (9b-m: 1.81, without that spec). Clauses pooled,
+  with the median per spec in brackets; rules are those kept after trimming:
+
+  | group | version | / strict | / liberal | specs over 10× strict | rules kept (strict, liberal) |
+  | --- | --- | ---: | ---: | ---: | ---: |
+  | F | `typed` | 1.582 (1.555) | 0.854 (0.944) | 1 | 679 (378, 857) |
+  | F | `untyped` | 1.663 (1.688) | 0.897 (0.944) | 1 | 708 |
+  | F | `reach` | 1.667 (1.694) | 0.900 (0.947) | 1 | 731 |
+  | R | `typed` | 3.893 (1.844) | 0.588 (0.789) | 18 | 5788 (3220, 8548) |
+  | R | `untyped` | 4.539 (2.639) | 0.685 (0.883) | 37 | 6549 |
+  | R | `reach` | 5.053 (3.083) | 0.763 (0.930) | 67 | 7428 |
+
+  No spec of any version is smaller than strict selection's or larger than liberal's (in clauses). The peak resident
+  memory of a sizes process was at most 809 MB. SELECT.md has the counts by family and the rules by kind and row.
+
+#### Step 4: the runs (10 GB, milestone 7's limits)
+
+- **Pilot** (`python3 Test/m9a5_run.py runs pilot --publish`, then `project`): 5 runs per part, 0 stops; the projection
+  for the rest was 7.3 h (`eval/m9a5/pilot/PROJECTION.md`), under 6.7's bound of 48 h, so the full runs went ahead.
+- **Full runs** (`setsid nohup Test/m9a5_full.sh > eval/m9a5/full_driver.log 2>&1 &`; `eval/m9a5/runs/`): strict_B and
+  strict_R (9b's B_all and R settings, `nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases`), then mid_B and
+  mid_R (the same with `rewriteMiddle`, `typed`). 880 results, **0 stops** in the driver and in `check` afterwards (each
+  mid result against the same spec's strict result), no decoder failure, no internal error. About 7 h.
+
+  | part | results | proved | no proof ≤ 10 | solver timeout | crash (oom) |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | strict_B | 40 | 29 | 4 | 7 | 0 |
+  | mid_B | 40 | 30 | 2 | 8 | 0 |
+  | strict_R | 400 | 196 | 27 | 176 | 1 |
+  | mid_R | 400 | 194 | 15 | 185 | 6 |
+
+- **The 5 goals** that 9b-m proved only with the liberal variant are all proved with `typed`, each at the liberal N
+  (4, 8, 8, 7, 3). Strict selection on this machine proves none of them: 4 are "no proof ≤ 10", and
+  `B/Option.choice_eq_some/9` is a timeout at N = 7.
+- **Lost to `typed`:** proofs that strict selection finds and `typed` does not, each ending at the solver's limit at
+  or before strict selection's N. B has 1 (`list_mem_of_mem_cons_of_ne`, N = 6). R has 5
+  (`Std.DTreeMap.Internal.Impl.Const.get!_erase!_self/10` N = 3, `Std.HashMap.Raw.getElem!_eq_getD_default/0` 5,
+  `Std.Internal.List.getValue?_eq_some_getValueD` 6, `String.Pos.prevn_zero` 6, `Nat.add_right_comm` 6). No stop
+  rule fires: the middle runs did not answer at those N. Every goal proved by both variants is proved at the same N
+  (28 in B, 191 in R). On those goals, the time of a `typed` run over strict's is median 0.96 and pooled 1.16 in B,
+  and median 1.13 and pooled 1.96 in R.
+- **Elsewhere in R:**
+  - 10 goals certified "no proof ≤ 10" with strict selection become timeouts with `typed`;
+  - 5 timeouts become oom crashes at 10 GB;
+  - of the 127 goals whose outcome class is the same at a different last N, 123 stop at a lower N with `typed`.
+- These are the 9a-5 results on the new machine. strict_B and strict_R are the same-machine baseline for 9b-2 and 9c
+  (decision 3).
+
+#### Step 5: the report
+
+`python3 eval/m9a5/report.py` writes `eval/m9a5/SELECT.md` from the data files alone. It covers the fix and the
+sweep, the invariant, qualification, the sizes per version, the runs, and the random forests. It regenerates
+byte-identically, twice under `PYTHONHASHSEED=1` and once under 777. The data guard was checked by removing
+mid_R's results and one result of strict_B: each time it exits 1 and writes nothing. `--draft` prints a partial
+report to stdout without the runs' guard and never writes SELECT.md.
+
+#### Deviations
+
+- The sizes' strict and liberal columns are not remeasured: clause counts do not depend on the machine. Strict is
+  9b's `rwtrimcases`; liberal is 9b-m's `rwtrimcaseslib`, with step 1's record for the one spec it lacked. Only the
+  three versions were measured here.
+- `Test/M9a5Lean.lean` pins `rewriteMiddleVersion := typed`, which is also `rewriteMiddle`'s version (`Middle.chosen`).
+- `Test/m9a5_full.sh` and `Test/m9a5_end.sh` are the detached wrappers, as in 9b-m.
+- **The first end record failed** (`eval/m9a5/run_all_end_fail1.log`: exit 1, 410 min, tree `ca7370c`). One test
+  failed: step 1's regression test in `Test/M9Lean.lean` (`liberalFix9a5`), in `Test/m8c1_lean.sh`'s `off`
+  setting (`nodeBounds` and `exclusivePairs` off). It hit the default heartbeat limit (200000) instead of giving its
+  expected message. It passed in the plain run and in the r1 and r1r2 settings; it had not been run in `off` before.
+  - The cause: without R1 there is no early exit at N = 1. The liberal compilation of `List.getElem?_of_mem` is
+    large (section "Step 1"), and the same answer, "no proof with at most 1 nodes", with no internal error, takes about
+    2 min 13 s (1.5 s with R1).
+  - The fix is `set_option maxHeartbeats 0 in` for that call only, so it asserts the same message in all three
+    settings. It is not pinned to R1, because `off` would then go unchecked. With it, `Test/M9Lean.lean` passes
+    with the flags off (6 min 52 s) and with R1 (1 min 37 s).
+  - `SolveBySat/` is unchanged. The end record was then taken again.
+- Nothing else deviates: no default changed except adding `rewriteMiddle` (off), and no pre-registered spec, setting
+  or limit changed.
+
+Regression: `Test/run_all.sh` exit 0 at `c392413` (milestones 0 to 9a-5: test_m9a5diff, the 9a-5 off-switch,
+`Test/M9a5Lean.lean` and the 9a-5 stop rules, 20 passed, 0 failed), started 3 December 2026 07:13:33, ended 14:39:55,
+446 min, on the new machine (`eval/m9a5/run_all_end.log`, 201 PASS lines; the first record,
+`eval/m9a5/run_all_end_fail1.log`, exit 1, is explained under "Deviations"). In `SolveBySat/`: the fix to the liberal
+variant, and the middle variant behind `rewriteMiddle`, off by default (version `typed`). No other default changed.
+
+### 9c: family 2, case analysis and structural induction on data (M9_PLAN 6.8; 3 December 2026)
+
+**Start.** On `m9` at `9ab44ea` (9a-5's end record, `run_all` exit 0 at `c392413`), on the new machine. M9_PLAN.md with
+amendment 6.8 has md5 `4fc222c768df3d8c384918c820158a1b`, as required (commit `526a5da`); M9_DESIGN.md is unchanged
+(`6c59a2447dc8b4fe1ab45ef862dcec8d`).
+
+#### Step 2: the benchmark, committed before any 9c code
+
+`Test/MathBench2.lean`, 40 theorems in namespace `MathBench2`, 8 per area (case analysis; induction on `Nat`;
+generalised hypothesis; lists; user-defined types). The user-defined types are in the file: `MyNat` (`z`, `s`) with
+`MyNat.add` and its two equations as theorems (`MyNat.add_z`, `MyNat.add_s`, both `rfl`), `Tree` (`leaf`,
+`node : Tree → Nat → Tree → Tree`) and the structure `Pt` (`x y : Nat`). Each proof uses only `intro`, `induction`,
+`cases`, `rcases`/`obtain`, `exact`, `apply`, `constructor` and `rw`; none uses `simp`, `omega` or `decide`. Every
+lemma name was checked on 4.36.0 (for example `Nat.add_one_pos : 0 < n + 1`; `Nat.succ_pos` and `Nat.le_succ` are
+stated with `succ` and were avoided; `List.not_mem_nil {a} : ¬a ∈ []`). No lemma takes a function argument.
+
+Above each theorem a comment gives H, the label and the hand count with its breakdown. The hand count counts the
+induction or case node as 1, each case child as the node of the clause it applies, and each use of an induction
+hypothesis as 1. Labels: `induction` 32, `induction+rewrite` 5, `induction+cases` 2, `induction+cases+rewrite` 1.
+`Test/m9c_bench_manifest.py` writes `eval/m9c/bench2.jsonl` (key `bench2:<name>`, `thm`, area, statement as written, H,
+label, count, breakdown) and checks H against each proof mechanically: H is exactly the qualified constants the proof
+names, less `Or.inl`, `Or.inr`, `False.elim` and the user types' constructors. `Test.MathBench2` is added to the
+`EvalLib` roots of `lakefile.toml` and to `run_all.sh`'s build line, so its proofs compile in `run_all`. md5 (commit
+`8cab963`):
+- `Test/MathBench2.lean` `aec817e2496fdac34ba19e47d50f6039`
+- `eval/m9c/bench2.jsonl` `a391c2fafafddb750ad277d1a79db769`
+
+`solve_by_sat` has not been run on them.
+
+#### Step 3: the eliminators, checked against the toolchain
+
+**How to find the registered eliminators.** The attributes `@[induction_eliminator]` and `@[cases_eliminator]`
+(`Lean/Meta/Tactic/ElimInfo.lean`) fill the environment extension `Lean.Meta.customEliminatorExt`. Its state's `map`
+is keyed by `(induction : Bool, #[type names])`. The query the tactics use is
+`Lean.Meta.getCustomEliminator? (targets : Array Expr) (induction : Bool) : MetaM (Option Name)`; the targets are
+expressions *of* the type (for example an fvar `n : Nat`), not the type: on `#[mkConst ``Nat]` it answers `none`.
+`Lean.Meta.getElimInfo name` gives `motivePos`, `targetsPos` and `altsInfo` (name and number of fields per minor).
+The registrations in core and Std on 4.36.0 are:
+- `Nat` (`Nat.recAux`, `Nat.casesAuxOn`) and `Decidable` (`Decidable.falseTrueCases`, both);
+- `BitVec` (`BitVec.cons_induction`) and `Std.ExtDHashMap` (`Std.ExtDHashMap.inductionOn`), induction only;
+- `Std.ExtDTreeMap` (`Std.ExtDTreeMap.inductionOn`, both) and `Std.PlausibleIterStep` (`Std.PlausibleIterStep.casesOn`),
+  cases only.
+
+**The eliminators 6.8's default picks.** "Shape" is the shape the encoding assumes: a motive over the major premise
+only (its type has exactly one binder), and one minor premise per case (`altsInfo` has one entry per constructor).
+Every eliminator below has it. The motive's sort is `Sort u`, instantiated at `u := 0` for a proposition.
+
+| type | induction (default) | cases (default) | cases: fields | induction: fields (IH) |
+| --- | --- | --- | --- | --- |
+| `Nat` | `Nat.recAux` (registered) | `Nat.casesAuxOn` (registered) | `0`: 0; `n + 1`: 1 | 0; 2 (`n`, IH on `n`) |
+| `List α` | `List.rec` | `List.casesOn` | `[]`: 0; `head :: tail`: 2 | 0; 3 (IH on `tail`) |
+| `Bool` | `Bool.rec` | `Bool.casesOn` | `false`, `true`: 0 | 0, 0 |
+| `Option α` | `Option.rec` | `Option.casesOn` | `none`: 0; `some val`: 1 | 0; 1 |
+| `Pt` (structure) | `MathBench2.Pt.rec` | `MathBench2.Pt.casesOn` | `{ x, y }`: 2 | 2 |
+| `Tree` | `MathBench2.Tree.rec` | `MathBench2.Tree.casesOn` | `leaf`: 0; `node a a_1 a_2`: 3 | 0; 5 (IH on `a`, `a_2`) |
+| `MyNat` | `MathBench2.MyNat.rec` | `MathBench2.MyNat.casesOn` | `z`: 0; `s a`: 1 | 0; 2 (IH on `a`) |
+
+Their types, exactly as `ppExpr` prints them on 4.36.0:
+- `Nat.recAux : {motive : Nat → Sort u} → motive 0 → ((n : Nat) → motive n → motive (n + 1)) → (t : Nat) → motive t`
+  (motivePos 0, targetsPos #[3]). `0` is `OfNat.ofNat Nat 0 (instOfNatNat 0)` and `n + 1` is
+  `HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) n (OfNat.ofNat Nat 1 (instOfNatNat 1))`, the same terms as in
+  `Nat.add_one_ne_zero : n + 1 ≠ 0` and `Nat.zero_add : 0 + n = n`.
+- `Nat.casesAuxOn : {motive : Nat → Sort u} → (t : Nat) → motive 0 → ((n : Nat) → motive (n + 1)) → motive t`
+  (targetsPos #[1]).
+- The raw ones (the testing option): `Nat.rec : {motive : Nat → Sort u} → motive Nat.zero → ((n : Nat) → motive n →
+  motive n.succ) → (t : Nat) → motive t` and `Nat.casesOn : {motive : Nat → Sort u} → (t : Nat) → motive Nat.zero →
+  ((n : Nat) → motive n.succ) → motive t`.
+- `List.rec : {α : Type u} → {motive : List α → Sort u_1} → motive [] → ((head : α) → (tail : List α) → motive tail →
+  motive (head :: tail)) → (t : List α) → motive t` (motivePos 1, targetsPos #[4]); `List.casesOn : {α : Type u} →
+  {motive : List α → Sort u_1} → (t : List α) → motive [] → ((head : α) → (tail : List α) → motive (head :: tail)) →
+  motive t`.
+- `Bool.rec : {motive : Bool → Sort u} → motive false → motive true → (t : Bool) → motive t`; `Bool.casesOn :
+  {motive : Bool → Sort u} → (t : Bool) → motive false → motive true → motive t`.
+- `Option.rec : {α : Type u} → {motive : Option α → Sort u_1} → motive none → ((val : α) → motive (some val)) →
+  (t : Option α) → motive t`; `Option.casesOn` the same with `t` before the minors.
+- `MathBench2.Pt.rec : {motive : Pt → Sort u} → ((x y : Nat) → motive { x := x, y := y }) → (t : Pt) → motive t`;
+  `Pt.casesOn` the same with `t` first.
+- `MathBench2.Tree.rec : {motive : Tree → Sort u} → motive Tree.leaf → ((a : Tree) → (a_1 : Nat) → (a_2 : Tree) →
+  motive a → motive a_2 → motive (a.node a_1 a_2)) → (t : Tree) → motive t`; `Tree.casesOn : {motive : Tree → Sort u}
+  → (t : Tree) → motive Tree.leaf → ((a : Tree) → (a_1 : Nat) → (a_2 : Tree) → motive (a.node a_1 a_2)) → motive t`.
+- `MathBench2.MyNat.rec : {motive : MyNat → Sort u} → motive MyNat.z → ((a : MyNat) → motive a → motive a.s) →
+  (t : MyNat) → motive t`; `MyNat.casesOn : {motive : MyNat → Sort u} → (t : MyNat) → motive MyNat.z →
+  ((a : MyNat) → motive a.s) → motive t`.
+- `Prod.rec : {α : Type u} → {β : Type v} → {motive : α × β → Sort u_1} → ((fst : α) → (snd : β) → motive (fst, snd))
+  → (t : α × β) → motive t` (motivePos 2).
+- `Fin.rec : {n : Nat} → {motive : Fin n → Sort u} → ((val : Nat) → (isLt : val < n) → motive ⟨val, isLt⟩) →
+  (t : Fin n) → motive t`.
+- `Vector.rec : {α : Type u} → {n : Nat} → {motive : Vector α n → Sort u_1} → ((toArray : Array α) →
+  (size_toArray : toArray.size = n) → motive (Vector.mk toArray size_toArray)) → (t : Vector α n) → motive t`.
+
+In `T.rec` the induction hypotheses follow all the fields; in `Nat.recAux` the hypothesis follows its field. The
+encoding reads each minor premise's telescope: a binder whose type is `motive x` is a hypothesis on x (x must be a
+field: the structural test), every other binder is a field.
+
+**6.8's candidate test on these types** (`getConstInfoInduct`: numParams, numIndices, `all`, `isNested`,
+`isReflexive`; the sort after the parameters):
+
+| type | params | indices | sort | test as written | note |
+| --- | ---: | ---: | --- | --- | --- |
+| `Nat`, `Bool`, `MyNat`, `Tree`, `Pt` | 0 | 0 | `Type` | accepts | |
+| `List α`, `Option α` | 1 | 0 | `Type u` | accepts | |
+| `Prod α β` | 2 | 0 | `Type (max u v)` | accepts | |
+| `Fin n` | 1 | **0** | `Type` | **accepts** | a structure: `val : Nat`, `isLt : val < n` |
+| `Vector α n` | 2 | **0** | `Type u` | **accepts** | a structure: `toArray : Array α`, `size_toArray : toArray.size = n` |
+
+**`Fin n` and `Vector α n` are not indexed on 4.36.0** (numIndices 0 for both): `n` is a parameter and the constraint is
+a Prop field. The prompt's "`Vector α n` (indexed)" does not hold on this toolchain, and 6.8's test, as written, accepts
+both. (Also seen: `Subtype` has a Prop field too and is in `Sort (max 1 u)`; `PUnit` is in `Sort u`, so its sort can be
+`Prop`; `Int` is accepted, two non-recursive cases.) Amendment 6.9 (fix 1) narrows the test; the table with the fix is
+in the argument below.
+
+#### The argument (6.8), written before any 9c code
+
+**Notation.** A goal position g has its frame: env(g), the variables of the enclosing scope, then its own binders
+x₁ … xₙ in order. Its own binders are data binders (eig(g)) or Prop binders (hyps(g)); the Prop binder xᵢ gives the
+local clauses of g with origin `localHyp g i` (its split paths, its ↔ paths with `iffEq`, the elimination clauses made
+from it with `cases`), and a data binder of function type with a data result gives the local data clause with origin
+`localHyp g i` (milestone 5). Write pos(c) = i for such a clause. The other clauses local to g are the built-in rules
+of its target and, at the root, the generated rules of 9a-2; they have no position.
+
+A *candidate* is a pair (g, b) with b ∈ eig(g) whose type passes the candidate test (below, with 6.9's fix 1), g a
+proposition position. For it the compiler makes one *induction clause* (6.9's fix 2, below; two only by its
+exception), an elimination clause in 9b's sense with no head, no variables and no premises, which matches g only. Each has one case position j per minor premise
+of its eliminator. A case position of an induction clause (a *re-entry position*) records:
+- its candidate (g, b);
+- its fields: fresh static names f₁ … f_m, j's case eigenvariables, with their types;
+- its case term t_j: the argument of `motive` in the minor's conclusion, over the fields and the parameters, for
+  example `f₁ + 1`, `f₁ :: f₂`, `Tree.node f₁ f₂ f₃`, `false`;
+- its hypotheses: the induction hypotheses (for a structural induction only), clauses local to j (`caseOf j`).
+
+**The candidate test (6.8 with 6.9's fix 1).** The type of b, after `whnfR` and `instantiateMVars`, is `T ps` with T
+an inductive type (`getConstInfoInduct`) and ps exactly its parameters, and:
+1. its sort after the parameters is never `Prop` (`Level.isNeverZero` on the result level, so `Type u`; `PUnit`,
+   `Sort u`, is out);
+2. `numIndices = 0`, `all.size = 1` (not mutual), `isNested = false`;
+3. **every constructor field is data:** for each constructor, every binder after the parameters has a type that is not a
+   proposition and not a `∀` (so `isReflexive` is false and there is no field of function type);
+4. **every recursive field has exactly the type `T ps`** (the same parameters, syntactically after instantiation);
+5. the eliminator of the rule (below) exists, has the shape (one target, a motive with one binder, one minor per
+   constructor) and each minor's hypotheses are `motive f` with f one of its fields.
+
+A binder that fails is reported in `verbose` with the failing condition, and gets no rule.
+
+*Fields whose type depends on an earlier field* (as in `Sigma`, `snd : β fst`, or `S` with `n : Nat` and
+`v : Fin n`): **accepted.** At β the fields are introduced in order, each with a fresh code (6.7); a field's type
+template may name the slots of earlier fields, which are set at the same zc(β, j), exactly as g's own binders after b
+may depend on earlier binders, whose types are per-node templates over β's slots (6.8 below). The decoder introduces
+the fields in the minor's order, so each type is the Lean type of its fvar. A field whose type the compiler cannot
+compile (for `Sigma`, `β fst` applies a variable, outside SPEC 2.4) makes the rule absent, with a note, as a failed
+motive does.
+
+With the fix, on 4.36.0:
+
+| type | test | rule | why |
+| --- | --- | --- | --- |
+| `Nat` | accepts | induction (`Nat.recAux`) | recursive (`n`) |
+| `List α` | accepts | induction (`List.rec`) | recursive (`tail`) |
+| `MyNat`, `Tree` | accepts | induction (`T.rec`) | recursive |
+| `Bool`, `Option α`, `Prod α β`, `Int`, `Pt` | accepts | case analysis (`T.casesOn`) | no recursive field |
+| `BitVec w` | accepts (`toFin : Fin (2 ^ w)` is data) | case analysis (`BitVec.casesOn`) | not recursive; its registered induction `BitVec.cons_induction` has two targets, so not the shape |
+| `Std.ExtDHashMap α β` | accepts (a `Quotient` field) | case analysis and induction | not recursive; the exception: `casesOn` gives `mk' q`, the registered `inductionOn` gives `ExtDHashMap.mk a` |
+| `Std.ExtDTreeMap α β cmp` | accepts | case analysis (`ExtDTreeMap.inductionOn`, registered for both) | not recursive |
+| `Fin n`, `Vector α n`, `Subtype p` | **rejects** (3) | none | a field is a proof |
+| `Decidable p` | **rejects** (3) | none | `h : decide.Reflects p` is a proof |
+| reflexive types (`mk : (Nat → W) → W`) | **rejects** (3) | none | a field of function type |
+| `PUnit` | **rejects** (1) | none | in `Sort u` |
+| indexed, mutual or nested types | **rejects** (2) | none | |
+
+(`Std.PlausibleIterStep`, whose cases eliminator is registered, is not an inductive type, so it is never a candidate.
+The two `Std` maps have function-typed parameters; if their types do not compile, as SPEC 2.4 may refuse, the binder
+is not a candidate in practice.) **Recorded for later (6.9):** `Fin`, `Subtype` and `Vector`, by turning a field that
+is a proof into a case hypothesis of β, as 9b does.
+
+**One rule per candidate (6.9's fix 2).** Each candidate gets:
+- **structural induction** with the default induction eliminator, if T has a recursive field;
+- **case analysis** with the default cases eliminator, if it has none;
+- **both**, only if both default eliminators have the shape and their case terms differ (constructor by constructor,
+  up to renaming of the fields). This is checked by the compiler for each type, not listed by hand.
+
+*The cover argument for a recursive type.* Let e_c be the case analysis and e_i the induction on (g, b), with the same
+case terms. Take a proof that applies e_c at α. Replace that node's clause by e_i: the same case children, each
+re-entering g with the same substituted slot t_j, the same fresh eigenvariables and the same re-introduced binders,
+and the same subtrees. The induction hypotheses are introduced at β and never used, which the class allows. The node
+count is unchanged, so the proof is at the same N. In the encoding the model differs only in cl(α, ·), the case
+indices of y and the zc of the children; sb's condition is the same for both (clause 3), and the bounds are the same
+(cs = 1 + number of cases, d(j) = b(e) + 1). So e_c is covered by e_i in 9a-4's sense, and leaving it out loses no
+proof. For a type with no recursive field e_c and e_i have the same children and differ only in the eliminator's
+name, so one of them covers the other; case analysis is kept. When the case terms differ (`Std.ExtDHashMap`) neither
+covers the other: the children's substituted slots differ, so both are kept.
+
+*The check of case terms per accepted type,* on 4.36.0: `Nat` `0` and `n + 1` for both (`Nat.casesAuxOn`,
+`Nat.recAux`); every type without a registered eliminator uses `T.rec` and `T.casesOn`, whose minors both conclude
+`motive (ctor ps fields)`, so the case terms agree; `BitVec`'s registered induction is not of the shape, so only its
+`casesOn` counts; `Std.ExtDTreeMap` has one registered eliminator for both; `Std.ExtDHashMap` differs, as above.
+
+The literals of 9b are reused: r(α, β), rs(β), zc(β, j). One new literal per node and candidate:
+- sb(β, b): b's slot at β holds a substituted term (a term set by re-entry, not an eigenvariable).
+
+**The proof class (SPEC 2.2, extended).** A node solves an instance of a proposition position g: the target under
+the values of g's frame, with a context of hypotheses and eigenvariables. A node α in g may apply the case analysis
+or the induction on a candidate (g, b) **if b's value at α is an eigenvariable**, introduced when a node entered g,
+or when a node re-entered g at a binder before b. For each case j of the eliminator there is a *case child* β that
+**re-enters g**:
+- a binder before b, and every variable of env(g), keeps α's value;
+- b's value is t_j over fresh eigenvariables f₁ … f_m introduced at β;
+- every data binder after b gets a fresh eigenvariable introduced at β, and every Prop binder after b (with the
+  clauses made from it) is introduced again at β, with β's values;
+- for the induction, β also introduces one induction hypothesis per recursive field f: the clause
+  `∀ (data binders after b), (Prop binders after b) → target`, with b's value f, and α's values before b.
+
+α's eigenvariables and hypotheses stay in β's context, as in the Lean term. Scope is extended: an eigenvariable
+introduced at β (a field or a binder after b) may occur only in values of clause variables at nodes of β's subtree. A
+node's context is everything introduced on its path: so for a clause c of g with pos(c) = i, a node δ may use the
+instance introduced by any γ on its path (δ included) that solves g and entered g, or re-entered it at a binder
+before xᵢ. An induction hypothesis or a re-introduced clause that does not compile is absent, with a note. The size
+is still the number of nodes, the induction node counting 1.
+
+In Lean, with αs the values at α:
+`elim (motive := fun b => ∀ (binders after b), target[before := αs]) minor₁ … minor_k b(α) (after-b values at α)
+(proofs of the after-b Prop binders at α)`, with `minor_j := fun fields ihs => fun (after binders) => body(β_j)`.
+
+**Where a rule applies: the literal sb.** Its clauses, for each node β and candidate (g, b):
+1. zc(β, j) ⇒ sb(β, b), for each re-entry position j of a rule on (g, b);
+2. r(α, β) ∧ sb(α, b) ⇒ sb(β, b) ∨ ⋁ zc(β, j') over the re-entry positions j' of rules on (g, b') with b' before b;
+3. cl(α, e) ⇒ ¬sb(α, b), for each induction clause e on (g, b).
+
+Nothing forces sb true at an entering node or at a re-entry below b. In the model from a proof sb has its meaning
+(substituted), so 1–3 hold (completeness). In any model, by induction along the path from the node that entered g,
+a slot that holds a substituted term has sb true: it was set by a re-entry at b (clause 1), and every later step
+from α to its case child β either keeps b's value (a 9b resume, or a re-entry at a binder after b, which links b's
+slot: clause 2) or re-enters before b, which gives b a fresh eigenvariable. So by 3 a rule never applies to a
+substituted slot (soundness, for the class). sb is allocated only for candidates, so with `induction` off nothing
+changes.
+
+**The encoding, family by family.** The model from a proof is built as in 9b: number breadth first; give each node
+its cl and gp (gp = g for a case child); set y, zc, r and rs to their meanings; for u see 6.3 below; label every
+object by its value.
+
+- **6.1 node assignment.** Unchanged. sb is in no at-most-one group.
+- **6.2 tree shape.** As 9b. An induction clause's case indices are required children; cl(α, e) ∧ y(α, β, k) ⇒
+  r(α, β) ∧ zc(β, j); the resume clause r(α, β) ∧ gp(α, g) ⇒ gp(β, g) gives β g. No new clause.
+- **6.3 context.**
+  - Global clauses and built-in rules: unchanged (a built-in rule at β reads β's own goal slots, 9b's fix 2).
+  - **Which introducer u may name** (the question of step 4). For a non-built-in clause c local to g:
+    u(δ, γ) ∧ cl(δ, c) ⇒ ¬rs(γ) ∨ ⋁ zc(γ, j), over the re-entry positions j of rules on (g, b) with b before x_{pos(c)}.
+    With no position (a generated rule local to the root), the disjunction is empty: 9b's clause. So when both α (or
+    the node that entered g above it) and β introduce c, **u may name either**: an entering node, or a re-entry child
+    whose candidate precedes c's binder. It may not name a 9b resume child, nor a re-entry child at or after c's
+    binder (that child re-introduced nothing for c).
+    - *No proof is lost:* in a proof of the class, δ uses the instance introduced by some γ on its path that entered g
+      or re-entered it before c's binder; the model sets u(δ, γ), and γ satisfies the clause.
+    - *No false proof:* in a model, the γ named satisfies the clause, so it is an ancestor of δ (u ⇒ anc), it solves
+      g (6.3's existing clause u ∧ cl ⇒ gp(γ, g)), and it introduced a Lean hypothesis for x_{pos(c)}: by entering, or
+      in the minor's binders after b. The introducer links copy γ's slots, which hold the values of that hypothesis's
+      type (6.6 below), so the instance used is exactly the type of that free variable. Both choices are real
+      hypotheses in scope at δ; they differ when b's value differs (α's `h : x < n` and β's `h : x < k + 1`), and both
+      are used by Lean proofs, so neither may be dropped.
+  - Induction hypotheses are local to their case position as 9b's case hypotheses are: cl(δ, h) ⇒ ⋁ u(δ, γ), and
+    u(δ, γ) ∧ cl(δ, h) ⇒ zc(γ, j). They are usable only in β's subtree.
+- **6.4 matching, 6.5 decomposition.** An induction clause has no head and no variables: only the kind filter, and
+  it matches only g (`c ▷ g'` only for g' = g). The case term objects (6.6) join decomposition like any rigid
+  object.
+- **6.6 links: re-entry with substitution.** For a re-entry child β of α, case j on (g, b):
+  - *before b:* the resume link r(α, β) ∧ gp(α, g) ⇒ L(β, goal, v) = L(α, goal, v) holds for v in env(g) and the own
+    binders before b; eigenvariable slots always linked, as in 9b;
+  - *b and after b:* the resume link gets the extra condition ¬zc(β, j'), for every re-entry position j' on (g, b')
+    with v = b' or v after b'. So a 9b resume child (no zc of a re-entry position) and a re-entry child at a later
+    binder still link v, and a re-entry child at or before v does not;
+  - *the substituted slot:* zc(β, j) ⇒ L(β, goal, b) = L(t_j at β). t_j at β is a per-node template object (as
+    a data value of 6.9 is), active under zc(β, j), whose variables are β's goal slots (the fields, and the
+    variables before b in the parameters). Its non-variable positions are rigid objects of β;
+  - *the fields and the binders after b:* see 6.7;
+  - introducer links: unchanged. For an induction hypothesis, its environment is the variables before b and the
+    field f; at β these are linked from α and set by zc. For a re-introduced clause, γ = β's slots.
+  - Completeness: each link equates two copies of one value of the proof's instance. Soundness: β's target and the
+    targets of the clauses it introduces are exactly `motive t_j`, opened.
+- **6.7 eigenvariables, scope and escape.**
+  - Entering: gp(β, g) ∧ ¬rs(β) ⇒ L(β, goal, x) = code(β, x), as in 9b.
+  - Re-entry: zc(β, j) ⇒ L(β, goal, x) = code(β, x) for every data binder x after b; the same code an entering node
+    gets (β enters nothing else: one goal). Fields: zc(β, j) ⇒ L(β, goal, fᵢ) = code(β, fᵢ), case eigenvariables
+    as in 9b. All codes are distinct (1 + β·|E| + i, case eigenvariables last).
+  - Occurs check, escape propagation and scope: unchanged. A code introduced at β has esc {β}, so it appears only in
+    clause values at nodes of β's subtree. It cannot reach a target outside β's subtree either: 9b's induction on
+    node order still holds, since a re-entry child's slots are its parent's (before b), its own codes (after b), or t_j
+    over its own codes (b), so esc ⊆ β's ancestors and β.
+  - The **fresh** eigenvariables are what makes the induction hypothesis a generalisation: an IH clause variable at δ
+    can take any value in scope at δ, including β's fresh codes or α's values.
+- **6.8 groundness and typing.**
+  - Candidates: as 9b, plus the rigid objects of t_j at β (activation zc(β, j)) and the fields' slots. g's eigenvariable
+    slots at a re-entry child stay candidates (activation gp): each is defined (linked, set by zc, or a code), so a
+    candidate's label is always the label of a term in scope.
+  - The fields get type templates from the eliminator's minor; a data binder after b keeps its template, whose
+    variables are β's slots, so its type at β has b := t_j (dependent binders included).
+  - Induction hypotheses are compiled from Lean expressions, so their variables' types come with them.
+- **Refinements (6.10).**
+  - Symmetry breaking, pair and candidate pruning, ladder: unchanged.
+  - Frame pruning: below(j) contains b, the binders after b and their type variables, and the variables of t_j.
+  - Exclusive pairs: zc is in no group, so no new pair is skipped.
+  - Rank width: rt also counts the largest rigid count of a case term t_j (with its type templates), since a re-entry
+    child's active rigid objects include them.
+
+**Node bounds (6.10.1) over re-entry edges, weak.**
+- An induction clause e on (g, b) matches g only, so b(e) = max(d(g), 0), and every case position gets
+  d(j) = b(e) + 1 (9b's dz).
+- cs(e) = 1 + (number of cases); s(g) ≤ cs(e) for each live e.
+- An induction hypothesis has scope term e(h) = d(j); its premises get d = b(h) + 1 as for any clause. A
+  re-introduced clause of g keeps e(c) = d(g).
+- Why they hold in every model:
+  - A node solving g, entering or re-entering, is at depth ≥ d(g): a re-entry child is deeper than its parent,
+    which solves g.
+  - A re-entry child of j has depth ≥ b(e) + 1 = d(j), and so does every introducer of an induction hypothesis of j.
+  - The subtree of a node applying e has at least 1 node per case child plus itself. A re-entry child's subtree applies
+    some c′ ▷ g, so it has at least cs(c′) ≥ s(g) nodes; s does not depend on the instance.
+  - Indices in a subtree are distinct and in [α, N), so α + s ≤ N. The early exit is unchanged.
+- Re-entry makes g reachable from itself, but d is a shortest-path fixpoint and the self edge adds 1, so it never
+  lowers d(g). s has no cycle through e, since cs(e) does not read s(g) (the weak bound). The check on models is
+  `checkBounds` on every decoded proof, and every zc of a re-entry edge live, in the tests and differentials.
+
+**The decoder's term.** At node α applying e on (g, b), whose case children are β₁ … β_k:
+1. The values at α of g's frame: the decoder keeps, per node in g, the expression of each own binder. An entering
+   node's are its fvars; a 9b resume child's are its parent's; a re-entry child's are its parent's before b, t_j over
+   its field fvars for b, and its own fvars after b. b's value at α is an fvar (by sb, in the class).
+2. The motive: g's statement `∀ x₁ … xₙ, T`, instantiated by α's values before b, gives `∀ x_b, ∀ (after), T`;
+   the motive is `fun x_b => ∀ (after), T`. It is the static motive of compile time, checked there by type inference
+   (6.8, "Motives").
+3. The eliminator: the default (registered, else `T.rec`/`T.casesOn`), with fresh universe metavariables, its motive
+   level 0; parameters by unification of the major premise's type. The term is `elim motive minors (b at α)` applied
+   to α's values of the binders after b, and, for each Prop binder after b, the fvar of its nearest introducer on α's
+   path (an entering node, or a re-entry child before it; its instance is α's, by 6.6).
+4. Each minor's expected type is `∀ fields, ihs → ∀ (after), target[b := t_j]`. Replay of β_j introduces exactly
+   these binders (fields, then IHs, then the binders after b), records the fvars by g's binder index for the binders
+   after b and by the case position's index for fields and IHs, and replays β_j's clause on the remaining target.
+5. A node δ using a re-introduced clause of x_i with introducer β takes β's fvar for x_i; an induction hypothesis
+   with introducer β takes β's IH fvar, opened and projected like any local clause.
+6. The kernel checks the whole term.
+
+**Exactness for the class.**
+- *Every proof of the class gives a model* (completeness): the model above. Each new clause states a fact of the
+  proof: the case children and their zc; b's value and the fresh codes (6.6, 6.7); sb's meaning; u naming a real
+  introducer that the 6.3 clause allows; the bounds.
+- *Every model decodes to a proof the kernel accepts* (soundness):
+  - 6.1, 6.2 and 9b's definitions give a tree whose case children are exactly the minors;
+  - sb gives an fvar as the major premise;
+  - the links, codes and t_j make every node's instance in the encoding equal to the type of the Lean goal the
+    decoder holds there (by induction on the tree: entering, resume and re-entry);
+  - the context clauses make every local clause's introducer an ancestor that holds a free variable of the instance
+    used;
+  - the scope and escape clauses keep each fresh eigenvariable inside its minor's lambda, so the term is well scoped;
+  - matching, decomposition and groundness are as before, so every clause application unifies.
+- Where the decoder could still reject a model, the cause is a bug, not the class: the four mutation checks
+  (b linked instead of set; the IH with b for its field; α's codes for β's; sb dropped) must each give mismatches or
+  a decoder rejection.
+
+**Size.** New per node: sb for each candidate, and for each re-entry position the codes of the binders after b, the
+fields, and t_j's objects. New clauses: the sb clauses (N²·Σ candidates), the conditional resume links (an extra
+literal in the existing ones), the substituted-slot link and codes (N·Σ positions·W), and the induction hypotheses as
+local clauses (their matching, links and groundness as for any local clause). 6.8's sizes measure them per family.
+
+**Two parts of 6.8 did not hold as written.** Claude Code stopped here (step 4) and reported them. The owner approved
+both fixes, fix 2 extended to one rule per candidate, and the `Sigma` question settled in the argument (M9_PLAN
+amendment 6.9, 3 December 2026):
+1. *The candidate test* accepted types with a proof field (`Fin n`, `Vector α n`, `Subtype`: structures, not indexed
+   on 4.36.0), reflexive types (hypothesis `∀ x, motive (f x)`, not `motive k`) and fields of function type, none of
+   which the encoding can express. Fix: conditions 3 and 4 of the test above.
+2. *Two rules per candidate*: for a type with no recursive field they are twins at the same N, and for a recursive
+   type the case analysis is covered by the induction. Fix: one rule per candidate, both only when the case terms
+   differ.
+
+Everything else in 6.8 holds as written, with the choices above: the u rule of 6.3 (either introducer), sb for
+"where a rule applies", the extra condition on the resume links, t_j as a per-node object, and the weak bounds.
+
+#### Step 5: the build (commit `1f428cd`)
+
+What was built follows the argument above; the names and the places it deviates or adds:
+- **Options.** `CompileOptions.induction` (option `solve_by_sat.induction`, or `(induction := b)` last in the call,
+  after `(cases := b)`), off by default. Testing only: `solve_by_sat.inductionRaw` (the raw `T.rec` / `T.casesOn` in
+  place of the registered eliminators, for M9_DESIGN 5.4's test) and `solve_by_sat.inductionMutant` (`link`, `ih`,
+  `fresh`, `subst`: the four mutations of 6.8; a call under one is marked `mutant` in the outcome log). The encoder's
+  mutation switches are `EncodeOptions.reentryLinkMutant`, `reentryFreshMutant`, `substMutant`; the `ih` mutation is
+  the compiler's (`CompileOptions.ihMutant`: each induction hypothesis states the goal at b, not at its field).
+- **Forest.** `GoalPos.eigPos` and `Clause.hypPos` (the binder order of 6.3, set only with `induction`), `ElimKind.induct`,
+  `Clause.induct = some (g, b)`, `CasePos.reentry` (goal, binder, the case term t_j, renv, the term's types),
+  `Forest.eigIndex` and `Forest.reentries`; `Forest.check` checks the re-entry positions, and `dropClauses` (9a-4's
+  trimming) remaps them.
+- **Encoder.** The new family is "14 induction (re-entry, substituted slots)": the substituted slot (b's slot equal to
+  t_j under zc), the codes of the binders after b, and the sb clauses. t_j is a rigid object per node with type index
+  G + j. The resume links get the extra condition of the argument; family 3 gets the "again" disjunct.
+- **Compiler.** `compileInductions` (after the built-ins, per goal position, per binder): the candidate test of 6.9
+  (the reason for a rejection goes to `verbose` and `Compiled.inductLeftOut`), the eliminators by `getCustomEliminator?`
+  on the target expression (`induction_eliminator`, `cases_eliminator`) else `T.rec` / `T.casesOn`, the static motive
+  check, the rule (`{elim}.{binder}`, origin `.induct g i elim`), one case position per alternative, and the induction
+  hypotheses (`ih.{b}.{case}.{k}`, origin `.indHyp j k`, local to the case). **Deviation:** a binder whose type is not
+  an inductive type at all (a predicate, a type, a function) is not reported by `verbose`; only inductive types the
+  test rejects are. Otherwise every goal with a `P : Nat → Prop` binder would print a line per binder.
+- **Decoder.** The motive is the statement as the node entered g (`stmtOf`), abstracted at b, instantiated at α's
+  values of the binders before b. It is built from the eliminator's own `getElimInfo`. The alternatives are opened
+  with `forallMetaTelescope` and their shapes are checked against the case terms. The fields and induction hypotheses
+  become the minor's lambda binders.
+- **Lean API, checked on 4.36.0.** `Lean.Meta.getCustomEliminator?` takes the targets (expressions), not their types.
+  `getElimInfo` gives `motivePos`, `targetsPos` and `altsInfo` (`name`, `numFields`, no positions). `getConstInfoInduct`
+  gives `numIndices`, `all`, `isNested`, `isReflexive`. The eliminators are `Nat.rec` / `Nat.casesOn` with the
+  registered `Nat.recAux` / `Nat.casesAuxOn`, and `List.rec` / `List.casesOn`.
+- **Off-switch.** With `induction` off nothing changes: the 54 encodings and the 20 specs in `rwtrimcases` are
+  byte-identical (below).
+
+#### Step 6: the tests
+
+- **Off-switch** (`Test/m9c_offswitch.sh`, in `run_all.sh`): with `induction` off, the 54 encodings
+  (`eval/m8b/dimacs_md5.txt`) and the 20 fixed specs at N = 3 in `rwtrimcases` (`iffEq`, `rewrite`, `rewriteTrim`,
+  `cases`), against 9b's code (`eval/m9a5/offswitch_md5.txt`, recorded before 9a-5 and unchanged by it, so before any
+  9c code): 54 of 54 and 20 of 20 byte-identical.
+- **Lean tests** (`Test/M9cLean.lean`, in `run_all.sh`), each at its least N, with the bounds model check, no proof
+  at N − 1, and no proof with `induction` off:
+
+  | test | least N |
+  | --- | ---: |
+  | `∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1` (6.8's case-analysis test, through the induction rule, kept as written) | 6 |
+  | `∀ n, P n` from `P 0`, `∀ k, P k → P (k + 1)` (default eliminator `Nat.recAux`) | 4 |
+  | a generalised hypothesis: `∀ n m, P n m` from `∀ m, P 0 m` and `∀ k m, P k (m + 1) → P (k + 1) m` | 4 |
+  | with `rewrite`: `∀ n, 0 + n = n` from `Nat.add_zero`, `Nat.add_assoc` | 7 |
+  | `List`: `∀ l, P l` from `P []`, `∀ a l, P l → P (a :: l)` | 4 |
+  | a user type `Tree` (`leaf`, `node : Tree → Tree → Tree`), two hypotheses in one case | 5 |
+  | nested induction: `∀ n m, P n m` from `P 0 0`, `∀ m, P 0 m → P 0 (m + 1)`, `∀ n m, P n m → P (n + 1) m` | 7 |
+  | 6.9: a type with no recursive field, by case analysis (`Bool.casesOn`) | 3 |
+
+  With the raw `Nat.rec` (`inductionRaw`), `∀ n, P n` has no proof up to N = 6 (its cases are `Nat.zero` and
+  `Nat.succ n`, not `0` and `n + 1`). Escape: `(hc : ∀ x : Nat, (∀ n : Nat, n = 0 ∨ n = x) → R) ⊢ R` has no proof up to
+  N = 6 (`x` would have to be the case's field). 6.9: a goal over `Fin 2` gets no rule, and `verbose` says
+  "no rule on x: the field isLt of Fin.mk is a proof". `#print` shows `Nat.recAux h0 (fun n a => hs n a) n` and
+  `Bool.casesOn b h0 h1`.
+  **Deviation:** the `List` test is an induction with local hypotheses, not with listed lemmas. `∀ l : List Nat,
+  l ++ [] = l` from `List.nil_append`, `List.cons_append`, `Eq.trans` with `rewrite` is proved at N = 6, but its CNF
+  has 3.1 million variables and 19.6 million clauses (about 15 minutes), too slow for `run_all`. It was proved once, in a
+  probe with the bounds model check (`List.rec` with `List.nil_append` and `Eq.trans(List.cons_append, congruence(IH))`);
+  the benchmark's `list_append_nil` is the same goal.
+- **Differentials** (`test_m9cdiff 600 4`, `Test/M9cDiff.lean`, in `run_all.sh`). `Reference` is extended with the
+  rules: an induction clause applies only at its goal, where its binder holds a variable; a re-entry child takes the
+  renv values, the case term for b, fresh values after b, and re-introduces g's hypotheses after b and the case's
+  hypotheses. The generator has three data types: a `Nat`-like `N` (`z`, `s`), a `List`-like `L(rT)` with the root's
+  type binder `rT` as its parameter (`nil`, `cons`), and `B` (`tt`, `ff`, no recursive field: case analysis). The root
+  interleaves data binders and hypotheses. With probability 3/4, H gets clauses for the target's cases on one binder,
+  sometimes nested on a second, sometimes with a generalised premise. Result: 600 forests, 3000 comparisons at N from 1
+  to 5, 705 provable, **0 mismatches**. 615 proofs use a rule (rule nodes: N 208, L 107, B 318), 110 use an induction
+  hypothesis, 18 nest two rules. The bounds model check finds 0 violations.
+- **Mutations** (the same forests): b's slot linked instead of substituted, 612 mismatches; the induction hypothesis
+  at b itself, 189; the binders after b keeping α's values (6.8's "β's fresh eigenvariables replaced by α's"), 13; a
+  rule allowed at a substituted slot, 181 instances whose CNF, required to apply a rule at a re-entry child of the same
+  binder, is satisfiable with the mutation and unsatisfiable without it (the decoder rejects such a model: the major
+  premise is not a variable).
+- **The Lean suite with `induction` off and on** (`Test/m9c_lean.sh`, in `run_all.sh`; 9b's files and
+  `Test/M9a5Lean.lean`, with the bounds model check): 217 calls; **no proof lost**, 81 proved at the same least size,
+  1 lower, 3 expected failures that became proofs (their expectations in the files unchanged), 120 no proof in both,
+  10 other errors in both; no decoder, internal or model-check error. The gains, all in `Test/M9Lean.lean`, are real
+  new proofs:
+  - `f a = f c` from `a = b`, `b = c` with `rewrite` and `eqTrans := false`, at N = 4 (lines 347, 385);
+  - its N = 5 twin at N = 4 (line 350, the one "lower");
+  - `P y` from `P x` over `Unit` (line 919, strict selection, no proof up to 8 before) at N = 3, by case analysis on
+    `x` and `y`. `Unit` is `PUnit.{1}`, so its level is known and it lies in `Type`; the argument's rejection of `PUnit`
+    is of `PUnit.{u}` in `Sort u`.
+  The 2 "other outcomes changed" are in `Test/M2.lean` (lines 127, 134). They are the same "not first order" error,
+  with the clause variable's number shifted (`f#1` → `f#2`, `f#8` → `f#11`), because the induction pass compiles first.
+  This is not a change of outcome.
+- **Driver** (`python3 Test/eval_driver.py m9c-selftest`, in `run_all.sh`): the 9c stop rules (`m9c_stop`, with
+  `SOLVE_BY_SAT_EVAL_M9C=<expect.jsonl>`, **exit 16**; 15 is the exit of `Test/m9a5_run.py`'s own checks) flag a
+  hand-made case of each stop and nothing else, 28 of 28.
+
+#### Step 7: the evaluation's inputs, before any run
+
+- **Harness.** `induction` and `inductionRaw` in `SOLVE_BY_SAT_EVAL_FLAGS`. With `induction`, a run records
+  `induct_rules`, `induct_rules_total`, `induct_ihs`, `induct_reentries` and `induct_left_out`, and when proved
+  `induct_used`, `ih_used` and `induct_nesting`. 9b's `elim_nesting` now counts only elimination clauses (no
+  change without induction). Spec kind `run: "bench2"` imports `Test.MathBench2`, and the sizes setting `rwtrimcasesind`
+  is `rwtrimcases` with induction. Scripts: `Test/m9c_setup.py` (inputs, specs), `Test/m9c_run.py` (runs, project,
+  sizes, check, status).
+- **Group F2's population** (E5's own code on `m7-data`: `report.py` md5 `2eb319c3b889dfb73baa035fb4a98713`, final
+  results `944cc58e53ee2b4ce17ee1e83d29bab1`). The same code reproduces E5's 3A-only population (522, 946) and 9b's
+  group F (43, 6). Goals whose obstacles all lie in families 3A, 1 and 2, with at least one in family 2:
+  - **Tier A: 157** of a population of 2588 (family 2 only: 53; with a family 1 obstacle too: 13);
+  - **Tier B: 39** of 1867 (family 2 only: 12; with family 1: 1).
+
+  The sample, up to 100 per tier ranked by the SHA-256 of `"90501:<key>"`, is **Tier A 100, Tier B 39 (all), 139 goals**.
+  `eval/m9c/sample_F2.tsv` md5 **`f6261fc50452c36841fcb74f1998ed3c`**. The inputs (`eval/m9c/inputs/MD5SUMS`):
+  `final_m7_F2.jsonl` `c402e9456be101d04d7539c2ad9738d6`, `population_F2.json` `361eafce8e000f4c037b3075495932b4`,
+  `population_F2.jsonl` `d6fa17e9a9c5de4bb8a99aef0af0dd4d`, `specs_m7_F2.jsonl` `2593c3e9329073f35e2ef2179aef6546`.
+- **Specs and expectations:**
+
+  | file | md5 |
+  | --- | --- |
+  | `specs_B2.jsonl` | `cb54d950f145e45ca7eebf991ba43909` |
+  | `specs_F2.jsonl` | `d391c3b4d275da3bcd65563aae09ad26` |
+  | `specs_B.jsonl` | `e8878e087e07f65ca3260196fbb072fa` |
+  | `specs_R.jsonl` | `2002f1dd3d2bf14db4c7c4b8b9f5d942` |
+  | `expect_B2.jsonl` | `fd6acf931b5f2b4736681d1b8aceadf9` |
+  | `expect_F2.jsonl` | `9fe1ac8475259cf49fae1dcfbf3d5c5a` |
+  | `expect_B.jsonl` | `eb84dbe28412a2ad0b4c74dc93f8fe55` |
+  | `expect_R.jsonl` | `8948c35aed6f98801b94508e7a6ac3f6` |
+
+  Group B is 9b's `specs_B.jsonl` and group R 9b's `specs_R.jsonl`. Their references are the records of 9a-5's
+  `strict_B` and `strict_R` (this machine, the same limits and cap).
+- **Parts**: all at 10 GB, with solver 20 s, N loop 120 s, watchdog 300 s, N from 1 to 10, and `nodeBounds`,
+  `exclusivePairs`, `rewriteTrim` on. The settings are 6.8's:
+
+  | part | group | settings | runs |
+  | --- | --- | --- | ---: |
+  | `B2_off` | B2 | every milestone 9 option off | 40 |
+  | `B2_ind` | B2 | `induction` | 40 |
+  | `B2_rwc` | B2 | `iffEq`, `rewrite`, `cases` | 40 |
+  | `B2_rwci` | B2 | the same with `induction` | 40 |
+  | `B2_rwcim` | B2 | the same with `rewriteMiddle` (`typed`) | 40 |
+  | `F2` | F2 | `iffEq`, `rewrite`, `cases`, `induction` | 139 |
+  | `B` | B | 9b's `B_all` with `induction` | 40 |
+  | `R` | R | 9b's setting with `induction` | 400 |
+
+  That is 779 runs. Sizes: `countOnly` at N = 5 for groups R and F2 (539 specs) in `rwtrimcases` and
+  `rwtrimcasesind`.
+
+#### Step 7: a harness bug in the first full run, and its fix
+
+The pilot gave 0 stops and a projection of 4.9 h (commit `54ed910`). The full run stopped in its first part, `B2_off`,
+after the pilot's 5 goals, with `uncaught exception: unknown constant MyNat.add_z` and the driver's "shard died (exit 1)"
+(exit 5). The cause was in the harness, not in the tactic:
+- `eval/m9c/bench2.jsonl` copies each goal's H from its `-- H:` line in `Test/MathBench2.lean`;
+- for `bench2:mynat_z_add` that is `MyNat.add_z, MyNat.add_s`, which Lean resolves inside `namespace MathBench2`;
+- `eval_run`'s `parseSpec` looked names up only by their full name, and a spec that does not parse fails the whole shard.
+
+The pilot's 5 goals did not include this one.
+
+The fix is in `Test/EvalRun.lean`, `parseSpec`, and covers run "bench2" only. Each H name is looked up in the theorem's
+namespaces, innermost first, then as written, as Lean resolves it there. For every other run the lookup is unchanged.
+Neither the manifest nor its md5 changed, and neither did any input, setting or limit.
+
+The check, a scratch run of all 40 B2 specs with `induction` (not part of the evaluation's data):
+- all 40 parse, with 0 stops;
+- outcomes: 32 proved, 7 no proof up to N = 10, 1 timeout;
+- `mynat_z_add` has no proof up to 10 there, since it needs `rewrite`.
+
+The full run then resumed with the rebuilt `eval_run`: `B2_off` kept its 5 results and ran the other 35.
+
+#### Step 8: the results (`eval/m9c/EVAL9C.md`)
+
+The full run: 779 runs and 1078 size records. It took 7.76 h of driver time for the runs, against the projected 4.9 h:
+F2 took 2.77 h, but R took 4.05 h against its projected 2.16 h. The sizes took 1.77 h. `python3 Test/m9c_run.py check`:
+1857 records, **0 stops**. Every crash is an oom at the 10 GB cap: 8 in F2, and 2 in R (9a-5's strict_R had 1).
+`eval/m9c/report.py` writes `EVAL9C.md` from the data files alone, with a data guard. It regenerates byte-identically,
+twice and under `PYTHONHASHSEED` 0 and 1.
+
+- **Group B2** (40 goals), proved:
+  - with every milestone 9 option off: 0;
+  - with `induction`: 32;
+  - with `iffEq`, `rewrite` and `cases`: 1;
+  - with those and `induction`: 37;
+  - with those, `induction` and `rewriteMiddle`: 36.
+- **B2 against the hand count.** Every proof with `induction` alone is at its hand count. With `rewrite`, `cases` and
+  `induction`, 36 are at it and 1 is above it: `cases_bool_not_not`, N = 9 against 7. None is below.
+- **B2 not proved with every option on.** Timeouts:
+  - `list_append_nil` and `list_mem_append_right`, in every setting;
+  - `list_nil_or_cons`, proved at N = 7 with `induction` alone;
+  - `tree_leaf_or_node`, with `rewriteMiddle` only.
+- **B2 rules.** The proofs used 28 induction and 8 case-analysis rule nodes, and 26 induction hypotheses. No proof
+  nests two rules on one branch.
+- **Group F2** (139: Tier A 100, Tier B 39): **0 proved**, 33 no proof up to 10, 98 timeouts, 8 oom.
+  - 123 runs made a rule (226 rules in all).
+  - The candidate test left out 87 binders. Each had a field that is a proof or a function: `beq`, `size_toArray`,
+    `hash`, …
+- **Group B** against 9a-5's strict_B: 27 proved, against 29.
+  - Lost to timeouts: `div_mul_left` and `div_mul_right`, both at N = 6.
+  - Nothing was gained, and no proof uses an induction rule.
+- **Group R** against 9a-5's strict_R: 191 proved, against 196.
+  - Lost to timeouts: `Nat.add_right_comm`, `UInt8.lt_of_le_of_ne` (A and B), `cooper_left_split_dvd/46` and
+    `le_norm_tight_expr/22`.
+  - Nothing was gained, and no proof uses an induction rule.
+  - The other 191 were proved at the same N.
+- **Sizes at N = 5** (countOnly; `rwtrimcases` against `rwtrimcasesind`), measured in both settings for every spec:
+  - group R: 1.900 times the clauses pooled, median 1.212 per spec;
+  - group F2: 1.479 pooled, median 1.239.
+  - Most of the added clauses are in family 5 (decomposition, ×2.01 in R) and family 8 (groundness). Families 12 and
+    13 grow 26 to 39 times, since every case child is a case position. Family 14 itself is 0.52 M clauses in R and
+    0.14 M in F2.
+
+#### Step 9: a test that no longer built, and its fix
+
+The first end record (`eval/m9c/run_all_end_fail1.log`) stopped after 43 s with run_all's exit status 1:
+`Test/M9bDiff.lean:186:2: Missing cases: ElimKind.induct`.
+- The 9c build (`1f428cd`) added the constructor `ElimKind.induct`, and 9b's differential test matches on `ElimKind`
+  exhaustively (`kindIdx`).
+- So `test_m9bdiff` did not build from `1f428cd` on. Step 6 ran the 9c tests one by one and did not run the whole of
+  `run_all.sh` after the build, which is how this was missed.
+
+The fix gives `.induct` its own counter in `kindIdx` and makes the differential require that count to be 0, since 9b's
+forests have no induction clause. The test is stricter, not weaker. `test_m9bdiff 600 4` then passes with exactly 9b's
+numbers, as 9a-5's end record also has them:
+- 3000 comparisons, 588 provable, 251 proofs with an elimination clause (Or.elim 21, Exists.elim 90, False.elim 283),
+  73 nesting two, 0 mismatches, 0 induction nodes;
+- the mutations give 549, 71, 45 and 197 (base 0).
+
+The end record was then run again.
+
+Regression: `Test/run_all.sh`, milestones 0 to 9c, exit status 0 (`eval/m9c/run_all_end.log`): started 2026-12-04
+06:18:04, ended 13:55:07, 457 min, tree `10de43a` (clean). No test failed, and none was weakened or deleted. The only
+change to an earlier test is the stricter `kindIdx` of `Test/M9bDiff.lean` (step 9, above).
+
+### 9c-2: listed induction principles and types with proof fields (M9_PLAN 6.10; 4 December 2026)
+
+**Start.** On `m9` at `46890bb` (9c's end record, `run_all` exit 0 at `10de43a`), on the new machine. M9_PLAN.md with
+amendment 6.10 and the new status line has md5 `fd551f25a85b22df947ca6909f0879ea`, as required (commit `ac34c6d`);
+M9_DESIGN.md is unchanged (`6c59a2447dc8b4fe1ab45ef862dcec8d`).
+
+#### Step 2: the benchmark extension, committed before any 9c-2 code
+
+`Test/MathBench3.lean`, 24 theorems in namespace `MathBench3`, 8 per area:
+- **strong induction** on `Nat`: 7 with `Nat.strongRecOn`, 1 with `Nat.caseStrongRecOn`;
+- **listed principles**: principles defined in the file, `NatInd.twoStep` (2 goals), `NatInd.parity` (2),
+  `NatInd.posInd` (a premise that is not the motive, `0 < n`), `Bag.induct` (induction on the structure
+  `Bag` with one field `toList : List Nat`, through its constructor), `Bag.inductionOn` (an `inductionOn`-shaped principle
+  through the definition `Bag.ofList`), and core's `Fin.induction`;
+- **proof fields**: `Fin` (4 goals, one with case analysis on two binders), `Subtype` (2), `Vector` (2, one by rewriting
+  with `size_toArray`). Their `U` is empty: the rule is 9c's default case analysis, which `inductionProofFields` allows.
+
+The principles of the file are proved there (by `induction` on a strengthened statement or on the field); each goal's
+proof uses only `intro`, `induction … using`, `cases`, `exact` and `rw`, with no `simp`, `omega` or `decide`. It
+compiles on 4.36.0 with no warning, and every name was checked there. Labels: `induction` 22, `induction+cases` 1
+(`strong_cases`, an `Or.elim` inside the strong step), `induction+rewrite` 1 (`vector_rewrite`). Hand counts from 2 to 8.
+
+Above each theorem a comment gives H, U (the listed principles), the label and the hand count with its breakdown,
+counted as in 9c's benchmark: the rule node 1, each case child 1 for its clause, and 1 for every other node (a lemma, a
+local hypothesis, an induction hypothesis, a case hypothesis from a principle's premise or a proof field, a generated
+rule). `Test/m9c2_bench_manifest.py` (9c's script, extended) writes `eval/m9c2/bench3.jsonl` (key `bench3:<name>`, `thm`,
+area, statement as written, H, U, label, count, breakdown) and checks mechanically:
+- U is exactly the principles the proof names after `using`;
+- H is exactly the qualified constants the proof names, less those principles, `Or.inl`, `Or.inr`, `False.elim` and the
+  constructors `Bag.mk`, `Fin.mk`, `Subtype.mk`, `Vector.mk`;
+- every count is the sum of its breakdown's top-level terms, and at most 10.
+
+`Test.MathBench3` is added to the `EvalLib` roots of `lakefile.toml` and to `run_all.sh`'s build line. md5 (commit
+`1e3e103`, the two files on their own):
+- `Test/MathBench3.lean` `554a4e005c54eb950f5fa11335f81c62`
+- `eval/m9c2/bench3.jsonl` `64746fbd564b94ae02a712d9f07942ba`
+
+`solve_by_sat` has not been run on them.
+
+#### Step 3: the principles, checked against the toolchain
+
+**Names on 4.36.0.** The strong induction principle for `Nat` is `Nat.strongRecOn`; `Nat.strongRec`, `Nat.strongInductionOn`
+and `Nat.strongRecOn'` do not exist, and `Nat.caseStrongRecOn` does. **`Nat.le_induction` does not exist in core or Std on
+4.36.0** (it is Mathlib's), nor does `Nat.twoStepInduction`. The rejection test of 6.10 uses core's `Nat.mod.inductionOn`
+(motive `Nat → Nat → Sort u`) and a principle shaped like `Nat.le_induction`, defined in the test file.
+
+**6.10's shape test, as built** (the reason in quotes is what `verbose` prints). The constant's type is opened with
+`forallTelescope` (no reduction) into its arguments and its conclusion:
+1. the conclusion is `motive x` with `motive` and `x` arguments ("its conclusion is not `motive x`…"), and `motive`'s type
+   has exactly one binder ("the motive takes k arguments, not one");
+2. the motive's codomain is `Prop` or `Sort u` with `u` a universe parameter (set to 0), its domain `D` is a constant `T`
+   applied to arguments, `D` is not a proposition, does not mention `motive`, and is the type of `x`;
+3. every other argument either concludes `motive …` after its own binders (a *minor premise*) or does not mention
+   `motive` at all (a *parameter*, instance arguments included); every parameter occurs in `D` ("the argument … is not
+   determined by the motive's domain"), so unifying `D` with a binder's type determines it;
+4. no minor mentions `x` or another minor;
+5. each minor `∀ bs, motive s` (in any order of its binders): `s` does not mention `motive`, and each binder is
+   - an *induction hypothesis*: its type mentions `motive`, and it is `∀ zs, Q₁ → … → Q_k → motive t` with `zs`, `Qᵢ`, `t`
+     free of `motive` (the motive is applied only to terms, never to itself or under another binder of the motive);
+   - a *case hypothesis*: a proposition without `motive`;
+   - a *field*: anything else, which must not be a function type or a sort (as 9c's fields) and whose type must not
+     mention an earlier case hypothesis.
+
+The argument order is free (`Nat.strongRecOn` has the major premise before its minor, `Std.ExtDTreeMap.inductionOn` the
+motive before both).
+
+**The principles named in step 3, and each eliminator among group F2's family 2 obstacles** (`population_F2.jsonl`, the
+42 obstacles that are not matchers; the column F2 is the number of goals of the sample / of the population that have it).
+Each type is exactly as `ppExpr` prints it on 4.36.0; the verdict is the shape test's (a prototype in a scratch file, the
+same code as the build of step 5).
+
+| constant | type | F2 | shape test |
+| --- | --- | ---: | --- |
+| `Nat.strongRecOn` | `{motive : Nat → Sort u} → (n : Nat) → ((n : Nat) → ((m : Nat) → m < n → motive m) → motive n) → motive n` | 0 / 1 | accepted: T = Nat, 0 parameters, 1 minors (ind: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.caseStrongRecOn` | `{motive : Nat → Sort u} → (a : Nat) → motive 0 → ((n : Nat) → ((m : Nat) → m ≤ n → motive m) → motive n.succ) → motive a` | – | accepted: T = Nat, 0 parameters, 2 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, ind: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.le_induction` | `-` | – | absent |
+| `Std.ExtDTreeMap.inductionOn` | `∀ {α : Type u} {β : α → Type v} {cmp : α → α → Ordering} {motive : Std.ExtDTreeMap α β cmp → Prop} (t : Std.ExtDTreeMap α β cmp), (∀ (a : Std.DTreeMap α β cmp), motive (Std.ExtDTreeMap.mk a)) → motive t` | 13 / 17 | accepted: T = Std.ExtDTreeMap, 3 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Std.ExtDHashMap.inductionOn` | `∀ {α : Type u} {β : α → Type v} {x : BEq α} {x_1 : Hashable α} {motive : Std.ExtDHashMap α β → Prop} (m : Std.ExtDHashMap α β), (∀ (a : Std.DHashMap α β), motive (Std.ExtDHashMap.mk a)) → motive m` | 8 / 14 | accepted: T = Std.ExtDHashMap, 4 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Fin.induction` | `{n : Nat} → {motive : Fin (n + 1) → Sort u_1} → motive 0 → ((i : Fin n) → motive i.castSucc → motive i.succ) → (i : Fin (n + 1)) → motive i` | – | accepted: T = Fin, 1 parameters, 2 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, succ: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.mod.inductionOn` | `{motive : Nat → Nat → Sort u} → (x y : Nat) → ((x y : Nat) → 0 < y ∧ y ≤ x → motive (x - y) y → motive x y) → ((x y : Nat) → ¬(0 < y ∧ y ≤ x) → motive x y) → motive x y` | – | rejected: the motive takes 2 arguments, not one |
+| `Nat.div.inductionOn` | `{motive : Nat → Nat → Sort u} → (x y : Nat) → ((x y : Nat) → 0 < y ∧ y ≤ x → motive (x - y) y → motive x y) → ((x y : Nat) → ¬(0 < y ∧ y ≤ x) → motive x y) → motive x y` | – | rejected: the motive takes 2 arguments, not one |
+| `MathBench3.NatInd.twoStep` | `∀ {motive : Nat → Prop}, motive 0 → motive 1 → (∀ (n : Nat), motive n → motive (n + 1) → motive (n + 2)) → ∀ (n : Nat), motive n` | – | accepted: T = Nat, 0 parameters, 3 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, one: 0 fields, 0 case hypotheses, 0 induction hypotheses, step: 1 fields, 0 case hypotheses, 2 induction hypotheses) |
+| `MathBench3.NatInd.parity` | `∀ {motive : Nat → Prop}, motive 0 → motive 1 → (∀ (n : Nat), motive n → motive (n + 2)) → ∀ (n : Nat), motive n` | – | accepted: T = Nat, 0 parameters, 3 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, one: 0 fields, 0 case hypotheses, 0 induction hypotheses, step: 1 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `MathBench3.NatInd.posInd` | `∀ {motive : Nat → Prop}, motive 0 → (∀ (n : Nat), 0 < n → motive (n - 1) → motive n) → ∀ (n : Nat), motive n` | – | accepted: T = Nat, 0 parameters, 2 minors (zero: 0 fields, 0 case hypotheses, 0 induction hypotheses, pos: 1 fields, 1 case hypotheses, 1 induction hypotheses) |
+| `MathBench3.Bag.induct` | `∀ {motive : MathBench3.Bag → Prop}, motive { toList := [] } → (∀ (a : Nat) (l : List Nat), motive { toList := l } → motive { toList := a :: l }) → ∀ (b : MathBench3.Bag), motive b` | – | accepted: T = MathBench3.Bag, 0 parameters, 2 minors (nil: 0 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `MathBench3.Bag.inductionOn` | `∀ {motive : MathBench3.Bag → Prop} (b : MathBench3.Bag), (∀ (l : List Nat), motive (MathBench3.Bag.ofList l)) → motive b` | – | accepted: T = MathBench3.Bag, 0 parameters, 1 minors (ofList: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Array.casesOn` | `{α : Type u} → {motive : Array α → Sort u_1} → (t : Array α) → ((toList : List α) → motive { toList := toList }) → motive t` | 22 / 29 | accepted: T = Array, 1 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Bool.casesOn` | `{motive : Bool → Sort u} → (t : Bool) → motive false → motive true → motive t` | 5 / 6 | accepted: T = Bool, 0 parameters, 2 minors (false: 0 fields, 0 case hypotheses, 0 induction hypotheses, true: 0 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Bool.rec` | `{motive : Bool → Sort u} → motive false → motive true → (t : Bool) → motive t` | 2 / 2 | accepted: T = Bool, 0 parameters, 2 minors (false: 0 fields, 0 case hypotheses, 0 induction hypotheses, true: 0 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `ByteArray.IsValidUTF8.casesOn` | `∀ {b : ByteArray} {motive : b.IsValidUTF8 → Prop} (t : b.IsValidUTF8), (∀ (m : List Char) (hm : b = m.utf8Encode), motive ⋯) → motive t` | 1 / 1 | rejected: the motive's domain b.IsValidUTF8 is a proposition |
+| `Fin.casesOn` | `{n : Nat} → {motive : Fin n → Sort u} → (t : Fin n) → ((val : Nat) → (isLt : val < n) → motive ⟨val, isLt⟩) → motive t` | 3 / 3 | accepted: T = Fin, 1 parameters, 1 minors (mk: 1 fields, 1 case hypotheses, 0 induction hypotheses) |
+| `Int.casesOn` | `{motive : Int → Sort u} → (t : Int) → ((a : Nat) → motive (Int.ofNat a)) → ((a : Nat) → motive (Int.negSucc a)) → motive t` | 0 / 1 | accepted: T = Int, 0 parameters, 2 minors (ofNat: 1 fields, 0 case hypotheses, 0 induction hypotheses, negSucc: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Lean.Grind.AC.Seq.erase0.induct_unfolding` | `∀ (motive : Grind.AC.Seq → Grind.AC.Seq → Prop), (∀ (x : Grind.AC.Var), motive (Grind.AC.Seq.var x) (Grind.AC.Seq.var x)) → (∀ (x : Grind.AC.Var) (s : Grind.AC.Seq), have s' := s.erase0; (x == 0) = true → motive s s.erase0 → motive (Grind.AC.Seq.cons x s) s') → (∀ (x : Grind.AC.Var) (s : Grind.AC.Seq), have s' := s.erase0; ¬(x == 0) = true → (s' == Grind.AC.Seq.var 0) = true → motive s s.erase0 → motive (Grind.AC.Seq.cons x s) (Grind.AC.Seq.var x)) → (∀ (x : Grind.AC.Var) (s : Grind.AC.Seq), have s' := s.erase0; ¬(x == 0) = true → ¬(s' == Grind.AC.Seq.var 0) = true → motive s s.erase0 → motive (Grind.AC.Seq.cons x s) (Grind.AC.Seq.cons x s')) → ∀ (s : Grind.AC.Seq), motive s s.erase0` | 1 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Lean.Grind.AC.Seq.rec` | `{motive : Grind.AC.Seq → Sort u} → ((x : Grind.AC.Var) → motive (Grind.AC.Seq.var x)) → ((x : Grind.AC.Var) → (s : Grind.AC.Seq) → motive s → motive (Grind.AC.Seq.cons x s)) → (t : Grind.AC.Seq) → motive t` | 1 / 1 | accepted: T = Lean.Grind.AC.Seq, 0 parameters, 2 minors (var: 1 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Lean.Grind.CommRing.Poly.mulMon_nc.go.induct_unfolding` | `∀ (k : Int) (m : Grind.CommRing.Mon) (motive : Grind.CommRing.Poly → Grind.CommRing.Poly → Grind.CommRing.Poly → Prop), (∀ (acc : Grind.CommRing.Poly) (k_1 : Int), motive (Grind.CommRing.Poly.num k_1) acc (Grind.CommRing.Poly.insert (k * k_1) m acc)) → (∀ (acc : Grind.CommRing.Poly) (k_1 : Int) (m_1 : Grind.CommRing.Mon) (p : Grind.CommRing.Poly), motive p (Grind.CommRing.Poly.insert (k * k_1) (m.mul_nc m_1) acc) (Grind.CommRing.Poly.mulMon_nc.go k m p (Grind.CommRing.Poly.insert (k * k_1) (m.mul_nc m_1) acc)) → motive (Grind.CommRing.Poly.add k_1 m_1 p) acc (Grind.CommRing.Poly.mulMon_nc.go k m p (Grind.CommRing.Poly.insert (k * k_1) (m.mul_nc m_1) acc))) → ∀ (p acc : Grind.CommRing.Poly), motive p acc (Grind.CommRing.Poly.mulMon_nc.go k m p acc)` | 1 / 1 | rejected: the motive takes 3 arguments, not one |
+| `Lean.Grind.Linarith.Poly.denote'.go.induct` | `∀ {α : Type u_1} [inst : Grind.IntModule α] (ctx : Grind.Linarith.Context α) (motive : α → Grind.Linarith.Poly → Prop), (∀ (r : α), motive r Grind.Linarith.Poly.nil) → (∀ (r : α) (v : Grind.Linarith.Var) (p : Grind.Linarith.Poly), motive (r + Grind.Linarith.Var.denote ctx v) p → motive r (Grind.Linarith.Poly.add 1 v p)) → (∀ (r : α) (k : Int) (v : Grind.Linarith.Var) (p : Grind.Linarith.Poly), (k = 1 → False) → motive (r + k • Grind.Linarith.Var.denote ctx v) p → motive r (Grind.Linarith.Poly.add k v p)) → ∀ (r : α) (p : Grind.Linarith.Poly), motive r p` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Lean.Omega.Constraint.casesOn` | `{motive : Omega.Constraint → Sort u} → (t : Omega.Constraint) → ((lowerBound : Omega.LowerBound) → (upperBound : Omega.UpperBound) → motive { lowerBound := lowerBound, upperBound := upperBound }) → motive t` | 0 / 1 | accepted: T = Lean.Omega.Constraint, 0 parameters, 1 minors (mk: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Lean.Omega.LinearCombo.casesOn` | `{motive : Omega.LinearCombo → Sort u} → (t : Omega.LinearCombo) → ((const : Int) → (coeffs : Omega.Coeffs) → motive { const := const, coeffs := coeffs }) → motive t` | 1 / 1 | accepted: T = Lean.Omega.LinearCombo, 0 parameters, 1 minors (mk: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Lean.Syntax.below` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → Syntax → Sort (max 1 u)` | 0 / 1 | rejected: its conclusion is not `motive x` with motive a binder |
+| `Lean.Syntax.below_1` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → Array Syntax → Sort (max 1 u)` | 0 / 1 | rejected: its conclusion is not `motive x` with motive a binder |
+| `Lean.Syntax.below_2` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → List Syntax → Sort (max 1 u)` | 0 / 1 | rejected: its conclusion is not `motive x` with motive a binder |
+| `Lean.Syntax.brecOn_1` | `{motive_1 : Syntax → Sort u} → {motive_2 : Array Syntax → Sort u} → {motive_3 : List Syntax → Sort u} → (t : Array Syntax) → ((t : Syntax) → t.below → motive_1 t) → ((t : Array Syntax) → Syntax.below_1 t → motive_2 t) → ((t : List Syntax) → Syntax.below_2 t → motive_3 t) → motive_2 t` | 0 / 1 | rejected: the argument F_1 mentions the motive but does not conclude it |
+| `List.Mem.rec` | `∀ {α : Type u} {a : α} {motive : (a_1 : List α) → List.Mem a a_1 → Prop}, (∀ (as : List α), motive (a :: as) ⋯) → (∀ (b : α) {as : List α} (a_1 : List.Mem a as), motive as a_1 → motive (b :: as) ⋯) → ∀ {a_1 : List α} (t : List.Mem a a_1), motive a_1 t` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `List.Perm.rec` | `∀ {α : Type u} {motive : (a a_1 : List α) → a.Perm a_1 → Prop}, motive [] [] ⋯ → (∀ (x : α) {l₁ l₂ : List α} (a : l₁.Perm l₂), motive l₁ l₂ a → motive (x :: l₁) (x :: l₂) ⋯) → (∀ (x y : α) (l : List α), motive (y :: x :: l) (x :: y :: l) ⋯) → (∀ {l₁ l₂ l₃ : List α} (a : l₁.Perm l₂) (a_1 : l₂.Perm l₃), motive l₁ l₂ a → motive l₂ l₃ a_1 → motive l₁ l₃ ⋯) → ∀ {a a_1 : List α} (t : a.Perm a_1), motive a a_1 t` | 1 / 1 | rejected: the motive takes 3 arguments, not one |
+| `List.brecOn` | `{α : Type u} → {motive : List α → Sort u_1} → (t : List α) → ((t : List α) → List.below t → motive t) → motive t` | 5 / 7 | rejected: minor F_1: an induction hypothesis does not conclude `motive t` |
+| `List.casesOn` | `{α : Type u} → {motive : List α → Sort u_1} → (t : List α) → motive [] → ((head : α) → (tail : List α) → motive (head :: tail)) → motive t` | 2 / 4 | accepted: T = List, 1 parameters, 2 minors (nil: 0 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `List.rec` | `{α : Type u} → {motive : List α → Sort u_1} → motive [] → ((head : α) → (tail : List α) → motive tail → motive (head :: tail)) → (t : List α) → motive t` | 1 / 1 | accepted: T = List, 1 parameters, 2 minors (nil: 0 fields, 0 case hypotheses, 0 induction hypotheses, cons: 2 fields, 0 case hypotheses, 1 induction hypotheses) |
+| `Nat.brecOn` | `{motive : Nat → Sort u} → (t : Nat) → ((t : Nat) → Nat.below t → motive t) → motive t` | 2 / 3 | rejected: minor F_1: an induction hypothesis does not conclude `motive t` |
+| `Option.casesOn` | `{α : Type u} → {motive : Option α → Sort u_1} → (t : Option α) → motive none → ((val : α) → motive (some val)) → motive t` | 10 / 15 | accepted: T = Option, 1 parameters, 2 minors (none: 0 fields, 0 case hypotheses, 0 induction hypotheses, some: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Prod.casesOn` | `{α : Type u} → {β : Type v} → {motive : α × β → Sort u_1} → (t : α × β) → ((fst : α) → (snd : β) → motive (fst, snd)) → motive t` | 2 / 2 | accepted: T = Prod, 2 parameters, 1 minors (mk: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Rat.numDenCasesOn'` | `{C : Rat → Sort u} → (a : Rat) → ((n : Int) → (d : Nat) → d ≠ 0 → C (Rat.divInt n ↑d)) → C a` | 1 / 1 | accepted: T = Rat, 0 parameters, 1 minors (H: 2 fields, 1 case hypotheses, 0 induction hypotheses) |
+| `Rat.numDenCasesOn''` | `{C : Rat → Sort u} → (a : Rat) → ((n : Int) → (d : Nat) → (nz : d ≠ 0) → (red : n.natAbs.Coprime d) → C { num := n, den := d, den_nz := nz, reduced := red }) → C a` | 1 / 1 | accepted: T = Rat, 0 parameters, 1 minors (H: 2 fields, 2 case hypotheses, 0 induction hypotheses) |
+| `Std.CloseableChannel.Error.casesOn` | `{motive : Std.CloseableChannel.Error → Sort u} → (t : Std.CloseableChannel.Error) → motive Std.CloseableChannel.Error.closed → motive Std.CloseableChannel.Error.alreadyClosed → motive t` | 0 / 1 | accepted: T = Std.CloseableChannel.Error, 0 parameters, 2 minors (closed: 0 fields, 0 case hypotheses, 0 induction hypotheses, alreadyClosed: 0 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Std.ExtDHashMap.inductionOn₂` | `∀ {α : Type u} {β : α → Type v} {x : BEq α} {x_1 : Hashable α} {motive : Std.ExtDHashMap α β → Std.ExtDHashMap α β → Prop} (m₁ m₂ : Std.ExtDHashMap α β), (∀ (a b : Std.DHashMap α β), motive (Std.ExtDHashMap.mk a) (Std.ExtDHashMap.mk b)) → motive m₁ m₂` | 1 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Std.ExtDTreeMap.inductionOn₂` | `∀ {α : Type u} {β : α → Type v} {cmp : α → α → Ordering} {motive : Std.ExtDTreeMap α β cmp → Std.ExtDTreeMap α β cmp → Prop} (t₁ t₂ : Std.ExtDTreeMap α β cmp), (∀ (a b : Std.DTreeMap α β cmp), motive (Std.ExtDTreeMap.mk a) (Std.ExtDTreeMap.mk b)) → motive t₁ t₂` | 2 / 3 | rejected: the motive takes 2 arguments, not one |
+| `Std.HashSet.casesOn` | `{α : Type u} → [inst : BEq α] → [inst_1 : Hashable α] → {motive : Std.HashSet α → Sort u_1} → (t : Std.HashSet α) → ((inner : Std.HashMap α Unit) → motive { inner := inner }) → motive t` | 0 / 1 | accepted: T = Std.HashSet, 3 parameters, 1 minors (mk: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Std.Iter.IsPlausibleIndirectSuccessorOf.rec` | `∀ {α β : Type w} [inst : Std.Iterator α Id β] {a : Std.Iter β} {motive : (a_1 : Std.Iter β) → a.IsPlausibleIndirectSuccessorOf a_1 → Prop}, motive a ⋯ → (∀ {it' it : Std.Iter β} (h' : a.IsPlausibleIndirectSuccessorOf it') (h : it'.IsPlausibleSuccessorOf it), motive it' h' → motive it ⋯) → ∀ {a_1 : Std.Iter β} (t : a.IsPlausibleIndirectSuccessorOf a_1), motive a_1 t` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `Std.IterM.IsPlausibleIndirectSuccessorOf.rec` | `∀ {α β : Type w} {m : Type w → Type w'} [inst : Std.Iterator α m β] {a : Std.IterM m β} {motive : (a_1 : Std.IterM m β) → a.IsPlausibleIndirectSuccessorOf a_1 → Prop}, motive a ⋯ → (∀ {it' it : Std.IterM m β} (h' : a.IsPlausibleIndirectSuccessorOf it') (h : it'.IsPlausibleSuccessorOf it), motive it' h' → motive it ⋯) → ∀ {a_1 : Std.IterM m β} (t : a.IsPlausibleIndirectSuccessorOf a_1), motive a_1 t` | 0 / 1 | rejected: the motive takes 2 arguments, not one |
+| `String.Slice.Pattern.Model.IsLongestMatchAtChain.rec` | `∀ {ρ : Type} {pat : ρ} [inst : String.Slice.Pattern.Model.PatternModel pat] {s : String.Slice} {motive : (a a_1 : s.Pos) → String.Slice.Pattern.Model.IsLongestMatchAtChain pat a a_1 → Prop}, (∀ (p : s.Pos), motive p p ⋯) → (∀ (startPos middlePos endPos : s.Pos) (a : String.Slice.Pattern.Model.IsLongestMatchAt pat startPos middlePos) (a_1 : String.Slice.Pattern.Model.IsLongestMatchAtChain pat middlePos endPos), motive middlePos endPos a_1 → motive startPos endPos ⋯) → ∀ {a a_1 : s.Pos} (t : String.Slice.Pattern.Model.IsLongestMatchAtChain pat a a_1), motive a a_1 t` | 2 / 3 | rejected: the motive takes 3 arguments, not one |
+| `String.Slice.Pattern.SearchStep.casesOn` | `{s : String.Slice} → {motive : String.Slice.Pattern.SearchStep s → Sort u} → (t : String.Slice.Pattern.SearchStep s) → ((startPos endPos : s.Pos) → motive (String.Slice.Pattern.SearchStep.rejected startPos endPos)) → ((startPos endPos : s.Pos) → motive (String.Slice.Pattern.SearchStep.matched startPos endPos)) → motive t` | 1 / 1 | accepted: T = String.Slice.Pattern.SearchStep, 1 parameters, 2 minors (rejected: 2 fields, 0 case hypotheses, 0 induction hypotheses, matched: 2 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Sum.recOn` | `{α : Type u} → {β : Type v} → {motive : α ⊕ β → Sort u_1} → (t : α ⊕ β) → ((val : α) → motive (Sum.inl val)) → ((val : β) → motive (Sum.inr val)) → motive t` | 0 / 1 | accepted: T = Sum, 2 parameters, 2 minors (inl: 1 fields, 0 case hypotheses, 0 induction hypotheses, inr: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `UInt8.casesOn` | `{motive : UInt8 → Sort u} → (t : UInt8) → ((toBitVec : BitVec 8) → motive { toBitVec := toBitVec }) → motive t` | 1 / 1 | accepted: T = UInt8, 0 parameters, 1 minors (ofBitVec: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `USize.casesOn` | `{motive : USize → Sort u} → (t : USize) → ((toBitVec : BitVec System.Platform.numBits) → motive { toBitVec := toBitVec }) → motive t` | 1 / 1 | accepted: T = USize, 0 parameters, 1 minors (ofBitVec: 1 fields, 0 case hypotheses, 0 induction hypotheses) |
+| `Vector.casesOn` | `{α : Type u} → {n : Nat} → {motive : Vector α n → Sort u_1} → (t : Vector α n) → ((toArray : Array α) → (size_toArray : toArray.size = n) → motive (Vector.mk toArray size_toArray)) → motive t` | 14 / 20 | accepted: T = Vector, 2 parameters, 1 minors (mk: 1 fields, 1 case hypotheses, 0 induction hypotheses) |
+| `WellFounded.induction` | `∀ {α : Sort u} {r : α → α → Prop}, WellFounded r → ∀ {C : α → Prop} (a : α), (∀ (x : α), (∀ (y : α), r y x → C y) → C x) → C a` | 1 / 1 | rejected: the motive's domain α is not a constant applied to arguments |
+
+Of the 42 F2 eliminators, **24 pass** and **18 fail**:
+- the motive takes 2 or 3 arguments: the functional induction principles (`…induct`, `…induct_unfolding`), the recursors of
+  inductive predicates (`List.Mem.rec`, `List.Perm.rec`, `…IsPlausibleIndirectSuccessorOf.rec`,
+  `IsLongestMatchAtChain.rec`) and the binary `inductionOn₂` (11);
+- `List.brecOn`, `Nat.brecOn`, `Lean.Syntax.brecOn_1`: a minor's binder is `T.below t`, which mentions the motive as an
+  argument (3); `Lean.Syntax.below`, `below_1`, `below_2` are not eliminators (their conclusion is a sort) (3);
+- `ByteArray.IsValidUTF8.casesOn`: its domain is a proposition (no data binder has that type); `WellFounded.induction`:
+  its domain is the variable `α`, and its argument `WellFounded r` is not determined by it.
+
+`Nat.strongRecOn`, `Std.ExtDTreeMap.inductionOn` and `Std.ExtDHashMap.inductionOn` pass, as 6.10 expects. Of the 24 that
+pass, the case analyses and recursors of types 9c accepts (`Array`, `Bool`, `List`, `Option`, `Prod`, `Int`, `Sum`, …)
+give the same cases as 9c's default rule (question 3 below), and `Fin.casesOn`, `Vector.casesOn`, `Rat.numDenCasesOn'` and
+`Rat.numDenCasesOn''` have case hypotheses.
+
+**`Fin`, `Subtype` and `Vector`** (`#print` on 4.36.0; all three are structures, not indexed):
+
+| type | params | constructor | fields | case hypotheses (with `inductionProofFields`) |
+| --- | --- | --- | --- | --- |
+| `Fin n : Type` | `n : Nat` | `Fin.mk (val : Nat) (isLt : val < n)` | `val` | `isLt : val < n` (mentions the field `val` and the parameter `n`) |
+| `Subtype p : Sort (max 1 u)` | `α : Sort u`, `p : α → Prop` | `Subtype.mk (val : α) (property : p val)` | `val` | `property : p val` (an atom whose head is the parameter `p`) |
+| `Vector α n : Type u` | `α : Type u`, `n : Nat` | `Vector.mk (toArray : Array α) (size_toArray : toArray.size = n)` | `toArray` | `size_toArray : toArray.size = n` (an equation) |
+
+None is recursive, so 9c's default rule on each is the case analysis `T.casesOn` (no eliminator is registered for
+them). Its case term is the constructor applied to the field and the proof, `Fin.mk val isLt`; the compiler compiles
+a proof inside a term as the constant `⋆` (`Term.proofSym`, SPEC 4.1's proof irrelevance), so the case term's template
+is `Fin.mk val ⋆`, which a hypothesis `∀ v (h : v < n), Q ⟨v, h⟩` (head `Q (Fin.mk v ⋆)`) matches.
+
+#### The argument (6.10), written before any 9c-2 code
+
+The notation is 9c's (a goal position g, its frame, a candidate (g, b), a rule e on it with re-entry positions j, the
+literals zc, r, rs, sb). 9c-2 adds two sources of rules and of case hypotheses; it adds no literal, no clause family and
+no kind of clause to the encoding. Everything new is made by the compiler as an *induction clause* with re-entry
+positions and clauses local to them, which 9c's encoder and decoder already handle; what changes is which rules exist and
+what their positions hold.
+
+**Options.** `CompileOptions.inductionUsing : Array Name` (default empty) and `inductionProofFields : Bool` (default
+false), both read only with `induction`.
+
+**Which binders (the reading of 6.10's "candidate binder").** A listed principle is tried on every *candidate* (g, b) of
+9c: b a data binder of a proposition position g whose type passes 9c's candidate test, extended by
+`inductionProofFields` when it is on (below). This is 6.10's wording read with 9c's meaning of "candidate". The shape
+test, not the candidate test, is what makes a listed principle's cases expressible, so the candidate test only limits
+where it is tried. (In this benchmark it changes nothing: `Fin.induction` is on `Fin (n + 1)`, which is a candidate with
+`inductionProofFields` on, as it is in every setting that lists it. In F2 the listed principles' types are all candidates
+with `inductionProofFields` on.)
+
+**The candidate test with `inductionProofFields`.** 9c's test (6.8 with 6.9's fix 1) with condition 3 replaced: every
+constructor field is either data (not a proposition, not a `∀`, as before) or a proposition; a data field's type does not
+mention an earlier propositional field (a proof); `isReflexive` is false. Conditions 1, 2, 4 and 5 are unchanged, so
+reflexive types, fields of function type, indexed, mutual and nested types stay out. With the option off, condition 3 is
+9c's, word for word in the code. The eliminators are 9c's (registered, else `T.rec` / `T.casesOn`), and so is 6.9's
+fix 2 (case analysis for a type with no recursive field). What changes is the reading of a minor premise: a binder that is
+a proposition without `motive` is a **case hypothesis**, not a field. So `Fin.casesOn`'s minor `(val : Nat) → (isLt : val
+< n) → motive ⟨val, isLt⟩` has the field `val`, the case hypothesis `isLt`, and the case term `Fin.mk val ⋆`.
+
+**Listed principles: acceptance and the rule.**
+- *Acceptance* is the shape test of step 3, run once per listed constant, before any binder. A constant that fails is
+  rejected with its reason (`verbose`, and `Compiled.inductLeftOut`); an unknown name is an error of the call, as an unknown
+  H name is.
+- *Per candidate (g, b)*, for each accepted p, in the order of the list: the compiler opens p's type with metavariables
+  (fresh universe metavariables, the motive's universe set to 0), unifies its major premise with b's free variable
+  (question 1), assigns the motive `fun x_b => ∀ (binders after b), target` as 9c does, and runs 9c's static motive check
+  (the application is type-correct and has type `∀ x_b, …`). If the unification fails, or leaves a parameter or a universe
+  undetermined, or the motive check fails, p gives no rule on b and `verbose` says why ("no rule p on b: …").
+- *The rule* is one induction clause e (no head, no variables, no premises; it matches g only), origin
+  `.induct g i p`, with one re-entry position j per minor premise, in the order of p's arguments. For minor j,
+  `∀ bs, motive s_j`, with fields ys, case hypotheses and induction hypotheses read as in the shape test:
+  - **fields**: fresh static names (as 9c's fields), the case position's eigenvariables, with the types of the minor;
+  - **case term**: s_j, over the fields and the parameters, with every proof inside it compiled as `⋆`. **s_j may be a
+    bare field** (`Nat.strongRecOn`'s minor concludes `motive n`): then b's slot at the case child holds that field's
+    fresh code;
+  - **case hypotheses**: each binder that is a proposition without `motive` becomes a clause local to j (origin
+    `.minorHyp j k`, k its position in the minor), compiled from its type like 9b's case hypotheses (its split paths;
+    with `cases`, the elimination clauses made from it);
+  - **induction hypotheses**: each binder `∀ zs, Q₁ → … → Q_k → motive t`, with the motive assigned, is the statement
+    `∀ zs, Q₁ → … → Q_k → ∀ (binders after b), target[before b := α's values, b := t]` (`instantiateMVars` beta-reduces
+    the motive's applications). It is compiled as a clause local to j (origin `.indHyp j k`, as 9c's), so its clause
+    variables are the `zs` and the data binders after b, and its premises the `Qᵢ` and the Prop binders after b, as
+    6.10 says. For 9c's `motive f` this is exactly 9c's induction hypothesis.
+  - A case hypothesis or induction hypothesis that does not compile is left out with a note, as 9b and 9c leave them out.
+- **The default rules** are made exactly as in 9c, before the listed ones. With `inductionUsing` empty and
+  `inductionProofFields` off, the compiler runs 9c's code path unchanged (the same calls in the same order, so the same
+  fresh names), and the CNF is 9c's.
+
+**Question 1: how a principle's parameters and instances are determined.** By unification only, never by synthesis:
+p's arguments other than the motive and the minors are metavariables after opening; the major premise's metavariable is
+unified with b (`isDefEq`), which unifies its type `D[params]` with b's type and assigns the parameters, instance
+arguments included, to the subterms of b's type. The shape test guarantees that every parameter occurs in D; after the
+unification the compiler requires each parameter to be assigned, with no metavariable left, and every universe
+metavariable other than the motive's to be assigned. Otherwise the principle is not used for this binder ("the parameter
+x of p is not determined by the type of b"). The case terms, case hypotheses and induction hypotheses are read after this
+unification, so they are over b's own parameters (the variables of env(g) and g's binders before b). The decoder repeats
+the same unification at the node α that applies e, with b's free variable there: its type is the binder's type under α's
+values before b, which is the compile-time type with the same variables (6.6 links those slots), so the parameters are
+the same terms.
+
+**Question 2: the frame of a case hypothesis.** A case hypothesis of j is compiled in the frame of 9c's induction
+hypotheses: Env = env(g), g's eigenvariables before b (`renv`), and all the fields of j. Each field is a static variable
+with its type template; a case hypothesis may mention a field introduced before it in the minor (a later one is out of
+scope in the telescope), and the parameters. At the case child β (zc(β, j)):
+- the fields' slots hold β's fresh codes (6.7 of 9c: zc(β, j) ⇒ L(β, goal, fᵢ) = code(β, fᵢ)), and the slots of `renv`
+  hold α's values (the resume links of 6.6, kept for the binders before b);
+- the clause is local to j, so δ may use it only with an introducer γ with zc(γ, j) (9c's 6.3: cl(δ, h) ⇒ ⋁ u(δ, γ),
+  u(δ, γ) ∧ cl(δ, h) ⇒ zc(γ, j)), and its introducer link copies γ's slots for its Env.
+
+So the instance used is the case hypothesis's type at β, `val < n` with `val` β's fresh eigenvariable, which is exactly
+the type of the minor's free variable the decoder introduces at β (its fields are introduced first, in the minor's
+order). A data field whose type mentions a case hypothesis is rejected (shape test, candidate test), so no field's type
+needs a proof's value.
+
+**Question 3: can a listed principle and 9c's default rule on the same binder cover each other?** Yes, often: on F2 most
+listed principles are the default eliminator itself or a twin (`Array.casesOn`, `Option.casesOn`, `Bool.rec` against
+`Bool.casesOn`, `Std.ExtDTreeMap.inductionOn`, `Fin.casesOn` with `inductionProofFields`). *Cover* (9a-4's sense,
+as fix 2 of 6.9): for two rules e, e′ on the same candidate (g, b), e covers e′ if they have the same number of cases and,
+case by case in order, (i) the minors' binders other than induction hypotheses (fields and case hypotheses, in order) have the same types,
+(ii) the case terms are the same, both abstracted over those binders (`Expr.eqv`, so up to renaming of the fields and of
+the case hypotheses), and (iii) every induction hypothesis of e′'s case, abstracted the same way, is one of e's case's.
+Then:
+- *no proof is lost when e′ is left out:* take a proof that applies e′ at α; apply e there instead. Its case children
+  re-enter g with the same substituted slot (ii), the same fresh fields with the same types (i), the same re-introduced
+  binders, the same case hypotheses (i) and every induction hypothesis the subtree uses (iii); the subtrees are unchanged
+  and e's extra hypotheses are unused, which the class allows. The node count is the same, so the proof is at the same N.
+  In the encoding only cl(α, ·), the case indices and zc differ; sb and the bounds are the same (cs = 1 + number of cases,
+  d(j) = b(e) + 1);
+- *what is left out:* a rule e′ covered by a rule kept before it, in the order 9c's default rules, then the listed
+  principles in the order of the list. So of two twins the first is kept, and a rule that covers but is not covered is
+  never left out. Rules on the same binder that differ in a case term or a field (`Nat.strongRecOn` against
+  `Nat.recAux`; `Nat.caseStrongRecOn`; `NatInd.twoStep`) are all kept. A rule left out is listed by `verbose` ("p on b is
+  left out: covered by q").
+- 9c's own choice between its two default eliminators (6.9's fix 2) is unchanged.
+
+The check is static, per candidate, at compile time; it compares Lean expressions after the motive is assigned, so it
+needs no hand list.
+
+**The proof class (9c's, extended).** A node α in g may apply a rule e on (g, b), from a listed principle or a default
+eliminator, **if b's value at α is an eigenvariable introduced when a node entered g, or when a node re-entered g at a
+binder before b** (9c, unchanged). For each minor j of e, the case child β re-enters g:
+- the binders before b and env(g) keep α's values; b's value is s_j over fresh eigenvariables (the fields) introduced at
+  β; the data binders after b get fresh eigenvariables, and the Prop binders after b are introduced again (9c);
+- β introduces its case hypotheses (the minor's propositions without the motive, over its fields and the parameters) and
+  its induction hypotheses `∀ zs, Q⃗ → ∀ (after b), (Prop binders after b) → target[b := t]`, with α's values before b.
+
+The size is the number of nodes, the rule node counting 1. **A rule on b never applies at a case child of a rule on b, nor
+below it until a node re-enters g before b**, even when s_j is a bare field: b's value there was introduced by a re-entry
+at b, not before it. This is 9c's class, and it is what Lean allows: the induction hypotheses at β mention the field
+that is b's value, and the motive `fun x_b => ∀ (after b), target` does not abstract them, so a second rule on that
+field would leave them about a variable the cases no longer relate to the goal. (sb(β, b) is set at every case child of
+a rule on (g, b), clause 1 of 9c, and clause 3 forbids the rule there.)
+
+**The encoding, family by family.** Nothing in 9c's families depended on the case term being a constructor application,
+on each hypothesis being `motive f` with f a field, or on one rule per candidate:
+- *6.1, 6.2, sb, 6.3 context:* unchanged. Each rule is an induction clause with its re-entry positions; the clauses 1 to 3
+  of sb range over all re-entry positions on (g, b′), so several rules per candidate need no new clause. Case hypotheses
+  from minors are clauses local to their case position, like induction hypotheses (9c's 6.3: introducer a case child of
+  j).
+- *6.4 matching, 6.5 decomposition:* an induction clause matches only g; the case term's objects are rigid objects of the
+  per-node template G + j (9c). A case term that is a bare field has no rigid object: its template is the field's slot.
+- *6.6 links:* the substituted slot zc(β, j) ⇒ L(β, goal, b) = L(t_j at β); for a bare field this is the field's slot,
+  which 6.7 sets to code(β, f). The resume links before b and their extra condition after b are 9c's.
+- *6.7 eigenvariables:* fields get β's codes under zc(β, j), as 9c's fields; the binders after b get fresh codes. Escape and
+  scope are unchanged: every code introduced at β has esc {β}.
+- *6.8 groundness and typing:* the fields' type templates come from the minor (after the unification of question 1); an
+  induction hypothesis's variables `zs` and a case hypothesis's are compiled from Lean expressions, so their types come
+  with them.
+- *Refinements:* frame pruning (below(j) holds b, the binders after b, the variables of t_j), exclusive pairs and rank
+  width as in 9c.
+
+**Node bounds (6.10.1), extended to the new rules, weak as in 9c.** For each rule e on (g, b): b(e) = max(d(g), 0),
+d(j) = b(e) + 1 for each of its positions, cs(e) = 1 + (number of cases), s(g) ≤ cs(e). A case hypothesis or an
+induction hypothesis of j has scope term e(h) = d(j), and its premises (the `Qᵢ`, the Prop binders after b) get
+d = b(h) + 1, as any clause's. They hold in every model for 9c's reasons: a re-entry child is deeper than its parent, the
+introducer of a clause local to j is a case child of j, and a subtree applying e has at least 1 + (number of cases)
+nodes. A principle with one minor (`Nat.strongRecOn`) gives cs = 2.
+
+**The decoder's term.** As 9c's, with the principle in place of the eliminator: at α applying e on (g, b), the motive is
+the statement as entered, abstracted at b, under α's values before b; p is opened with fresh metavariables, its major
+premise unified with b's free variable at α (question 1), the motive assigned, the application checked to have the type
+of the target after the binders before b, and applied to α's values after b and the proofs of the Prop binders after b.
+Each minor's expected type is `∀ bs, ∀ (after b), target[b := s_j]`; replay of β_j introduces the minor's binders in
+order (fields, case hypotheses and induction hypotheses, interleaved as p has them), then the binders after b; b's value at
+β is s_j over those free variables (proofs included: `Fin.mk val isLt`); a node using a case hypothesis or an induction
+hypothesis with introducer β takes β's free variable at its minor position. `getElimInfo` gives the motive and target
+positions of a theorem used as an eliminator as it does for `induction … using`, and it was checked on 4.36.0 on every
+principle the shape test accepts above (31 constants). The kernel checks the whole term.
+
+**Exactness for the class.**
+- *Every proof of the class gives a model:* 9c's model, with zc for the case children of each rule, the fields' codes,
+  b's slot set to s_j, sb with its meaning, u naming β for its case and induction hypotheses, and the bounds.
+- *Every model decodes to a proof the kernel accepts:* 9c's argument, read with "a field" for "a constructor field",
+  "s_j" for "the constructor's case term" and "a clause local to j" for "an induction hypothesis". It used only that
+  t_j is a term over the fields and renv, that every local clause of j is the type of a free variable of the minor at β
+  in the frame of question 2, and that the eliminator's application has the motive's type, which the static and the
+  decoder's checks establish. Proofs inside t_j are `⋆` in the encoding and the real proofs in the term, which is sound
+  by proof irrelevance (as for every proof inside a term since milestone 1).
+- A model the decoder rejects is a bug. The four mutation checks of 6.10 test the parts that are new:
+  1. an induction hypothesis compiled without its `Qᵢ` premises (it states too much: unsound);
+  2. the case hypotheses from proof fields left out (complete proofs lost);
+  3. a case hypothesis compiled with the wrong field's eigenvariable (an Env renamed: unsound);
+  4. a principle's parameters not unified with the binder's type (its case terms and hypotheses over the wrong
+     parameters).
+
+**What does not hold as written, or needed a choice.** Every part of 6.10 holds as written. The choices made, none of
+which changes 6.10's specification:
+1. `Nat.le_induction` does not exist on 4.36.0: the rejection test uses `Nat.mod.inductionOn` and a test-file principle of
+   its shape;
+2. "candidate binder" read with 9c's meaning (above);
+3. the shape test's details that 6.10 leaves implicit (step 3: the motive's universe set to 0, D a constant applied and not
+   a proposition, minors not mentioning the major premise, fields not of function type as in 9c);
+4. a rule on b never applies below a case child of a rule on b, even when the case term is a bare field (9c's class).
+
+#### Step 5: the build (commit `590e71b`)
+
+- `CompileOptions.inductionUsing : Array Name` (default empty), `inductionProofFields : Bool` (default false), and the
+  testing-only `inductionUsingMutant : String` (`ihPrem`, `dropField`, `wrongField`, `params`). Options
+  `solve_by_sat.inductionUsing` (a comma list of names), `solve_by_sat.inductionProofFields`,
+  `solve_by_sat.inductionUsingMutant`; in the call `(inductionUsing := [p₁, …])` and `(inductionProofFields := b)`, after
+  `(induction := b)`. The docstring and `verbose` (principles rejected with the reason; listed rules left out as covered,
+  with the rule that covers them) are updated.
+- `shapeTest` (Compile.lean) runs once per listed principle per call; an unknown name is an error, a principle that fails
+  is recorded in `Compiled.principlesRejected` and never used. `compileInductions` makes 9c's default rules first, then
+  the listed principles of the same type, in list order, with the cover check of question 3 (`Compiled.inductCovered`).
+  Case hypotheses from minors and proof fields have origin `.minorHyp j y` and are compiled by `compileLocalToCase` in the
+  frame of question 2. The decoder handles `.minorHyp` as `.indHyp` and builds the case term by `tAbs` over the non-IH
+  binders.
+- `Reference.lean`: 9c's substituted-slot rule made explicit (a marker `sb:<b>` set at a re-entry, erased for the
+  binders after b), so that a bare-field case term (`Nat.strongRecOn`) does not let a second rule on b apply below it
+  (choice 4).
+- With both options at their defaults nothing changes: step 6's off-switch.
+
+#### Step 6: the tests
+
+- **Off-switch** (`Test/m9c2_offswitch.sh`, in `run_all.sh`): 8c-1's 54 encodings byte-identical (`m8c1_offswitch.sh`),
+  and `eval_run dimacs9a eval/m9a4/specs_offswitch.jsonl DIR 3 rwtrimcasesind` (9c's setting, `induction` on) gives the
+  20 DIMACS files of 9c's code byte for byte: `eval/m9c2/offswitch_md5.txt`, made by 9c's `eval_run` (a worktree at
+  `46890bb`). Both PASS.
+- **Lean tests** (`Test/M9c2Lean.lean`, in `run_all.sh`; each at its least N with the bounds model check and a
+  minimality check at N − 1):
+  - strong induction from `∀ n, (∀ m, m < n → P m) → P n` with `Nat.strongRecOn` listed, at 4; no proof without it;
+  - a goal that needs the strong hypothesis at a value other than `n - 1` (`m9c2_strong_fun`, at 5);
+  - an `inductionOn`-shaped principle on a structure of the test file (`Box.inductionOn`, at 2);
+  - `Fin` from a case's `isLt` (at 3; no proof with `inductionProofFields` off), `Subtype` from `property` (at 3),
+    `Vector` rewriting with `size_toArray` (at 5, with `rewrite`);
+  - the kernel terms of two of them by `#print` (`Nat.strongRecOn n fun n a => …`, `Fin.casesOn i fun val isLt => …`);
+  - rejection: `Nat.mod.inductionOn` and the test file's `le_ind`, each "the motive takes 2 arguments, not one" in
+    `verbose` (`Nat.le_induction` is absent on 4.36.0, choice 1);
+  - the four mutations at the Lean level: `ihPrem` gives a decoder rejection, never a proof; `dropField` loses the `Fin`
+    proof; `wrongField` loses a proof on a structure with two data fields and a proof field (`Pair`, proved at 3
+    unmutated); `params` loses the proof of a goal with two `Fin` binders of different sizes (`Fin.induction` listed,
+    proved at 4 unmutated).
+- **Differentials** (`Test/M9c2Diff.lean`, `test_m9c2diff 600 4`, in `run_all.sh`): random forests with three binder tags:
+  an `N` type with 9c's default rule and three listed principles (strong: a bare-field case and a hypothesis with its own
+  variable and premise `lt`; two-step; pos: a bare-field case with the case hypothesis `pos(f)`), a `Fin`-like type with a
+  parameter (case `fmk(rN, f, ⋆)`, case hypothesis `lt(f, rN)`), and a pair with a proof field (case `pmk(f, g, ⋆)`,
+  case hypothesis `le(f, g)`). Encoder against `Reference` at N = 1 to 5. The thresholds were written with the test, before
+  its first run; after a 100-seed trial only the generator's probabilities were changed (a listed principle seeded with
+  probability 3/4, each present with probability 3/4, one data binder more often), so that each kind of proof occurs
+  often enough. Result:
+  `600 forests, 3000 comparisons, 946 provable; proofs using a rule: Nrec 40, strong 77, two 32, pos 69, Fcases 318,
+  PRcases 239; 176 use a listed principle, 65 a principle's case hypothesis, 378 a proof field's, 71 an induction
+  hypothesis with a premise; 0 mismatches`; node bounds on models 0 violations.
+- **Mutation checks** (forest level, against the reference on the forest as made): `ihPrem` 680 mismatches, `dropField`
+  378 (378 proofs lost), `wrongField` 165, `params` 173. All four PASS.
+- **The Lean suite** with both options on (`Test/m9c2_lean.sh`, in `run_all.sh`): 9c's script with `induction` on in both
+  settings, "on" adding `inductionProofFields` and `inductionUsing = Nat.strongRecOn`, over 9c's files plus
+  `Test/M9cLean.lean` and `Test/M9c2Lean.lean`.
+  - **Deviation: heartbeats (the owner's decision, 4 December 2026).** At Lean's default `maxHeartbeats` (200000), the
+    first run of the script reported FAIL: `Test/M8Probe.lean` had 13 calls in the log off and 12 on. Its output is kept in
+    `eval/m9c2/lean_suite_default_hb.log`. Of the 256 calls, those that hit the heartbeat limit:
+    - with 9c's setting (`induction` on), 1: M8Probe's `P2` (44:61, at `isDefEq`), *after* its outcome line
+      ("proof least 5") was written. The call itself fails at 200000 in 9c's setting too, and 9c's suite passed only
+      because the log line came before the timeout;
+    - with the 9c-2 options on, 2: `P2` (at `transform`, *before* its line, hence the missing call) and M8C1Lean's `L1`
+      (68:74, at `whnf`, after its line "proof least 5", as in the off setting).
+    No other call is affected. Their heartbeat use, by bisection on `maxHeartbeats` to 10000 with the suite's options
+    (`checkBounds`, `outcomeLog`): `P2` between 290000 and 300000 in 9c's setting, between 470000 and 480000 with the
+    9c-2 options; `L1` between 120000 and 130000, and between 300000 and 310000. The extra cost is the listed
+    `Nat.strongRecOn`'s rules on every `Nat` binder (2 in `P2`, 4 in `L1`). At 800000 both settings prove `P2` at N = 5.
+    The owner's decision: `Test/m9c2_lean.sh` runs both settings with `-DmaxHeartbeats=800000`; no other test and no
+    default of the tactic changes. The comparison and its rule (no proof lost, no least N higher) are unchanged.
+    The 255 other calls at 200000: 93 proved at the same least N, 0 lower, 0 higher, 2 expected failures that became
+    proofs (`M9c2Lean.lean` 137 and 143, the strong-induction goals checked to fail without the principle, now proved
+    because the suite lists it), 148 no proof in both, 11 other errors in both, 2 other outcomes changed (two M2
+    "not first order" errors whose message names a clause variable with another number).
+- **Driver stop rules** (`Test/eval_driver.py`, `m9c2_stop`, exit 17 with `SOLVE_BY_SAT_EVAL_M9C2=<expect.jsonl>`;
+  `m9c2-selftest`, in `run_all.sh`): 31 hand-made cases, all pass.
+- **The whole of `Test/run_all.sh`** (5 December 2026, tree `590e71b` with the step 6 work; log
+  `eval/m9c2/run_all_step6.log`): **exit status 0, 478 minutes**, no FAIL line. The 9c-2 sections: off-switch 54/54 and
+  20/20 byte-identical; the differential as above (0 mismatches, four mutations PASS); `Test/M9c2Lean.lean` passes; the
+  Lean suite at 800000 heartbeats, 269 calls: 101 proved at the same least N, 0 lower, 0 higher, 2 expected failures
+  that became proofs (`M9c2Lean.lean` 137 and 143), 153 no proof in both, 11 other errors in both, 2 other outcomes
+  changed (the two M2 clause-variable numbers), PASS; the driver's 9c-2 stop rules 31/31. All earlier sections pass.
+
+#### Step 7: the evaluation's setup (before any run)
+
+- **Inputs** (`python3 Test/m9c2_setup.py specs`, from the committed `eval/m9c2/bench3.jsonl` and 9c's `eval/m9c/`, whose
+  input md5 sums it checks first). Group B3: the third benchmark's 24 goals, run kind `bench3` (new in `eval_run`, as 9c's
+  `bench2`: `Test/MathBench3.lean`, names resolved in its namespace), each with `using` = the manifest's `U`. Group F2:
+  9c's 139 specs, each with `using` = its family 2 obstacles that pass 6.10's shape test, in the population's order.
+  The shape test is the tactic's own, run by the new `eval_run shapetest NAMES…` before any run; its verdicts are in
+  `eval/m9c2/shapetest_F2.tsv`: **28 of the 54 distinct family 2 obstacles are accepted** (18 of the 28 non-matcher
+  eliminators and 10 of the 26 matchers: a matcher whose motive takes one argument passes the test, which step 3's table,
+  listing only the 42 non-matchers, did not show), and **103 of the 139 goals** have at least one listed principle.
+  Groups B2 and R: 9c's specs unchanged. Expectations: B3 `plain` (only decoder, solver and internal errors stop),
+  F2 9c's own (mode `f2`), B2 and R `regr` against the same spec's record in 9c's `B2_rwci` and `R` runs (a stop when
+  9c-2 answers "no" at an N where 9c answered "yes").
+- **md5 sums**: `shapetest_F2.tsv` 69724dce41e8…, `specs_B3.jsonl` 4e000bbafdcd…, `specs_F2.jsonl` af7b7eb206a3…,
+  `specs_B2.jsonl` cb54d950f145…, `specs_R.jsonl` 2002f1dd3d2b…, `expect_B3.jsonl` 7407598b08eb…, `expect_F2.jsonl`
+  9fe1ac8475259…, `expect_B2.jsonl` 81ba7d8cebd2…, `expect_R.jsonl` 6125e02733f9….
+- **Parts and settings** (`Test/m9c2_run.py`; limits solver 20 s, N loop 120 s, watchdog 300 s, N 1..10, P = 1, cap
+  10000 MB; `nodeBounds,exclusivePairs,rewriteTrim` in each): `B3_off` nothing more; `B3_ind` `induction,
+  inductionUsing, inductionProofFields`; `B3_rwci` those with `iffEq, rewrite, cases`; `F2` the same as `B3_rwci`;
+  `B2` and `R` 9c's setting (`iffEq, rewrite, cases, induction`) with `inductionProofFields` (they list no principle).
+  Sizes at N = 5 (countOnly) for R and F2 in `rwtrimcasesind` (9c's) and `rwtrimcasesindpf` (9c-2's, with each
+  spec's `using`). Driver stop rules with `SOLVE_BY_SAT_EVAL_M9C2=<expect.jsonl>`, exit 17.
+
+### 9c-2: a stop in step 7, its cause and the fix (M9_PLAN 6.11)
+
+- **The stop.** The first full run of step 7 (started 5 December 2026, 05:09) stopped at 05:40 in group F2, after 30 of
+  139 goals (the B3 parts and the pilot's B2 and R records done), on `main:A/Lean.Grind.Field.zpow_add_one`: an
+  internal error from `installRule`'s shape check, "the compiled rule `rw.Ne.subst.2@root#5` is [False, Eq …, False,
+  Eq …], not the clause [Ne …, Eq …, Ne …] of the selection". Its data, `eval/m9c2/runs/` and `full_driver.log`, is set
+  aside and stays in git history up to `b8e0506`; the evaluation is redone from the pilot (6.11, decision 4).
+- **The reproduction** (this goal alone, five option sets): F2's setting, internal error; F2's setting with no listed
+  principle, internal error; 9c's setting with `inductionProofFields`, internal error; 9c's setting with
+  `inductionUsing`, a timeout at N = 4; 9c's setting, a timeout at N = 4 (as in 9c's own run).
+- **The cause.** With `inductionProofFields`, the instance binder `inst : Lean.Grind.Field α` passed the candidate test
+  (9c had rejected it: `Field.mk`'s fields include proofs). Its case hypotheses, among them `mul_inv_cancel : ∀ {a},
+  a ≠ 0 → a * a⁻¹ = 1` and `zero_ne_one : 0 ≠ 1`, were compiled from the constructor's type by `compileLocalToCase`
+  **without SPEC 4.1's preprocessing**, so `Ne` stayed folded. The premise `a ≠ 0` became a target atom with head
+  `Ne`, the rewrite selection made a substitution rule for it, and `installRule` preprocesses a rule's statement before
+  compiling it (unfolding `Ne` to `→ False`), so the compiled rule did not match the selection's clause. A listed
+  principle's case hypotheses (its minor premises' propositions without the motive) took the same path, and so did a
+  listed principle's induction hypotheses, whose premises `Qᵢ` come from the principle's type. The forest-level
+  differential cannot see it: it never goes through Lean's preprocessing. The decoder was already right: it states a
+  local hypothesis as `preprocess (inferType h)` (`Decode.lean`, the statement as compiled).
+- **A second bug, in the harness.** `eval_driver.py`'s `STOP_NAME` had no entry for 17 (nor for 14 and 16), so printing
+  the stop raised `KeyError: 17` and the driver exited 1 instead of 17. The stop itself fired, and the run script
+  stopped.
+- **The fix** (decision 1). In `compileInductions`, a case hypothesis (origin `.minorHyp`: proof fields and listed
+  principles' premises) is preprocessed before it is split and compiled, and so is a listed principle's induction
+  hypothesis. Why nothing else needs the change: 9c's induction hypotheses are `motive f` with the motive
+  `fun b => ∀ (binders after b), body`, and `body` is the goal position's target, compiled from the preprocessed
+  statement; `instantiateMVars` β-reduces the application, so the hypothesis is that preprocessed statement with a
+  field (a free variable) for the binder, and preprocessing changes nothing. 9b's case hypotheses (`compileCases`) are
+  the disjuncts, the witness's body or nothing, all parts of an elimination clause's head, which is itself compiled from
+  a preprocessed statement. So with `inductionProofFields` off and no principle listed, nothing changes (the
+  off-switch below).
+- **Instances** (decision 2). `inductCandidate` with `proofFields`: when the binder's type is a class (`isClass?`), a
+  propositional field is rejected as in 9c, with the reason "… is a proof, and T is a class: an instance gets no case
+  analysis on its proof fields (M9_PLAN 6.11)", which `verbose` shows. An instance of a class with only data fields
+  (such as `Inhabited`) stays a candidate, as in 9c.
+- **The instance count** (for the defaults decision at the end of milestone 9). In 9c every candidate binder got exactly
+  one rule, so 9c's records' `induct_rules` count the candidate binders; their types are classes when Lean's
+  `isClass` says so (checked for every type that occurs: `Inhabited`, `Monad` and `Std.PRange.Least?` are classes).
+  Group R: 770 candidate binders in 326 of 400 records, **20 instances** (19 `Inhabited`, 1 `Monad`), in 20 goals,
+  used in 0 proofs. Group F2: 226 candidate binders in 123 of 139 records, **9 instances** (5 `Inhabited`, 4
+  `Std.PRange.Least?`), in 9 goals, used in 0 proofs.
+- **The harness fix** (decision 3). `STOP_NAME` names 14, 16 and 17; the line is printed by `stop_line`, and
+  `m9c2-selftest` prints a stop of each code of `STOP_CODES` (10 to 17): 38 passed, 0 failed (31 rules, 7 codes).
+- **Tests** (`Test/M9c2Fix.lean`, in `run_all.sh`; exit 0):
+  - `fix_field`: `Recip` with the proof field `cancel : val ≠ 0 → val * inv = 1`; proved at N = 10 with `rewrite`,
+    `induction` and `inductionProofFields` (kernel-checked, bounds model check), the proof rewriting with the case
+    hypothesis's equation (`Eq.mpr (congrArg (fun y => Q y) h) …` applied to `cancel …`); no proof at 9, nor at 10
+    without `rewrite` or without `inductionProofFields`.
+  - `fix_listed`: `recip_ind`, whose minor premise has `n + 1 ≠ 0 → n + 1 - 1 = n`; proved at N = 8 with `rewrite` and
+    `inductionUsing := [recip_ind]`, rewriting `B (n + 1 - 1) n` to `B n n` with that equation; no proof at 7, nor at 8
+    without `rewrite` or without the principle.
+  - The mutation check `noPreprocess` (testing option `solve_by_sat.inductionUsingMutant`, new value): `fix_field`'s
+    goal raises the stop's internal error (`rw.Ne.subst.2@ground#3 … not the clause [Ne …] of the selection`), and
+    `fix_listed`'s loses its proof at 8 (its `≠` premise is a target too, but without a substitution rule for it: the
+    proof is lost because `hne`'s `m + 1 = 0 → False` no longer matches `n + 1 ≠ 0`).
+  - An instance of `Pointed` (a class with the proof field `pt_eq`) gets no rule with `inductionProofFields`, and
+    `verbose` gives the reason above.
+- **The checks before the pilot** (6.11, decision 5; `Test/m9c2_fixchecks.sh`, log `eval/m9c2/fix_checks.log`, tree
+  `b2d735d`, 69 min): **exit status 0**. Full build of every test target (113 jobs); the off-switch 54 of 54 and 20 of 20
+  byte-identical; `Test/M9c2Lean.lean` and `Test/M9c2Fix.lean` pass; the differential as before (3000 comparisons, 946
+  provable, 0 mismatches, four mutations PASS); the Lean suite at 800000 heartbeats exactly as in step 6 (269 calls: 101
+  at the same least N, 0 lower, 0 higher, 2 gained, 153 no proof in both, 11 other errors in both, 2 M2 messages
+  changed), PASS; the driver's 9c-2 stop rules 38 of 38. The full `run_all` runs at the end.
+- **The first evaluation set aside**: its last driver log committed (`f248556`), then `eval/m9c2/runs/`, `pilot/`, the
+  driver logs and `STATUS.md` removed (`c1833f4`); its runs stay at `b8e0506`. `eval/m9c2/report.py` reads both from git
+  history for EVAL9C2.md's section on the first evaluation (part of its data guard). The specs, expectations, settings
+  and limits are unchanged (their md5 sums as in step 7's setup).
+
+#### Step 7 again, and step 8: the evaluation after the fix (`eval/m9c2/EVAL9C2.md`)
+
+- **Pilot** (5 runs per part, 09:03): no stop; projection 4.7 h for the runs (F2 2.3 h, R 2.4 h), under 6.10's 48 h, so
+  the full run started detached at 09:11 (`Test/m9c2_full.sh`). Runs, sizes and the final `check` ended by 19:30 with
+  **1729 records and 0 stops** (`a922da7`).
+- **Outcomes.** B3: every option off 0 of 24; `induction` with the 9c-2 options 22; with `iffEq`, `rewrite`, `cases` too,
+  **24 of 24**. Each B3 proof at its hand count, except `strong_cases` (hand count 8, found at 7 with `cases`); the two
+  missing in `B3_ind` are `strong_cases` and `vector_rewrite`, labelled as needing `cases` and `rewrite`. Listed
+  principles in the proofs: `Nat.strongRecOn` (7), `Nat.caseStrongRecOn` (1), `Fin.induction` (1); all 8 listed
+  principles of B3 pass the shape test. F2: **0 of 139 proved** (100 timeouts, 32 no proof up to 10, 7 oom); 104
+  listed rules left out as covered by a rule already made (6.10's cover check). B2: 37 of 40, each at 9c's N.
+  R: 190 of 400, all at 9c's N; one lost, `main:B/Std.ExtDTreeMap.Const.size_insertMany_list_le/5`, proved at
+  N = 3 in 9c and now a timeout at N = 3 (a resource limit at the same N, not an UNSAT, so not a stop).
+- **Sizes at N = 5** (countOnly, 9c's setting against 9c-2's): R ×1.012 in all (322 of 400 specs unchanged; per spec at
+  most ×2.70); F2 ×1.017 (112 of 139 unchanged). The F2 maximum, ×80546, is
+  `String.Slice.Pattern.Model.IsRevMatch.exists_isLongestRevMatch`: in 9c's setting the root's size bound exceeds 5,
+  so its CNF is the early exit's single clause; with `inductionProofFields`, `String.Slice` and `String.Slice.Pos`
+  become candidates, and their case rules make the root reachable (80,546 clauses).
+- **The report** (`python3 eval/m9c2/report.py`): written three times, byte-identical (md5 `addf574c38a9…`), twice under
+  `PYTHONHASHSEED` 1 and 987. Its first section records the first evaluation, its stop and where its data is.
+
+#### Step 9: the end record
+
+- `Test/m9c2_end.sh` → `eval/m9c2/run_all_end.log`: **`run_all` exit status 0**, started 2026-12-05 19:31, ended
+  2026-12-06 03:47, 496 min, tree `b72dce1` (clean). Every section passes, the 9c-2 ones included: off-switch 54/54 and
+  20/20, the differential (0 mismatches, four mutations), `M9c2Lean`, `M9c2Fix`, the Lean suite at 800000 heartbeats
+  (269 calls, PASS), the driver's 9c-2 stop rules 38/38.
+
+Regression: `Test/run_all.sh` (milestones 0 to 9c-2) exit status 0 on 6 December 2026, 496 min, tree `b72dce1`
+(`eval/m9c2/run_all_end.log`).
+
+### The test machine's memory upgrade (6 December 2026)
+
+- The owner upgraded the memory of the 9b-m machine: `MemTotal` 32,803,980 kB (31.3 GiB; `free -h` 31Gi), about
+  1.8 GiB in use before any run; swap unchanged (2 GiB partition). Kernel 7.3.6-arch1-2. The cgroup still delegates
+  `cpu memory pids`, and `vm.overcommit_memory` is still 1.
+- **Owner's decision.** The machine's ceiling for the cap is now **24 GB**, leaving about 7 GiB for the system, Firefox and
+  Claude Code (it was 10 GB, with 15 GiB). The ceiling is not the cap: **9b-2 stays at 10 GB** as pre-registered (6.7,
+  decision 2; 6.12), so its comparisons with 9a-5's `strict_B` and `strict_R` (10 GB) stay at the same cap (decision 3).
+  The cap for later stages (milestone 10's final evaluation) will be set by an amendment. `MemorySwapMax=0` and one run
+  at a time are unchanged.
+
+### 9b-2: case splits on a proposition and proof by contradiction (M9_PLAN 6.12; 6 December 2026)
+
+**Start.** `m9` at `3bbb472`, clean. The memory upgrade and the owner's decision on the cap are recorded above (commit
+`87ff8ee`). M9_PLAN.md with the two edits of the 9b-2 prompt has md5 `72d803fc5b774b15bbd3739842a1a663`, as required,
+and M9_DESIGN.md is unchanged (`6c59a2447dc8b4fe1ab45ef862dcec8d`) (commit `daf7870`).
+
+#### Step 2: the benchmark, committed before any 9b-2 code
+
+`Test/MathBench4.lean`, 24 theorems in namespace `MathBench4`, 8 per area:
+- **proof by contradiction** (`contra_*`): `¬¬A → A`, contraposition, Peirce's law (two nested contradictions),
+  `¬∀ → ∃¬`, `¬∃¬ → ∀`, and three order facts on `Nat` from `Nat.lt_of_not_le`, `Nat.le_trans` and `Nat.lt_irrefl`;
+- **case splits on a proposition** (`split_*`): in logic (3), orders (`x ≤ y`, 2), equalities (`a = b`, 2), and one
+  whose proposition is not a candidate (`P n`, which occurs only as `P ?n`);
+- **combined** (`mixed_*`): with `cases` (`Or.elim` twice, `Exists.elim`, an `Or.elim` of `Nat.lt_or_ge`), `rewrite`
+  (one each) and `induction` (one each).
+
+**Deviation: no `by_contra`.** Core Lean 4.36.0 has no `by_contra` tactic (it is Batteries' and Mathlib's: `by_contra hn`
+gives "unknown tactic"). The proofs use `apply Classical.byContradiction; intro hn`, or `Classical.byContradiction (fun hn
+=> …)` inside a term, which is the term `by_contra` builds. `by_cases` is in core and is used. Each proof uses only
+`intro`, `exact`, `cases`, `induction`, `rw`, `by_cases` and `Classical.byContradiction`, with no `simp`, `omega` or
+`decide`; it compiles on 4.36.0 with no warning.
+
+Above each theorem a comment gives H, the label, the hand count with its breakdown, and for a case split the
+proposition and its candidate status with the reason. The count is as in 9c's benchmark, every node 1. An elimination
+clause of 9b counts 1 with its source clause: 9c-2's `strong_cases` was counted 8 with `Or.elim` and `hz` as two nodes,
+and its proof was at 7. Labels: `byContra` 8, `byCases` 8, `byContra+cases` 2, `byCases+cases` 2, and one each of
+`byContra+rewrite`, `byCases+rewrite`, `byContra+induction`, `byCases+induction`. Hand counts from 4 to 10. Of the 12
+case splits, 11 split on a candidate and 1 (`split_not_candidate`) does not.
+
+`Test/m9b2_bench_manifest.py` (9c-2's script, adapted) writes `eval/m9b2/bench4.jsonl` (key `bench4:<name>`, `thm`,
+area, statement as written, H, label, count, breakdown, `split`, `candidate`, `candidate_reason`). It checks mechanically:
+- H is exactly the qualified constants the proof names, less `Classical.byContradiction`, `Or.inl`, `Or.inr`, `Or.elim`
+  and `False.elim`;
+- the label has `byContra`, `byCases` or `induction` exactly when the proof uses `Classical.byContradiction`,
+  `by_cases` or `induction`;
+- a split line exists exactly when the proof uses `by_cases`, and its proposition is the one after `by_cases h :`;
+- every count is the sum of its breakdown's top-level terms, and at most 10.
+
+md5 (commit `3fda620`, the two files on their own):
+- `Test/MathBench4.lean` `7bcf05fa4c547d9012bde4402b9c5e1c`
+- `eval/m9b2/bench4.jsonl` `6ffe73653ae8965127de42e0ae8de592`
+
+`Test.MathBench4` is added to the `EvalLib` roots of `lakefile.toml` and to `run_all.sh`'s build line, with the manifest
+script (commit `6609a7c`). `solve_by_sat` has not been run on them.
+
+#### Step 3: names and axioms, checked on 4.36.0
+
+- `Classical.em : ∀ (p : Prop), p ∨ ¬p` (p explicit).
+- `@Classical.byContradiction : ∀ {p : Prop}, (¬p → False) → p` (p implicit).
+- `@Classical.byCases : ∀ {p q : Prop}, (p → q) → (¬p → q) → q` (not used: a split is `Or.elim` of `Classical.em`).
+- `@Or.elim : ∀ {a b c : Prop}, a ∨ b → (a → c) → (b → c) → c`.
+- `@absurd : {a : Prop} → {b : Sort u_1} → a → ¬a → b` (not used by the encoding: `False.elim` and the clause of `¬A`
+  do its work, M9_DESIGN 4.1).
+- Lemmas of the benchmark: `Nat.lt_of_not_le : ¬a ≤ b → b < a`, `Nat.le_trans`, `Nat.lt_irrefl : ¬n < n`,
+  `Nat.lt_or_ge : n < m ∨ n ≥ m`, `Nat.lt_or_lt_of_ne : a ≠ b → a < b ∨ b < a` (all as written). `≥`, `>`, `≠` and `¬`
+  are unfolded by the compiler (`Compile.lean`, `unfoldedConsts`).
+- **Axioms.** `Lean.collectAxioms : {m : Type → Type} → [Monad m] → [MonadEnv m] → Name → m (Array Name)` (in `Lean`,
+  `Lean.Util.CollectAxioms`) takes the name of a declaration in the environment and returns the axioms its value and
+  type depend on, transitively. A proof term is checked by adding it as a theorem first (as `#print axioms` does). On
+  4.36.0: `Classical.em` and `Classical.byContradiction` give `#[propext, Classical.choice, Quot.sound]`; a theorem
+  proved with `Classical.byContradiction` gives the same; `⟨h.2, h.1⟩ : B ∧ A` gives `#[]`. So the test of 6.12 is
+  `Classical.choice ∈ collectAxioms n`.
+
+#### The argument (6.12), written before any 9b-2 code
+
+**Two parts of 6.12 did not hold as written. Claude Code stopped here (step 4)** and reported them with the fixes it
+proposed (below, "Parts of 6.12 that do not hold as written"). The owner accepted both fixes, the argument's answers
+(the substituted-slot literal carried along the resume edge included) and the `by_contra` deviation (M9_PLAN amendment
+6.13, 6 December 2026). The argument assumes both fixes.
+
+**Forest objects.** 9b-2 adds, only when its options are on:
+- *byCases.* For each candidate p (below), the **excluded-middle clause** E_p: head `p ∨ ¬p`, no variables, no premises,
+  proof `Classical.em p`, origin `.em`. It is placed in its scope (below). Its **elimination clause** e_p is made by 9b's
+  `Or.elim` machinery, with 9b's fix 1: its two case positions get fresh copies of e_p's frame (root eigenvariables by
+  name). Their case hypotheses are p′ and ¬p′ (a clause with head `False` and one premise position, target p′), with p′
+  the template under the copies. e_p is local where E_p is. With `cases` off, only the E_p get elimination clauses, and no
+  `False.elim` is made.
+- *byContra.* For each proposition position g (not a data position) whose target is not `False`:
+  - the **contradiction rule** k_g, a built-in clause local to g, with head tgt(g), no variables, and one premise F_g. Its
+    proof is `Classical.byContradiction`;
+  - F_g is a goal position with target `False`, no eigenvariables, one Prop binder `¬tgt(g)`, and env the goal frame of
+    g, `Env(g) ∪ eig(g)`;
+  - the hypothesis h_g is the clause of that binder, local to F_g. It has head `False`, no variables, env the goal frame
+    of g, and **one premise whose position is g itself** (the resume premise).
+
+  F_g's target is `False`, so it gets no rule of its own. The only new edge into an existing position is h_g's premise,
+  so the forest stays finite.
+- *Order.* The candidates are read from the forest before any 9b-2 object is added. The case hypotheses of the e_p and
+  the targets of their premise positions are not sources, or a split would make new candidates without end. Then the
+  E_p and e_p are added, and then k_g, F_g and h_g for every proposition position, including the premise positions of
+  the ¬p′ hypotheses.
+
+**Candidates (byCases).**
+- The templates are:
+  - the target of every proposition position;
+  - the head of every clause that is not an elimination clause, a generated rule or a 9b-2 object: H, local
+    hypotheses (with their split paths and `propext` paths), and the case hypotheses of 9b and 9c.
+
+  Following SPEC 4.2 ("opaque atoms"), every target and head is an atom template in its own right, connectives included.
+  Premises are covered as the targets of their positions.
+- A template is kept if it has no clause variable and no level variable (a level variable is a variable of its clause,
+  SPEC 4.3), and is not `True` or `False`.
+- A **copy** v′ in a case position, its `∃` eigenvariable and a 9c field are variables of that case position. Within a
+  case child each has one value, as an eigenvariable has, so they are not clause variables.
+- Templates are deduplicated by equality of `Term`. Templates are first order over static names, with levels normalized
+  (`Level.normalize`, already done by the compiler), so equality is α-equivalence.
+
+**Scope of E_p (question 3).** E_p is placed in the innermost scope whose own variables p uses:
+- **global** if p is ground;
+- **local to the root** if p uses only root eigenvariables;
+- **local to the goal position g** whose own eigenvariables it uses;
+- **local to the case position j** whose own variables it uses (copies, the `∃` eigenvariable, fields). This is fix A,
+  below.
+
+The innermost scope is well defined. Each template comes from one place in the forest, whose frame is a chain of nested
+scopes (env(g) contains the frame of every scope around g), and a deduplicated template has the same variables wherever
+it came from. Root eigenvariables are never copied (9b fix 1), so a case position's own variables are never root ones.
+
+*Which instances a node may use.* An instance of E_p local to g is p under the values of an introducer γ on the node's
+path:
+- **γ entered g:** p under γ's fresh eigenvariables;
+- **γ re-entered g (9c) at a binder b at or before the last of g's binders that p uses:** p under γ's values, with b
+  substituted or later binders fresh.
+
+A re-entry at a binder after p's last binder keeps every value p uses, so its instance is that of a node above it on
+the path. Leaving those re-entries out is only a symmetric duplicate. In the encoding this is 9c's u rule with
+hypPos(E_p) = 1 + the index, among g's own binders, of the last one p uses: u may name a node with ¬rs, or a re-entry
+child of a binder with index < hypPos. Every such instance is a closed proof, `Classical.em` of a proposition whose free
+variables are in scope at the node, so any one of them is a real proof. For a case position, γ is the case child (9b's
+rule u ∧ cl ⇒ zc(γ, j)) and p′ is under γ's copies. For a global E_p there is one instance.
+
+**The proof class (SPEC 2.2, extended over 9b, 9c and 9c-2).** A node solves an instance of a proposition position g:
+the target under the values of g's frame, with a context of hypotheses and eigenvariables. Besides the steps of 9b and
+9c:
+- **Contradiction.** A node α solving an instance I of g, with target T, may apply k_g. Its one child β proves `False`,
+  with α's context plus the hypothesis h : ¬T. Any node δ in β's subtree whose target is `False` may apply h. It may use
+  the h of any such β on its path; there are several when contradictions nest. δ's one child π **resumes g at α′**, the
+  parent of the β that introduced the h used. π solves I(α′) with π's own context (everything introduced on its path),
+  and introduces no binder of g. In Lean, `Classical.byContradiction (fun h => body(β))`, and h applied as
+  `h body(π)`.
+- **Case split.** A node α at any proposition position may apply e_p for an instance p₀ available at α (above). Its two
+  case children resume α's instance, as in 9b, with the hypotheses p₀ and ¬p₀. In Lean,
+  `Or.elim (Classical.em p₀) (fun hp => body₁) (fun hn => body₂)`, with motive the target. E_p may also be applied as an
+  ordinary clause to a target `p₀ ∨ ¬p₀`.
+- The size is the number of nodes: k_g's node 1, β 1, δ 1, π 1. e_p is 1 node with no premise, and each case child 1.
+
+**Question 1: how π resumes g at α, and how it fits 9b's r.** It does not use r.
+- r(α, β) means "β is a case child of α" and forces gp(β, g) for α's g (the resume clause). β of k_g solves F_g, not g,
+  so it has no r. π's parent is δ, not α.
+- π gets gp(π, g) from the ordinary premise clause cl(δ, h_g) ∧ y(δ, π, 0) ⇒ gp(π, g), because h_g's premise position is
+  g.
+- π's slots come from the ordinary parent link of h_g's premise, over every variable of g's goal frame. h_g's frame is
+  env(F_g), which is g's goal frame with the same names, so no copy is needed. **eig(g) is always linked**, whatever
+  frame pruning says, as 9b's resume links are; frame pruning gets below(F_g) ⊇ goalFrame(g) and below(h_g) ⊇
+  goalFrame(g), and the cycle g → k_g → F_g → h_g → g is cut there.
+- The chain that makes π's instance α's, each link an equality under literals the model makes true:
+  1. L(π, goal, v) = L(δ, clause, v): the parent link, under cl(δ, h_g) and y(δ, π, 0);
+  2. L(δ, clause, v) = L(β, goal, v): the introducer link, under u(δ, β) and cl(δ, h_g);
+  3. L(β, goal, v) = L(α, clause, v): k_g's parent link, under cl(α, k_g) and y(α, β, 0);
+  4. L(α, clause, v) = L(α, goal, v): the introducer link of a built-in rule, u(α, α).
+- **A new literal rp(π)**, "π is the premise child of a ¬tgt hypothesis", with its definition in both directions:
+  - cl(δ, h) ∧ y(δ, π, 0) ⇒ rp(π), for each h_g;
+  - rp(π) ⇒ ∨_δ y(δ, π, 0);
+  - rp(π) ∧ y(δ, π, 0) ⇒ ∨_h cl(δ, h);
+  - rp(π) ⇒ rs(π);
+  - rs(π) ⇒ ∨_α r(α, π) ∨ rp(π). This replaces 9b's rs(π) ⇒ ∨_α r(α, π) when byContra is on.
+
+  So π counts as resuming for 9b's two uses of rs: it gets no eigenvariable codes (the constraint is conditioned on
+  ¬rs), and u never names it for a non-built-in local clause of g. It has no r, so 9b's resume gp clause and resume links
+  do not apply to it. With byContra on and `cases` off, rs is allocated, which before was only when the forest has case
+  positions, and the ¬rs conditions of 6.3 and 6.7 are emitted.
+- **9c's sb through the new edge.** For each induction candidate (g, b):
+  - cl(α, k_g) ∧ y(α, β, 0) ∧ sb(α, g, b) ⇒ sb(β, g, b);
+  - cl(δ, h_g) ∧ u(δ, β) ∧ y(δ, π, 0) ∧ sb(β, g, b) ⇒ sb(π, g, b).
+
+  9c's argument, "a slot that holds a substituted term has sb true", is by induction along the path. It extends to the
+  new step: π's slot b is α's (the chain), and sb(α) ⇒ sb(β) ⇒ sb(π), so clause 3 still keeps a rule off a substituted
+  slot. In the model from a proof, sb(β, g, b) has the meaning "α's slot b is substituted", so the clauses hold. sb at β
+  is read by no other clause, since β is not in g.
+
+  6.12 does not mention this. Without it π could apply induction on a substituted slot, which is not a proof of the
+  class. This is part of the argument, accepted in 6.13, which adds a mutation check that drops it and a test where it
+  matters (an induction inside a contradiction).
+
+**Question 2: which introducer u may name for local clauses of g used inside the case child.** Inside β's subtree, π's
+included:
+- **A non-built-in local clause of g** (its hypotheses, and the E_p local to g): 9b's and 9c's rule, unchanged. u names a
+  node solving g that entered it, or a re-entry child before the clause's binder, and it must be an ancestor of δ. Such a
+  node is α or above it, or a node in π's subtree that solves g again (a re-entry below π). It is never β, which solves
+  F_g (u ∧ cl ⇒ gp(γ, g) fails), and never π (rs). Its free variable is in scope at δ in the Lean term, since the lambda
+  of `byContradiction` is inside it.
+- **A built-in rule of g, k_g included:** only at its own node, which solves g (u(δ, δ); 9b fix 2). π may apply them: an
+  introduction rule of T, or k_g again.
+- **h_g:** a local clause of F_g; u names a node that entered F_g, a β on δ's path. Each is a real hypothesis in scope,
+  and its premise resumes the instance of its own β's parent.
+- **Clauses introduced between β and π** (the `A` of `[A ⊢ False]` in `¬¬A → A`): ordinary locality. Their introducer is
+  an ancestor of π, so π's subtree may use them. In Lean, π is inside their lambdas.
+
+**The encoding, family by family.** The model from a proof: number the nodes breadth first; give each node its cl and
+gp (gp = g for π and for a case child); set y, r, rs, rp, zc and sb to their meanings; set u as in the two questions;
+label every object and slot by its value.
+- **6.1 node assignment.** Unchanged. rp is in no at-most-one group.
+- **6.2 tree shape.** k_g's premise and h_g's premise are ordinary premises (the latter's position is g). rp's definition
+  is a new family, "15 contradiction (resume through ¬tgt)". e_p's cases are 9b's.
+- **6.3 context.** E_p local to g: the u rule with its hypPos. Local to j: 9b's case rule. Global: unchanged. h_g: an
+  ordinary local clause of F_g, introduced by the node that entered F_g. The ¬rs conditions now apply when the forest has
+  case positions *or* contradiction rules.
+- **6.4 matching.** k_g: its head is tgt(g) over its own clause slots, which the introducer link equates with α's goal
+  slots, so it always matches. Built-in, it matches only g. h_g: head `False`, no arguments. E_p: as any clause. e_p:
+  none (elimination).
+- **6.5 decomposition.** New rigid objects: the arguments of k_g's and E_p's heads. Nothing else changes.
+- **6.6 links.** As above (the chain; eig(g) always linked). e_p's case links are 9b's (fix 1).
+- **6.7 eigenvariables, scope and escape.** π gets no code: its slots are α's, with esc ⊆ α's ancestors and α. 9b's
+  induction on node order extends: a ¬tgt premise child's slots are δ's clause slots, which are β's goal slots, which are
+  α's. Scope and escape are unchanged.
+- **6.8 groundness and typing.** π's eigenvariable slots stay candidates (activation gp). Their labels are α's, terms in
+  scope at π. E_p, e_p, k_g and h_g have no clause variables.
+- **6.10 refinements.** Symmetry breaking keeps every edge under a breadth-first renumbering. Pair pruning, candidate
+  pruning and the ladder are unchanged. Frame pruning: as above. Exclusive pairs: no new group.
+
+**Node bounds (6.10.1), extended soundly.**
+- **k_g:** k_g ▷ g only. b(k_g) = d(g), d(F_g) = 1 + d(g), cs(k_g) = 1 + s(F_g).
+- **h_g:** h_g ▷ every position with target `False`. e(h_g) = d(F_g), and cs(h_g) = 1 + s(g). Its premise edge to g
+  gives d(g) ≤ 1 + b(h_g) as a minimum. That never lowers d(g), since b(h_g) ≥ e(h_g) = d(g) + 1.
+- **E_p:** cs = 1, and e = d(g) (local to g), dz(j) (local to j) or 0 (global). **e_p:** 9b's weak bound, cs = 1 + 2.
+- **The cycle** g → k_g → F_g → h_g → g. Both fixpoints of `NodeBounds.compute` relax from infinity, so they handle it:
+  - d is a shortest-path fixpoint;
+  - s is the least size of a finite derivation, a lower bound on every subtree that solves the position, since π's
+    subtree applies some c′ ▷ g.
+
+  So the bound through h_g is not weak, and no code change is needed there.
+- **Why they hold in every model:**
+  - β is at depth ≥ depth(α) + 1 ≥ d(F_g), and so is every introducer of h_g;
+  - π is at depth ≥ depth(δ) + 1 ≥ b(h_g) + 1, and solves g;
+  - a subtree applying h_g has 1 + (π's subtree) ≥ 1 + s(g) nodes;
+  - the early exit is unchanged.
+- **The check on models:** `checkBounds` on every decoded proof, in the tests and the differentials.
+
+**The decoder.**
+- **k_g at α:** `@Classical.byContradiction T (fun h : ¬T => body(β))`, with T the current target. β introduces the
+  binder of F_g, then replays its clause on `False`.
+- **δ applying h_g:** the local clause of β's fvar, `h body(π)`.
+- **π:** replayed as a node of g with the binder values of α (the parent of h's introducer), with no intros, on target
+  T.
+- **E_p:** `Classical.em p₀`, with p₀ the template under the introducer's values: the binder values the decoder keeps
+  per node of g (9c), or a case child's copies.
+- **e_p:** 9b's `Or.elim` with that proof as its major premise.
+- The kernel checks the term. A goal-local clause whose introducer resumes is rejected, as in 9b.
+
+**Exactness for the class.**
+- *Every proof of the class gives a model:* the model above. Each new clause states a fact of the proof: rp's meaning,
+  π's slots equal to α's, sb's meaning, u naming a real introducer the rules allow, E_p's instance from its introducer,
+  and the bounds.
+- *Every model decodes to a proof the kernel accepts:*
+  - 6.1, 6.2 and rp give a tree in which every node with rp is the premise child of an application of some h_g, and every
+    node with rs and no rp is a 9b or 9c case child;
+  - by the chain, π's instance of g is the type of the premise of the hypothesis its parent applies;
+  - u names an introducer in scope (F_g's entering node, or g's entering or re-entry node, or a case child);
+  - escape keeps every fresh eigenvariable in its lambda;
+  - sb keeps induction off substituted slots;
+  - matching, decomposition and groundness are as before.
+
+**Size.**
+- **byContra:** G grows by one position per proposition position (F_g), and C by two (k_g, h_g). The new matching is
+  mostly h_g against `False` targets. rp adds N variables and O(N²·C_h) clauses. The chain's links are ordinary links
+  over g's goal frame. sb adds O(N³) clauses per induction candidate.
+- **byCases:** two clauses and two case positions per candidate. Their matching, links and case links are 9b's.
+
+The sizes of step 7 measure this per family.
+
+**Parts of 6.12 that do not hold as written, and the fixes (accepted in 6.13).**
+
+- **A. The scope of a candidate taken from a case hypothesis.** 6.12 names the case hypotheses of 9b and 9c as sources,
+  and places E_p in three ways: global, local to the root, or local to "the goal position whose eigenvariables it uses".
+  A case hypothesis is compiled over its case position's variables:
+  - the fresh copies of 9b's fix 1, for every non-root frame variable;
+  - `Exists.elim`'s eigenvariable;
+  - 9c's fields.
+
+  So its template, such as `P x` from `∃ x, P x`, or `x ≤ c′` with c′ a copy, is usually neither ground nor over root
+  eigenvariables only, and those variables belong to no goal position. None of the three placements applies.
+
+  **Proposed fix:** a fourth placement. Such an E_p is local to that case position j, as its case hypotheses are,
+  introduced by the case child (9b's rule u ∧ cl ⇒ zc(γ, j)). Its instance is under that child's copies; the elimination
+  clause is local to j too (9b: "one made from a case hypothesis is local to j like it"). This loses nothing and adds no
+  new mechanism. The alternative is to leave such templates out, which would drop every split on a hypothesis obtained by
+  destructuring.
+- **B. The contradiction rule's child is not a 9b case child.** 6.12 calls the rule "an elimination rule with one case
+  child" whose hypothesis is "local to (rule, case child), as 9b's case hypotheses are". In 9b a case child resumes its
+  parent's goal position (r ∧ gp(α, g) ⇒ gp(β, g)), but this child solves `False`, not tgt(g). So it cannot be a 9b case
+  child.
+
+  **Proposed fix:** encode the rule as the built-in clause k_g above. It has head tgt(g) and one premise position F_g,
+  with target `False` and the one Prop binder `¬tgt(g)`. Its child enters F_g, and the hypothesis is the local clause of
+  that binder. The proofs, node counts, Lean term and locality are those of 6.12: F_g is entered only by the children
+  of k_g, so "local to F_g" is "local to (rule, case child)". Only the resume premise of h_g is new (question 1).
+
+Everything else in 6.12 holds as written, with the choices stated above:
+- byContra on proposition positions only;
+- connective targets and heads as opaque atoms;
+- copies counted as case variables;
+- candidates read before 9b-2's own objects;
+- sb carried through the new edge;
+- the bounds unchanged in code.
+
+#### Step 5: the build
+
+- **Options.** `CompileOptions.byCases` and `byContra` (default false), and the testing-only `emMutant`. Options
+  `solve_by_sat.byCases`, `solve_by_sat.byContra` and the testing-only `solve_by_sat.byContraMutant` (`em`, `link`,
+  `scope`, `sb`); in the call `(byCases := b)` and `(byContra := b)`, last, in that order. The docstrings of both options
+  and of the tactic say that **both make proofs classical** (a proof that uses either depends on `Classical.choice`).
+  `verbose` lists the excluded-middle clauses with their scopes, the candidates left out with the reason, and the number
+  of contradiction rules.
+- **Forest** (`Forest.lean`). Two clause fields: `contra : Option Nat` (k_g, the contradiction rule of goal position g)
+  and `resumes : Bool` (h_g, the hypothesis `¬tgt(g)`, whose one premise is g itself). The pure constructors, shared by
+  the compiler and the differentials:
+  - `emCandidates`: the targets of the proposition positions and the heads of the clauses that are not elimination,
+    data or built-in clauses, deduplicated by equality in first-occurrence order. `True`, `False` and any template with a
+    variable that no scope owns (a clause or level variable) are left out. The scope is the innermost one whose own
+    variables the template uses (`emOwners`: a goal position owns its eigenvariables; a case position its copies, its
+    `∃` eigenvariable and its fields): global if ground, a goal position, or a case position (fix A).
+  - `emHypPos`: for a clause local to goal position g, one more than the index of the last of g's binders it uses (9c's
+    hypothesis position, so that a re-entry at an earlier binder keeps it and one at a later binder introduces it
+    again).
+  - `addEm` (test forests only): `p ∨ ¬p` with its `Or.elim` and two case positions (case 1 the hypothesis `p′`, case
+    2 the clause `False ← p′`), with 9b's copies.
+  - `addContra`: for each proposition position g whose target is not `False`, k_g (built-in, local to g, head tgt(g),
+    premise F_g), F_g (target `False`, env the goal frame of g, one hypothesis) and h_g (local to F_g, head `False`,
+    premise g, `resumes`).
+  - `varsBelowAll`: the resume premise is not a child of h_g in the first pass (it is an ancestor); `resumeFix` then
+    computes the least fixpoint with h_g reading what a resuming node of g reads (below(g), eig(g) and what g's re-entry
+    positions read). Without contradiction rules the result is the old one, unchanged.
+- **Compiler** (`Compile.lean`). With `byCases`, the expression of each target and head template is recorded at its
+  first occurrence, with its local context and the kinds of its free variables (`recordAtom`). After the forest is
+  built (9b's cases included), and before 9c's `hypPos`, the rules and trimming, `addEmClauses` compiles `p ∨ ¬p`
+  (preprocessed: `Or p (p → False)`) for each candidate in its recorded context, with origin `.em k`, through
+  `compileClauseAlong`, which makes its `Or.elim` clause and case positions whether or not `cases` is on. It checks that
+  the first case hypothesis is the candidate under the case's copies. A candidate whose expression mentions a hypothesis
+  (a proof inside a term) is left out with the reason. So the candidates are read before 9b-2's own objects and before
+  the generated rules (whose heads are not candidates). With `byContra`, `addContra` runs last, after trimming, so that
+  every proposition position gets a rule, the premises of rules and excluded-middle clauses included; k_g has origin
+  `.builtin .byContra`, h_g `.localHyp F_g 0`.
+- **Encoder** (`Encode.lean`). Without contradiction rules, nothing is allocated or emitted differently. With them:
+  - rs is allocated when J > 0 or there is a contradiction rule; a new literal rp(β) per node (after 9b's literals);
+  - family "15 contradiction (resume through ¬tgt)": cl(α, h) ∧ y(α, β, 0) ⇒ rp(β); rp(β) ∧ y(α, β, 0) ⇒ ∨_h cl(α, h);
+    rp(β) ⇒ ∨_α y(α, β, 0); rp ⇒ rs; with J = 0 also rs ⇒ rp; with J > 0, 9b's rs ⇒ ∨ r is widened to ∨ r ∨ rp;
+  - the u-rule's ¬rs condition and the eigenvariable constraint's condition use `J > 0 || hasContra`;
+  - the parent link of h_g's premise copies the clause frame's slots that the resumed node reads (below(g), eig(g) and
+    what g's re-entry positions read), so that eig(g) is always linked;
+  - 9c's sb is carried along the edge: cl(α, k_g) ∧ y(α, β, 0) ∧ sb(α, g, b) ⇒ sb(β, g, b), and cl(δ, h_g) ∧ u(δ, β) ∧
+    y(δ, π, 0) ∧ sb(β, g, b) ⇒ sb(π, g, b);
+  - the node bounds are unchanged in code (both fixpoints relax from infinity, so the new cycle is handled).
+  - Mutation options: `contraLinkMutant` (the resume premise's parent link dropped), `contraScopeMutant` (h_g's clause
+    u ∧ cl ⇒ gp(γ, F_g) dropped), `contraSbMutant` (the two sb clauses dropped).
+- **Decoder** (`Decode.lean`). k_g: `@Classical.byContradiction T pm` with `pm : (T → False) → False`, F_g's node
+  introducing the one binder. A prepass maps each premise child π of h_g to α, the parent of h_g's introducer: π is
+  replayed with no binders, α's slot values and α's statement. `.em k`: `Classical.em p₀` (the mutation: `¬p₀`), with
+  p₀ the recorded expression with its free variables replaced by their values at the clause's introducer. Those values
+  come from a per-node map built during replay (only when there are excluded-middle clauses): a node's own binders, the
+  clause values of its parent for its Env, a case child's copies (the parent's clause values) and its `∃` eigenvariable,
+  a re-entry child's fields, and α's map for π.
+- **Reference** (`Reference.lean`). `attempt` also tries g's contradiction rule (the built-in clause with `contra = g`,
+  under g's instance), and the premise of a `resumes` clause is proved by `attempt` on g at the instance of the node that
+  applied the rule (the clause's Env, sb marks included), in the current context and scope.
+- **Harness.** `eval_run`: `byCases` and `byContra` in `SOLVE_BY_SAT_EVAL_FLAGS`; records `em_candidates`, `em_scopes`,
+  `em_left_out`, `contra_rules`, and when proved `em_used`, `contra_used`, `not_tgt_used`; an internal compile error
+  counts as a bug when either option is on; run kind `bench4`; size setting `rwtrimcasesbcc` (9b's `rwtrimcases` with
+  both options). Driver: `m9b2_stop`, exit 18 with `SOLVE_BY_SAT_EVAL_M9B2=<expect.jsonl>`, `m9b2-selftest`.
+- An internal error while making an excluded-middle clause is raised as an internal error, never recorded as a
+  candidate left out (found in review before the commit; `addEmClauses`).
+- Commit `814b720` (the library).
+
+#### Step 6: the tests
+
+- **Off-switch** (`Test/m9b2_offswitch.sh`, in `run_all.sh`): 8c-1's 54 encodings byte-identical
+  (`m8c1_offswitch.sh`), and `eval_run dimacs9a eval/m9a4/specs_offswitch.jsonl DIR N rwtrimcasesindpf` (every earlier
+  milestone 9 option on: iffEq, rewrite, rewriteTrim, cases, induction, inductionProofFields) at N = 3 and N = 5 gives
+  the 40 DIMACS files of the code before 9b-2 byte for byte: `eval/m9b2/offswitch_md5.txt`, made by `eval_run` in a
+  worktree at `949c5fb`; that worktree also reproduced 9c-2's fixture `eval/m9c2/offswitch_md5.txt`. Both PASS. (N = 5 is
+  added to 9c-2's N = 3, so that the bigger encodings are compared too.)
+- **Lean tests** (`Test/M9b2Lean.lean`, in `run_all.sh`; each at its least N with the bounds model check, kernel-checked,
+  with a minimality check at N − 1 and a check that it fails at N with its option set to `false`):
+  - by contradiction: `¬¬A → A` at 4; `(¬B → ¬A) → A → B` at 5; `a ≤ b` from `¬ b < a` with `Nat.lt_of_not_le` at 5;
+  - by cases: `(A → B) → (¬A → B) → B` at 6; a split on `x ≤ y` with `Nat.lt_of_not_le` at 7; a split on `a = b` at 6;
+    with `rewrite`, `P b` from `P a` and `a ≠ b → P b` at 8;
+  - fix A: `C` from `∃ x, Q x → C` and `∀ x, ¬ Q x → C`, with `cases` and `byCases`, at 7: the split is on `Q x`, the
+    excluded-middle clause local to the case position of the `∃`; no proof with `byCases := false`;
+  - an induction inside a contradiction (6.13): `∀ n, P n` from `P 0` and `∀ n, ¬ P (n + 1) → ¬ P n`, with `induction` and
+    `byContra`, at 7: the step is proved by contradiction and `¬tgt` resumes the re-entered goal;
+  - the terms of `¬¬A → A` (`Classical.byContradiction fun x => a fun a => x a`) and of the split
+    (`Or.elim (Classical.em B) …`) by `#print`;
+  - the axioms (`Lean.collectAxioms`): a proof with both options off depends on no axiom; each of the nine proofs above
+    depends on `Classical.choice` (and `#print axioms` shows `[propext, Classical.choice, Quot.sound]`);
+  - the mutations at the Lean level, each a decoder rejection: `em` (on `split_basic`: case 1's hypothesis is `B →
+    False`, not `B`), `link` (`P a` from `hc : P c`: the resumed premise is `P c` without the link; no proof at 6
+    unmutated), `scope` (`¬¬A → A`: `¬tgt` applied outside F_g, its introducer has no parent).
+- **Differentials** (`Test/M9b2Diff.lean`, `test_m9b2diff 600 4`, in `run_all.sh`): 9b's generator with negations (a
+  clause `¬A`, a goal `¬B`, `¬¬B`, a root target `False` with a hypothesis), each forest in three variants (em,
+  contra, both), encoder against `Reference` at N = 1 to 5. Result: `1800 forests, 9000 comparisons, 1820 provable;
+  excluded-middle clauses: global 2429, local to a goal position 943, local to a case position 487; proofs using:
+  excluded middle 40 (one local to a case position: 2), a contradiction rule 159, both 3, ¬tgt's resume 71, two nested
+  rules 4; 0 mismatches`; node bounds on models 0 violations. The coverage check (each kind of proof found at least
+  once) was written with the test; at 40 seeds the case-local split was not yet found, at 600 it is.
+- **Mutation checks** (forest level): `link` 260 mismatches, `scope` 717. **sb** (6.13), on a hand forest (root
+  `P(n)`, `Pz`, `Pss: P(s x) ← P(x)`, 9c's rule on n, g's contradiction rule): the CNF plus "a node resumes, through
+  `¬tgt(g)`, a re-entry child of the rule and applies the rule there" is satisfiable with `contraSbMutant` at 2 of the
+  N from 1 to 9 and never without it; encoder and reference agree on that forest at N = 1 to 8. All PASS. With the
+  three tactic-level rejections above, every mutation of 6.12 and 6.13 is caught.
+- **The Lean suite** with both options on (`Test/m9b2_lean.sh`, in `run_all.sh`): 9c-2's script over 9c-2's files plus
+  `Test/M9b2Lean.lean`, "off" every option at its default, "on" `byCases` and `byContra`.
+  - **Deviation: heartbeats (the owner's decision, 6 December 2026).** At 800000 in both settings (9c-2's value, named by
+    the 9b-2 prompt), the script reported FAIL: `Test/M9Lean.lean` had 93 calls off and 92 on. The missing one is
+    `m9b_nested` (948:2, `(A ∨ B) ∨ C → C ∨ B ∨ A` with `cases` at N = 9; least 9 off): with both options on it gets 7
+    excluded-middle clauses and 24 contradiction rules (with 9b's 15 `Or.elim` clauses, 30 case positions), and the
+    tactic runs out of heartbeats at `transform` (at 800000 also without `outcomeLog`, so in the tactic itself). It needs
+    between 1600000 (timeout) and 3200000 (proved at least 9, 890 s); with no limit, proved at least 9 in 848 s. The
+    other 207 calls at 800000: 81 proved at the same least N, 0 lower, 0 higher; 6 expected failures that became
+    proofs (`M9b2Lean.lean`'s "without the option" checks at 161, 166, 171, 176, 182, each proved by the other option
+    since `-D` sets both, and the `em` mutant at 222, proved by contradiction); 113 no proof in both; 7 other errors in
+    both; 1 other outcome changed (the `ihPrem` mutant of `M9c2Lean.lean` 195, a decoder rejection on another skeleton).
+    The "on" half took 1 h 25 min, the "off" half 22 min; the script's output is kept in
+    `eval/m9b2/lean_suite_800k_hb.log`. The owner's decision: both settings at 3200000; the rule is
+    unchanged; no other test and no default changes; and a profile of `m9b_nested` in both settings (below).
+- **The profile of `m9b_nested`** (the owner's request; `Test/M9b2Profile.lean`, output in
+  `eval/m9b2/profile_m9b_nested.txt`; the tactic's steps at N = 9 with `cases`, no heartbeat limit; heartbeats in
+  thousands):
+
+  | | off | `byCases`, `byContra` |
+  | --- | ---: | ---: |
+  | compile | 5 ms, 17 | 24 ms, 119 |
+  | encode | 14.8 s, 49,932 | 420.8 s, 1,415,010 |
+  | solve | 2.9 s, 6,594 | 122.2 s, 188,826 |
+  | decode | 4 ms, 10 | 6 ms, 13 |
+  | total | 17.7 s, 56,554 | 543.0 s, 1,603,970 |
+  | goal positions, clauses, case positions | 6, 12, 4 | 49, 118, 30 |
+  | elimination clauses, excluded-middle clauses, contradiction rules | 3, 0, 0 | 16, 7, 24 |
+  | CNF variables, clauses | 14,107, 147,843 | 576,431, 4,375,285 |
+  | family 5 decomposition | 69,273 | 3,401,991 |
+  | family 6 links | 44,396 | 456,462 |
+  | family 4 matching | 10,852 | 340,390 |
+  | family 13 case and resume links | 17,292 | 141,048 |
+  | family 15 contradiction | – | 361 |
+
+  The cost is the encoding (88% of the heartbeats), and in it the decomposition clauses of the many new atoms: the 7
+  candidates (`A`, `B`, `C` and the four disjunctions), each with two case positions over three-variable frames, and
+  the 24 contradiction rules with their 24 positions `F_g`. The solver call is 2 minutes. (The tactic's own call needs
+  more than this total, between 1.6 and 3.2 million: the elaborator's work around it.)
+- **A weaker early exit with `byCases` (a fact, not a bug).** In the "on" setting, `Test/M8C1Lean.lean`'s
+  `∃ n : Nat, n = 1` at N = 1 fails by the solver instead of by R1's early exit ("every proof has at least 2 nodes"),
+  so its `verbose` guard differs; the outcome (no proof at 1) is the same. The cause is `byCases` alone (`byContra` and
+  `cases` alone keep the early exit): the root target is a candidate, and case 1 of its split has the case hypothesis
+  `∃ n, n = 1`, a clause local to a case position that resumes the root. R1's s(g) is one bound per goal position,
+  over every node with gp(β, g), resumed case children included, so s(root) becomes 1. The bound stays sound and only
+  weaker; it is 9b's definition of the bounds, unchanged.
+- **Driver stop rules** (`m9b2-selftest`, in `run_all.sh`): 33 hand-made cases and the stop line of every code, 41
+  of 41 pass.
+
+#### Step 6: `run_all.sh`, and a bug it found
+
+- `Test/run_all.sh` on `5d4f47f` (12:40 to 23:42, 661 min): **exit status 1** (`eval/m9b2/run_all_step6.log`). Every
+  part before 9b-2's passed; in the 9b-2 block the off-switch, `test_m9b2diff`, `M9b2Lean.lean` and the stop rules
+  passed, and the Lean suite failed: `FAIL on Test/M9Lean.lean: a decoder, internal or model-check error`.
+- **The bug.** M9Lean 1091 (`liberalFix9a5`: `∃ n, l[n]? = some a` from `a ∈ l` with `List.getElem_of_mem`, `cases`
+  and the liberal rules, N = 1) gave, with `byCases`, `solve_by_sat: internal: the excluded-middle clause of
+  ∃ h : ?i < List.length.{?u_1} ?l, … has the case hypothesis ∃ h : ?i < List.length.{u_1} ?l, …`. The candidate
+  comes from the case hypothesis of `List.getElem_of_mem`'s `∃`; a case position copies the constant's universe
+  variables as it copies its term variables, so the template has the level variable `?u_1`. `recordAtom` kept the
+  expression and its local context but not the `levelMap` in force, so `addEmClauses` compiled `p ∨ ¬p` with the
+  universe as the fixed level `u_1`, and its check (the case hypothesis is the candidate) refused it. Before the step 5
+  review's change (an internal error is raised, not recorded as a candidate left out) the candidate would have been
+  left out without a word. At 800000 heartbeats the suite did not reach this call (`M9Lean.lean` stopped at
+  `m9b_nested`'s timeout), so the first suite run did not show it.
+- **The fix** (compiler and decoder, nothing in the encoder; `33b400d`): `recordAtom` keeps the `levelMap`, and
+  `addEmClauses` compiles under it, so the clause's template is the candidate's. `EmInfo.levelParams` lists the
+  universe parameters of `p` that are level variables. The decoder gives them fresh level metavariables before the
+  values go in, and `Lean.Meta.check p₀` fixes them from the values' types. With `byCases` off nothing changes
+  (`recordAtom` returns at once).
+- **Tests** (`Test/M9b2Lean.lean`): the goal of M9Lean 1091 with `byCases`: no proof at 1, as without it (before the fix:
+  the internal error). `m9b2_split_level`: a split on `x = a` local to the case position of `lvlEx a` (a constant with a
+  universe parameter), the level variable's value fixed at the decoder (`?u := 0`), kernel-checked, with `#print`
+  pinning the term, and no proof at 9 without `byCases`. **It is not at its least N, a deviation from the step 6 rule
+  for the other tests:** at 7 the proof splits on the root target `Goal9b2`, and such a split is possible wherever the
+  case's split is, at no more nodes, so no goal of this kind has the case's split at its least N. The test is at 8,
+  where the solver's proof is the case's split.
+- The Lean suite at 3200000 in that run (before the fix): 301 calls; 107 proved at the same least size, 1 lower
+  (`M9Lean.lean` 350: 5 off, 4 on); 9 expected failures that became proofs (M9b2Lean's six, and M9Lean 347, 385 and
+  1028); 168 no proof in both; 14 other errors in both; 2 other outcomes changed (the bug above, and M9c2Lean 195's
+  mutant message, as at 800000). `m9b_nested` now runs to the end in both settings.
+- **The rerun.** The fix changes only what runs with `byCases` on. The parts of `run_all.sh` before the 9b-2 block
+  run with both options off, so the block is rerun alone on the fixed code (`eval/m9b2/run_9b2_block.log`; the lines
+  of `run_all.sh`, verbatim). The whole of `run_all.sh` runs again at step 9 for the end record.
+- **The rerun's result** (`bd920ac`, 23:52 to 02:10, 137 min): **exit status 0**. Off-switch 54/54 and 40/40;
+  differentials and mutations as above; `M9b2Lean.lean` passes; the Lean suite: 304 calls, 108 proved at the same least
+  size, 1 lower (M9Lean 350), 10 expected failures that became proofs (the earlier nine, and `m9b2_split_level`'s check
+  without `byCases`, proved at 7 by `byContra`, which the "on" setting also sets), 170 no proof in both, 14 other errors
+  in both, 1 other outcome changed (M9c2Lean 195's mutant message): PASS; the stop rules 41 of 41.
+
+#### Step 7: the evaluation's setup (before any run)
+
+- **Group F3 is empty** (`python3 Test/m9b2_setup.py inputs ../m7-data`, E5's own code on `m7-data`, whose E5 3A-only
+  population (522, 946) and 9c's F2 (157, 39) it reproduces first). Of the population (2588 Tier A, 1867 Tier B), the
+  goals with a classical constant among their E5 obstacles are 128 (Tier A: `Decidable.byContradiction` 122,
+  `Decidable.not_not` 5, `Classical.byContradiction` 3) and 79 (Tier B: `Decidable.byContradiction` 68,
+  `Decidable.not_not` 11). Every one of them also has an obstacle out of reach, other than the classical constants:
+  mostly `of_decide_eq_true` (123 in Tier A, 68 in Tier B: the `decide` and `omega` proofs that bring
+  `Decidable.byContradiction`), then `ite_eq_left`, `ite_eq_right`, `dite_eq_right`, `dite_eq_left`, `Lean.Omega.*`.
+  In E5's fixed table the four `byContradiction` and `byCases` constants are in family 1, and `Classical.em`,
+  `Decidable.em`, `Classical.not_not` and `Decidable.not_not` are out of reach; admitting those four would add only 2
+  Tier B goals. So F3's population is **0 in Tier A and 0 in Tier B**. The goals are listed with their classical
+  constants and out-of-reach obstacles in `eval/m9b2/inputs/classical_population.jsonl`.
+- **The owner's decision** (6 December 2026): F3 is recorded as pre-registered with its population of 0 per tier, the
+  reason stated here and in EVAL9B2.md; no substitute group. B4, B and R are run, with R's sizes and the `byCases`
+  candidate counts as planned (the sizes of 6.12 are for R only, since F3 has no specs).
+- `sample_F3.tsv` is empty: md5 `d41d8cd98f00b204e9800998ecf8427e`. Inputs (`eval/m9b2/inputs/MD5SUMS`): population
+  files from m7-data's `eval/report.py` (md5 `2eb319c3b889dfb73baa035fb4a98713`) and `eval/m8_families.json`
+  (`24b74f9310c135e5c1f7ca58d489e51b`).
+- **Specs and expectations** (`python3 Test/m9b2_setup.py specs`): `specs_B4.jsonl` (24, run kind `bench4`, from the
+  committed `bench4.jsonl`, whose md5 it checks), `specs_B.jsonl` and `specs_R.jsonl` (9b's 40 and 400), and the
+  stop-rule expectations `expect_B4.jsonl` (mode plain), `expect_B.jsonl` and `expect_R.jsonl` (mode regr, each with
+  the spec's record in 9a-5's `strict_B` or `strict_R`). md5: `specs_B4` `89b0ac8366e942aa4d0395ca6f9f9b32`, `specs_B`
+  `e8878e087e07f65ca3260196fbb072fa`, `specs_R` `2002f1dd3d2bf14db4c7c4b8b9f5d942`, `expect_B4`
+  `c1e34125cf30454d39f618891018af15`, `expect_B` `eb84dbe28412a2ad0b4c74dc93f8fe55`, `expect_R`
+  `8948c35aed6f98801b94508e7a6ac3f6`.
+- **The parts** (`Test/m9b2_run.py`; 10 GB, the limits of 6.8, nodeBounds, exclusivePairs and rewriteTrim on):
+  `B4_off` (every milestone 9 option off), `B4_bcc` (byContra, byCases), `B4_rwcbcc` (iffEq, rewrite, cases, byContra,
+  byCases), `B4_rwcbcci` (the same with induction), `B` and `R` (9b's iffEq, rewrite, cases with byContra, byCases).
+  Sizes: R at N = 5 in `rwtrimcases` and `rwtrimcasesbcc`.
+
+#### Step 7: the runs
+
+- The pilot (5 runs per part, `2dc0455`): no stop; projection 3.3 h of runs (6.12's bound: 48 h), so the full run
+  started detached at 02:16 on 7 December (`Test/m9b2_full.sh`). R ran at about twice the pilot's time per run. Runs,
+  sizes and the final `check` ended at 09:57 with **1336 records and 0 stops** (`1d7b8be`).
+- **Outcomes** (EVAL9B2.md): B4 with every option off 0 of 24; with `byContra` and `byCases` 15; with `iffEq`,
+  `rewrite`, `cases` too 19; with `induction` too 21. All 8 contradiction goals, 7 of 8 splits (`split_eq_trichotomy` a
+  timeout), 6 of 8 combined goals (`mixed_split_rewrite` and `mixed_split_exists` timeouts). Each proof at its hand
+  count, except `split_em` at N = 1 (hand count 6): its target `A ∨ ¬A` is the head of its own excluded-middle clause.
+  B 21 of 40 (9a-5: 29), 21 at the same N, 8 lost to timeouts. R 187 of 400 (9a-5: 196): 186 at the same N, 10 lost to
+  timeouts, 1 gained (`main:A/Int.le_of_add_le_add_left`, N = 8); no R proof uses a split or a contradiction rule.
+  Candidates per spec in R: median 2, at most 25; 33 left out, each because it mentions a hypothesis. Contradiction rules
+  per spec in R: median 15, at most 172.
+- **Sizes at N = 5** (R, `rwtrimcases` against `rwtrimcasesbcc`, 400 of 400 measured in both): ×3.465 in all, median
+  ×2.467 per spec; the largest relative growth in families 12 and 13 (×63), 11 (×5.2), 6 (×4.5), 5 (×4.0). R1's early
+  exit: 2 specs in 9b's setting, 0 with the options (the maximum ratio, ×217543,
+  `main:B/Std.WP.Id.instLawfulWPMonadAttach/3`, is one of them: 1 clause, then 217,543 with s(root) = 1).
+
+#### Step 8: the report
+
+- `python3 eval/m9b2/report.py` → `eval/m9b2/EVAL9B2.md` (`764f953`): written three times, byte-identical (md5
+  `2455c65e6220…`), twice under `PYTHONHASHSEED` 1 and 12345; with the runs moved away it prints the missing files and
+  exits 1, writing nothing. Sections: the groups; F3 (empty, with the 207 goals, their classical constants and their
+  out-of-reach obstacles); outcomes; proved at N; rules used; B4 goal by goal and by area; candidates and contradiction
+  rules per spec, with the reasons for candidates left out; clauses per family; B and R against 9a-5; and the profile
+  of `m9b_nested` (the owner's request). Added after the data, before the commit: the reasons for candidates left out,
+  the early-exit counts and the profile section (the draft lacked them).
+
+#### Step 9: the end record
+
+- `Test/m9b2_end.sh` → `eval/m9b2/run_all_end.log`: **`run_all` exit status 0**, started 2026-12-07 11:23, ended 21:16,
+  592 min, tree `764f953` (clean). Every section passes, the 9b-2 ones included: off-switch 54/54 and 40/40, the
+  differentials (0 mismatches in 9000; mutations link, scope, sb), `M9b2Lean.lean`, the Lean suite at 3200000
+  heartbeats (304 calls, PASS: 108 at the same least N, 1 lower, none higher, no proof lost), the stop rules 41/41.
+
+Regression: `Test/run_all.sh` (milestones 0 to 9b-2) exit status 0 on 7 December 2026, 592 min, tree `764f953`
+(`eval/m9b2/run_all_end.log`).
+
+## End of milestone 9: the defaults (M9_PLAN 6.14)
+
+The first part of the close of milestone 9: amendment 6.14's decisions 2 and 3 (`iffEq`, `rewrite`, `cases` on by
+default; `inductionProofFields` follows `induction`; instance binders never `induction` candidates), after every test
+is pinned to the options it was written for. Plan: step 1 the amendment (`5f32288`, md5 `b4e06882…`); step 2 the pins,
+checked by the whole of `run_all.sh` before any default changes; step 3 the defaults; step 4 the tests and the
+measurement; step 5 this section's end.
+
+#### Step 2: pinning the tests
+
+- **How.** The tactic reads the options `solve_by_sat.*`; the harness and the test executables build `CompileOptions`
+  values and call `compile` directly. Both are pinned to the values before 6.14 (every milestone 9 option off,
+  `eqTrans` and `rewriteTrim` on, `inductionUsing` empty).
+  - `Test/Pin.lean` (new, in lib `TestUtil`): the command `pin_option solve_by_sat.X v`, which sets an option for the
+    rest of the file **unless it is already set**, and `SolveBySat.Pin.m9Off`, the compiler options of those values.
+    A plain `set_option` at the top of a file would not do: the Lean suites of `run_all.sh` switch one option with `-D`
+    (`m9a1_lean.sh` `iffEq`, `m9a2_lean.sh` `rewrite`, `m9a4_lean.sh` `rewriteTrim`, `m9b_lean.sh` `cases`,
+    `m9c_lean.sh` `induction`, `m9c2_lean.sh` `inductionProofFields` and `inductionUsing`, `m9b2_lean.sh` `byCases`
+    and `byContra`), and a file's `set_option` overrides `-D`; `pin_option` leaves an option given by `-D` alone
+    (checked: `getOptions` contains an option set by `-D` and not one left at its default).
+- **The Lean test files**, each with `import Test.Pin` and twelve `pin_option` lines after its imports (`iffEq`,
+  `rewrite`, `rewriteLiberal`, `rewriteMiddle`, `cases`, `induction`, `inductionProofFields`, `byCases`, `byContra`
+  false; `eqTrans`, `rewriteTrim` true; `inductionUsing` ""): `Test/M2.lean`, `M3.lean`, `M4Lean.lean`, `M5Lean.lean`,
+  `M7Lean.lean` (also its `solveCore` checks, which read the file's options), `M8C1Lean.lean`, `M8Probe.lean` (also the
+  probe tactic of `M8Rules`, which calls `solve_by_sat` in the file's scope), `M9Lean.lean`, `M9a5Lean.lean`,
+  `M9cLean.lean`, `M9c2Lean.lean`, `M9c2Fix.lean`, `M9b2Lean.lean`, `SynthTactic.lean`. A call or `set_option … in`
+  that sets an option itself keeps doing so; the suites' `-D` keeps switching it. So the shell scripts of `run_all.sh`
+  are pinned through the files and need no change.
+- **The executables**, each `compile` with the default argument now given `SolveBySat.Pin.m9Off`: `Test/Bench.lean`
+  (45), `CountOnly.lean` (23), `EvalPool.lean` (82, 110, 114, 115), `M8Rules.lean` (228), `EvalScaling.lean` (55, 58),
+  `M8DiagTest.lean` (193, 213), `EvalNumerals.lean` (196, 202, 278, 280, 307, 308, 331, 332, 391).
+- **The harness** (`Test/EvalRun.lean`): `evalCompileOptions` already sets every milestone 9 option from
+  `SOLVE_BY_SAT_EVAL_FLAGS` (absent: off), so every recorded run's options were explicit; pinned besides: the
+  `compile` calls at 835 and 894, 9a-1's `iffeq-count` (`{ m9Off with iffEq := true }`), 9a-2's `rules9a`
+  (`{ m9Off with iffEq, rewrite, rewriteTrim := false }`), `specForest`'s default (`m9Off`) and 1162's `rw.getD m9Off`.
+  The size and diagnosis settings of `settings9a` (`none`, `rw`, `rwnt`, `rwtrim`, `rwtrimcases`, `rwtrimlib`,
+  `rwtrimcaseslib`, the three `rwtrimcasesmid…`, `rwtrimcasesind`, `rwtrimcasesindpf`, `rwtrimcasesbcc`) were
+  structure literals over `{}`: each is now `{ m9Off with … }` (found after the check run had started; it was stopped
+  10 minutes in and restarted with them). `Test/eval_driver.py` only passes the variable; it needs no change.
+  `Test/M9b2Profile.lean`: `{ m9Off with cases … }`. `Test/M9Lean.lean`'s liberal-fix check (its `CompileOptions`
+  literal): `{ m9Off with … }`.
+- **Not pinned, deliberately:** the guards of the defaults (`#guard !(CompileOptions.iffEq {})` in `M9Lean.lean`, and
+  the same for `rewrite`, `induction`, `rewriteMiddle`, `inductionProofFields`, `inductionUsing`, `byCases`,
+  `byContra`): they test the structure's defaults, which step 3 changes by decision; they are updated there. The
+  forest-level differentials (`test_m9diff` to `test_m9b2diff`) and the milestone 0 to 5 executables build forests
+  and encodings without the compiler's options.
+- **The check** (`eval/m9end/run_all_pinned.log`): the whole of `run_all.sh` on `4920f35`, the defaults unchanged:
+  exit status 0, 596 min (started 7 December 22:01:58, ended 8 December 07:58:42). Against `fcc65dd`'s end record
+  (`eval/m9b2/run_all_end.log`): the same 841 lines in the same order; once times and source positions are
+  normalized, the only difference is the name of `m9a2_lean.sh`'s temporary log directory. Every source position
+  (283 of them, in 10 files) is exactly 16 lines lower: the pin block (`import Test.Pin`, a blank line, two comment
+  lines and twelve `pin_option` lines). The build has 118 jobs against 115 (`Test.Pin`). So pinning changed no
+  result.
+
+#### Step 3: the defaults (`0450702`)
+
+- **Decision 2.** `CompileOptions` defaults: `iffEq`, `rewrite` (the strict selection, with `eqTrans` and
+  `rewriteTrim`, both already on) and `cases` **on**; `rewriteLiberal`, `rewriteMiddle`, `induction`, `byCases`,
+  `byContra` off; `inductionUsing` empty. `inductionProofFields` is now an `Option Bool`, `none` by default, and
+  `CompileOptions.proofFields` (`inductionProofFields.getD induction`) is what the compiler (`compileInductions`), the
+  decoder (`analyzeAlts`) and the harness's records read. The tactic option `solve_by_sat.inductionProofFields` stays
+  a `Bool` (`defValue := false`, as before); `compileOptionsOf` gives `none` when the option is not set
+  (`Options.contains`) and `some b` when it is (by `set_option`, `-D` or `(inductionProofFields := b)` in the call).
+  The `register_option` defaults of `iffEq`, `rewrite` and `cases` are the structure's, so they are now true too.
+- **Decision 3.** `inductCandidate` first asks `isClass?` of the binder's type: a class is never a candidate, with
+  the reason "it is an instance binder (its type is the class C): never an induction candidate (M9_PLAN 6.14)", which
+  `verbose` prints as a note ("induction: no rule on inst: …") and in the summary line. It replaces 6.11's narrower
+  rule (only an instance's proof-field case analysis was refused, `isInst`), which is removed.
+- **The docstring** of `solve_by_sat`: a table of every option with its default (with `nodes`, `nodeBounds`,
+  `exclusivePairs`, `verbose`), a paragraph "Classical options" (`byCases` and `byContra` make proofs classical,
+  depending on `Classical.choice`; every other option is constructive, and the defaults add at most `propext`), and
+  the testing-only options named. The option descriptions of `iffEq`, `rewrite`, `cases`, `induction` and
+  `inductionProofFields` say the same.
+- **Nothing else changed.** The tests that change with the defaults, by decision and not weakened:
+  - the guards on the defaults state the new ones, each with a comment: `Test/M9Lean.lean`'s
+    `CompileOptions.iffEq {}`, `rewrite {}`, `cases {}` and the three options' `defValue`; `Test/M9c2Lean.lean`'s
+    `(inductionProofFields {}).isNone` and `!(proofFields {})`;
+  - **deviation:** `Test/M9c2Fix.lean`'s 6.11 test of an instance binder (`[Pointed α]`, a class with a proof field)
+    expected 6.11's reason; it now expects 6.14's. The binder still gets no rule, and the CNF (1110 variables, 5191
+    clauses) and the proof (`h`, 1 node) are the same; only the text of the reason changed;
+  - the harness carries the `Option`: `Pin.m9Off` has `inductionProofFields := some false`, `evalCompileOptions`
+    `some (flag present)`, `rwtrimcasesindpf` `some true`, and the record `induct_proof_fields` is `proofFields`.
+- **Checked at the commit:** the 13 pinned Lean files pass with the new defaults (M2, M3, M4Lean, M5Lean, M7Lean,
+  M8C1Lean, M8Probe, M9Lean, M9a5Lean, M9cLean, M9c2Lean, M9c2Fix, M9b2Lean), and every off-switch script passes,
+  byte-identical, with the options set off explicitly: `m8c1` 54 of 54; `m9a4`, `m9b`, `m9a5` 20 of 20; `m9c` and
+  `m9c2` 54 and 20; `m9b2` 54 and 40 (the 20 specs at N = 3 and 5). The `m9c2` and `m9b2` sets run with `induction`
+  on; none of their specs has an instance binder, so decision 3 changes none of them.
+
+#### Step 4: the tests and the measurement (`a382c40`)
+
+- **`Test/M9Defaults.lean`** (new; not pinned, since it tests the defaults themselves; in `run_all.sh`, last):
+  - the defaults: `#guard`s on `CompileOptions {}` (every milestone 9 option, and `proofFields` with `induction` on
+    and off, set and unset) and on `compileOptionsOf {}` (an unset option) and with `inductionProofFields` set false;
+  - with the bounds model check on, a plain `solve_by_sat [] (nodes := N)` through each option on by default, at its
+    least N, with the no-proof error at N − 1 and at N with the option set off in the call: `iffEq` (`A = B` from
+    `A ↔ B`, N = 1), `rewrite` (`P b` from `a = b` and `P a`, N = 4), `cases` (`C` from `A ∨ B`, `A → C`, `B → C`,
+    N = 5). The prompt writes `solve_by_sat [H]`; these goals need no constant, so `H` is empty;
+  - `inductionProofFields` follows `induction`: 9c-2's `Fin` goal (`hq` needs the proof field `isLt`) is proved with
+    `(induction := true)` alone at N = 3; not at 2; not at 3 with `(inductionProofFields := false)` in the call, nor
+    with `set_option solve_by_sat.inductionProofFields false`, nor without `induction`;
+  - decision 3: the goal `∀ {α} [Inhabited α] (P : α → Prop), (∀ x, P x) → P default` compiled with `induction`
+    (`Inhabited` is a structure with one data field, which 9c's candidate test accepted): no induction clause, the
+    reason in `inductLeftOut`, and the note; and through the tactic with `verbose`, its whole output under
+    `#guard_msgs` (the note, the summary "induction: 0 rules; no rule: inst: …", the proof `h`);
+  - `collectAxioms` on the four proofs (`d_iffEq`, `d_rewrite`, `d_cases`, `d_fin`): no `Classical.choice`, nothing but
+    `propext`; `#print axioms d_iffEq` is `[propext]`.
+- **Testing-only additions for the measurement** (they change no result of any other test):
+  - `pin_option` does nothing when the environment variable `SOLVE_BY_SAT_NO_PINS=1` is set, so the pinned files run
+    with the tactic's own defaults. `-D` cannot stand in: it can only set an option, and an unset
+    `inductionProofFields` is what follows `induction`.
+  - With `solve_by_sat.outcomeLog` set, each call also logs `# heartbeats K`: `IO.getNumHeartbeats` from the start of
+    `solveCore` (or of the elaborator, when the call fails) to the outcome, before the least-N search, divided by
+    1000 (the unit of `maxHeartbeats`). Every suite skips lines containing `" # "` (m9a4 reads only `" # rules "`).
+- **The off-switches:** checked at step 3's commit (above) and again by `run_all.sh`.
+- **`Test/m9end_lean.sh`, the measurement** (`eval/m9end/lean_suite/`, `SUMMARY.txt`; 8 December 2026, 08:15 to
+  09:20). The Lean suite of 9b-2 (12 files), in two settings, both at Lean's default 200000 heartbeats (a file's own
+  `set_option maxHeartbeats` keeps its value: R1e in M7Lean, and M9a5Lean, M9cLean, M9c2Lean, are at 0), both with
+  the bounds model check: **off**, every milestone 9 option off by `-D` (as before 6.14); **defaults**,
+  `SOLVE_BY_SAT_NO_PINS=1` and no `-D`. A call that sets an option keeps it in both. Result:
+
+  ```
+  306 calls: 107 proved at the same least N, 2 lower, 0 higher; 4 gained; 0 lost; 172 no proof in both;
+  19 other outcomes the same in both; 2 other outcomes changed
+  ```
+
+  - **Gained 4:** `M2.lean:122` and `:136` (`(1 : Nat) = 1` from a hypothesis that gives no clause: no proof at 3
+    off, proved at 1 by the rewriting core's `Eq.refl`); `M7Lean.lean:143` and `:151` (R2a and R2b through `solveCore`
+    at N = 3: no proof off, proved at 3). **Lower 2:** `M7Lean.lean:139` and `:147` (the same goals at N = 4: least 4
+    off, 3 with the defaults). These are the pinned files' expected outputs, which the pins keep.
+  - **Lost 0, to heartbeats or to time:** no call lost a proof, and no log has a heartbeat error.
+  - **Changed 2,** both under a testing mutation (`M9b2Lean.lean:287` and `:314`): the mutation is caught in both
+    settings (the decoder fails on a satisfiable CNF, as the test expects); only the skeleton differs.
+  - **Time:** 1087 s off, 2762 s with the defaults. Nearly all of the difference is M7Lean (143 s against 1668 s):
+    R1e, `List.getLast_eq_head_reverse` at N = 5 and 4, under its own `maxHeartbeats 0`.
+  - **The 10 most expensive calls** (heartbeats in thousands, before the least-N search):
+
+    | off | | defaults | |
+    | --- | --- | --- | --- |
+    | 940474 | M9a5Lean:43 proof 4 | 3870173 | M7Lean:105 proof 5 (R1e) |
+    | 341116 | M9c2Lean:236 proof 4 | 1851815 | M7Lean:111 no proof 4 (R1e) |
+    | 305996 | M7Lean:105 proof 5 | 940474 | M9a5Lean:43 proof 4 |
+    | 267535 | M9cLean:62 proof 7 | 341167 | M9c2Lean:236 proof 4 |
+    | 198904 | M9cLean:157 no proof 7 | 267521 | M9cLean:62 proof 7 |
+    | 175754 | M9cLean:115 no proof 6 | 210915 | M9cLean:49 proof 6 |
+    | 145162 | M7Lean:111 no proof 4 | 198911 | M9cLean:157 no proof 7 |
+    | 90508 | M9a5Lean:61 proof 8 | 175760 | M9cLean:115 no proof 6 |
+    | 75481 | M8Probe:60 proof 5 | 116446 | M9cLean:100 no proof 5 |
+    | 65154 | M9b2Lean:80 proof 8 | 90508 | M9a5Lean:61 proof 8 |
+
+    Every call above 200000 runs under its file's `maxHeartbeats 0`; under Lean's default limit each would fail in
+    both settings. The defaults raise the cost of calls that do not need them: R1e (three constants, two of them
+    equations) costs 12.6 times its heartbeats off (3.87 million against 0.31 million at N = 5), and M9cLean:49 (with
+    `induction`) 3.4 times (0.21 million against 0.06 million, proved at 6 in both). The other expensive calls cost the same in both settings. That is what milestone 10's
+    documentation should say the defaults cost.
+- **`run_all.sh`** (`eval/m9end/run_all_end.log`): exit status 0, 625 min (8 December 2026, 09:20:49 to
+  19:46:23), tree `a382c40`. Against the step-2 check (`run_all_pinned.log`), once times and source positions are
+  normalized: the same lines, the same results, and one section more (`== Test/M9Defaults.lean`, which passes
+  silently); the only other difference is the name of `m9a2_lean.sh`'s temporary log directory. Source positions in
+  `Test/M9Lean.lean` moved by up to 3 lines (step 3's comments on the guards). The off-switches pass (54 of 54, and
+  every 20-spec set, byte-identical), and so do the Lean suites of 9a-1 to 9b-2, which run with every option pinned
+  except the one each switches.
+- `CLAUDE.md`: the new defaults, the rule that tests set their options explicitly (`pin_option`, `Pin.m9Off`), the
+  new commands.
+
+Regression: `Test/run_all.sh` (milestones 0 to 9b-2 and the defaults stage) exit status 0 on 8 December 2026,
+625 min, tree `a382c40` (`eval/m9end/run_all_end.log`).
+
+
+## End of milestone 9: spec, archive tag and merge (M9_PLAN 6.15; 8 December 2026)
+
+- **Checks before any edit.** `git pull` on `m9`: up to date at `dccd7a7`. `lake build` and every target of
+  `run_all.sh` build. Machine: the cgroup controllers `cpu memory pids` are delegated, `vm.overcommit_memory = 1`,
+  `systemd-run --user` and `systemctl --user` work (state "running"), `lean-toolchain` 4.36.0 with its bundled
+  CaDiCaL; 31 GiB, 12 threads. md5 before any edit: `M9_PLAN.md` `b4e06882297a…`, `M9_DESIGN.md` `6c59a2447dc8…`, as
+  required.
+- **Plan.** The status line and amendment 6.15 were added to `M9_PLAN.md` exactly as given (the section text taken
+  between the prompt's markers); md5 `bf7e484445d3…`, as required, ending in a single newline. Committed on `m9`
+  (`5ec3007`).
+- **Spec.** The owner's revised `SPEC.md` (from the claude.ai project) was copied from `~/Downloads/SPEC.md` into
+  the working tree's root, replacing milestone 8's (`550956e3c0c2…`); md5 `daa6db0f2677…`, as required. Committed
+  on `m9` ("SPEC.md: fold in milestone 9", `ac7e7f9`); `m9` pushed.
+- **Archive tag.** `m9-data` (annotated: "Milestone 9 data, archived; the reports under eval/m9a1 to eval/m9b2,
+  eval/m9bm and eval/m9end regenerate here") on `ac7e7f9`, the head of `m9`, pushed. Nothing more is committed to
+  `m9`. Every report regenerates there byte-identically (checked in a worktree of the tag: the nine `report.py`,
+  each exit 0 in 0 to 2 s, and `Test/m9a1_check.py ../m8-data`, exit 0, "both checks pass"; `git status` clean).
+- **Merge.** Branch `m9-merge` from `origin/main` (`c3086d1`), `git merge --no-ff --no-commit m9-data`. No
+  conflict.
+  - *Kept outside `eval/`:* everything from `m9-data` (outside `eval/`, the merged tree differs from the tag only
+    in `CLAUDE.md`, rewritten for `main`; `SolveBySat/` is the tag's).
+  - *Kept in `eval/`:* everything already on `main`; `eval/README.md` (rewritten for three tags); in each of
+    `eval/m9a2/` to `eval/m9b2/` and `eval/m9bm/` its report and `report.py` (`RULES.md`, `EVAL9A.md`, `TRIM.md`,
+    `EVAL9B.md`, `MEASURE.md`, `SELECT.md`, `EVAL9C.md`, `EVAL9C2.md`, `EVAL9B2.md`); `eval/m9a1/CHECKS.md` (9a-1 has
+    no `report.py`: `Test/m9a1_check.py` writes it); `eval/m9end/lean_suite/SUMMARY.txt`,
+    `eval/m9end/run_all_pinned.log`, `eval/m9end/run_all_end.log`; the fixtures below; the new
+    `eval/run_all_m9_merge.log`. 37 files under `eval/m9*/` in all.
+  - *Fixtures, found by reading every script that `Test/run_all.sh` calls:*
+    - the off-switches: `eval/m9a4/specs_offswitch.jsonl` (the 20 specs, read by the six milestone 9 off-switch
+      scripts) and the md5 lists `eval/m9a4/offswitch_md5.txt`, `eval/m9b/offswitch_md5.txt`,
+      `eval/m9a5/offswitch_md5.txt` (also read by `m9c_offswitch.sh`), `eval/m9c2/offswitch_md5.txt`,
+      `eval/m9b2/offswitch_md5.txt`;
+    - the stop checks: `eval/m9a3/specs.jsonl` and `eval/m9a3/expect.jsonl` (`m9a3_stopcheck.sh`; the specs also
+      `m9a4_stopcheck.sh`), `eval/m9a4/expect.jsonl` (`m9a4_stopcheck.sh`), `eval/m9b/specs_R.jsonl` and
+      `eval/m9b/expect.jsonl` (`m9b_stopcheck.sh`);
+    - the benchmark manifests `eval/m9b/bench.jsonl`, `eval/m9c/bench2.jsonl`, `eval/m9c2/bench3.jsonl`,
+      `eval/m9b2/bench4.jsonl`, kept as the prompt asks (no test reads them; they go with `Test/MathBench*.lean`).
+    The other scripts only make scratch directories in `eval/`; the driver's self-tests, the differentials, the
+    Lean files and the executables read nothing there (no Lean source names an `eval/m9` path). The other
+    `eval/m9*` paths named in `Test/` are in the stage drivers (`m9*_setup.py`, `m9*_run.py`, `m9*_full.sh`,
+    `m9*_end.sh`), which are not tests. The run below confirms it.
+  - *Removed from the merged tree* (they stay on `m9-data`): 1100 files, 98.86 MB.
+
+| path | files | size |
+| --- | --- | --- |
+| `eval/m9a1/` | 12 | 0.18 MB |
+| `eval/m9a2/` | 120 | 6.14 MB |
+| `eval/m9a3/` | 103 | 18.21 MB |
+| `eval/m9a4/` | 49 | 2.46 MB |
+| `eval/m9a5/` | 96 | 44.60 MB |
+| `eval/m9b/` | 90 | 3.47 MB |
+| `eval/m9b2/` | 100 | 5.01 MB |
+| `eval/m9bm/` | 252 | 5.42 MB |
+| `eval/m9c/` | 124 | 6.71 MB |
+| `eval/m9c2/` | 104 | 6.47 MB |
+| `eval/m9end/` | 50 | 0.19 MB |
+| **total** | 1100 | 98.86 MB |
+
+  - Files over 1 MB among them:
+    - `eval/m9a2/diag_rw_N5/sections.jsonl` (1.04 MB)
+    - `eval/m9a2/diag_rwnt_N5/sections.jsonl` (1.03 MB)
+    - `eval/m9a3/inputs/m7-data__final__results.jsonl` (11.04 MB)
+    - `eval/m9a3/inputs/m7-data__specs_full.jsonl` (2.31 MB)
+    - `eval/m9a5/runs/mid_R/expect.jsonl` (1.11 MB)
+    - `eval/m9a5/runs/mid_R/results.jsonl` (1.10 MB)
+    - `eval/m9a5/selection/keys.jsonl` (17.74 MB)
+    - `eval/m9a5/sizes_N5/results.jsonl` (2.56 MB)
+    - `eval/m9a5/sweep/after/results.jsonl` (9.73 MB)
+    - `eval/m9a5/sweep/before/results.jsonl` (9.72 MB)
+    - `eval/m9b/sizes_N5/results.jsonl` (1.29 MB)
+    - `eval/m9b2/expect_R.jsonl` (1.11 MB)
+    - `eval/m9b2/runs/R/results.jsonl` (1.11 MB)
+    - `eval/m9b2/sizes_N5/results.jsonl` (1.30 MB)
+    - `eval/m9bm/runs/lib_R/expect.jsonl` (1.11 MB)
+    - `eval/m9bm/runs/lib_R/results.jsonl` (1.18 MB)
+    - `eval/m9bm/sizes_N5/results.jsonl` (1.00 MB)
+    - `eval/m9c/expect_R.jsonl` (1.11 MB)
+    - `eval/m9c/runs/R/results.jsonl` (1.10 MB)
+    - `eval/m9c/sizes_N5/results.jsonl` (1.62 MB)
+    - `eval/m9c2/expect_R.jsonl` (1.23 MB)
+    - `eval/m9c2/runs/R/results.jsonl` (1.15 MB)
+    - `eval/m9c2/sizes_N5/results.jsonl` (1.96 MB)
+- **The `report.py` files on `main`.** Each was run on a copy of the merged tree (the data absent); none wrote
+  anything, and each exits with code 1. The milestone 9 ones already stopped before writing when their data was
+  missing; their messages now name the tag: `m9a2` and `m9a3` said "on branch m9 (and on milestone 9's data tag)", now
+  "on tag m9-data"; `m9a4`, `m9b`, `m9bm`, `m9a5`, `m9c`, `m9c2`, `m9b2` list the missing files and now add "(the
+  data is on tag m9-data; see eval/README.md)". `Test/m9a1_check.py` fails reading `../m8-data/eval/m8a/rules.jsonl`
+  (`FileNotFoundError`) before it writes. These message edits are on `main` only; the tag keeps the earlier text.
+- `eval/README.md`: the kept files, the milestone 9 fixtures and why, the tag, and the commands that regenerate each
+  report on it. `CLAUDE.md` for `main`: the layout and where the data lives, milestone 9 done and the defaults, the
+  rule that tests set their options explicitly (already there since the defaults stage), the second test machine and
+  its 24 GB ceiling (already there), the harness notes kept; the next step is milestone 10's plan.
+- **The merged tree's `run_all`** (`eval/run_all_m9_merge.log`): exit status 0, started 8 December 2026 20:24, ended
+  9 December 06:23, 598 min, on the merged index tree
+  `bc60bda` before the commit (NOTES.md and the log itself were added after). No test needed a removed file, so no
+  fixture was added beyond those listed above. Its 53 sections, 229 PASS lines and every pass/fail count equal
+  `eval/m9end/run_all_end.log`'s (times aside); no FAIL line.
+
+Regression: `Test/run_all.sh` (milestones 0 to 9b-2 and the defaults stage) exit status 0 on 9 December 2026, 598 min,
+the merge of `m9-data` into `main` (`eval/run_all_m9_merge.log`).
+

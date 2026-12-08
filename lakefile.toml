@@ -7,11 +7,11 @@ name = "SolveBySat"
 
 [[lean_lib]]
 name = "TestUtil"
-roots = ["Test.Util"]
+roots = ["Test.Util", "Test.Pin"]
 
 [[lean_lib]]
 name = "EvalLib"
-roots = ["Test.EvalCommon", "Test.EvalNamed", "Test.M8Rules", "Test.M8Diag"]
+roots = ["Test.EvalCommon", "Test.EvalNamed", "Test.M8Rules", "Test.M8Diag", "Test.MathBench", "Test.MathBench2", "Test.MathBench3", "Test.MathBench4"]
 
 [[lean_lib]]
 name = "LeanTests"
@@ -80,3 +80,27 @@ supportInterpreter = true
 [[lean_exe]]
 name = "m8b_dimacs73"
 root = "Test.M8Dimacs73"
+
+[[lean_exe]]
+name = "test_m9diff"
+root = "Test.M9Diff"
+
+[[lean_exe]]
+name = "test_m9bdiff"
+root = "Test.M9bDiff"
+
+[[lean_exe]]
+name = "test_m9a5diff"
+root = "Test.M9a5Diff"
+
+[[lean_exe]]
+name = "test_m9cdiff"
+root = "Test.M9cDiff"
+
+[[lean_exe]]
+name = "test_m9c2diff"
+root = "Test.M9c2Diff"
+
+[[lean_exe]]
+name = "test_m9b2diff"
+root = "Test.M9b2Diff"

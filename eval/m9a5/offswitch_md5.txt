@@ -1,0 +1,21 @@
+# 9a-5 (M9_PLAN 6.7): md5 of the DIMACS of eval/m9a4/specs_offswitch.jsonl at N = 3 in setting rwtrimcases (R1, R2 on), with SolveBySat/ before any 9a-5 change (as at 871c75b; the binary eval_run_9a5_before)
+136d0d5f2e158704545b5c645e9d61b7  0.cnf
+ad7dde3060c85decd3a7f490d624d9d5  1.cnf
+6d7425b90da199a141c50d5df1023881  2.cnf
+a164e23fba362dbebe5c9298fbf22c88  3.cnf
+1335481baef4525c67de12df1165d824  4.cnf
+0c35bf3a01d0a2c8646290e2b6eab5e9  5.cnf
+53cf6baceb62b096aa90caec438165d7  6.cnf
+a30507e3556d64b3bf85bf5402a6b53a  7.cnf
+124f78e39b00a1dae42ee4e599e2a875  8.cnf
+e6fe8502805bea0b1af883b5199dbc88  9.cnf
+7b637de1986199d8beff3b6c943dc869  10.cnf
+a0fa3851397201a35d80914b4e421c3c  11.cnf
+952628539b62771455831d8061c77657  12.cnf
+e3838952d315a47cd12ee407fcafab67  13.cnf
+0363f2240c89b80b0fab9d61f5e88fd3  14.cnf
+1f7a39528458d8318010aa5ade10819d  15.cnf
+17361b3d2ad2b8b471ef4694daee76e1  16.cnf
+daaf187cac26b3876de99a876ce94b02  17.cnf
+5ef326b16758912c89046704caa03985  18.cnf
+7a8081caca8355018de287d966d87fa3  19.cnf

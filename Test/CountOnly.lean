@@ -9,6 +9,7 @@ family's clause count (same families, same order), and must store no clause.
 import SolveBySat
 import Lean
 import Test.BenchForests
+import Test.Pin
 
 open Lean Meta SolveBySat
 
@@ -20,7 +21,7 @@ def main : IO UInt32 := do
   let env ← importModules #[{ module := `Init }] {}
   let compileLean (name : String) : IO Forest := do
     let ((goal, H), _, _) ← (leanGoal name).toIO { fileName := "<countonly>", fileMap := default } { env }
-    let (C, _, _) ← (compile goal H).toIO { fileName := "<countonly>", fileMap := default } { env }
+    let (C, _, _) ← (compile goal H SolveBySat.Pin.m9Off).toIO { fileName := "<countonly>", fileMap := default } { env }
     pure C.forest
   let mut cases : Array (String × Forest × Nat) := #[]
   for l in [1, 5, 9] do

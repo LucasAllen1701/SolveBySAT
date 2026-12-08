@@ -18,6 +18,7 @@ prototype's rank width.
 import SolveBySat
 import Lean
 import Test.BenchForests
+import Test.Pin
 
 open Lean Meta SolveBySat
 
@@ -42,7 +43,7 @@ def main (args : List String) : IO UInt32 := do
       initSearchPath (← findSysroot)
       let env ← importModules #[{ module := `Init }] {}
       let ((goal, H), _, _) ← (leanGoal what).toIO { fileName := "<bench>", fileMap := default } { env }
-      let (C, _, _) ← (compile goal H).toIO { fileName := "<bench>", fileMap := default } { env }
+      let (C, _, _) ← (compile goal H SolveBySat.Pin.m9Off).toIO { fileName := "<bench>", fileMap := default } { env }
       pure C.forest
   let (E, ms) ← timedEncode P N opts
   IO.FS.writeFile out E.cnf.toDimacs

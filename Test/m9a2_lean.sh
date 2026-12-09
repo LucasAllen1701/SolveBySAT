@@ -13,7 +13,10 @@
 # is a FAIL.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-lake build SolveBySat Test.EvalNamed >/dev/null || exit 1
+# 10b (M10_PLAN 7.2, decision 2): the Lean test files run compiled, as users run the tactic: the package's shared
+# library as a plugin (a bare `lake env lean` runs the tactic interpreted)
+SBS_PLUGIN=--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so
+lake build SolveBySat SolveBySat:shared Test.EvalNamed >/dev/null || exit 1
 files="Test/M2.lean Test/M3.lean Test/M4Lean.lean Test/M5Lean.lean Test/M7Lean.lean Test/M8Probe.lean Test/M8C1Lean.lean Test/M9Lean.lean"
 keep=${M9A2_KEEP:-}
 tmp=$(mktemp -d "$PWD/eval/.m9a2lean.XXXXXX")
@@ -27,7 +30,7 @@ for s in off on liberal; do
   for f in $files; do
     b=$(basename $f)
     log="$tmp/$s.$b.log"
-    if lake env lean ${flags[$s]} -Dsolve_by_sat.checkBounds=true "$f" > "$log" 2>&1; then
+    if lake env lean $SBS_PLUGIN ${flags[$s]} -Dsolve_by_sat.checkBounds=true "$f" > "$log" 2>&1; then
       echo "PASS $s $f"
     else
       if [ "$s" = off ]; then

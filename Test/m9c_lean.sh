@@ -9,7 +9,10 @@
 # Test/M9a5Lean.lean (Test/M9cLean.lean sets `induction` in each call).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-lake build SolveBySat Test.EvalNamed >/dev/null || exit 1
+# 10b (M10_PLAN 7.2, decision 2): the Lean test files run compiled, as users run the tactic: the package's shared
+# library as a plugin (a bare `lake env lean` runs the tactic interpreted)
+SBS_PLUGIN=--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so
+lake build SolveBySat SolveBySat:shared Test.EvalNamed >/dev/null || exit 1
 files="Test/M2.lean Test/M3.lean Test/M4Lean.lean Test/M5Lean.lean Test/M7Lean.lean Test/M8Probe.lean Test/M8C1Lean.lean Test/M9Lean.lean Test/M9a5Lean.lean"
 tmp=$(mktemp -d "$PWD/eval/.m9clean.XXXXXX")
 [ -z "${M9C_KEEP:-}" ] && trap 'rm -rf "$tmp"' EXIT
@@ -19,7 +22,7 @@ for s in off on; do
   for f in $files; do
     b=$(basename $f)
     out="$tmp/$s.$b.out"; : > "$out"
-    lake env lean ${flags[$s]} -Dsolve_by_sat.checkBounds=true -Dsolve_by_sat.outcomeLog="$out" "$f" > "$tmp/$s.$b.log" 2>&1
+    lake env lean $SBS_PLUGIN ${flags[$s]} -Dsolve_by_sat.checkBounds=true -Dsolve_by_sat.outcomeLog="$out" "$f" > "$tmp/$s.$b.log" 2>&1
     if grep -v " mutant " "$out" | grep -qE "decoder failed|solve_by_sat: internal|violates the node bounds"; then
       echo "FAIL $s $f: a decoder, internal or model-check error"
       grep -v " mutant " "$out" | grep -m3 -E "decoder failed|internal|node bounds"; status=1

@@ -12,7 +12,10 @@
 # mutation) is a bug: it fails the script. The logs go to eval/m9end/lean_suite/.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-lake build SolveBySat Test.EvalNamed Test.Pin >/dev/null || exit 1
+# 10b (M10_PLAN 7.2, decision 2): the Lean test files run compiled, as users run the tactic: the package's shared
+# library as a plugin (a bare `lake env lean` runs the tactic interpreted)
+SBS_PLUGIN=--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so
+lake build SolveBySat SolveBySat:shared Test.EvalNamed Test.Pin >/dev/null || exit 1
 files="${M9END_FILES:-Test/M2.lean Test/M3.lean Test/M4Lean.lean Test/M5Lean.lean Test/M7Lean.lean Test/M8Probe.lean Test/M8C1Lean.lean Test/M9Lean.lean Test/M9a5Lean.lean Test/M9cLean.lean Test/M9c2Lean.lean Test/M9b2Lean.lean}"
 out=eval/m9end/lean_suite
 rm -rf "$out"; mkdir -p "$out"
@@ -27,9 +30,9 @@ for s in off defaults; do
     o="$out/$s.$b.out"; : > "$o"
     t0=$(date +%s)
     if [ $s = off ]; then
-      lake env lean $off -Dsolve_by_sat.checkBounds=true -Dsolve_by_sat.outcomeLog="$o" "$f" > "$out/$s.$b.log" 2>&1
+      lake env lean $SBS_PLUGIN $off -Dsolve_by_sat.checkBounds=true -Dsolve_by_sat.outcomeLog="$o" "$f" > "$out/$s.$b.log" 2>&1
     else
-      SOLVE_BY_SAT_NO_PINS=1 lake env lean -Dsolve_by_sat.checkBounds=true -Dsolve_by_sat.outcomeLog="$o" "$f" \
+      SOLVE_BY_SAT_NO_PINS=1 lake env lean $SBS_PLUGIN -Dsolve_by_sat.checkBounds=true -Dsolve_by_sat.outcomeLog="$o" "$f" \
         > "$out/$s.$b.log" 2>&1
     fi
     echo "$s $b $(( $(date +%s) - t0 ))" >> "$out/times.txt"

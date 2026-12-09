@@ -3,7 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
-if ! lake build SolveBySat test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 Test.MathBench4 test_m9cdiff test_m9c2diff test_m9b2diff Test.M10Util >"$log" 2>&1; then
+# 10b (M10_PLAN 7.2, decision 2): the Lean test files run compiled, as users run the tactic: the package's shared
+# library as a plugin (a bare `lake env lean` runs the tactic interpreted)
+SBS_PLUGIN=--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so
+if ! lake build SolveBySat SolveBySat:shared test_m0 test_m1 test_m4 test_m5 bench test_countonly test_m8diag eval_run m8b_dimacs73 Test.EvalNamed test_m9diff test_m9bdiff test_m9a5diff Test.MathBench2 Test.MathBench3 Test.MathBench4 test_m9cdiff test_m9c2diff test_m9b2diff Test.M10Util >"$log" 2>&1; then
   grep -v '^trace' "$log"; rm -f "$log"; exit 1
 fi
 grep -v '^trace' "$log" | tail -1; rm -f "$log"
@@ -14,7 +17,7 @@ for t in test_m0 test_m1 test_m4 test_m5 test_countonly test_m8diag; do
 done
 for f in Test/M2.lean Test/M3.lean Test/M4Lean.lean Test/M5Lean.lean Test/M7Lean.lean Test/M8Probe.lean Test/M8C1Lean.lean Test/M9Lean.lean; do
   echo "== $f"
-  lake env lean "$f" || status=1
+  lake env lean $SBS_PLUGIN "$f" || status=1
 done
 # 8c-1 (M8_PLAN 3.1, 3.4.5, 3.5, 4.4): the differentials with the milestone 8 flags set (the runs above
 # hold the mutation checks), the off-switch, and the Lean suite in three settings with the model check
@@ -84,7 +87,7 @@ echo "== test_m9a5diff"
 echo "== 9a-5 off-switch (rewriteMiddle off)"
 Test/m9a5_offswitch.sh || status=1
 echo "== Test/M9a5Lean.lean"
-lake env lean Test/M9a5Lean.lean || status=1
+lake env lean $SBS_PLUGIN Test/M9a5Lean.lean || status=1
 # 9a-5 (M9_PLAN 6.7, step 4): the driver's 9a-5 stop rules (exit 14) by hand-made cases
 echo "== 9a-5 stop rules"
 python3 Test/eval_driver.py m9a5-selftest | grep -E "^FAIL|^driver 9a-5" || status=1
@@ -96,7 +99,7 @@ Test/m9c_offswitch.sh || status=1
 echo "== test_m9cdiff"
 .lake/build/bin/test_m9cdiff 600 4 || status=1
 echo "== Test/M9cLean.lean"
-lake env lean Test/M9cLean.lean || status=1
+lake env lean $SBS_PLUGIN Test/M9cLean.lean || status=1
 echo "== the Lean suite with induction off and on"
 Test/m9c_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9c stop rules"
@@ -110,9 +113,9 @@ Test/m9c2_offswitch.sh || status=1
 echo "== test_m9c2diff"
 .lake/build/bin/test_m9c2diff 600 4 || status=1
 echo "== Test/M9c2Lean.lean"
-lake env lean Test/M9c2Lean.lean || status=1
+lake env lean $SBS_PLUGIN Test/M9c2Lean.lean || status=1
 echo "== Test/M9c2Fix.lean (M9_PLAN 6.11: case hypotheses preprocessed, instances, the mutation noPreprocess)"
-lake env lean Test/M9c2Fix.lean || status=1
+lake env lean $SBS_PLUGIN Test/M9c2Fix.lean || status=1
 echo "== the Lean suite with inductionProofFields and inductionUsing off and on"
 Test/m9c2_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9c-2 stop rules"
@@ -126,7 +129,7 @@ Test/m9b2_offswitch.sh || status=1
 echo "== test_m9b2diff"
 .lake/build/bin/test_m9b2diff 600 4 || status=1
 echo "== Test/M9b2Lean.lean"
-lake env lean Test/M9b2Lean.lean || status=1
+lake env lean $SBS_PLUGIN Test/M9b2Lean.lean || status=1
 echo "== the Lean suite with byCases and byContra off and on"
 Test/m9b2_lean.sh | grep -E "^FAIL|^PASS|^GAINED|^LOWER|^CHANGED|^Lean suite" || status=1
 echo "== 9b-2 stop rules"
@@ -134,16 +137,16 @@ python3 Test/eval_driver.py m9b2-selftest | grep -E "^FAIL|^driver 9b-2" || stat
 # The defaults stage (M9_PLAN 6.14): the defaults themselves (unpinned): one goal through each option on by
 # default, inductionProofFields following induction, no induction rule on an instance binder, the axioms
 echo "== Test/M9Defaults.lean"
-lake env lean Test/M9Defaults.lean || status=1
+lake env lean $SBS_PLUGIN Test/M9Defaults.lean || status=1
 # Milestone 10, stage 10a (M10_PLAN 2): the Lean tests of the features (N search, feedback, the heartbeat message,
 # solve_by_sat!, classical, "Try this" with the re-elaboration test); the time limit and cancellation with the test
 # solver Test/m10_slow_solver.py (a CNF of more than 1000 clauses gets no answer). Each is capped (a hang fails).
 for f in M10Search M10Feedback M10Heartbeats M10Bang M10Classical M10TryThis; do
   echo "== Test/$f.lean"
-  timeout 3600 lake env lean "Test/$f.lean" || status=1
+  timeout 3600 lake env lean $SBS_PLUGIN "Test/$f.lean" || status=1
 done
 for f in M10Timeout M10Cancel; do
   echo "== Test/$f.lean (test solver)"
-  SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 timeout 1800 lake env lean "Test/$f.lean" || status=1
+  SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 timeout 1800 lake env lean $SBS_PLUGIN "Test/$f.lean" || status=1
 done
 exit $status

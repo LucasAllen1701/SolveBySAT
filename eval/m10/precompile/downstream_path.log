@@ -1,0 +1,120 @@
+# 10a-2 step 6: downstream project, require as path, 2026-12-09 19:47:11
+name = "downstream"
+defaultTargets = ["Downstream"]
+
+[[require]]
+name = "SolveBySat"
+path = "/home/tom/SolveBySAT"
+
+[[lean_lib]]
+name = "Downstream"
+== lake build
+info: downstream: no previous manifest, creating one from scratch
+info: toolchain not updated; already up-to-date
+✖ [43/45] Building Downstream (1.3s)
+trace: .> LEAN_PATH=/home/tom/SolveBySAT/.lake/build/lib/lean:/home/tom/sbs-downstream-path/.lake/build/lib/lean /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean /home/tom/sbs-downstream-path/Downstream.lean -o /home/tom/sbs-downstream-path/.lake/build/lib/lean/Downstream.olean -i /home/tom/sbs-downstream-path/.lake/build/lib/lean/Downstream.ilean -c /home/tom/sbs-downstream-path/.lake/build/ir/Downstream.c --setup /home/tom/sbs-downstream-path/.lake/build/ir/Downstream.setup.json --json
+info: Downstream.lean:14:2: solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 5 clauses
+  N = 1: 83 variables, 274 clauses, 0.01 s, no proof
+  N = 2: 216 variables, 984 clauses, 0.01 s, no proof
+  N = 3: 477 variables, 3.3k clauses, 0.02 s, no proof
+  N = 4: 780 variables, 6.9k clauses, 0.02 s, no proof
+  N = 5: 1.1k variables, 12.1k clauses, 0.03 s, proof with 5 nodes
+  the proof is minimal: no proof with fewer than 5 nodes exists in the class
+  total 0.10 s
+info: Downstream.lean:13:0: solve_by_sat: N = 1: 83 variables, 274 clauses, solving…
+solve_by_sat: N = 2: 216 variables, 984 clauses, solving…
+solve_by_sat: N = 3: 477 variables, 3.3k clauses, solving…
+solve_by_sat: N = 4: 780 variables, 6.9k clauses, solving…
+solve_by_sat: N = 5: 1.1k variables, 12.1k clauses, solving…
+info: Downstream.lean:18:2: solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.02 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.02 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.01 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.06 s
+info: Downstream.lean:17:0: solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+info: Downstream.lean:22:2: solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 7 clauses
+  N = 1: 35 variables, 69 clauses, 0.01 s, no proof
+  N = 2: 92 variables, 537 clauses, 0.02 s, no proof
+  N = 3: 158 variables, 1.4k clauses, 0.02 s, no proof
+  N = 4: 263 variables, 3.3k clauses, 0.02 s, no proof
+  N = 5: 372 variables, 5.7k clauses, 0.02 s, proof with 5 nodes
+  the proof is minimal: no proof with fewer than 5 nodes exists in the class
+  total 0.12 s
+info: Downstream.lean:21:0: solve_by_sat: N = 1: 35 variables, 69 clauses, solving…
+solve_by_sat: N = 2: 92 variables, 537 clauses, solving…
+solve_by_sat: N = 3: 158 variables, 1.4k clauses, solving…
+solve_by_sat: N = 4: 263 variables, 3.3k clauses, solving…
+solve_by_sat: N = 5: 372 variables, 5.7k clauses, solving…
+info: Downstream.lean:24:0: 'qs_chain' does not depend on any axioms
+info: Downstream.lean:25:0: 'qs_imp' does not depend on any axioms
+info: Downstream.lean:26:0: 'qs_cases' does not depend on any axioms
+info: Downstream.lean:29:0: SolveBySat shared libraries mapped: [libSolveBySat_SolveBySat.so]
+error: Downstream.lean:39:2: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: summary (N = 3 given, time limit 60 s):
+  compiled in 0.00 s: 39 goal positions, 69 clauses
+  N = 3: 73.7k variables, 504k clauses, 0.50 s, no proof
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 0.51 s
+info: Downstream.lean:36:0: solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving…
+Some required targets logged failures:
+- Downstream
+error: build failed
+lake build exit 1; 1 s
+== lake build (after the timing example changed to N = 7, 2026-12-09 19:48:26)
+info: Downstream.lean:15:2: solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 5 clauses
+  N = 1: 83 variables, 274 clauses, 0.01 s, no proof
+  N = 2: 216 variables, 984 clauses, 0.01 s, no proof
+  N = 3: 477 variables, 3.3k clauses, 0.01 s, no proof
+  N = 4: 780 variables, 6.9k clauses, 0.02 s, no proof
+  N = 5: 1.1k variables, 12.1k clauses, 0.03 s, proof with 5 nodes
+  the proof is minimal: no proof with fewer than 5 nodes exists in the class
+  total 0.11 s
+info: Downstream.lean:14:0: solve_by_sat: N = 1: 83 variables, 274 clauses, solving…
+solve_by_sat: N = 2: 216 variables, 984 clauses, solving…
+solve_by_sat: N = 3: 477 variables, 3.3k clauses, solving…
+solve_by_sat: N = 4: 780 variables, 6.9k clauses, solving…
+solve_by_sat: N = 5: 1.1k variables, 12.1k clauses, solving…
+info: Downstream.lean:19:2: solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.02 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.02 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.01 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.05 s
+info: Downstream.lean:18:0: solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+info: Downstream.lean:23:2: solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 7 clauses
+  N = 1: 35 variables, 69 clauses, 0.02 s, no proof
+  N = 2: 92 variables, 537 clauses, 0.01 s, no proof
+  N = 3: 158 variables, 1.4k clauses, 0.02 s, no proof
+  N = 4: 263 variables, 3.3k clauses, 0.02 s, no proof
+  N = 5: 372 variables, 5.7k clauses, 0.03 s, proof with 5 nodes
+  the proof is minimal: no proof with fewer than 5 nodes exists in the class
+  total 0.12 s
+info: Downstream.lean:22:0: solve_by_sat: N = 1: 35 variables, 69 clauses, solving…
+solve_by_sat: N = 2: 92 variables, 537 clauses, solving…
+solve_by_sat: N = 3: 158 variables, 1.4k clauses, solving…
+solve_by_sat: N = 4: 263 variables, 3.3k clauses, solving…
+solve_by_sat: N = 5: 372 variables, 5.7k clauses, solving…
+info: Downstream.lean:25:0: 'qs_chain' does not depend on any axioms
+info: Downstream.lean:26:0: 'qs_imp' does not depend on any axioms
+info: Downstream.lean:27:0: 'qs_cases' does not depend on any axioms
+info: Downstream.lean:30:0: SolveBySat shared libraries mapped: [libSolveBySat_SolveBySat.so]
+info: Downstream.lean:41:2: solve_by_sat: summary (N = 7 given, no time limit):
+  compiled in 0.00 s: 39 goal positions, 69 clauses
+  N = 7: 1.3M variables, 10.5M clauses, 14.51 s, proof with 7 nodes
+  N = 7 was given: the proof is not minimised
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 14.52 s
+info: Downstream.lean:40:0: solve_by_sat: N = 7: 1.3M variables, 10.5M clauses, solving…
+Build completed successfully (45 jobs).
+lake build exit 0; 15 s

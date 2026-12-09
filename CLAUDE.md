@@ -137,7 +137,10 @@ lake env lean Test/M9Defaults.lean        # the defaults (M9_PLAN 6.14): one goa
 Test/m9end_lean.sh                        # the defaults: the Lean suite, every option off against the defaults, 200000 heartbeats → eval/m9end/lean_suite/SUMMARY.txt (about 1 h)
 lake env lean Test/M10Search.lean         # 10a: N search (also M10Feedback, M10Heartbeats, M10Bang, M10Classical, M10TryThis; in run_all.sh)
 SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 lake env lean Test/M10Timeout.lean   # 10a: time limit (and M10Cancel; in run_all.sh)
-python3 eval/m10/probe/lsp_probe.py FILE [--edit-after S] [--watch-solvers]   # 10a step 4: what the language server shows while a tactic runs
+python3 eval/m10/probe/lsp_probe.py FILE [--edit-after S] [--watch-solvers] [--serve]   # 10a step 4: what the language server shows (--serve: lake serve)
+lake lean FILE                            # 10a-2: a file with the library compiled (lake env lean is interpreted unless --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so)
+eval/m10/precompile/compiled_pass.sh      # 10a-2: run_all's Lean test files compiled (with --plugin)
+M10_MODE=compiled M10_MEASURE_OUT=F lake lean eval/m10/precompile/Measure.lean; python3 eval/m10/precompile/report.py   # 10a-2: MEASURE.md
 ```
 
 ## Layout and where the data lives
@@ -369,8 +372,17 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     gives a message naming the stage; with `(nodes := N)` it is checked as in milestone 9 (not after the encoding).
     Tests `Test/M10*.lean` (in `run_all.sh`; M10Timeout and M10Cancel with `Test/m10_slow_solver.py`); old test files pin
     the new options (`maxNodes` 10, `timeout` 0, `classical`, `feedback`, `suggest` false). End record
-    `eval/m10/run_all_10a.log` (exit status 0). Open finding for the owner: the tactic runs interpreted (about 60×
-    slower encoding than `precompileModules`), which limits the N search under the default `maxHeartbeats`.
+    `eval/m10/run_all_10a.log` (exit status 0).
+  - **10a-2, precompiling, is done** (NOTES.md, "10a-2: precompiling"; M10_PLAN 7.1), waiting for the owner.
+    `precompileModules = true` for `SolveBySat` (`lakefile.toml`); CNFs unchanged (off-switch scripts byte-identical,
+    96 DIMACS texts the same both ways). **The tactic runs compiled** in the editor (`lake serve`, `lean --server`),
+    `lake build` and `lake lean`, also downstream (`require` by path and by git); **`lake env lean` stays interpreted**
+    unless given `--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so`, so `run_all`'s Lean tests run interpreted.
+    Compiled encodes about 49× faster with about 37× fewer heartbeats (`eval/m10/precompile/MEASURE.md`); the 54
+    re-elaboration goals all finish under the defaults both ways. Open for the owner: (1) the trichotomy goal still runs
+    out of the default `maxHeartbeats` at N = 7 compiled (proposal: with `timeout > 0`, do not add the encoding's
+    heartbeats to the call); (2) proposal to run `run_all`'s Lean tests compiled (`M10Heartbeats`' limits are
+    interpreted counts and fail compiled). `Test/M10Cancel.lean`'s encoding case is now N = 6 with the token at 0.1 s.
   - 10b and 10c are not started.
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.

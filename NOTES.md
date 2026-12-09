@@ -7214,3 +7214,147 @@ its costs.
 
 **Regression:** `Test/run_all.sh` (milestones 0 to 9 and 10a) exit status 0 on 9 December 2026, 211 min, tree `8021159`
 (`eval/m10/run_all_10a.log`).
+
+
+### 10a-2: precompiling (M10_PLAN 7.1; 9 December 2026)
+
+The owner's decision after 10a (amendment 7.1): the library is precompiled. `M10_PLAN.md` was amended as given (md5
+`98d91cb5f57df89eca032d199463c096`, checked; `93bf530`). Evidence and tools are in `eval/m10/precompile/`.
+
+#### Step 1: the lakefile
+
+`lakefile.toml`, the `SolveBySat` library: `precompileModules = true` (Lake 5.0.0, the TOML key of `LeanLibConfig`).
+Nothing else changed. Lake now builds, for each module of the library, its C file, object file and a shared library
+(`.lake/build/lib/lean/SolveBySat_SolveBySat_*.so`), and the library's own `.lake/build/lib/libSolveBySat_SolveBySat.so`
+(5.4 MB). The full build of `run_all.sh`'s targets: 130 jobs (120 before).
+
+#### Step 2: no CNF changed
+
+Every off-switch script passes byte-identical (`eval/m10/precompile/offswitch.log`: 54 of 54 against
+`eval/m8b/dimacs_md5.txt`, three times, and each milestone 9 stage's 20 or 40). These scripts use the compiled harness,
+which precompiling does not touch; the tactic's own CNFs were compared too, interpreted against compiled (step 4): the
+DIMACS text has the same hash on all 96 CNFs encoded both ways.
+
+#### Step 3: where the tactic runs compiled
+
+`eval/m10/precompile/ModeCheck.lean` prints the `SolveBySat` shared libraries mapped in the process
+(`/proc/self/maps`) and runs `a = b ∨ a < b ∨ b < a` with `byCases` at N = 3 (504k clauses), whose encoding takes
+12.7 s interpreted and 0.26 s compiled.
+
+| How the user runs it | Compiled? | Evidence |
+|---|---|---|
+| the editor: `lake serve` | **yes** | the probe (`lsp_probe.py --serve`, new flag): the library mapped, N = 3 in 0.55 s; the live line arrives before the result (`editor.log`) |
+| the editor: `lean --server` under `lake env` | **yes** | the same (its file workers ask Lake for the plugins: `lake setup-file`) |
+| `lake build` of a module that imports the package | **yes** | Lake passes `libSolveBySat_SolveBySat.so` as a plugin in the module's setup file (`Test.M2.setup.json`, `modes.log`); timed in the downstream project (step 6): N = 7, 10.5M clauses, in 15 s |
+| `lake lean FILE` | **yes** | the library mapped, N = 3 in 0.48 s (`modes.log`) |
+| `lake env lean FILE` | **no** | nothing mapped, N = 3 in 12.67 s: `lake env` sets the search paths only; plain `lean` loads no shared library |
+| `lake env lean --plugin=….so FILE` (or `--load-dynlib`) | yes | the library mapped, N = 3 in 0.48 s |
+
+So a user runs the tactic compiled everywhere except under a bare `lake env lean`. **`Test/run_all.sh` runs every Lean
+test that way, so its tests still run interpreted** (step 7).
+
+#### Step 4: the measurement
+
+`eval/m10/precompile/Measure.lean` (`sbs_measure`): 10 goals, 5 from the Lean tests (`M2 le_trans`, `M9 not_le`,
+`M9 rewrite_trans`, `M9Lean`'s `m9b_nested`, the goal of `M10Heartbeats`) and 5 from the benchmarks (one per
+benchmark, two from the first), each with the options it needed and milestone 9's defaults. Each is compiled as the
+call compiles it, then for N = 1 to 10 encoded with its DIMACS text inline as the call does (time; heartbeats in
+thousands, the unit of `maxHeartbeats`; the hash of the text), then solved by CaDiCaL with a 60 s limit. An encoding over
+120 s ends the goal's larger N. Interpreted: `lake env lean`; compiled: `lake lean`; both in a 24 GB slice.
+`eval/m10/precompile/MEASURE.md` (written by `report.py`) has every N.
+
+| goal | proof at N | N = 10 enc. ms interp. / comp. | N = 10 hb interp. / comp. | reach (200000 hb) interp. / comp. | reach (60 s) interp. / comp. |
+|---|---|---|---|---|---|
+| M2 le_trans | 5 | 1809 / 36 | 25128 / 654 | 10 / 10 | 10 / 10 |
+| M9 not_le | 1 | 15163 / 307 | 210617 / 5668 | 6 / 10 | 10 / 10 |
+| M9 rewrite_trans | 4 | 18716 / 384 | 257398 / 6711 | 6 / 10 | 9 / 10 |
+| M9 m9b_nested | 9 | 13159 / 107 | 74175 / 1864 | 9 / 10 | 10 / 10 |
+| M10Heartbeats trichotomy | 7 | — / 14693 | — / 270704 | 2 / 6 | 4 / 7 |
+| bench order_le_or_lt | 5 | 7752 / 156 | 107803 / 2899 | 8 / 10 | 10 / 10 |
+| bench set_nonempty_mono | 4 | 10459 / 215 | 149276 / 3934 | 7 / 10 | 10 / 10 |
+| bench2 gen_shift | 4 | 6949 / 142 | 95263 / 2575 | 8 / 10 | 10 / 10 |
+| bench3 strong_basic | 4 | 4542 / 94 | 64761 / 1673 | 9 / 10 | 10 / 10 |
+| bench4 split_basic | 6 | 1522 / 31 | 21950 / 542 | 10 / 10 | 10 / 10 |
+
+DIMACS text the same interpreted and compiled on all 96 CNFs encoded both ways; per-N tables in `eval/m10/precompile/MEASURE.md`.
+
+The encoding is **about 49 times faster** compiled (the median over the 70 CNFs of more than 10k clauses encoded both
+ways; 43 to 123 times) and uses **about 37 times fewer heartbeats** (the median over all 96; 13 to 40 times: the
+interpreter allocates more). The reach is the largest N the N search gets to from N = 1, when no
+proof stops it first: the call's heartbeats (compile and the encodings of N = 1 to k) within 200000, and its time
+(compile, the encodings and CaDiCaL) within 60 s. The goals' least proofs are at N = 1 to 9.
+
+- **Interpreted**, the default `maxHeartbeats` ends the search at N = 6 to 10 on the other nine goals (N = 6 on
+  three), and at N = 2 on the `byCases` goal; the 60 s limit at N = 9 to 10 on the nine, at N = 4 on the `byCases`
+  goal.
+- **Compiled**, 9 of the 10 goals reach N = 10 within both defaults. The `byCases` goal reaches N = 6 by heartbeats,
+  N = 7 by time.
+- **The real call under every default** (`Defaults.lean`, `defaults.log`), on the `byCases` goal, whose least proof has
+  7 nodes: compiled, it runs out of heartbeats at N = 7 while encoding (N = 1 to 6 answered UNSAT); with
+  `maxHeartbeats 0` the same call finds the minimal proof at N = 7 in 27 s, within the 60 s limit. Interpreted, it runs
+  out of heartbeats at N = 3; with `maxHeartbeats 0` the time limit stops it at N = 5.
+- **10a's 54 re-elaboration goals under the defaults** (`Reelab54.lean`, made from `Test/M10TryThis.lean` by
+  `make_reelab54.py` with the time limit 60 s and Lean's default `maxHeartbeats`): **54 of 54 proved in both modes**,
+  every suggestion closes its goal; 7 s in all compiled (slowest goal 0.28 s), 39 s interpreted (slowest 3.1 s).
+
+#### Step 5: the heartbeats (a finding for the owner)
+
+The N search still cannot reach N = 10 under the default `maxHeartbeats` on every goal: compiled, the `byCases` goal
+stops at N = 7, where its proof is. Its encodings of N = 1 to 7 cost 102 + 879 + 4809 + 14907 + 33276 + 58834 + 96333 =
+209140 thousand heartbeats, over 200000, though they take 11.2 s of the 60 s. The heartbeats grow with the CNF (about 9
+per clause compiled: 270704 thousand for 29.9M clauses at N = 10), so on any goal with large CNFs the heartbeat limit,
+not the time limit, ends the search, and a proof the time limit allows is lost.
+
+**Proposal: bound the encoding by the time limit only, when there is one.** The encoder is pure and terminates; with a
+time limit (the default, 60 s) the call stops waiting for it at the deadline and on cancellation (10a, `encodeTask`), so
+`maxHeartbeats` adds no protection there, only a second, lower bound in different units. Concretely: with `timeout`
+> 0, the encoding's heartbeats would not be added to the call's (`encodeTask` would not call `IO.addHeartbeats`);
+everything else (compiling, decoding, the elaborator's own work) keeps counting. With `timeout = 0`, nothing else bounds
+the encoding, so its heartbeats keep counting, as now. The cost: a heartbeat-limited call is deterministic across
+machines and a time-limited one is not; but the N search under a time limit is already machine-dependent. The other
+choice, keeping the count, would need the documentation (10b) to tell users to raise `maxHeartbeats` for large goals.
+Not changed here: the owner decides.
+
+#### Step 6: a downstream project
+
+Two fresh Lake projects outside the repository (`/home/tom/sbs-downstream-path` and `…-git`, deleted afterwards), each
+with `lean-toolchain` 4.36.0, a library `Downstream` whose root is `eval/m10/precompile/Downstream.lean`, and the
+package required as `path = "/home/tom/SolveBySAT"` or as `git = "https://github.com/LucasAllen1701/SolveBySAT.git"`,
+`rev = "m10"` (at `616bc9a`). `lake build` (logs `downstream_path.log`, `downstream_git.log`):
+
+- **The proofs:** the three quick-start goals of SPEC 2.3 (a chain of lemmas with `Nat.le_trans`, 5 nodes; the
+  implication chain, 3; `A ∨ B → B ∨ A` by case analysis), by the N search with every default; `#print axioms`: none.
+- **Compiled:** `libSolveBySat_SolveBySat.so` is mapped in the build's `lean`, and `a = b ∨ a < b ∨ b < a` with `byCases`
+  at N = 7 (10.5M clauses) is proved in 14.5 s (path) and 14.6 to 17.9 s (git); interpreted, its encoding alone would take
+  several minutes (155 s at N = 6).
+- **Build time** (git, from an empty `.lake`: clone, the library's build with its C compilation, the file): 70 s, of
+  which the N = 7 proof is 15 s; the path dependency reuses the repository's build: 15 s. 45 jobs.
+- **Disk:** the dependency takes 77 MB (`.lake/packages/SolveBySat`): its build 70 MB (49 MB of it `lib`, with the
+  5.4 MB shared library and the per-module ones), the sources 5.6 MB, `.git` 1.7 MB. The project's own build: 64 kB.
+
+(The first version of the file also ran the N = 3 timing call, which has no proof, so `lake build` failed with that
+error by design; it was replaced by the N = 7 call, which proves.)
+
+#### Step 7: the tests
+
+- **`run_all` runs the Lean tests interpreted** (`lake env lean`, step 3), so no heartbeat count in it changed, and
+  nothing in it had to. To see what precompiling changes for the tests, `eval/m10/precompile/compiled_pass.sh` runs every
+  Lean test file `run_all` runs directly, as it runs them, with `--plugin` (the Lean suites with `-D` flags are not
+  repeated): every file passes except two.
+  - **`Test/M10Cancel.lean`, the cancellation during the encoding:** compiled, N = 5's encoding (with `byCases` and
+    `byContra`) ended before the token was set at 1 s, so the solver had started: the case relied on the interpreter's
+    slowness. **Changed:** N = 6 (1.6M clauses; about 1.2 s compiled, a minute interpreted) and the token after 0.1 s;
+    the expectation is the same ("no solver was started"), and it now holds both ways (`compiled_pass_before_cancel_fix.log`
+    has the failure).
+  - **`Test/M10Heartbeats.lean`:** compiled, each limit is reached later: the compile-stage case (300) runs out at N = 2
+    while encoding, the encoding cases (20000) at N = 4 instead of N = 2, the explicit-N compile case answers no proof.
+    **Not changed:** its guards hold where `run_all` runs it (interpreted), and every heartbeat message stays exercised
+    there. A guard that holds in both modes is impossible for the encoding cases: to stop at N = 2, the limit must be
+    between 3076 and 33179 thousand interpreted, and between 192 and 1071 compiled.
+- **Proposal:** run `run_all`'s Lean tests compiled, as users run the tactic (`--plugin` on its `lake env lean` lines and
+  in the Lean suites' scripts), with `M10Heartbeats`' limits lowered to compiled counts and the suites' heartbeat
+  settings rechecked (800000 for 9c-2, 3200000 for 9b-2 were measured interpreted). Not done: it changes how every
+  test runs, which is the owner's decision.
+- **The end record:** `eval/m10/run_all_10a2.log`, exit status 0, 211 min, tree `6065b94` (the lakefile with `precompileModules`, M10Cancel's new case). Against `eval/m10/run_all_10a.log` (`Test/m10_logcmp.py`, plus bare `File.lean:N` positions normalized): 892 lines each, 0 differences. As expected, since `run_all` runs its Lean tests interpreted: no heartbeat count in it changed.
+
+**Regression:** `Test/run_all.sh` (milestones 0 to 9, 10a and 10a-2) exit status 0 on 9 December 2026, 211 min, tree `6065b94` (`eval/m10/run_all_10a2.log`); the Lean test files compiled (`eval/m10/precompile/compiled_pass.sh`): every file passes except `Test/M10Heartbeats.lean`, whose limits are interpreted counts (exit status 1, `eval/m10/precompile/compiled_pass.log`).

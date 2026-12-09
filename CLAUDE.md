@@ -6,7 +6,8 @@ authority for SPEC §5 and §6.1–6.8 where they disagree. `NOTES.md` records e
 deviation from the spec and every decision, milestone by milestone. Read its Milestone 7
 and Milestone 8 sections before touching the evaluation; `EVAL_PLAN.md` and `M8_PLAN.md` are
 those milestones' plans (both closed). `M9_PLAN.md` is milestone 9's (closed by 6.15), and `M9_DESIGN.md` (at the
-root, identical to the claude.ai project's copy; never edit it here) is the design it followed.
+root, identical to the claude.ai project's copy; never edit it here) is the design it followed. **`M10_PLAN.md` is
+milestone 10's (the last)**: at the root, identical to the claude.ai project's copy (md5 `14547d0f…`); never edit it here.
 
 ## Standing rules (from the project owner)
 
@@ -45,7 +46,9 @@ root, identical to the claude.ai project's copy; never edit it here) is the desi
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 9 acceptance (about 10.5 h on the new machine)
+Test/run_all.sh                    # milestones 0 to 10 acceptance (about 3.5 h on the milestone 10 machine)
+setsid nohup Test/m10_runall.sh eval/m10/LOG > /dev/null 2>&1 &   # run_all detached, LOG ends with its exit status
+python3 Test/m10_logcmp.py OLD.log NEW.log   # two run_all logs, times and source positions normalized
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
 lake build eval_corpus eval_run    # milestone 7 executables
 lake build Test.EvalNamed          # loaded at run time by the named harness
@@ -132,6 +135,9 @@ setsid nohup Test/m9b2_end.sh > /dev/null 2>&1 &   # end record eval/m9b2/run_al
 python3 eval/m9b2/report.py               # 9b-2: eval/m9b2/EVAL9B2.md
 lake env lean Test/M9Defaults.lean        # the defaults (M9_PLAN 6.14): one goal per default option, proof fields, instances, axioms (in run_all.sh)
 Test/m9end_lean.sh                        # the defaults: the Lean suite, every option off against the defaults, 200000 heartbeats → eval/m9end/lean_suite/SUMMARY.txt (about 1 h)
+lake env lean Test/M10Search.lean         # 10a: N search (also M10Feedback, M10Heartbeats, M10Bang, M10Classical, M10TryThis; in run_all.sh)
+SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 lake env lean Test/M10Timeout.lean   # 10a: time limit (and M10Cancel; in run_all.sh)
+python3 eval/m10/probe/lsp_probe.py FILE [--edit-after S] [--watch-solvers]   # 10a step 4: what the language server shows while a tactic runs
 ```
 
 ## Layout and where the data lives
@@ -172,41 +178,45 @@ Test/m9end_lean.sh                        # the defaults: the Lean suite, every 
 
 ## Setting up a test machine for a capped evaluation run
 
-Requirements:
+**The milestone 10 machine** (M10_PLAN 1, "The machine"; NOTES.md, "10a: the features", the machine): a third
+computer used only for computation, an Intel Core i5-10400 (6 cores, 12 threads, 2.9 to 4.3 GHz), 31 GiB of memory with
+**no swap**, a 233 GB disk (about 45 GB free at the start of 10a), Arch Linux (kernel 7.3.6). elan in `~/.elan` with
+Lean 4.36.0 and its CaDiCaL 2.1.2 (a system `cadical` 3.1.0 is on `PATH` but is not used: `findSolver` takes the
+toolchain's), `vm.overcommit_memory = 1` in `/etc/sysctl.d/99-overcommit.conf`, the memory controller delegated to the
+user session, git's identity and push access set in the repository. Its rules:
+
+- **The memory cap is 24 GB per run** (one slice, `--cap-mb 24000`), with `MemorySwapMax=0` kept in the driver's slices
+  although the machine has no swap. That leaves about 7 GiB for the system and the programs beside it.
+- **One run at a time** in evaluations, so that solve times are comparable. (`run_all.sh` is not an evaluation, but run
+  nothing heavy beside a record run.)
+- **No DIMACS dumps or other large scratch files**: counts are recorded instead. The tactic's solver input is a
+  temporary file, removed after each solve.
+- **Results are compared only within one machine**: every comparison in 10c runs its own baseline here.
+
+Requirements (any machine):
 - Linux with cgroup v2. A systemd user session must have the memory controller delegated:
   `cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers`
   must list `memory`.
 - `systemd-run --user` and `systemctl --user`, python3, elan. `lean-toolchain` pins
   4.36.0, and its bundled `cadical` (2.1.2) is used.
-- The memory cap is for the whole run (one slice, `--cap-mb`), with `MemorySwapMax=0` so no run swaps:
-  - 2.5 GB up to 9b, and for 9b-m's calibration (M9_PLAN 6.6);
-  - 10 GB for 9b-m's memory reruns and liberal runs, and **10 GB for every later evaluation on the new machine**
-    (M9_PLAN 6.7, decision 2), swap off, one run per shard. The time limits are unchanged (solver 20 s per call,
-    N loop 120 s, watchdog 300 s), and results are compared only within one machine: a stage that compares with an
-    earlier one reruns its baseline here, at the same limits and cap (decision 3).
-  Leave at least 3 GB more for everything else on the machine (1.5 GB on the old one). Since the memory upgrade of
-  6 December 2026 (31 GiB; NOTES.md, "The test machine's memory upgrade") the machine's ceiling is **24 GB** (owner's
-  decision, about 7 GiB left for the system, Firefox and Claude Code); it was 10 GB with 15 GiB. The ceiling is not the
-  cap: 9b-2 stays at 10 GB as pre-registered, and the cap of later stages (milestone 10) is set by an amendment. Set `vm.overcommit_memory = 1` (NOTES.md, "7b: full run on the test
-  machine"): in heuristic mode, forks of `lake` and of the shard are refused with ENOMEM.
+- Set `vm.overcommit_memory = 1` (NOTES.md, "7b: full run on the test machine"): in heuristic mode, forks of `lake` and
+  of the shard are refused with ENOMEM.
 - The milestone 7 machine checks (corpus determinism, the 36 named cases, `eval/test_runs/`'s resume and
   OOM scripts) need the archived data: run them in an `m7-data` worktree. The corpus md5 sums (header line
   excluded): `corpus_A.jsonl` `82c42f9261ad…`, `corpus_B.jsonl` `e74e5dd25bd8…`; `corpus_stats.txt`
   `a332af976598…`. The named cases must equal `eval/fix_check3/named` there in outcome, N and skeleton.
+- The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built (`lake build Test.MathBench Test.EvalNamed`)
+  before `eval_run` runs group B or the named cases.
 
 Machine differences (CPU speed, RAM) change times and possibly which goals hit the cap. Record the
 machine's specs in NOTES.md before a full run.
 
-**The test machines.** Up to 9b: an Intel Core i7-10510U laptop, 7.5 GiB, NVMe (NOTES.md, "7b: full run on the test
-machine"). **From 9b-m on** (M9_PLAN 6.6, decision 3): a second computer used only for computation, an Intel Core
-i7-3930K (6 cores, 12 threads, 3.2 to 3.8 GHz), 15 GiB of memory (31 GiB since 6 December 2026), 2 GiB of swap, Arch Linux, the tree on a rotating
-disk (NOTES.md, "9b-m"). While runs go, only Firefox, htop and Claude Code run beside them. Results from the two
-machines are compared only through 9b-m's calibration, since the solver's time limits depend on the machine. On it:
-elan in `~/.elan` (put `~/.elan/bin` on `PATH`), `vm.overcommit_memory = 1` in `/etc/sysctl.d/99-overcommit.conf`,
-and git's identity set in the repository. The run-time modules `Test.MathBench` and `Test.EvalNamed` must be built
-(`lake build Test.MathBench Test.EvalNamed`) before `eval_run` runs group B or the named cases.
+**Earlier machines** (compared with this one only through a same-machine baseline): up to 9b, an Intel Core i7-10510U
+laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine"); from 9b-m to the end of milestone 9, an
+Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
+NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (8 December 2026)
+## Status (9 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -346,10 +356,22 @@ and git's identity set in the repository. The run-time modules `Test.MathBench` 
     do nothing; `outcomeLog` also logs `# heartbeats K` per call.
   - **The end of milestone 9** (M9_PLAN 6.15): SPEC.md revised in the claude.ai project (md5 `daa6db0f…`) and
     committed on `m9`, the tag `m9-data`, the merge into `main` (`eval/run_all_m9_merge.log`).
-- **Next: milestone 10, the last** (M9_PLAN 6.11, 6.14 decision 4: `solve_by_sat!`, `(classical := true)`, "Try
-  this", the N-search wrapper, the final evaluation, user documentation). It starts from `main` after its plan is
-  written and accepted in the claude.ai project; do not create its branch before. 9d and the lazy option are out of
-  scope (`LATER.md` in the claude.ai project).
+- **Milestone 10 (`M10_PLAN.md`), the last, is in progress** on branch `m10` (from `main` at `52b457d`). 9d and the
+  lazy option are out of scope (`LATER.md` in the claude.ai project).
+  - **10a, the features, is done** (NOTES.md, "10a: the features"; M10_PLAN 2), waiting for the owner. Every call that
+    relied on the default N = 8 is pinned to `(nodes := 8)` (pin check `eval/m10/run_all_pinned.log`: the same results
+    as the merge log). Without `(nodes := N)` the tactic searches N = max(s(root), 1) to `maxNodes`. New options, each in
+    the docstring with its default: `solve_by_sat.maxNodes` / `(maxNodes := k)` (10), `timeout` / `(timeout := s)` (60 s,
+    provisional; 0 none), `classical` / `(classical := true)` (off; turns `byCases` and `byContra` on), `feedback` (on:
+    a line per N in the editor's snapshot or on stderr, and the summary), `suggest` (on: "Try this" with the pinned
+    call and `exact …`). `solve_by_sat!` tries a second phase with `rewriteMiddle`, `induction` and its proof fields.
+    Cancellation through the command's token kills the solver (`runSolverWith` in `Solver.lean`). The heartbeat limit
+    gives a message naming the stage; with `(nodes := N)` it is checked as in milestone 9 (not after the encoding).
+    Tests `Test/M10*.lean` (in `run_all.sh`; M10Timeout and M10Cancel with `Test/m10_slow_solver.py`); old test files pin
+    the new options (`maxNodes` 10, `timeout` 0, `classical`, `feedback`, `suggest` false). End record
+    `eval/m10/run_all_10a.log` (exit status 0). Open finding for the owner: the tactic runs interpreted (about 60×
+    slower encoding than `precompileModules`), which limits the N search under the default `maxHeartbeats`.
+  - 10b and 10c are not started.
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 

@@ -7020,3 +7020,197 @@ The third computer, used only for computation. Recorded on 9 December 2026:
   against 842, **0 normalized differences**, so the same results as the merge log. The positions in
   `Test/M9Lean.lean` did not move (the 12 lines were edited in place). The run took 210 min here against 598 on the
   milestone 9 machine.
+
+#### Step 4: what Lean 4.36 can do while a tactic runs (M10_PLAN 2.3, 2.4)
+
+Evidence: `eval/m10/probe/` (`lsp_probe.py` drives `lake env lean --server` over LSP and timestamps every
+`publishDiagnostics` and, with `--watch-solvers`, the solver processes under the server; `probe_runs.log` holds the four
+runs below; `LiveProbe.lean` is the experiment's tactics, which were built as a temporary library `Scratch`, removed
+since).
+
+1. **Messages while the tactic runs: possible, in the editor.** The sources (`Lean/Elab/Tactic/BuiltinTactic.lean`,
+   `evalSepTactics`; `Lean/Language/Lean.lean`, `doElab`): a tactic's `logInfo` goes to the command's message log,
+   which is reported when the command ends; `Core.logSnapshotTask` tasks are added to the snapshot tree only after the
+   command too (`reportPromise` in `doElab`), so neither helps. But the tactic framework gives each tactic an
+   incremental snapshot: when the tactic is marked `incremental` (`@[tactic …, incremental]`), `evalTactic` leaves
+   `Term.Context.tacSnap?` set, and the tactic may resolve its promise `snap.new` itself. The language server reports
+   every snapshot of the tree as soon as its task resolves. So the tactic resolves its snapshot with a node whose
+   `finished` task holds a chain of `SnapshotTree` promises, and resolves one promise per line, with the line as the
+   node's diagnostics. **Experiment** (`live_probe 5 1500`, five lines 1.5 s apart, then `logInfo`; run 1 of
+   `probe_runs.log`): the client got the lines at 0.66, 2.16, 3.66, 5.16 and 6.67 s, and the final message at 8.16 s.
+   **The tactic itself** (run 3: N search on `a = b ∨ a < b ∨ b < a` with `byCases`, time limit 30 s): the lines
+   "N = 1 …", "N = 2 …", "N = 3 …" arrived at 0.97, 3.26 and 16.02 s, the error with the summary at 30.70 s.
+   - Limits: the lines are snapshot diagnostics, so they stay in the editor after the call (as information messages at
+     the tactic); `#guard_msgs` does not see them (they are not in the message log). Under a tactic that is not
+     incremental (`first`, `<;>`, `try`…) `tacSnap?` is unset, and on the command line `internal.cmdlineSnapshots`
+     makes `snap?` unset: there the lines go to the standard error stream (the fallback of 2.3), which `lake build` and
+     `lake env lean` show as they come. Nothing in 4.36's "progress" notifications (`$/lean/fileProgress`) carries text:
+     it gives ranges only.
+2. **How a tactic learns of cancellation.** The language server sets the command's `IO.CancelToken`
+   (`Core.Context.cancelTk?`) when an edit makes the elaboration stale. `Core.checkInterrupted` (called by `checkSystem`
+   and by `withIncRecDepth`, so by `whnf`, `isDefEq`, `inferType`…) throws the interrupt exception when it is set;
+   `try … catch` and `tryCatchRuntimeEx` in `CoreM` never catch it. `IO.checkCanceled` is for `Task` cancellation
+   (`IO.cancel`), which the elaborator does not use for this. `CancelToken.onSet` registers a callback that runs when the
+   token is set. Pure code (the encoder, `CNF.toDimacs`) checks nothing. **How often:** the token is a plain `Bool`
+   (`isSet` is cheap); the call polls it every 1 to 50 ms while it waits for the solver or for the encoding task, and
+   checks it between N, so it stops within 50 ms plus the time to kill the solver. **Experiment** (run 2, `cancel_probe`
+   in a tactic, an edit at 3 s): `onSet` killed the child at about the time of the edit (the probe's clock and the client's are
+   not the same, so no finer figure is claimed), and the polling saw the token 20 ms after `onSet` ran; the next
+   elaboration started at once.
+3. **How to stop a child process.** `IO.Process.Child.kill` (SIGTERM; with `SpawnArgs.setsid`, the whole process
+   group), `Child.tryWait` (non-blocking), `Child.wait`. CaDiCaL exits on SIGTERM. `runSolverWith` sends SIGTERM, waits
+   up to 1 s, then `kill -KILL`, and reaps the child, so no zombie and no orphan is left. **Experiment** (run 4, the
+   tactic with a solver that waits 30 s, an edit at 3 s): the solver under the server was gone by 3.12 s (polled every
+   0.1 s); the re-elaboration started its own solver, which was gone too once the server was killed at the end.
+
+**Conclusion:** live editor lines are possible in 4.36 and are what 2.3 implements first; the standard error stream is
+the fallback where there is no snapshot.
+
+#### Step 5: the features
+
+They act around the encoder (`SolveBySat/Tactic.lean`, and `SolveBySat/Solver.lean`'s `runSolverWith`); the compiler,
+the forest, the encoder, the CNF and the decoder are unchanged (`git diff 52b457d -- SolveBySat/` touches only
+`Tactic.lean` and `Solver.lean`). `solveCore` (used by `Test/M7Lean.lean`) is kept as it was.
+
+- **The driver.** `runPhase` compiles once, computes s(root) when R1 is on, then for each N: the time and
+  cancellation checks, the encoding, the checks after it (cancellation; in the N search also the heartbeat limit: see
+  "The heartbeat regression" below), a feedback line, `runSolverWith` with the deadline and the token,
+  then the decoding (as milestone 9: the model check, `verbose`, `outcomeLog`). `evalCall` runs one call or the two
+  phases of `solve_by_sat!`, gives the messages and the suggestions. Both tactics are `@[tactic …, incremental]`
+  elaborators over one argument syntax `solveBySatArgs`; the arguments are, in order, `[H] (nodes) (maxNodes)
+  (timeout) (classical)` and milestone 9's.
+- **The new options**, each in the docstring with its default: `maxNodes` (10), `timeout` (60, provisional), `classical`
+  (false), `feedback` (true), `suggest` (true). **Deviation:** `feedback` is not in the plan. It is needed so that the
+  Lean test files written before milestone 10 keep their messages (the summary has times; the lines would go to the
+  standard error stream of every test): they pin it off. It turns off both the lines and the summary.
+- **The pins of the new options:** every Lean test file of milestones 2 to 9 (the 14 with a pin block, and
+  `Test/M9Defaults.lean`, which pins only these) pins `maxNodes` 10, `timeout` 0, `classical` false, `feedback` false,
+  `suggest` false: the behaviour they were written for. `pin_option` now also takes a number (`Test/Pin.lean`).
+- **Testing support:** `lastSolverPid`, `lastSuggestions`, `lastExactInfo` (IO refs the tests read);
+  `Test/M10Util.lean` (`#norm_msgs`: times replaced by `_ s`; `#stderr_msgs`; `snap_lines`: a tactic run with an
+  incremental snapshot as the server gives one; `catchAll`; `phpCNF`; the `#reelab` tally); `Test/m10_slow_solver.py`,
+  a solver for `SOLVE_BY_SAT_SOLVER` that never answers a CNF of more than `SOLVE_BY_SAT_SLOW_ABOVE` clauses and runs
+  CaDiCaL on the others, so that where a time limit stops a call does not depend on the machine's speed.
+
+1. **N search (2.1)**, `Test/M10Search.lean` (14 guards): the least N (3, with N = 1, 2 answered UNSAT); `(nodes := 4)`
+   finds the proof and says it is not minimised; `(nodes := 2)` and `(nodes := 0)` give milestone 9's message;
+   `maxNodes` as argument and option ("no proof with at most 2 nodes exists in the class"); the search starting at
+   s(root) = 5 ("N < 5: no proof (node bounds …)"); s(root) > `maxNodes`: no N tried; without R1 the search starts at 1;
+   s(root) = ∞ (`False`, `∀ P : Prop, P`): the search ends at once, with `verbose`'s early-exit line; `feedback` off gives
+   milestone 9's messages exactly. **The three messages:** "no proof with at most k nodes exists in the class" (k =
+   `maxNodes`); "no proof with at most k nodes; stopped at N = k + 1 after T s" (2.2); "the proof is not certified
+   minimal: a smaller N hit a limit". **Deviation (observation):** the third cannot happen with the plan's time limit:
+   the solver gets all the time left, so a limit at some N ends the call, and no larger N is tried after it. The
+   summary keeps the line for the case, which no test reaches. Note: R1's bound is conservative (8b): for
+   `(h : P) : Q` s(root) is 1, so the search tries every N up to `maxNodes`; only goals no clause can match have
+   s(root) = ∞.
+2. **The time limit (2.2)**, `Test/M10Timeout.lean` (6 guards, with the test solver): stopped at N = 5 after the bounds
+   (`timeout` as option and argument); N = 1 to 3 answered, stopped at N = 4; with `(nodes := 5)` ("stopped at N = 5
+   after T s, before the solver answered"); 0 means none; `solve_by_sat!` gives each phase the full limit; no solver is
+   left after a stop. The messages say how to allow more time.
+   - **The encoding.** With the tactic interpreted (below), the encoder is slow: 12 s for 504k clauses at N = 3 of
+     `a = b ∨ a < b ∨ b < a` with `byCases`, against 1.3 s for CaDiCaL to answer it. Pure code cannot be stopped, so
+     with a time limit, or under the language server, the encoding (and the DIMACS text) runs as a dedicated task that
+     the call stops waiting for at the deadline or on cancellation (`encodeTask`; the task then finishes in the
+     background and its result is dropped). Its heartbeats are added to the call's (`IO.addHeartbeats`; heartbeats
+     are counted per thread), so `maxHeartbeats` still covers it. On the command line with no time limit (every test
+     written before milestone 10, which pins `timeout` 0), the encoding runs inline as in milestone 9. Before this,
+     a 15 s limit stopped the call after 17.15 s; with it, after 15.04 s.
+3. **Feedback (2.3)**, `Test/M10Feedback.lean` (5 guards): the lines on the standard error stream and the summary in the
+   info message; with a snapshot (`snap_lines`), the lines in the snapshot and nothing on the standard error stream; on
+   failure, the summary in the error; `solve_by_sat!`'s phase lines; `feedback` off, nothing. The line per N is
+   "solve_by_sat: N = 4: 1.0k variables, 12.0k clauses, solving…". The summary: the mode and limit, the compile time
+   and forest size, the bounds, each N with its CNF size, time and answer, minimality, "classical: … may depend on
+   `Classical.choice`" when `byCases` or `byContra` is on, and the total.
+4. **Cancellation (2.4)**, `Test/M10Cancel.lean` (3 guards): `runSolverWith` on the pigeonhole CNF PHP(10) (11
+   pigeons, 10 holes, 561 clauses; CaDiCaL takes 36.3 s on this machine) with the token set after 1 s: cancelled,
+   ended within 1 s of the token, the solver's process gone; the tactic with its solver running (the test solver, the
+   token 0.3 s after the solver started): Lean's interrupt within 1 s, the solver gone; the tactic in its encoding (24 s
+   of encoding at N = 5 with `byCases` and `byContra`, the token after 1 s): interrupted within 1 s, no solver started.
+5. **The heartbeat message (2.5)**, `Test/M10Heartbeats.lean` (6 guards): "solve_by_sat: ran out of heartbeats at N = 2,
+   while encoding; the largest CNF so far has 1.8k variables and 5.9k clauses (N = 1)." then the limit, how to raise
+   it, and that a smaller H, a smaller N or fewer options reduce the cost; while compiling ("no CNF was built yet");
+   with a time limit (the encoding task's heartbeats counted); with `(nodes := N)`, the limit reached while compiling,
+   and the milestone 9 answer where the limit is passed only in the encoding (below); `solve_by_sat!` does not try
+   phase 2 after it. The stages are compiling, encoding, solving (reading the model) and decoding; the solver's own time is
+   not heartbeats.
+6. **`solve_by_sat!` (2.6)**, `Test/M10Bang.lean` (8 guards): phase 1 proves; phase 1 finds none and phase 2 does
+   (Bool and Nat induction); its summary names the phase; `(induction := false)` in the call applies to phase 2; neither
+   phase (each one's reason); `(nodes := N)` in both; `solve_by_sat` alone does not do phase 2. A phase that fails by an
+   internal error or the heartbeat limit ends the call (the next phase would share the limit). Options set by
+   `set_option` are not "given in the call": phase 2 turns its three on over them.
+7. **`(classical := true)` (2.7)**, `Test/M10Classical.lean` (7 guards): ¬¬A → A has no proof up to 5 without it, and a
+   proof with it (`#print axioms`: `propext, Classical.choice, Quot.sound`); `p ∨ ¬p`; the option `solve_by_sat.classical`;
+   the call's own `(byCases := false) (byContra := false)` win; the summary's line; in `solve_by_sat!`; the defaults'
+   proof of `P ∧ Q` depends on no axiom.
+8. **"Try this" (2.8)**, `Test/M10TryThis.lean`: the message ("Try these:" with the pinned call and `exact …`, then the
+   summary when `feedback` is on); unused constants left out of the pinned call (checked first); an option the proof
+   used kept (`induction`), one it did not left out (`byContra`); `solve_by_sat!`'s phase 2 gives a `solve_by_sat` call
+   with the options it needed; `suggest` off gives nothing.
+   - **The pinned call:** the constants of H the proof term uses, `(nodes := k)`, and the options that differ from
+     those in scope (what a pasted call gets): the ones the call turned off, and the ones it turned on when the proof
+     uses what they add (a rule clause for the rewriting options, an induction clause, an elimination clause,
+     `Classical.em`, `Classical.byContradiction`; `iffEq` and proof fields are kept when on). When it has fewer
+     constants or options than the call, it is run first, at k, on its own thread (`Core.wrapAsync`, so its heartbeats
+     do not count against the declaration's); if it finds no proof, the call's own constants and options are offered,
+     whose CNF at k is the one solved.
+   - **The exact term:** delaborated in the goal's context; its text, parsed again, must elaborate in the state before
+     the call (`TryThis.isValidTactic`), with the default settings, then `pp.analyze`, then `pp.explicit`, each also
+     under `expose_names`; if none works, it is left out and the reasons are recorded.
+   - **The re-elaboration test** (`#reelab`, M10_PLAN 2.8): **54 goals**: 29 from the Lean tests of milestones 2 to 9
+     (M2 5, M3 5, M5 4, M7 1, M9 7, M9c 2, M9c2 2, M9b2 3) and 25 from the benchmarks (MathBench 8, MathBench2 6,
+     MathBench3 5, MathBench4 6), each with the options its milestone needed, without `(nodes := N)`, at a 20 s limit
+     and `maxHeartbeats` 0. **Proved 54. Pinned calls that close their goal when pasted: 54 of 54. Exact terms offered
+     54, all with the default pretty-printer settings (`pp.mvars false`, as core's `TryThis`), and 54 of 54 close
+     their goal when pasted; none left out.** So no setting other than the default was needed on these goals, and the
+     fallback to the full call was not taken. (The first run had 5 goals not proved: their calls lacked
+     `(inductionProofFields := true)`, which this file's pin sets to false in scope; the calls were corrected.)
+
+**Bugs found on the way.**
+- **Messages lost before an error** (found by the old tests M2, M3 and M5Lean in the pre-check): the first driver caught
+  a phase's error with `try … catch` in `TacticM`, which restores the state and so drops the messages logged before
+  the error (`verbose`'s lines before a no-proof error). The catch is now in `MetaM` (`liftMetaM`), as milestone 9's
+  call was. `Test/M10Search.lean`'s `verbose` guard had been filled from the wrong output; it was filled again.
+- **The heartbeat regression** (found by the first end run, `eval/m10/run_all_10a_first.log`, exit status 0): in the
+  `m9a2` Lean suite's liberal run, two calls of `Test/M9Lean.lean` with `(nodes := 8)` (lines 169 and 175) ran out of
+  heartbeats while encoding, where the pin check answered "no proof with at most 8 nodes". Milestone 9's code used 241013
+  thousand heartbeats on them (over the 200000 limit) but never checked the limit between the pure encoding and the
+  solver; the new driver's `checkSystem` after the encoding did. Fix (`8021159`): with `(nodes := N)` the call checks
+  only cancellation after the encoding and before the decoding, so it answers as in milestone 9; the N search (new)
+  keeps the heartbeat check. `M10Heartbeats`' explicit-N case now states the milestone 9 answer, and a case with
+  `(nodes := 3)` that reaches the limit while compiling keeps the message tested. The end run was then made again.
+
+**Deviation: commits.** The prompt asks for one commit per feature. The eight features share one driver (`runPhase`,
+`evalCall`), written together in one rewrite of the tactic's last section, so they were committed as one commit of the
+code with their test files and the pins of the new options, not eight; each test file is one feature's.
+
+**Finding for the owner: the tactic runs interpreted.** Under `lake env lean` and `lake build` of a file that uses it,
+the tactic's code (from the `SolveBySat` library, which is not precompiled) runs in Lean's interpreter. Measured on the
+N = 3 encoding above: 12.9 s interpreted against 0.2 s with `precompileModules = true` loaded through `lake lean`
+(DIMACS text 1.15 s against 0.09 s): about 60 times. The evaluation harness (`eval_run`) is compiled, so milestone 9's
+evaluation times are not those a user sees. As a consequence, under Lean's default `maxHeartbeats` (200000) the N search
+reaches only about N = 7 on small goals (the encoder's allocations count as heartbeats), and some milestone 9 proofs at
+N = 6 do not finish within the 60 s default. `precompileModules` is not adopted here: it changes no CNF, but it changes
+heartbeat counts (and so possibly the outcome of heartbeat-bound tests), the build, and what a `require` of the package
+compiles. It is for the owner to decide, before 10c measures the tactic "as users will run it" and before 10b documents
+its costs.
+
+**Other observations.**
+- Lean 4.36's parser fails on a structure instance or update with a line break right after a field whose value ends in
+  a name ending in `?` (`b? := none,` then a new line, or `findIdx? …` before a line break): "unexpected identifier;
+  expected '}'". The code keeps such fields at the end of a line's structure, or on one line.
+- `#guard_msgs`'s report in 4.36 is a diff (`-`/`+` lines).
+
+#### Step 6: the end record
+
+- **Off-switches:** every off-switch script in `run_all.sh` passes byte-identical (54 of 54 DIMACS files against
+  `eval/m8b/dimacs_md5.txt`, and 20 or 40 of 20 or 40 against each milestone 9 stage's code). No CNF changed.
+- **The end record:** `Test/run_all.sh` with the new tests (`Test/m10_runall.sh`, log `eval/m10/run_all_10a.log`):
+  **exit status 0**, started 15:07:15, ended 18:39:03, 211 min, tree `8021159`; no FAIL line. Compared with the pin
+  check (`eval/m10/run_all_pinned.log`) by `Test/m10_logcmp.py`, with bare positions (`M2.lean:118`, the Lean suites'
+  classification lines) also normalized: nothing removed or changed, 50 lines added (the eight M10 sections, at the
+  end); the positions in the files with the new pin block moved by +7 lines. The M10 sections' feedback lines
+  ("N = 1: … solving…") are the standard error stream of the tests' calls with `feedback` on.
+
+**Regression:** `Test/run_all.sh` (milestones 0 to 9 and 10a) exit status 0 on 9 December 2026, 211 min, tree `8021159`
+(`eval/m10/run_all_10a.log`).

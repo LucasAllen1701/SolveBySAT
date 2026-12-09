@@ -7361,6 +7361,30 @@ error by design; it was replaced by the N = 7 call, which proves.)
 
 ### 10b: the user guide (M10_PLAN 3, amendment 7.2; 10 December 2026)
 
+The two changes of amendment 7.2 (the owner's decisions on 10a-2's open points), then the guide.
+
+#### Step 2: the heartbeats (7.2, decision 1)
+
+- **The change** (`SolveBySat/Tactic.lean`, `encodeTask`): the encoding runs on its own thread, whose heartbeats were
+  added to the calling thread's (`IO.addHeartbeats`). Now they are added only when the call has no time limit
+  (`timeout = 0`); with one, the time limit and cancellation bound the encoding (pure and terminating). Nothing else
+  counts differently: compiling, reading the model and decoding are on the calling thread, and `checkLimits` still runs
+  after the encoding and after the solver in the N search.
+- **The tests** (`Test/M10Heartbeats.lean`, compiled counts, windows found by probes on the trichotomy goal
+  `a = b ∨ a < b ∨ b < a` with `[Nat.lt_or_lt_of_ne]`, `byCases`, `timeout = 0`: compiling runs out below about 75
+  thousand, N = 1's encoding between 75 and 200, N = 2's between 200 and 1100):
+  - compiling at 40; encoding at N = 2 at 500, with the pinned `timeout 0` and with an explicit `(timeout := 0)`;
+    `solve_by_sat!` at 500 (encoding, N = 2); `(nodes := 3)` at 40 (compiling) and at 500 (no proof, as in milestone 9:
+    with `(nodes := N)` the limit is not checked after the encoding);
+  - solving: `(timeout := 300)` at 500 runs out at N = 7 "while solving" (reading the 1.3M-variable model counts);
+  - decoding: `(nodes := 7) (timeout := 300)` at 5000 runs out "while decoding";
+  - under every default (set explicitly in the case: `maxHeartbeats` 200000, `timeout` 60, `maxNodes` 10, `feedback`
+    and `suggest` on, `classical` off): the goal is proved at N = 7, minimal, with the summary of N = 1 to 7 and "Try these" (the pinned call and
+    the `exact` term); about 27 s.
+- **Deviation:** 10a's case "with a time limit, the encoding's heartbeats are added" (it ran out while encoding with
+  `(timeout := 300)`) tested the behaviour decision 1 removes; it now expects the new behaviour (the same call runs out
+  while solving at N = 7). Its twin without a time limit keeps the old expectation. No test was dropped.
+
 #### Step 3: the tests run compiled (7.2, decision 2)
 
 - `Test/run_all.sh` and every Lean suite script (`m8c1_lean.sh`, `m9a1_lean.sh`, `m9a2_lean.sh`, `m9a4_lean.sh`,
@@ -7389,3 +7413,54 @@ error by design; it was replaced by the N = 7 call, which proves.)
 
   The Lean part runs about 11 times faster; what is left is the test executables (`test_m1` and `test_m5` with their
   three settings take 58 min).
+
+#### Step 4: the user guide
+
+- **`README.md`**, the sections of M10_PLAN 3 with 7.2's additions: what it is and is not (pointing to SPEC.md for the
+  design); Installation (Lean 4.36.0, the `require` in `lakefile.toml` and `lakefile.lean`, the dependency's first
+  build about a minute and 77 MB, **run it compiled**: the editor, `lake build`, `lake lean`; a bare `lake env lean`
+  is interpreted, about 50 times slower; `SOLVE_BY_SAT_SOLVER`); Quick start (an example first, with its output); How
+  a call runs (N search, **the time limit and the heartbeat limit, and which bounds what**, feedback, "Try this",
+  cancellation, speed); The options (a table with defaults and costs); `solve_by_sat!` and classical proofs (with
+  `#print axioms`); What it can prove (examples per option); What it cannot prove (a table); Tips; Troubleshooting (one
+  entry per message the user can see). Plain words, examples before explanations.
+- **Sources of the numbers:** the options' costs (clause ratios at N = 5: `rewrite` about 4.5, `rewriteMiddle` 3.9,
+  `rewriteLiberal` 6.6, `cases` 1.07 and 1.6 on goals with ∨/∃ hypotheses, `induction` 1.9, `inductionUsing` 1.02,
+  proof fields 1.01, `byCases` with `byContra` 3.5, from 148 thousand to 4.4 million clauses on the compounding goal),
+  the defaults' measurement (0 lost, 4 gained, work up to 12.6 times), 9 lemmas at N = 12 is 4.2 million clauses and the
+  estimated 13 % above 2.5 GB: SPEC 7.6 and M9_PLAN 6.15's measurement; the speeds (about half a second per million
+  clauses to build, 10 million clauses built and solved in about 15 s, 50 times slower interpreted), the 77 MB and the
+  minute: 10a-2's `eval/m10/precompile/MEASURE.md` and NOTES "10a-2", **all compiled**, and the guide says so (and names
+  the machine). Every output shown is the output of the block above it, compiled.
+- **The guide is tested.** `Test/Readme.lean` holds every ```` ```lean ```` block of the README (14, including the two
+  indented ones in Tips), verbatim and in order, each after a `-- README.md:<line>` comment. A block marked
+  `<!-- readme: output -->` or `<!-- readme: fails -->` in the README is followed there by a ```` ```text ```` block, and in
+  `Test/Readme.lean` it is preceded by `#guard_msgs in #norm_msgs in` with exactly that message (times as `_ s`): 5 blocks
+  (the quick start's output, two `#print axioms`, and the two failures, `2 + 2 = 4` with its whole summary and the
+  rejected constant `Nat`). `Test/readme_check.py` checks all this (a changed block, a changed message, a reordering, a
+  dropped mark and a guarded unmarked block each make it fail; tried on mutated copies), and `run_all.sh` runs it and
+  then `Test/Readme.lean` compiled (its output, every call's feedback and suggestions under the defaults, is shown only
+  on a failure; a changed guarded message makes the file fail, tried).
+- **Deviations:**
+  - `Test/Readme.lean` pins every option to its default except `inductionProofFields`: its default is "unset, follows
+    `induction`", which `pin_option` cannot express, and the guide's `Fin n` example relies on it. The file therefore
+    depends on that one default, which `Test/M9Defaults.lean` also tests.
+  - The two `theorem` blocks (`not_not_elim`, `or_swap`) are compiled but not guarded: a theorem's messages come through
+    an asynchronous snapshot, which `#norm_msgs` cannot normalize, and their feedback arrives as an extra message. The
+    guide gives their suggestions in prose (taken from the compiled output) and guards the `#print axioms` that follow.
+  - `rev = "main"` in the installation: the milestone 10 features reach `main` only at the merge (10e).
+- **The docstrings** of `solve_by_sat` and `solve_by_sat!` agree with the guide: a paragraph on the two limits and one on
+  running compiled (pointing to README.md); `timeout`'s row no longer says "provisional, set after the limits study"
+  (the guide gives 60 s as the default; 10c's limits study may still change it, and both would then change);
+  `rewriteSymbols`' row says what the symbols are. `solve_by_sat!`'s already agreed.
+
+#### Step 5: the end record
+
+`eval/m10/run_all_10b.log`: exit status 0, 87 min (5260 s), tree `6f033a6` (marked dirty: only this section and
+CLAUDE.md were being edited, neither of which `run_all` reads). Against the compiled check (`run_all_10b_compiled.log`,
+`Test/m10_logcmp.py`): 895 lines against 892, the only differences the three new lines of the README check; against
+10a-2's interpreted record, as in step 3, none beyond times.
+
+**Regression:** `Test/run_all.sh` (milestones 0 to 9, 10a, 10a-2 and 10b; its Lean tests compiled) exit status 0 on
+10 December 2026, 87 min, tree `6f033a6` (`eval/m10/run_all_10b.log`), with the same results as 10a-2's interpreted
+record (`eval/m10/run_all_10a2.log`) and the README check.

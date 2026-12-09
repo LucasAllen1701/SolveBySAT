@@ -46,7 +46,7 @@ milestone 10's (the last)**: at the root, identical to the claude.ai project's c
 
 ```sh
 lake build                         # library
-Test/run_all.sh                    # milestones 0 to 10 acceptance (about 3.5 h on the milestone 10 machine)
+Test/run_all.sh                    # milestones 0 to 10 acceptance, its Lean tests compiled (about 1.5 h on the milestone 10 machine)
 setsid nohup Test/m10_runall.sh eval/m10/LOG > /dev/null 2>&1 &   # run_all detached, LOG ends with its exit status
 python3 Test/m10_logcmp.py OLD.log NEW.log   # two run_all logs, times and source positions normalized
 Test/refinements.sh                # each SPEC 6.10 refinement alone (long)
@@ -141,7 +141,14 @@ python3 eval/m10/probe/lsp_probe.py FILE [--edit-after S] [--watch-solvers] [--s
 lake lean FILE                            # 10a-2: a file with the library compiled (lake env lean is interpreted unless --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so)
 eval/m10/precompile/compiled_pass.sh      # 10a-2: run_all's Lean test files compiled (with --plugin)
 M10_MODE=compiled M10_MEASURE_OUT=F lake lean eval/m10/precompile/Measure.lean; python3 eval/m10/precompile/report.py   # 10a-2: MEASURE.md
+lake build SolveBySat SolveBySat:shared  # 10b: the library and its shared library (lake build SolveBySat alone does not relink the .so)
+python3 Test/readme_check.py; lake lean Test/Readme.lean   # 10b: README.md's Lean blocks, verbatim and in order, and their messages (in run_all.sh)
 ```
+
+Since 10b (M10_PLAN 7.2, decision 2) `run_all.sh` and the Lean suites' scripts run every Lean test file compiled, as
+`lake env lean $SBS_PLUGIN FILE` with `SBS_PLUGIN=--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so`; run a test file
+by hand the same way, or with `lake lean FILE` (the `lake env lean FILE` lines above are interpreted, about 50 times
+slower, and heartbeat limits written for compiled counts fail there).
 
 ## Layout and where the data lives
 
@@ -219,7 +226,7 @@ laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine")
 Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
 NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (9 December 2026)
+## Status (10 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -383,7 +390,16 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     out of the default `maxHeartbeats` at N = 7 compiled (proposal: with `timeout > 0`, do not add the encoding's
     heartbeats to the call); (2) proposal to run `run_all`'s Lean tests compiled (`M10Heartbeats`' limits are
     interpreted counts and fail compiled). `Test/M10Cancel.lean`'s encoding case is now N = 6 with the token at 0.1 s.
-  - 10b and 10c are not started.
+    Both proposals were accepted as M10_PLAN amendment 7.2.
+  - **10b, the user guide, is done** (NOTES.md, "10b: the user guide"; M10_PLAN 3 and 7.2), waiting for the owner.
+    7.2's two changes: with `timeout > 0` the encoding's heartbeats are not added to the call (with `timeout = 0` they
+    are), so the trichotomy goal is proved at N = 7 under every default; `run_all` runs its Lean tests compiled (87 min
+    against 211), `M10Heartbeats` in compiled counts with every stage's message, the suites' heartbeat settings kept.
+    **`README.md`** is the user's guide (SPEC.md stays the design); `Test/Readme.lean` compiles its every Lean block
+    (the marked ones guarded by the messages it shows) and `Test/readme_check.py` checks they appear verbatim and in
+    order (both in `run_all.sh`): **change the README and `Test/Readme.lean` together.** End record
+    `eval/m10/run_all_10b.log`.
+  - 10c is not started.
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 

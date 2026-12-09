@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: planned (9 December 2026).** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a is complete (amendment 7.1). 10a-2, precompiling the library, is next (7.1), then 10b to 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -210,4 +210,58 @@ Run 5 runs of each part, then project the whole stage. If the projection exceeds
 
 ## 7. Amendments
 
-None yet.
+### 7.1 After 10a: the tactic is precompiled (9 December 2026)
+
+**10a record.** NOTES.md ("10a: the features") has the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given;
+- `SolveBySat/` changes only in `Tactic.lean` and `Solver.lean`;
+- the off-switches are byte-identical;
+- `run_all` exited with status 0 (211 min, tree `8021159`).
+
+What it found:
+
+- **The pins.** 12 calls in `Test/M9Lean.lean` relied on N = 8. Once they were pinned, `run_all` gave milestone 9's results, with 0 normalised differences.
+- **Live feedback works in the editor.** An incremental tactic can resolve its snapshot one line at a time, and the language server shows each line as it comes. On the command line, and under combinators that are not incremental, the lines go to the standard error stream. The summary is always given.
+- **Cancellation.**
+  - `CancelToken.onSet` kills the solver (SIGTERM, then SIGKILL after 1 s, with the child reaped), and the call polls the token every 1 to 50 ms.
+  - The encoding runs as a task that the call stops waiting for, at the deadline or on cancellation. Its heartbeats are added to the call's.
+- **"Try this."** On 54 goals, the pinned calls and the exact terms re-elaborate 54 of 54, all with the default pretty-printer settings.
+- **Deviations, accepted:**
+  - the existing checkout was used in place of a fresh clone;
+  - the eight features share one driver, so they were committed as one commit;
+  - a new option, `feedback` (default true), which the tests written before milestone 10 pin off;
+  - the message "not certified minimal" cannot occur under the plan's time limit, so it is kept but untested.
+- **Two bugs, found by the old tests and fixed:**
+  - messages logged before an error were lost, because the error was caught in `TacticM`;
+  - a heartbeat check after encoding changed two answers with an explicit `(nodes := N)`. It is now made only in the N search.
+- **The finding: the tactic runs interpreted.** In a user's file, the `SolveBySat` library is not precompiled, so the encoder runs in Lean's interpreter, about 60 times slower than compiled (12.9 s against 0.2 s for one encoding). The evaluation harness is compiled, so the evaluations of milestones 7 to 9 did not see this. Under the default `maxHeartbeats`, the N search then reaches only about N = 7, and some milestone 9 proofs at N = 6 do not finish within 60 s.
+
+**Decision** (the owner, 9 December 2026): **the library is precompiled** (`precompileModules`). The alternatives were:
+
+- an encoder outside Lean's process, which has more parts for users to build and keep in step;
+- documenting the slowness.
+
+The out-of-process encoder is kept as the fallback if precompiling does not work for a package used as a dependency.
+
+**10a-2, precompiling.**
+
+1. **Build.** Turn on `precompileModules` for the `SolveBySat` library, in the lakefile's own syntax for the installed Lake. Build everything.
+2. **No CNF changes.** The off-switch scripts give byte-identical CNFs.
+3. **Where the tactic runs compiled.** Check each way a user runs it, and record how each was confirmed (timing, or the shared library being loaded):
+   - the editor (`lake serve`, through 10a's LSP probe);
+   - `lake build` of a file that imports the package;
+   - `lake env lean` on a file.
+4. **The measurement,** interpreted against compiled, on a fixed set of 10 goals from the benchmarks and the Lean tests: the encoding time and the heartbeats at each N from 1 to 10. Also record:
+   - how far the N search reaches under Lean's default `maxHeartbeats` and the 60 s limit;
+   - how many of 10a's 54 re-elaboration goals finish under those defaults.
+5. **Heartbeats.** If the N search still cannot reach N = 10 on these goals under the default `maxHeartbeats`, report it with the numbers, and propose how the tactic should treat the encoder's heartbeats. Two possibilities: keep counting them, or bound the encoding by the time limit only. This is not a stop; the owner decides.
+6. **A downstream project.** Make a fresh Lake project outside the repository, with `require` on the package, as a local path and as the git branch `m10`. Build it, and run the quick-start goals of the README's plan (three goals from 2.3 of SPEC) in a file. Confirm:
+   - the proofs;
+   - that the tactic runs compiled there;
+   - the build time and the disk space the dependency takes.
+
+   **If the precompiled library cannot be loaded downstream, stop and report.** The fallback is then the owner's decision.
+7. **Tests.**
+   - The full `run_all`, with its exit status.
+   - Tests whose outcome depends on heartbeat counts are recorded where their counts change. A test that checks a heartbeat message keeps exercising it, for example with a lower `maxHeartbeats` in that test. Its expectation is changed only with the reason, never weakened.

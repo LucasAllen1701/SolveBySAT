@@ -4,6 +4,8 @@ defaultTargets = ["SolveBySat"]
 
 [[lean_lib]]
 name = "SolveBySat"
+# M10_PLAN 7.1 (10a-2): the tactic runs compiled, not in the interpreter, wherever the library is loaded
+precompileModules = true
 
 [[lean_lib]]
 name = "TestUtil"

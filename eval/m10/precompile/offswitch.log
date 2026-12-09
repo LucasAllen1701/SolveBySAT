@@ -1,0 +1,24 @@
+== Test/m8c1_offswitch.sh
+PASS off-switch: 54 of 54 DIMACS files byte-identical to eval/m8b/dimacs_md5.txt
+exit 0
+== Test/m9a4_offswitch.sh
+PASS off-switch (rewriteTrim off): 20 of 20 DIMACS files byte-identical to 9a-3's code
+exit 0
+== Test/m9b_offswitch.sh
+PASS off-switch (cases off, rewrite and rewriteTrim on): 20 of 20 DIMACS files byte-identical to 9a-4's code
+exit 0
+== Test/m9a5_offswitch.sh
+PASS off-switch (rewriteMiddle off, cases, rewrite and rewriteTrim on): 20 of 20 DIMACS files byte-identical to the code before 9a-5
+exit 0
+== Test/m9c_offswitch.sh
+PASS off-switch: 54 of 54 DIMACS files byte-identical to eval/m8b/dimacs_md5.txt
+PASS off-switch (induction off; iffEq, rewrite, rewriteTrim and cases on): 20 of 20 DIMACS files byte-identical to 9b's code
+exit 0
+== Test/m9c2_offswitch.sh
+PASS off-switch: 54 of 54 DIMACS files byte-identical to eval/m8b/dimacs_md5.txt
+PASS off-switch (inductionUsing empty, inductionProofFields off; iffEq, rewrite, rewriteTrim, cases and induction on): 20 of 20 DIMACS files byte-identical to 9c's code
+exit 0
+== Test/m9b2_offswitch.sh
+PASS off-switch: 54 of 54 DIMACS files byte-identical to eval/m8b/dimacs_md5.txt
+PASS off-switch (byCases, byContra off; every earlier milestone 9 option on): 40 of 40 DIMACS files byte-identical to the code before 9b-2
+exit 0

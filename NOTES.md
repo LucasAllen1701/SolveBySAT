@@ -7358,3 +7358,34 @@ error by design; it was replaced by the N = 7 call, which proves.)
 - **The end record:** `eval/m10/run_all_10a2.log`, exit status 0, 211 min, tree `6065b94` (the lakefile with `precompileModules`, M10Cancel's new case). Against `eval/m10/run_all_10a.log` (`Test/m10_logcmp.py`, plus bare `File.lean:N` positions normalized): 892 lines each, 0 differences. As expected, since `run_all` runs its Lean tests interpreted: no heartbeat count in it changed.
 
 **Regression:** `Test/run_all.sh` (milestones 0 to 9, 10a and 10a-2) exit status 0 on 9 December 2026, 211 min, tree `6065b94` (`eval/m10/run_all_10a2.log`); the Lean test files compiled (`eval/m10/precompile/compiled_pass.sh`): every file passes except `Test/M10Heartbeats.lean`, whose limits are interpreted counts (exit status 1, `eval/m10/precompile/compiled_pass.log`).
+
+### 10b: the user guide (M10_PLAN 3, amendment 7.2; 10 December 2026)
+
+#### Step 3: the tests run compiled (7.2, decision 2)
+
+- `Test/run_all.sh` and every Lean suite script (`m8c1_lean.sh`, `m9a1_lean.sh`, `m9a2_lean.sh`, `m9a4_lean.sh`,
+  `m9b_lean.sh`, `m9c_lean.sh`, `m9c2_lean.sh`, `m9b2_lean.sh`, and also `m9end_lean.sh` and `m9c2_fixchecks.sh`, which
+  `run_all` does not run) build `SolveBySat SolveBySat:shared` and run each Lean file with
+  `lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so` (`SBS_PLUGIN`). `lake build SolveBySat` alone
+  does not rebuild the shared library, so the target is named.
+- `Test/M10Heartbeats.lean`'s limits are compiled counts (step 2).
+- **The suites' heartbeat settings are kept:** 800000 (9c-2) and 3200000 (9b-2) were measured interpreted; compiled counts
+  are about 37 times lower (`eval/m10/precompile/MEASURE.md`), so both still cover their calls, and the compiled run gives
+  the same per-call results as the interpreted one (below), which a call running out would change.
+- **The check:** `eval/m10/run_all_10b_compiled.log`, exit status 0, 87 min, tree `4b4bd21`. Against
+  `eval/m10/run_all_10a2.log` (`Test/m10_logcmp.py`, bare positions normalized): 892 lines each, **0 differences**. The
+  raw diff has 19 changed lines: 18 times (ms or s, within 3 %) and the name of `m9a2_lean.sh`'s temporary log directory.
+  No difference from heartbeats: the guards of `M10Heartbeats` print nothing when they hold, and no Lean suite result
+  changed.
+- **Time, compiled against interpreted** (section times from a watcher on the log, 5 s resolution,
+  `eval/m10/run_all_10b_compiled.sections`; the interpreted run had no watcher, so its split assumes the non-Lean
+  sections took the same time, which the executables' own times confirm to within 2 %):
+
+  | | interpreted (10a-2) | compiled (10b) |
+  |---|---|---|
+  | whole `run_all` | 211 min (12689 s) | 87 min (5266 s) |
+  | executables, off-switches, stop checks, builds | about 76 min | 76 min (4569 s) |
+  | Lean test files and the Lean suites | about 135 min | 12 min (700 s) |
+
+  The Lean part runs about 11 times faster; what is left is the test executables (`test_m1` and `test_m5` with their
+  three settings take 58 min).

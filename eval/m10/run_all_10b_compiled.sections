@@ -1,0 +1,62 @@
+1796846686 == test_m0
+1796846686 == test_m1
+1796847211 == test_m4
+1796847211 == test_m5
+1796847927 == test_countonly
+1796847952 == test_m8diag
+1796847957 == Test/M2.lean
+1796847957 == Test/M3.lean
+1796847962 == Test/M4Lean.lean
+1796847962 == Test/M5Lean.lean
+1796847962 == Test/M7Lean.lean
+1796847962 == Test/M8Probe.lean
+1796847967 == Test/M8C1Lean.lean
+1796847967 == Test/M9Lean.lean
+1796847967 == test_m1, test_m5: m8off
+1796848592 == test_m1, test_m5: r1
+1796849132 == test_m1, test_m5: r1r2
+1796849673 == exactness comparison
+1796849673 == off-switch (milestone 8 flags and milestone 9 options off)
+1796849688 == Lean suite, three settings
+1796849728 == Lean suite, iffEq off and on
+1796849753 == test_m9diff
+1796849848 == Lean suite, rewrite off, on, and selection dropped
+1796849958 == 9a-3 stop rules
+1796849963 == 9a-4 off-switch (rewriteTrim off)
+1796849973 == Lean suite, rewriteTrim off and on
+1796850043 == 9a-4 stop rule
+1796850048 == 9b off-switch (cases off)
+1796850058 == test_m9bdiff
+1796850218 == Lean suite, cases off and on
+1796850243 == 9b stop rules
+1796850248 == 9b-m stop rules
+1796850248 == test_m9a5diff
+1796850383 == 9a-5 off-switch (rewriteMiddle off)
+1796850393 == Test/M9a5Lean.lean
+1796850398 == 9a-5 stop rules
+1796850398 == 9c off-switch (induction off)
+1796850423 == test_m9cdiff
+1796850633 == Test/M9cLean.lean
+1796850643 == the Lean suite with induction off and on
+1796850683 == 9c stop rules
+1796850683 == 9c-2 off-switch (inductionUsing empty, inductionProofFields off)
+1796850713 == test_m9c2diff
+1796850908 == Test/M9c2Lean.lean
+1796850913 == Test/M9c2Fix.lean (M9_PLAN 6.11: case hypotheses preprocessed, instances, the mutation noPreprocess)
+1796850913 == the Lean suite with inductionProofFields and inductionUsing off and on
+1796850998 == 9c-2 stop rules
+1796850998 == 9b-2 off-switch (byCases, byContra off)
+1796851098 == test_m9b2diff
+1796851354 == Test/M9b2Lean.lean
+1796851359 == the Lean suite with byCases and byContra off and on
+1796851534 == 9b-2 stop rules
+1796851534 == Test/M9Defaults.lean
+1796851534 == Test/M10Search.lean
+1796851534 == Test/M10Feedback.lean
+1796851534 == Test/M10Heartbeats.lean
+1796851609 == Test/M10Bang.lean
+1796851609 == Test/M10Classical.lean
+1796851609 == Test/M10TryThis.lean
+1796851619 == Test/M10Timeout.lean (test solver)
+1796851624 == Test/M10Cancel.lean (test solver)
+1796851629 END

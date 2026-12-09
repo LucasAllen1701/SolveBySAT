@@ -1,0 +1,236 @@
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M2.lean
+solve_by_sat: N = 5, 1131 variables, 12093 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: N = 3, 177 variables, 877 clauses; proof with 3 nodes: fun A#0 B#1 C#2 a3@g0 a4@g0 a5@g0 => a4@g0(a3@g0(a5@g0))
+solve_by_sat: N = 2, 108 variables, 359 clauses; proof with 2 nodes: fun P#0 Q#1 a#2 h hp => h(hp)
+solve_by_sat: N = 1, 21 variables, 65 clauses; proof with 1 nodes: fun n#0 => Nat.le_refl
+Test/M2.lean:60:0: warning: declaration uses `sorry`
+solve_by_sat: N = 2, 87 variables, 209 clauses; proof with 2 nodes: fun Q#0 P0#1 k#2 h q => h(q)
+solve_by_sat: N = 1, 5 variables, 10 clauses; proof with 1 nodes: True.intro
+exit 0; 1 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M3.lean
+solve_by_sat: N = 3, 132 variables, 529 clauses; proof with 3 nodes: fun A#0 B#1 ha hb => And.intro(ha, hb)
+solve_by_sat: N = 2, 68 variables, 250 clauses; proof with 2 nodes: fun A#0 B#1 hb => Or.inr(hb)
+solve_by_sat: N = 2, 261 variables, 589 clauses; proof with 2 nodes: fun a#0 b#1 h => Exists.intro(h)
+solve_by_sat: N = 1, 26 variables, 63 clauses; proof with 1 nodes: fun A#0 B#1 h h.left h.right => h.right
+Test/M3.lean:60:0: warning: declaration uses `sorry`
+solve_by_sat: N = 1, 28 variables, 62 clauses; proof with 1 nodes: fun A#0 B#1 h => h
+solve_by_sat: N = 1, 29 variables, 63 clauses; proof with 1 nodes: fun A#0 B#1 h h.left h.right => h
+solve_by_sat: N = 1, 102 variables, 191 clauses; proof with 1 nodes: fun P#0 h => h
+solve_by_sat: N = 2, 70 variables, 285 clauses; proof with 2 nodes: fun A#0 B#1 h h.mp h.mpr ha => h.mp(ha)
+solve_by_sat: hypothesis bad is introduced but gives no clause:
+solve_by_sat: the clause variable f#1 is applied to arguments in f 0: not first order
+solve_by_sat: N = 1, 14 variables, 33 clauses; proof with 1 nodes: fun A#0 ha => ha
+Test/M3.lean:154:20: warning: Variable name `bad` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _bad
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 2, 249 variables, 617 clauses; proof with 2 nodes: fun R#0 y#1 r => Exists.intro(r)
+solve_by_sat: N = 3, 674 variables, 2782 clauses; proof with 3 nodes: fun g#0 k#1 Q#2 R#3 P0#4 h q r => h(q, r)
+theorem A4a : ∀ (g : Nat → Int) (k : Nat) (Q R : Int → Prop) (P0 : Prop),
+  (∀ (y : Int) (u : Nat), Q y → R (g u) → P0) → (∀ (y' : Int), Q y') → (∀ (t : Int), R t) → P0 :=
+fun g k Q R P0 h q r => h (g k) k (q (g k)) (r (g k))
+solve_by_sat: N = 4, 681 variables, 2697 clauses; proof with 4 nodes: fun R0#0 Q#1 T#2 hp h q t => And.intro(h(q), t)
+theorem A4b : ∀ (R0 : Prop) (Q T : { x // x = 3 } → Prop) (hp : 3 = 3),
+  (∀ (s : { x // x = 3 }), Q s → R0) → (∀ (s : { x // x = 3 }), Q s) → (∀ (s : { x // x = 3 }), T s) → R0 ∧ T ⟨3, hp⟩ :=
+fun R0 Q T hp h q t => ⟨h ⟨3, hp⟩ (q ⟨3, hp⟩), t ⟨3, hp⟩⟩
+exit 0; 1 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M4Lean.lean
+solve_by_sat: N = 1, 60 variables, 190 clauses; proof with 1 nodes: fun n#0 => Eq.refl
+Test/M4Lean.lean:73:0: warning: declaration uses `sorry`
+Test/M4Lean.lean:77:0: warning: declaration uses `sorry`
+solve_by_sat: N = 2, 261 variables, 707 clauses; proof with 2 nodes: fun y#0 => Exists.intro(Eq.refl)
+solve_by_sat: N = 1, 101 variables, 327 clauses; proof with 1 nodes: fun T#0 P0#1 t#2 Q#3 h => h
+Test/M4Lean.lean:97:43: warning: Variable name `Q` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _Q
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M4Lean.lean:97:76: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+expected error: solve_by_sat: documented limitation (NOTES.md, milestone 4): the model grounds y#2 at node 0 to a candidate whose type, or the variable's type, is unknown to the encoder, so no typing clause applied to the pair; Lean rejects it: ill-typed grounding of y#2 at node 0: the model gives Q✝ : Nat →
+Test/M4Lean.lean:125:0: warning: declaration uses `sorry`
+solve_by_sat: N = 5, 1131 variables, 12093 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: N = 5, 1131 variables, 12093 clauses; proof with 5 nodes: fun x#0 y#1 z#2 w#3 h1 h2 h3 => Nat.le_trans(Nat.le_trans(h1, h2), h3)
+solve_by_sat: N = 1, 46 variables, 147 clauses; proof with 1 nodes: fun n#0 => Eq.refl
+solve_by_sat: N = 1, 60 variables, 190 clauses; proof with 1 nodes: fun n#0 => Eq.refl
+exit 0; 0 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M5Lean.lean
+solve_by_sat: N = 3, 176 variables, 730 clauses; proof with 3 nodes: Exists.intro(Nat.le_refl, n:=Nat.zero)
+solve_by_sat: N = 3, 123 variables, 362 clauses; proof with 3 nodes: Exists.intro(True.intro, n:=Nat.zero)
+Test/M5Lean.lean:64:12: warning: Variable name `n` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _n
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 3, 661 variables, 2373 clauses; proof with 3 nodes: fun Q#0 q => Exists.intro(q(m:=Nat.zero))
+solve_by_sat: N = 4, 361 variables, 1319 clauses; proof with 4 nodes: Exists.intro(True.intro, i:=Int.ofNat(a:=Nat.zero))
+Test/M5Lean.lean:94:15: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 2, 104 variables, 371 clauses; proof with 2 nodes: Exists.intro(Eq.refl)
+solve_by_sat: N = 4, 475 variables, 1769 clauses; proof with 4 nodes: fun f#0 => Exists.intro(True.intro, i:=f(a:=Nat.zero))
+Test/M5Lean.lean:158:15: warning: Variable name `f` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _f
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M5Lean.lean:158:32: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 6, 1802 variables, 9182 clauses; proof with 6 nodes: fun f#0 => And.intro(fun g#2 => True.intro, Exists.intro(True.intro, i:=f(a:=Nat.zero)))
+Test/M5Lean.lean:178:29: warning: Variable name `g` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _g
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Test/M5Lean.lean:178:54: warning: Variable name `i` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _i
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+solve_by_sat: N = 1, 1176 variables, 4307 clauses; proof with 1 nodes: fun f#0 => maxL
+exit 0; 1 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M7Lean.lean
+exit 0; 3 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M8Probe.lean
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]
+rejected by the compiler: [_probe.Iff.subst.«0»: solve_by_sat: the head of x0@g3 b has the clause variable b#4 as its head symbol,
+ _probe.Iff.subst.«1»: solve_by_sat: the head of x0@g3 a has the clause variable a#2 as its head symbol]
+exit 0; 1 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M8C1Lean.lean
+exit 0; 1 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M9Lean.lean
+Test/M9Lean.lean:816:55: warning: Variable name `k` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _k
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+exit 0; 3 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M9a5Lean.lean
+exit 0; 5 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M9cLean.lean
+exit 0; 10 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M9c2Lean.lean
+exit 0; 3 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M9c2Fix.lean
+exit 0; 3 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M9b2Lean.lean
+exit 0; 2 s
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M9Defaults.lean
+exit 0; 1 s
+== timeout 3600 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10Search.lean
+solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+solve_by_sat: N = 4: 278 variables, 1.6k clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 5: 661 variables, 4.2k clauses, solving…
+solve_by_sat: every proof has at least 5 nodes, more than maxNodes = 4 (node bounds)
+solve_by_sat: N = 1: 89 variables, 686 clauses, solving…
+solve_by_sat: N = 2: 284 variables, 2.7k clauses, solving…
+solve_by_sat: N = 3: 570 variables, 6.3k clauses, solving…
+solve_by_sat: N = 4: 1.0k variables, 12.0k clauses, solving…
+solve_by_sat: N = 5: 1.4k variables, 19.2k clauses, solving…
+solve_by_sat: no proof tree exists at any N (node bounds)
+solve_by_sat: no proof tree exists at any N (node bounds)
+exit 0; 1 s
+== timeout 3600 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10Feedback.lean
+exit 0; 0 s
+== timeout 3600 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10Heartbeats.lean
+Test/M10Heartbeats.lean:44:2: error: solve_by_sat: ran out of heartbeats at N = 2, while encoding; the largest CNF so far has 1.8k variables and 5.9k clauses (N = 1).
+The limit is maxHeartbeats = 300 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+Test/M10Heartbeats.lean:41:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- error: solve_by_sat: ran out of heartbeats while compiling; no CNF was built yet.
++ error: solve_by_sat: ran out of heartbeats at N = 2, while encoding; the largest CNF so far has 1.8k variables and 5.9k clauses (N = 1).
+  The limit is maxHeartbeats = 300 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+Test/M10Heartbeats.lean:55:2: error: solve_by_sat: ran out of heartbeats at N = 4, while encoding; the largest CNF so far has 73.7k variables and 504k clauses (N = 3).
+The limit is maxHeartbeats = 20000 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+Test/M10Heartbeats.lean:52:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- error: solve_by_sat: ran out of heartbeats at N = 2, while encoding; the largest CNF so far has 1.8k variables and 5.9k clauses (N = 1).
++ error: solve_by_sat: ran out of heartbeats at N = 4, while encoding; the largest CNF so far has 73.7k variables and 504k clauses (N = 3).
+  The limit is maxHeartbeats = 20000 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+Test/M10Heartbeats.lean:65:2: error: solve_by_sat: ran out of heartbeats at N = 4, while encoding; the largest CNF so far has 73.7k variables and 504k clauses (N = 3).
+The limit is maxHeartbeats = 20000 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+Test/M10Heartbeats.lean:62:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- error: solve_by_sat: ran out of heartbeats at N = 2, while encoding; the largest CNF so far has 1.8k variables and 5.9k clauses (N = 1).
++ error: solve_by_sat: ran out of heartbeats at N = 4, while encoding; the largest CNF so far has 73.7k variables and 504k clauses (N = 3).
+  The limit is maxHeartbeats = 20000 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+Test/M10Heartbeats.lean:83:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M10Heartbeats.lean:80:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- error: solve_by_sat: ran out of heartbeats while compiling; no CNF was built yet.
+- The limit is maxHeartbeats = 300 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
++ error: solve_by_sat: no proof with at most 3 nodes exists in the class
+Test/M10Heartbeats.lean:94:2: error: solve_by_sat: ran out of heartbeats at N = 4, while encoding; the largest CNF so far has 73.7k variables and 504k clauses (N = 3).
+The limit is maxHeartbeats = 20000 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+Test/M10Heartbeats.lean:91:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- error: solve_by_sat: ran out of heartbeats at N = 2, while encoding; the largest CNF so far has 1.8k variables and 5.9k clauses (N = 1).
++ error: solve_by_sat: ran out of heartbeats at N = 4, while encoding; the largest CNF so far has 73.7k variables and 504k clauses (N = 3).
+  The limit is maxHeartbeats = 20000 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+exit 1; 6 s
+== timeout 3600 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10Bang.lean
+solve_by_sat!: phase 1 (the call as given)
+solve_by_sat: N = 1: 28 variables, 98 clauses, solving…
+solve_by_sat: N = 2: 65 variables, 261 clauses, solving…
+solve_by_sat: N = 3: 120 variables, 554 clauses, solving…
+solve_by_sat: N = 4: 178 variables, 923 clauses, solving…
+solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat: N = 1: 32 variables, 101 clauses, solving…
+solve_by_sat: N = 2: 76 variables, 333 clauses, solving…
+solve_by_sat: N = 3: 140 variables, 795 clauses, solving…
+exit 0; 1 s
+== timeout 3600 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10Classical.lean
+solve_by_sat: N = 1: 245 variables, 582 clauses, solving…
+exit 0; 1 s
+== timeout 3600 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10TryThis.lean
+solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+exit 0; 7 s
+== env SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 timeout 1800 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10Timeout.lean
+solve_by_sat: N = 5: 661 variables, 4.2k clauses, solving…
+solve_by_sat: N = 5: 661 variables, 4.2k clauses, solving…
+solve_by_sat: N = 1: 40 variables, 62 clauses, solving…
+solve_by_sat: N = 2: 127 variables, 443 clauses, solving…
+solve_by_sat: N = 3: 228 variables, 1.2k clauses, solving…
+solve_by_sat: N = 5: 661 variables, 4.2k clauses, solving…
+solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+solve_by_sat!: phase 1 (the call as given)
+solve_by_sat: N = 5: 661 variables, 4.2k clauses, solving…
+solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat: N = 5: 661 variables, 4.2k clauses, solving…
+exit 0; 10 s
+== env SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 timeout 1800 lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so Test/M10Cancel.lean
+exit 0; 2 s
+compiled pass: exit status 1

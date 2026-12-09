@@ -107,10 +107,12 @@ def cancelled (ty : Lean.Term) (tac : TSyntax `tactic) (afterSolver : Bool) (del
     true 300
   logInfo m!"solver running: {s}"
 
--- 3: with byCases and byContra, N = 5 takes the encoder far more than 1 s (24 s on the test machine)
+-- 3: with byCases and byContra, N = 6 (1.6M clauses) takes the encoder far more than the 0.1 s before the token, compiled
+-- (about 1.2 s, the library precompiled since 10a-2) and interpreted (about a minute). (10a had N = 5 and the token after
+-- 1 s, which held only interpreted: compiled, N = 5 is encoded in about 0.5 s; NOTES.md, "10a-2: precompiling".)
 /-- info: encoding: interrupted within 1 s of the token; no solver was started -/
 #guard_msgs in
 #eval show Term.TermElabM Unit from do
   let s ← cancelled (← `(∀ (p q r : Prop), p ∧ (q ∨ r) → (p ∧ q) ∨ (p ∧ r)))
-    (← `(tactic| solve_by_sat [] (nodes := 5) (byCases := true) (byContra := true))) false 1000
+    (← `(tactic| solve_by_sat [] (nodes := 6) (byCases := true) (byContra := true))) false 100
   logInfo m!"encoding: {s}"

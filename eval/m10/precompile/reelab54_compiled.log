@@ -1,0 +1,59 @@
+# lake lean eval/m10/precompile/Reelab54.lean (compiled), 2026-12-09 19:43:29
+M2 le_trans [107 ms]: pinned `solve_by_sat [Nat.le_trans] (nodes := 5)` ok; exact (default) ok
+M2 imp_chain [44 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+M2 forall_inst [29 ms]: pinned `solve_by_sat [] (nodes := 2)` ok; exact (default) ok
+M2 le_refl [16 ms]: pinned `solve_by_sat [Nat.le_refl] (nodes := 1)` ok; exact (default) ok
+M2 unused_var [16 ms]: pinned `solve_by_sat [] (nodes := 2)` ok; exact (default) ok
+M3 and_intro [17 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+M3 or_inr [16 ms]: pinned `solve_by_sat [] (nodes := 2)` ok; exact (default) ok
+M3 exists_intro [17 ms]: pinned `solve_by_sat [] (nodes := 2)` ok; exact (default) ok
+M3 and_right [17 ms]: pinned `solve_by_sat [] (nodes := 1)` ok; exact (default) ok
+M3 imp_and [21 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+M5 D1 [31 ms]: pinned `solve_by_sat [Nat.le_refl, Nat.zero] (nodes := 3)` ok; exact (default) ok
+M5 D3 [34 ms]: pinned `solve_by_sat [Nat.zero] (nodes := 3)` ok; exact (default) ok
+M5 D4 [45 ms]: pinned `solve_by_sat [Int.ofNat, Nat.zero] (nodes := 4)` ok; exact (default) ok
+M5 D7 [18 ms]: pinned `solve_by_sat [Eq.refl] (nodes := 2)` ok; exact (default) ok
+M7 R3b [18 ms]: pinned `solve_by_sat [Eq.refl] (nodes := 1)` ok; exact (default) ok
+M9 not_le [19 ms]: pinned `solve_by_sat [Nat.not_le] (nodes := 1)` ok; exact (default) ok
+M9 local_iff [17 ms]: pinned `solve_by_sat [] (nodes := 1)` ok; exact (default) ok
+M9 nested_iff [18 ms]: pinned `solve_by_sat [] (nodes := 1)` ok; exact (default) ok
+M9 forall_iff [19 ms]: pinned `solve_by_sat [] (nodes := 1)` ok; exact (default) ok
+M9 rewrite_add_zero [42 ms]: pinned `solve_by_sat [Nat.add_zero] (nodes := 2)` ok; exact (default) ok
+M9 rewrite_trans [238 ms]: pinned `solve_by_sat [] (nodes := 4)` ok; exact (default) ok
+M9 rewrite_subst [58 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+M9c nat_ind [78 ms]: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok
+M9c list_ind [78 ms]: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok
+M9c2 fin_mk [51 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok
+M9c2 subtype_mk [65 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok
+M9b2 dne [60 ms]: pinned `solve_by_sat [] (nodes := 4) (byContra := true)` ok; exact (default) ok
+M9b2 contrapos [78 ms]: pinned `solve_by_sat [] (nodes := 5) (byContra := true)` ok; exact (default) ok
+M9b2 order [78 ms]: pinned `solve_by_sat [Nat.lt_of_not_le] (nodes := 5) (byContra := true)` ok; exact (default) ok
+bench logic_or_comm [89 ms]: pinned `solve_by_sat [] (nodes := 5)` ok; exact (default) ok
+bench logic_disj_syllogism [84 ms]: pinned `solve_by_sat [] (nodes := 5)` ok; exact (default) ok
+bench logic_ex_falso [44 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+bench logic_contrapositive [31 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+bench order_le_or_lt [195 ms]: pinned `solve_by_sat [Nat.lt_or_ge] (nodes := 5)` ok; exact (default) ok
+bench order_le_of_eq_of_le [56 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+bench set_subset_trans [63 ms]: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok
+bench set_nonempty_mono [160 ms]: pinned `solve_by_sat [] (nodes := 4)` ok; exact (default) ok
+bench2 cases_bool [45 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true)` ok; exact (default) ok
+bench2 cases_option [78 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true)` ok; exact (default) ok
+bench2 gen_shift [142 ms]: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok
+bench2 list_ind [282 ms]: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok
+bench2 mynat_ind [77 ms]: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok
+bench2 pt_cases [33 ms]: pinned `solve_by_sat [] (nodes := 2) (induction := true)` ok; exact (default) ok
+bench3 strong_basic [107 ms]: pinned `solve_by_sat [] (nodes := 4) (induction := true) (inductionUsing := [Nat.strongRecOn])` ok; exact (default) ok
+bench3 bag_of_list [91 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionUsing := [MathBench3.Bag.inductionOn])` ok; exact (default) ok
+bench3 fin_mk [52 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok
+bench3 subtype_mk [65 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok
+bench3 vector_size [54 ms]: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok
+bench4 contra_dne [60 ms]: pinned `solve_by_sat [] (nodes := 4) (byContra := true)` ok; exact (default) ok
+bench4 contra_contrapos [88 ms]: pinned `solve_by_sat [] (nodes := 5) (byContra := true)` ok; exact (default) ok
+bench4 contra_le_of_not_lt [96 ms]: pinned `solve_by_sat [Nat.lt_of_not_le] (nodes := 5) (byContra := true)` ok; exact (default) ok
+bench4 contra_irrefl [128 ms]: pinned `solve_by_sat [Nat.lt_irrefl] (nodes := 5) (byContra := true)` ok; exact (default) ok
+bench4 split_basic [188 ms]: pinned `solve_by_sat [] (nodes := 6) (byCases := true)` ok; exact (default) ok
+bench4 split_em [19 ms]: pinned `solve_by_sat [] (nodes := 1) (byCases := true)` ok; exact (default) ok
+goals 54, proved 54; pinned calls that close their goal: 54 of 54; exact terms offered 54, of which close their goal: 54; left out: 0
+pretty-printer settings of the exact terms offered: default 54
+left out:
+exit 0; 7 s

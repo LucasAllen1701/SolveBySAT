@@ -64,13 +64,21 @@ set_option maxHeartbeats 20000 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
   solve_by_sat [Nat.lt_or_lt_of_ne] (timeout := 300) (byCases := true)
 
--- with `(nodes := N)`
-/--
-error: solve_by_sat: ran out of heartbeats at N = 3, while encoding; no CNF was built yet.
-The limit is maxHeartbeats = 20000 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
--/
+-- with `(nodes := N)` the call keeps milestone 9's behaviour: the limit is not checked between the (pure) encoding and
+-- the solver, so the same call answers as it did before milestone 10 (NOTES.md, 10a, the heartbeat regression)
+/-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
+example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
+  solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 3) (byCases := true)
+
+-- with `(nodes := N)`, the limit reached in the compiler still gives the message
+/--
+error: solve_by_sat: ran out of heartbeats while compiling; no CNF was built yet.
+The limit is maxHeartbeats = 300 (thousands); raise it with `set_option maxHeartbeats <n> in` before the declaration (0: no limit). A smaller H, a smaller N (`(nodes := N)` or `(maxNodes := k)`), or fewer options reduce the cost.
+-/
+#guard_msgs in
+set_option maxHeartbeats 300 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
   solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 3) (byCases := true)
 

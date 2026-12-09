@@ -704,6 +704,10 @@ def encodeTask (P : Forest) (N : Nat) (enc : EncodeOptions) (deadline? : Option 
   IO.addHeartbeats hb
   return .ok (E, d)
 
+/-- Between the steps of a call: cancellation, and in the N search (`search`) the heartbeat limit too. -/
+def checkLimits (search : Bool) : MetaM Unit :=
+  if search then Core.checkSystem "solve_by_sat" else Core.checkInterrupted
+
 /-- Compile `goal` with `H` and solve at `N` (given), or at each N of the search. `t0` is the start of the call
 (`IO.monoMsNow`), from which the time limit counts. Errors of the compiler propagate; the heartbeat limit gives the
 message of M10_PLAN 2.5. -/
@@ -771,7 +775,10 @@ where
             return ← finish steps (.timeLimit (N - 1) N)
         else pure (encode C.forest N enc, none)
       let (v, c) := (E.cnf.nVars, E.cnf.clauses.size)
-      Core.checkSystem "solve_by_sat"
+      -- the heartbeat limit is checked here only in the N search: with `(nodes := N)` the call keeps milestone 9's
+      -- behaviour, where nothing checked it between the (pure) encoding and the solver (NOTES.md, 10a, the heartbeat
+      -- regression), so that an N = N call gives the same answer as before
+      checkLimits search
       doing.modify fun s => { s with what := "solving", largest? := match s.largest? with
         | some (_, _, c') => if c > c' then some (N, v, c) else s.largest?
         | none => some (N, v, c) }
@@ -792,7 +799,7 @@ where
       | .unsat =>
         steps := steps.push { N, vars := v, clauses := c, ms := (← IO.monoMsNow) - ts, answer := .noProof }
       | .sat model =>
-        Core.checkSystem "solve_by_sat"
+        checkLimits search
         doing.modify fun s => { s with what := "decoding" }
         let t ← decode C E model
         if solve_by_sat.checkBounds.get opts then checkModelBounds C E N model

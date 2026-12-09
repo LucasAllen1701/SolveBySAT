@@ -6973,3 +6973,50 @@ Regression: `Test/run_all.sh` (milestones 0 to 9b-2 and the defaults stage) exit
 Regression: `Test/run_all.sh` (milestones 0 to 9b-2 and the defaults stage) exit status 0 on 9 December 2026, 598 min,
 the merge of `m9-data` into `main` (`eval/run_all_m9_merge.log`).
 
+
+
+## Milestone 10 (`M10_PLAN.md`)
+
+Milestone 10 is the last (M10_PLAN 1). It runs on branch `m10`, made from `origin/main` at `52b457d` on 9 December 2026;
+`M10_PLAN.md` (md5 `14547d0f745a3e001c4952e116279097`, checked) is at the root, committed as given.
+
+### 10a: the features (M10_PLAN 2; 9 December 2026)
+
+#### The machine (M10_PLAN 1)
+
+The third computer, used only for computation. Recorded on 9 December 2026:
+
+- `lscpu`: Intel Core i5-10400 @ 2.90 GHz (family 6, model 165, stepping 3, microcode 0xe0), 1 socket, 6 cores, 12
+  threads, 800 MHz to 4.3 GHz; L1d 192 KiB, L1i 192 KiB, L2 1.5 MiB (6 instances), L3 12 MiB; AVX2.
+- `free -h`: 31 GiB total, 28 GiB available at the start; **swap 0 B** (no swap device).
+- `lsblk`: one disk `sda`, 232.9 GB, one partition mounted at `/` (229 GB, 45 GB free at the start of 10a, 80 % used).
+- Kernel `Linux 7.3.6-arch1-2 #1 SMP PREEMPT_DYNAMIC` (Arch Linux), systemd 262, Python 3.14.10.
+- Lean `4.36.0` (commit `611c117bfaf7`, Release), elan 4.2.4; the toolchain's CaDiCaL **2.1.2** (the one `findSolver`
+  uses). A system `cadical` 3.1.0 is on `PATH` (`/usr/bin/cadical`): it is not used, since `findSolver` takes the
+  toolchain's before `PATH`.
+- The user session has the memory controller delegated (`cpu memory pids`). `vm.overcommit_memory` was 0: it is now 1,
+  in `/etc/sysctl.d/99-overcommit.conf` (applied with `sysctl -p`). The driver's slices keep `MemorySwapMax=0`.
+- The repository: the checkout already on this machine (branch `eval-m7`, three untracked milestone 7 logs) was used
+  in place of a fresh clone: `git fetch`, then `m10` from `origin/main`. **Deviation (step 1):** the plan says clone; the
+  existing checkout is the same repository with the same remote, and nothing in it was changed. `M10_PLAN.md` was in
+  `~/Downloads`, not at the root of the working tree: it was copied to the root and its md5 checked before the commit.
+  Pushing works from this machine with the credentials already set up.
+- The full build (`lake build` of every target of `run_all.sh`, the libraries and `Test.MathBench`): 135 jobs, about
+  8 minutes.
+
+#### Step 3: the pins (M10_PLAN 2.1, "Pinning first")
+
+- **What relied on N = 8:** every call of `solve_by_sat` without `(nodes := N)` in the tests, scripts and harness. The
+  search (`solve_by_sat\s*\[` over `Test/`, `eval/`, `SolveBySat/`, `reference/`, in `.lean`, `.sh` and `.py`, plus every
+  `evalTactic` and `solveCore` caller) found **12 calls, all in `Test/M9Lean.lean`** (lines 118, 158, 164, 170, 176,
+  182, 188, 438, 444, 450, 456, 462: the iffEq and rewrite guards of 9a-1 and 9a-2). Each now gives `(nodes := 8)`
+  (`f9a9aa1`). Nothing else relied on the default: the harness (`eval_run`) has its own N loop; `solve_by_sat_probe`
+  (`Test/M8Rules.lean`) and `Test/M7Lean.lean`'s `solveCore` calls give N; the Python drivers do not call the tactic;
+  the other matches are messages or documentation.
+- **The check:** `run_all.sh` on `f9a9aa1` (the pins, nothing else changed), detached by `Test/m10_runall.sh`, log
+  `eval/m10/run_all_pinned.log`; compared with `eval/run_all_m9_merge.log` by `Test/m10_logcmp.py`, which normalizes
+  times, source positions, temporary paths and the build's job count, as the defaults stage did.
+  **Result: exit status 0** (started 07:59:41, ended 11:29:56, 210 min; tree `f9a9aa1`); no FAIL line; 842 lines
+  against 842, **0 normalized differences**, so the same results as the merge log. The positions in
+  `Test/M9Lean.lean` did not move (the 12 lines were edited in place). The run took 210 min here against 598 on the
+  milestone 9 machine.

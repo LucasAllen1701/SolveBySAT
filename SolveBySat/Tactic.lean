@@ -674,7 +674,9 @@ def throwCancelled : MetaM α := do
 
 /-- Encode at `N` (and write the DIMACS text) on a dedicated thread, waiting for it while the deadline has not passed
 and the token is not set: `.error false` at the deadline, `.error true` on cancellation (the task is then left to
-finish; pure code cannot be stopped). The task's heartbeats are added to the calling thread's. -/
+finish; pure code cannot be stopped). Without a deadline, the task's heartbeats are added to the calling thread's; with
+one, they are not (M10_PLAN 7.2, decision 1): the encoder is pure and terminates, and the time limit and cancellation
+already bound it. -/
 def encodeTask (P : Forest) (N : Nat) (enc : EncodeOptions) (deadline? : Option Nat)
     (cancelTk? : Option IO.CancelToken) : IO (Except Bool (Encoding × String)) := do
   let t ← IO.asTask (prio := .dedicated) do
@@ -701,7 +703,7 @@ def encodeTask (P : Forest) (N : Nat) (enc : EncodeOptions) (deadline? : Option 
     IO.sleep wait.toUInt32
     wait := min 50 (2 * wait)
   let (E, d, hb, _) ← IO.ofExcept t.get
-  IO.addHeartbeats hb
+  if deadline?.isNone then IO.addHeartbeats hb
   return .ok (E, d)
 
 /-- Between the steps of a call: cancellation, and in the N search (`search`) the heartbeat limit too. -/
@@ -765,7 +767,8 @@ where
       let ts ← IO.monoMsNow
       -- with a time limit, or in the editor, the encoding (pure code, which cannot check for cancellation) runs as a
       -- task that the call stops waiting for at the deadline or on cancellation; its heartbeats are added to the
-      -- call's. Otherwise (the command line with no time limit) it runs inline, as in milestone 9.
+      -- call's only when there is no time limit (M10_PLAN 7.2, decision 1). Otherwise (the command line with no time
+      -- limit) it runs inline, as in milestone 9, and its heartbeats count.
       let (E, dimacs?) ← if deadline?.isSome || !cmdline then
           match ← encodeTask C.forest N enc deadline? cancelTk? with
           | .ok r => pure (r.1, some r.2)

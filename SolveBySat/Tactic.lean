@@ -1178,18 +1178,25 @@ error stream), and when it ends, a summary: each N tried, its CNF size, its time
 term as `exact …`. It stops at the time limit, kills the SAT solver when the elaboration is cancelled (an edit of the
 file), and says how to raise the heartbeat limit when it runs out.
 
+**The two limits** (M10_PLAN 7.2). `timeout` bounds the whole call. `maxHeartbeats` bounds the work done inside Lean:
+reading the goal, reading the solver's answer and building the proof term. With a time limit, building the SAT problems
+does not count against `maxHeartbeats` (the time limit bounds it); with `(timeout := 0)` it does.
+
+**Run it compiled.** The tactic runs as native code in the editor, under `lake build` and with `lake lean FILE`; a bare
+`lake env lean FILE` runs it in Lean's interpreter, about 50 times slower. `README.md` is the user's guide.
+
 The options and their defaults (M9_PLAN 6.14, M10_PLAN 2):
 
 | option | default | what it does |
 | --- | --- | --- |
 | `nodes` | absent: N search | the largest proof searched for, at one N (call argument only) |
 | `maxNodes` | 10 | without `nodes`, the largest N the search tries |
-| `timeout` | 60 | the time limit of the whole call, in seconds (0: none); provisional, set after the limits study |
+| `timeout` | 60 | the time limit of the whole call, in seconds (0: none) |
 | `classical` | off | turns on `byCases` and `byContra`: the proof may depend on `Classical.choice` |
 | `iffEq` | on | `↔` heads also give the equations `L = R` and `R = L` (`propext`) (M9_PLAN 2.1) |
 | `rewrite` | on | equality rules made per use, strict selection (M9_PLAN 3.1) |
 | `eqTrans` | on | with `rewrite`, `Eq.trans` in the equality core |
-| `rewriteSymbols` | automatic | with `rewrite`, the source symbols |
+| `rewriteSymbols` | automatic | with `rewrite`, the symbols whose occurrences may be rewritten, in place of the symbols of the equations' sides |
 | `rewriteTrim` | on | with `rewrite`, rules another clause covers are left out (option only) (M9_PLAN 6.3) |
 | `rewriteLiberal` | off | with `rewrite`, the liberal selection (M9_DESIGN 6.5) |
 | `rewriteMiddle` | off | with `rewrite`, the middle selection (M9_PLAN 6.7) |

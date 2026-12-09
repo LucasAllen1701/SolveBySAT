@@ -149,4 +149,15 @@ for f in M10Timeout M10Cancel; do
   echo "== Test/$f.lean (test solver)"
   SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 timeout 1800 lake env lean $SBS_PLUGIN "Test/$f.lean" || status=1
 done
+# Milestone 10, stage 10b (M10_PLAN 3, 7.2): the user guide. Every ```lean block of README.md appears in
+# Test/Readme.lean, verbatim and in order, and a block marked "readme: output" or "readme: fails" is guarded there by
+# the message the README shows; Test/Readme.lean compiles (the blocks marked "fails" are checked to fail).
+echo "== README.md (Test/readme_check.py, Test/Readme.lean)"
+python3 Test/readme_check.py || status=1
+# The guide's examples run under the defaults (feedback and suggestions on): their output is shown only on a failure.
+if readme_out=$(timeout 1800 lake env lean $SBS_PLUGIN Test/Readme.lean 2>&1); then
+  echo "Test/Readme.lean: every block compiles, the marked ones with their messages"
+else
+  echo "$readme_out"; echo "Test/Readme.lean: FAIL"; status=1
+fi
 exit $status

@@ -1,6 +1,6 @@
 """10a step 4: drive `lean --server` on one file and timestamp what it publishes.
 
-usage: python3 lsp_probe.py FILE [--edit-after S] [--wait S]
+usage: python3 lsp_probe.py FILE [--edit-after S] [--wait S] [--serve]
 Prints, per notification, the time since didOpen (s) and the diagnostics' messages, and $/lean/fileProgress.
 With --edit-after S, a didChange at S seconds inserts a comment line at the top of the file (the server cancels
 the elaboration of everything after it)."""
@@ -9,11 +9,12 @@ import json, subprocess, sys, time, os, threading, argparse
 ap = argparse.ArgumentParser()
 ap.add_argument("file"); ap.add_argument("--edit-after", type=float); ap.add_argument("--wait", type=float, default=20)
 ap.add_argument("--watch-solvers", action="store_true")
+ap.add_argument("--serve", action="store_true", help="start `lake serve` (as an editor does) in place of `lake env lean --server`")
 a = ap.parse_args()
 path = os.path.abspath(a.file)
 uri = "file://" + path
 text = open(path).read()
-p = subprocess.Popen(["lake", "env", "lean", "--server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+p = subprocess.Popen(["lake", "serve"] if a.serve else ["lake", "env", "lean", "--server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                      stderr=subprocess.DEVNULL)
 def send(obj):
     b = json.dumps(obj).encode()

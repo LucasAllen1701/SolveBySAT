@@ -1,0 +1,43 @@
+# 10a-2 step 3: ModeCheck.lean on the command line, 2026-12-09 19:27:10, tree ca7e123 + lakefile precompileModules
+== lake env lean eval/m10/precompile/ModeCheck.lean
+SolveBySat shared libraries mapped: 0 []
+eval/m10/precompile/ModeCheck.lean:23:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: summary (N = 3 given, no time limit):
+  compiled in 0.06 s: 39 goal positions, 69 clauses
+  N = 3: 73.7k variables, 504k clauses, 12.67 s, no proof
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 12.73 s
+solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving…
+wall 13416 ms
+== lake lean eval/m10/precompile/ModeCheck.lean
+SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+/home/tom/SolveBySAT/eval/m10/precompile/ModeCheck.lean:23:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: summary (N = 3 given, no time limit):
+  compiled in 0.00 s: 39 goal positions, 69 clauses
+  N = 3: 73.7k variables, 504k clauses, 0.48 s, no proof
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 0.49 s
+solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving…
+wall 1275 ms
+== lake env lean --plugin=.lake/build/lib/libSolveBySat_SolveBySat.so eval/m10/precompile/ModeCheck.lean
+SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+eval/m10/precompile/ModeCheck.lean:23:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: summary (N = 3 given, no time limit):
+  compiled in 0.00 s: 39 goal positions, 69 clauses
+  N = 3: 73.7k variables, 504k clauses, 0.48 s, no proof
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 0.49 s
+solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving…
+wall 1167 ms
+== lake env lean --load-dynlib=.lake/build/lib/libSolveBySat_SolveBySat.so eval/m10/precompile/ModeCheck.lean
+SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+eval/m10/precompile/ModeCheck.lean:23:2: error: solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: summary (N = 3 given, no time limit):
+  compiled in 0.00 s: 39 goal positions, 69 clauses
+  N = 3: 73.7k variables, 504k clauses, 0.53 s, no proof
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 0.54 s
+solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving…
+wall 1220 ms
+== lake build -v Test.M2: the setup file's plugins
+[{'path': '/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/lib/lean/libLake_shared.so'}, {'path': '/home/tom/SolveBySAT/.lake/build/lib/libSolveBySat_SolveBySat.so'}]

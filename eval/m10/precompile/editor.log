@@ -1,0 +1,28 @@
+== serve
+   0.17s diagnostics v1: 
+   0.23s diagnostics v1: 
+   0.77s diagnostics v1: L10 SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+
+   1.09s diagnostics v1: L10 SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+ | L23 solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving…
+   1.33s diagnostics v1: L10 SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+ | L23 solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving… | L23 solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: summary (N = 3 given, no time limit):
+  compiled in 0.01 s: 39 goal positions, 69 clauses
+  N = 3: 73.7k variables, 504k clauses, 0.55 s, no proof
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 0.56 s
+== env
+   0.17s diagnostics v1: 
+   0.23s diagnostics v1: 
+   0.76s diagnostics v1: L10 SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+
+   1.04s diagnostics v1: L10 SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+ | L23 solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving…
+   1.33s diagnostics v1: L10 SolveBySat shared libraries mapped: 1 [libSolveBySat_SolveBySat.so]
+ | L23 solve_by_sat: N = 3: 73.7k variables, 504k clauses, solving… | L23 solve_by_sat: no proof with at most 3 nodes exists in the class
+solve_by_sat: summary (N = 3 given, no time limit):
+  compiled in 0.00 s: 39 goal positions, 69 clauses
+  N = 3: 73.7k variables, 504k clauses, 0.56 s, no proof
+  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`
+  total 0.57 s

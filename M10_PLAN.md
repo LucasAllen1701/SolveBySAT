@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a is complete (amendment 7.1). 10a-2, precompiling the library, is next (7.1), then 10b to 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a and 10a-2 are complete (amendments 7.1 and 7.2). 10b, the user guide, is next, with the two changes of 7.2; then 10c to 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -265,3 +265,37 @@ The out-of-process encoder is kept as the fallback if precompiling does not work
 7. **Tests.**
    - The full `run_all`, with its exit status.
    - Tests whose outcome depends on heartbeat counts are recorded where their counts change. A test that checks a heartbeat message keeps exercising it, for example with a lower `maxHeartbeats` in that test. Its expectation is changed only with the reason, never weakened.
+
+### 7.2 After 10a-2: the heartbeats, and the tests run compiled (10 December 2026)
+
+**10a-2 record.** NOTES.md ("10a-2: precompiling") and `eval/m10/precompile/` have the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given;
+- outside the tests, only `lakefile.toml` changed (`precompileModules = true`);
+- the off-switches are byte-identical, and so are the tactic's DIMACS texts on 96 CNFs, interpreted against compiled;
+- `run_all` exited with status 0, with no difference from 10a's record.
+
+What it found:
+
+- **Compiled, the encoding is about 49 times faster** (43 to 123 times), **and uses about 37 times fewer heartbeats.**
+- **Where it runs compiled:** in the editor (`lake serve`, or `lean --server` under Lake), in `lake build`, and in `lake lean`. It does not run compiled under a bare `lake env lean`, unless that is given `--plugin`. `run_all` ran its Lean tests that way, so they still ran interpreted.
+- **The reach under the defaults** (200,000 heartbeats, 60 s), on 10 goals. Compiled, 9 reach N = 10. A trichotomy goal with `byCases` stops at N = 7 on heartbeats, although its proof is at 7 and takes 27 s. 10a's 54 re-elaboration goals are all proved under the defaults, in 7 s compiled and 39 s interpreted.
+- **A downstream project** that requires the package, as a path and as git, builds and proves the quick-start goals compiled, with no axioms. The build takes 70 s from scratch, and the dependency takes 77 MB.
+- **A test change, accepted.** `Test/M10Cancel.lean`'s encoding case now runs at N = 6, with the token after 0.1 s. Compiled, N = 5's encoding ended before the token. The expectation is unchanged.
+
+**Decisions** (the owner, 10 December 2026; both proposed by Claude Code, and recommended by Claude):
+
+1. **With a time limit, the encoding's heartbeats are not counted.** When `timeout > 0`, the encoding task's heartbeats are not added to the call's. The encoder is pure and terminates, and the time limit and cancellation already bound it.
+   - Compiling, decoding and the elaborator's own work still count.
+   - With `timeout = 0`, nothing else bounds the encoding, so its heartbeats count, as now.
+   - The cost: the search under a time limit depends on the machine. It already did, through the solver's time.
+2. **`run_all` runs its Lean tests compiled,** as users run the tactic. It passes the shared library as a plugin, on its `lake env lean` lines and in the Lean suites' scripts.
+   - `Test/M10Heartbeats.lean`'s limits are set in compiled counts, and every heartbeat message stays tested.
+   - The suites' heartbeat settings are rechecked.
+   - Every result that changes against 10a-2's record is listed, with its reason. A change whose reason is not heartbeats or time stops the stage.
+
+**For 10b, the user guide also says:**
+
+- run the tactic in the editor, with `lake build` or with `lake lean`. A bare `lake env lean` runs it interpreted, about 50 times slower;
+- the dependency's build takes about a minute and 77 MB;
+- the time limit and the heartbeat limit, and which one bounds what.

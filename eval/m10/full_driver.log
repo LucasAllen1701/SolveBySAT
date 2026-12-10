@@ -65,3 +65,4 @@ shard 7: done; 13 results; 3747 s
 shard 8: done; 14 results; 3947 s
 crash(shard, oom) on main:A/String.revSkip?_toSlice
 shard 9: done; 15 results; 4345 s
+shard 10: done; 16 results; 4983 s

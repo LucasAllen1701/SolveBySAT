@@ -1,0 +1,1 @@
+{"H": ["Nat.add_add_add_comm"], "area": "divisibility", "baselines": false, "flags": "nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases", "from": "m9b/runs/B_all", "group": "B", "id": "parity_even_add", "key": "bench:parity_even_add", "label": "both", "loop_s": 1800, "nmax": 12, "run": "bench", "solver_s": 300, "thm": "MathBench.parity_even_add", "tier": "A"}

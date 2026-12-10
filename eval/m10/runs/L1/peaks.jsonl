@@ -7,3 +7,4 @@
 {"cap_mb": 24000, "keys": ["bench:list_forall_mem_cons"], "peak_mb": 10632, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench:list_mem_map_of_forall"], "peak_mb": 800, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench:list_mem_singleton"], "peak_mb": 109, "rc": 0}
+{"cap_mb": 24000, "keys": ["bench:parity_even_add"], "peak_mb": 963, "rc": 0}

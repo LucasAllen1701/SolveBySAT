@@ -105,3 +105,14 @@
 {"N":10,"key":"bench:list_mem_singleton"}
 {"N":11,"key":"bench:list_mem_singleton"}
 {"N":12,"key":"bench:list_mem_singleton"}
+{"key":"bench:parity_even_add"}
+{"key":"bench:parity_even_add","phase":"sat"}
+{"N":1,"key":"bench:parity_even_add"}
+{"N":2,"key":"bench:parity_even_add"}
+{"N":3,"key":"bench:parity_even_add"}
+{"N":4,"key":"bench:parity_even_add"}
+{"N":5,"key":"bench:parity_even_add"}
+{"N":6,"key":"bench:parity_even_add"}
+{"N":7,"key":"bench:parity_even_add"}
+{"N":8,"key":"bench:parity_even_add"}
+{"N":9,"key":"bench:parity_even_add"}

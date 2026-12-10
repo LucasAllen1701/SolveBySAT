@@ -39,3 +39,4 @@ shard 5: done; 303 results; 16832 s
 shard 6: done; 353 results; 19213 s
 crash(shard, oom) on main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/12
 shard 7: done; 403 results; 21511 s
+shard 8: done; 448 results; 23298 s

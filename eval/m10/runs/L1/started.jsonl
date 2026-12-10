@@ -19,3 +19,17 @@
 {"N":5,"key":"bench:list_mem_append_comm"}
 {"N":6,"key":"bench:list_mem_append_comm"}
 {"N":7,"key":"bench:list_mem_append_comm"}
+{"key":"bench:order_ge_or_lt_of_le"}
+{"key":"bench:order_ge_or_lt_of_le","phase":"sat"}
+{"N":1,"key":"bench:order_ge_or_lt_of_le"}
+{"N":2,"key":"bench:order_ge_or_lt_of_le"}
+{"N":3,"key":"bench:order_ge_or_lt_of_le"}
+{"N":4,"key":"bench:order_ge_or_lt_of_le"}
+{"N":5,"key":"bench:order_ge_or_lt_of_le"}
+{"N":6,"key":"bench:order_ge_or_lt_of_le"}
+{"N":7,"key":"bench:order_ge_or_lt_of_le"}
+{"N":8,"key":"bench:order_ge_or_lt_of_le"}
+{"N":9,"key":"bench:order_ge_or_lt_of_le"}
+{"N":10,"key":"bench:order_ge_or_lt_of_le"}
+{"N":11,"key":"bench:order_ge_or_lt_of_le"}
+{"N":12,"key":"bench:order_ge_or_lt_of_le"}

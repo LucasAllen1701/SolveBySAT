@@ -11,3 +11,4 @@
 {"cap_mb": 24000, "keys": ["bench:set_union_inter_distrib"], "peak_mb": 1889, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench2:list_mem_append_right"], "peak_mb": 18104, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench2:list_nil_or_cons"], "peak_mb": 4166, "rc": 0}
+{"cap_mb": 24000, "keys": ["bench4:mixed_split_rewrite"], "peak_mb": 633, "rc": 0}

@@ -148,3 +148,13 @@
 {"N":5,"key":"bench2:list_nil_or_cons"}
 {"N":6,"key":"bench2:list_nil_or_cons"}
 {"N":7,"key":"bench2:list_nil_or_cons"}
+{"key":"bench4:mixed_split_rewrite"}
+{"key":"bench4:mixed_split_rewrite","phase":"sat"}
+{"N":1,"key":"bench4:mixed_split_rewrite"}
+{"N":2,"key":"bench4:mixed_split_rewrite"}
+{"N":3,"key":"bench4:mixed_split_rewrite"}
+{"N":4,"key":"bench4:mixed_split_rewrite"}
+{"N":5,"key":"bench4:mixed_split_rewrite"}
+{"N":6,"key":"bench4:mixed_split_rewrite"}
+{"N":7,"key":"bench4:mixed_split_rewrite"}
+{"N":8,"key":"bench4:mixed_split_rewrite"}

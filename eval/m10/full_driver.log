@@ -35,3 +35,4 @@ shard 3: done; 203 results; 11433 s
 crash(shard, oom) on main:A/Std.DHashMap.Const.get!_insertIfNew
 crash(shard, oom) on main:A/Std.ExtHashMap.insertMany_list_eq_foldl
 shard 4: done; 253 results; 14480 s
+shard 5: done; 303 results; 16832 s

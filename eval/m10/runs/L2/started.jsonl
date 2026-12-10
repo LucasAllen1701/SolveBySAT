@@ -469,3 +469,13 @@
 {"N":8,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
 {"N":9,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
 {"N":10,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13","phase":"sat"}
+{"N":1,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":2,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":3,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":4,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":5,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":6,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":7,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}
+{"N":8,"key":"main:B/Std.DHashMap.Raw.Const.mem_iff_isSome_get?/13"}

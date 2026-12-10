@@ -202,3 +202,12 @@
 {"N":8,"key":"main:B/Std.DTreeMap.getKey?_diff_of_not_mem_right/0"}
 {"N":9,"key":"main:B/Std.DTreeMap.getKey?_diff_of_not_mem_right/0"}
 {"N":10,"key":"main:B/Std.DTreeMap.getKey?_diff_of_not_mem_right/0"}
+{"key":"main:B/Int32.xor_right_inj/1"}
+{"key":"main:B/Int32.xor_right_inj/1","phase":"sat"}
+{"N":1,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":2,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":3,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":4,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":5,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":6,"key":"main:B/Int32.xor_right_inj/1"}
+{"N":7,"key":"main:B/Int32.xor_right_inj/1"}

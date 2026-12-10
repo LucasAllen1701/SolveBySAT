@@ -1,0 +1,1 @@
+{"H": ["Eq.refl", "UInt16.mul_comm", "UInt16.mul_sub", "congrArg"], "H_main_size": 4, "baselines": false, "flags": "nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases", "group": "R/g1_rewrite_A", "id": "A/UInt16.sub_mul", "key": "main:A/UInt16.sub_mul", "loop_s": 1800, "nmax": 12, "run": "main", "solver_s": 300, "thm": "UInt16.sub_mul", "tier": "A"}

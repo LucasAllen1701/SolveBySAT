@@ -53,3 +53,5 @@ shard 1: done; 13 results; 406 s
 3 specs, 1 done, 2 to run
 shard 0: done; 14 results; 34 s
 shard 1: done; 15 results; 108 s
+50 specs, 5 done, 45 to run
+shard 0: done; 6 results; 632 s

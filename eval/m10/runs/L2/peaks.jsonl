@@ -3,3 +3,4 @@
 {"cap_mb": 24000, "keys": ["main:B/BitVec.neg_mul_neg/1"], "peak_mb": 22498, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Lean.Grind.Linarith.zero_ne_one_of_field/11"], "peak_mb": 4054, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Array.eq_iff_flatten_eq/49"], "peak_mb": 15143, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:B/Option.choice_eq_some/9"], "peak_mb": 2460, "rc": 0}

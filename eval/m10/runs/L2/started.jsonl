@@ -124,3 +124,13 @@
 {"N":9,"key":"main:B/BitVec.not_lt/4"}
 {"N":10,"key":"main:B/BitVec.not_lt/4"}
 {"N":11,"key":"main:B/BitVec.not_lt/4"}
+{"key":"main:B/Int8.not_inj/3"}
+{"key":"main:B/Int8.not_inj/3","phase":"sat"}
+{"N":1,"key":"main:B/Int8.not_inj/3"}
+{"N":2,"key":"main:B/Int8.not_inj/3"}
+{"N":3,"key":"main:B/Int8.not_inj/3"}
+{"N":4,"key":"main:B/Int8.not_inj/3"}
+{"N":5,"key":"main:B/Int8.not_inj/3"}
+{"N":6,"key":"main:B/Int8.not_inj/3"}
+{"N":7,"key":"main:B/Int8.not_inj/3"}
+{"N":8,"key":"main:B/Int8.not_inj/3"}

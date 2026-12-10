@@ -445,3 +445,15 @@
 {"N":10,"key":"main:B/Int8.toInt32_ne_minValue/12"}
 {"N":11,"key":"main:B/Int8.toInt32_ne_minValue/12"}
 {"N":12,"key":"main:B/Int8.toInt32_ne_minValue/12"}
+{"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26","phase":"sat"}
+{"N":1,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":2,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":3,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":4,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":5,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":6,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":7,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":8,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":9,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"N":10,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}

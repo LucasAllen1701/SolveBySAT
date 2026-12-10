@@ -235,3 +235,13 @@
 {"N":9,"key":"main:A/UInt16.lt_add_one"}
 {"N":10,"key":"main:A/UInt16.lt_add_one"}
 {"N":11,"key":"main:A/UInt16.lt_add_one"}
+{"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity","phase":"sat"}
+{"N":1,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"N":2,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"N":3,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"N":4,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"N":5,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"N":6,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"N":7,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}
+{"N":8,"key":"main:A/Std.DHashMap.Raw.Const.get?_emptyWithCapacity"}

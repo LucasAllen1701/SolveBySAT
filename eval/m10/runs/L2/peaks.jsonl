@@ -10,3 +10,4 @@
 {"cap_mb": 24000, "keys": ["main:B/BitVec.not_lt/4"], "peak_mb": 2618, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Int8.not_inj/3"], "peak_mb": 6900, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/UInt64.toUInt8_le/7"], "peak_mb": 386, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:B/String.Slice.Pattern.Model.Char.instNoSuffixPatternModelChar/12"], "peak_mb": 758, "rc": 0}

@@ -83,3 +83,17 @@
 {"N":7,"key":"main:B/Int8.lt_of_le_of_ne/2"}
 {"N":8,"key":"main:B/Int8.lt_of_le_of_ne/2"}
 {"N":9,"key":"main:B/Int8.lt_of_le_of_ne/2"}
+{"key":"main:A/Array.iter_equiv_iter_toList"}
+{"key":"main:A/Array.iter_equiv_iter_toList","phase":"sat"}
+{"N":1,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":2,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":3,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":4,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":5,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":6,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":7,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":8,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":9,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":10,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":11,"key":"main:A/Array.iter_equiv_iter_toList"}
+{"N":12,"key":"main:A/Array.iter_equiv_iter_toList"}

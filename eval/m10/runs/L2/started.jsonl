@@ -530,3 +530,16 @@
 {"N":10,"key":"main:A/ISize.ofNat_mul"}
 {"N":11,"key":"main:A/ISize.ofNat_mul"}
 {"N":12,"key":"main:A/ISize.ofNat_mul"}
+{"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default","phase":"sat"}
+{"N":1,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":2,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":3,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":4,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":5,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":6,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":7,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":8,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":9,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":10,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}
+{"N":11,"key":"main:A/Std.DHashMap.Internal.Raw₀.Const.get!_eq_default"}

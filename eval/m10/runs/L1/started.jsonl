@@ -129,3 +129,13 @@
 {"N":9,"key":"bench:set_union_inter_distrib"}
 {"N":10,"key":"bench:set_union_inter_distrib"}
 {"N":11,"key":"bench:set_union_inter_distrib"}
+{"key":"bench2:list_mem_append_right"}
+{"key":"bench2:list_mem_append_right","phase":"sat"}
+{"N":1,"key":"bench2:list_mem_append_right"}
+{"N":2,"key":"bench2:list_mem_append_right"}
+{"N":3,"key":"bench2:list_mem_append_right"}
+{"N":4,"key":"bench2:list_mem_append_right"}
+{"N":5,"key":"bench2:list_mem_append_right"}
+{"N":6,"key":"bench2:list_mem_append_right"}
+{"N":7,"key":"bench2:list_mem_append_right"}
+{"N":8,"key":"bench2:list_mem_append_right"}

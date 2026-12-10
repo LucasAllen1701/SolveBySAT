@@ -420,3 +420,14 @@
 {"N":10,"key":"main:B/Nat.add_max_add_right/11"}
 {"N":11,"key":"main:B/Nat.add_max_add_right/11"}
 {"N":12,"key":"main:B/Nat.add_max_add_right/11"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self","phase":"sat"}
+{"N":1,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":2,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":3,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":4,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":5,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":6,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":7,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":8,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}
+{"N":9,"key":"main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"}

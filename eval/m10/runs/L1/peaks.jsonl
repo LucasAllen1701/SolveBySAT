@@ -2,3 +2,4 @@
 {"cap_mb": 24000, "keys": ["bench:list_mem_append_comm"], "peak_mb": 6570, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench:order_ge_or_lt_of_le"], "peak_mb": 232, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench2:list_append_nil"], "peak_mb": 9694, "rc": 0}
+{"cap_mb": 24000, "keys": ["bench4:mixed_split_exists"], "peak_mb": 1049, "rc": 0}

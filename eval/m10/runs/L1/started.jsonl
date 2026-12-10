@@ -41,3 +41,14 @@
 {"N":4,"key":"bench2:list_append_nil"}
 {"N":5,"key":"bench2:list_append_nil"}
 {"N":6,"key":"bench2:list_append_nil"}
+{"key":"bench4:mixed_split_exists"}
+{"key":"bench4:mixed_split_exists","phase":"sat"}
+{"N":1,"key":"bench4:mixed_split_exists"}
+{"N":2,"key":"bench4:mixed_split_exists"}
+{"N":3,"key":"bench4:mixed_split_exists"}
+{"N":4,"key":"bench4:mixed_split_exists"}
+{"N":5,"key":"bench4:mixed_split_exists"}
+{"N":6,"key":"bench4:mixed_split_exists"}
+{"N":7,"key":"bench4:mixed_split_exists"}
+{"N":8,"key":"bench4:mixed_split_exists"}
+{"N":9,"key":"bench4:mixed_split_exists"}

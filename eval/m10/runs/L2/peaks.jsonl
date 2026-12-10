@@ -7,3 +7,4 @@
 {"cap_mb": 24000, "keys": ["main:B/Int8.lt_of_le_of_ne/2"], "peak_mb": 7531, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:A/Array.iter_equiv_iter_toList"], "peak_mb": 13231, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:A/Nat.toArray_roc_eq_singleton_iff"], "peak_mb": 17311, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:B/BitVec.not_lt/4"], "peak_mb": 2618, "rc": 0}

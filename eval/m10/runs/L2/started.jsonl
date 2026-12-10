@@ -111,3 +111,16 @@
 {"N":10,"key":"main:A/Nat.toArray_roc_eq_singleton_iff"}
 {"N":11,"key":"main:A/Nat.toArray_roc_eq_singleton_iff"}
 {"N":12,"key":"main:A/Nat.toArray_roc_eq_singleton_iff"}
+{"key":"main:B/BitVec.not_lt/4"}
+{"key":"main:B/BitVec.not_lt/4","phase":"sat"}
+{"N":1,"key":"main:B/BitVec.not_lt/4"}
+{"N":2,"key":"main:B/BitVec.not_lt/4"}
+{"N":3,"key":"main:B/BitVec.not_lt/4"}
+{"N":4,"key":"main:B/BitVec.not_lt/4"}
+{"N":5,"key":"main:B/BitVec.not_lt/4"}
+{"N":6,"key":"main:B/BitVec.not_lt/4"}
+{"N":7,"key":"main:B/BitVec.not_lt/4"}
+{"N":8,"key":"main:B/BitVec.not_lt/4"}
+{"N":9,"key":"main:B/BitVec.not_lt/4"}
+{"N":10,"key":"main:B/BitVec.not_lt/4"}
+{"N":11,"key":"main:B/BitVec.not_lt/4"}

@@ -310,3 +310,17 @@
 {"N":10,"key":"main:B/Int.sign_pos_iff/9"}
 {"N":11,"key":"main:B/Int.sign_pos_iff/9"}
 {"N":12,"key":"main:B/Int.sign_pos_iff/9"}
+{"key":"main:A/Int16.toInt_ofInt"}
+{"key":"main:A/Int16.toInt_ofInt","phase":"sat"}
+{"N":1,"key":"main:A/Int16.toInt_ofInt"}
+{"N":2,"key":"main:A/Int16.toInt_ofInt"}
+{"N":3,"key":"main:A/Int16.toInt_ofInt"}
+{"N":4,"key":"main:A/Int16.toInt_ofInt"}
+{"N":5,"key":"main:A/Int16.toInt_ofInt"}
+{"N":6,"key":"main:A/Int16.toInt_ofInt"}
+{"N":7,"key":"main:A/Int16.toInt_ofInt"}
+{"N":8,"key":"main:A/Int16.toInt_ofInt"}
+{"N":9,"key":"main:A/Int16.toInt_ofInt"}
+{"N":10,"key":"main:A/Int16.toInt_ofInt"}
+{"N":11,"key":"main:A/Int16.toInt_ofInt"}
+{"N":12,"key":"main:A/Int16.toInt_ofInt"}

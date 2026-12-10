@@ -1,0 +1,1 @@
+{"H": ["UInt64.toNat_toUInt8", "congrArg"], "H_main_size": 2, "baselines": false, "flags": "nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases", "group": "R/g1_rewrite_B", "id": "B/UInt64.toUInt8_le/7", "key": "main:B/UInt64.toUInt8_le/7", "loop_s": 1800, "nctx": 2, "nmax": 12, "pos": 7, "run": "main", "solver_s": 300, "thm": "UInt64.toUInt8_le", "tier": "B"}

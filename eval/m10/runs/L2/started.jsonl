@@ -134,3 +134,16 @@
 {"N":6,"key":"main:B/Int8.not_inj/3"}
 {"N":7,"key":"main:B/Int8.not_inj/3"}
 {"N":8,"key":"main:B/Int8.not_inj/3"}
+{"key":"main:B/UInt64.toUInt8_le/7"}
+{"key":"main:B/UInt64.toUInt8_le/7","phase":"sat"}
+{"N":1,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":2,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":3,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":4,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":5,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":6,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":7,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":8,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":9,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":10,"key":"main:B/UInt64.toUInt8_le/7"}
+{"N":11,"key":"main:B/UInt64.toUInt8_le/7"}

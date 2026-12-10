@@ -68,3 +68,5 @@ shard 9: done; 15 results; 4345 s
 shard 10: done; 16 results; 4983 s
 shard 11: done; 17 results; 5825 s
 shard 12: done; 18 results; 6312 s
+crash(shard, oom) on main:A/Vector.mem_singleton
+shard 13: done; 19 results; 6612 s

@@ -16,3 +16,4 @@
 {"cap_mb": 24000, "keys": ["main:B/Lean.Grind.CommRing.Stepwise.d_step1C/0"], "peak_mb": 17178, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Std.DTreeMap.getKey?_diff_of_not_mem_right/0"], "peak_mb": 9038, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Int32.xor_right_inj/1"], "peak_mb": 13822, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:A/Vector.mem_singleton"], "peak_mb": 24000, "rc": -15}

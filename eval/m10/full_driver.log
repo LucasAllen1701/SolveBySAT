@@ -27,3 +27,4 @@ shard 11: done; 600 results; 16112 s
 448 specs, 3 done, 445 to run
 crash(shard, oom) on main:A/Array.attach_eq_empty_iff
 shard 0: done; 53 results; 2844 s
+shard 1: done; 103 results; 5960 s

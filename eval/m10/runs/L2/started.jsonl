@@ -333,3 +333,15 @@
 {"N":5,"key":"main:B/UInt16.add_eq_left/1"}
 {"N":6,"key":"main:B/UInt16.add_eq_left/1"}
 {"N":7,"key":"main:B/UInt16.add_eq_left/1"}
+{"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"key":"main:A/USize.toUInt64_shiftLeft_of_lt","phase":"sat"}
+{"N":1,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":2,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":3,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":4,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":5,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":6,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":7,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":8,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":9,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"N":10,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}

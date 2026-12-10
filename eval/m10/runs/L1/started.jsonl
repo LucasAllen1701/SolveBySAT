@@ -33,3 +33,11 @@
 {"N":10,"key":"bench:order_ge_or_lt_of_le"}
 {"N":11,"key":"bench:order_ge_or_lt_of_le"}
 {"N":12,"key":"bench:order_ge_or_lt_of_le"}
+{"key":"bench2:list_append_nil"}
+{"key":"bench2:list_append_nil","phase":"sat"}
+{"N":1,"key":"bench2:list_append_nil"}
+{"N":2,"key":"bench2:list_append_nil"}
+{"N":3,"key":"bench2:list_append_nil"}
+{"N":4,"key":"bench2:list_append_nil"}
+{"N":5,"key":"bench2:list_append_nil"}
+{"N":6,"key":"bench2:list_append_nil"}

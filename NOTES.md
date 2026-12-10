@@ -7464,3 +7464,46 @@ CLAUDE.md were being edited, neither of which `run_all` reads). Against the comp
 **Regression:** `Test/run_all.sh` (milestones 0 to 9, 10a, 10a-2 and 10b; its Lean tests compiled) exit status 0 on
 10 December 2026, 87 min, tree `6f033a6` (`eval/m10/run_all_10b.log`), with the same results as 10a-2's interpreted
 record (`eval/m10/run_all_10a2.log`) and the README check.
+
+### 10c: the final evaluation (M10_PLAN 4, amendment 7.3; 10 December 2026)
+
+#### Steps 1 to 3: the plan, the guide's corrections, the inputs
+
+- `M10_PLAN.md` amended (7.3), md5 `7ba8aaba5d72ab0a4e199af7c03ae174` (`4335e62`). The four corrections of 7.3 to
+  `README.md` (`d47970e`); `Test/readme_check.py` and `Test/Readme.lean` pass. `Test/Readme.lean`'s `-- README.md:<line>`
+  comment of the last block moved up one line with the deleted sentence (a comment only).
+- **The inputs** (`python3 Test/m10c_run.py setup`, from the tags, read with `git show`; `eval/m10/inputs_md5.txt`):
+
+  | file | md5 | lines |
+  | --- | --- | ---: |
+  | `sample.tsv` | `d8d14e366d9b928b77f9dc0e4306f338` (7.3's) | 600 |
+  | `sample_L2.txt` | `d1f935ec5e7b11132109f7626dfc5396` (7.3's) | 50 |
+  | `specs_final.jsonl` | `48aa242de88b98bc774cf8edcf358b0a` | 600 |
+  | `specs_L1.jsonl` | `c1fc5b043cea45221124a7eaf75183ab` | 15 |
+  | `specs_L2.jsonl` | `15538875583dfa8b518ffcef8335c143` | 50 |
+  | `specs_check.jsonl` | `e8878e087e07f65ca3260196fbb072fa` | 40 |
+  | `ref_check.jsonl` (9a-5's strict_B records) | `29db63ec941c6423c4df714f4c29f104` | 40 |
+
+  - The population (`eval/final/results.jsonl` on `m7-data`, md5 checked): 3,000 keys `main:A/`, 3,000 `main:B/`. The
+    sample's milestone 7 outcomes: 13 Tier A and 86 Tier B proved (as 7.3 says).
+  - **The final specs** are milestone 7's (`eval/specs_full.jsonl` on `m7-data`): its H and tier. For the 108 sample
+    goals that milestone 7 also reran (`eval/specs_rerun.jsonl`), the H is the same, and every sample goal's final record
+    names the same H. **`baselines` is set false**: the baselines (library_search, solve_by_elim) are milestone 7's
+    comparison, not 4.1's, and would spend the watchdog's time before the N loop.
+  - **L1** (checked against the stages' results files on `m9-data`, with 9b-m's `mem_B_all` reruns replacing B_all's
+    records): exactly 7.3's 15 goals; their specs are the stages' `specs_full.jsonl`, their settings the stages' flags
+    (`enc_flags`): MathBench 9 in `nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases`, MathBench2 3 with
+    `induction`, MathBench4 3 with `byContra,byCases,induction`; MathBench3 none.
+  - **L2**: 177 goals (176 timeouts, 1 crash) of 9a-5's strict_R, the first 50 by the ranking, all timeouts; 9a-5's
+    specs and flags (`…,rewriteTrim,iffEq,rewrite,cases`).
+  - The limits study's specs carry `nmax` 12, `solver_s` 300, `loop_s` 1800.
+- **Harness additions** (the tactic, the encoder and the defaults are unchanged):
+  - `Test/EvalRun.lean`: a spec's optional `solver_s` and `loop_s` (as `nmax` already was) replace milestone 7's 20 s and
+    120 s for that goal; a record with other limits gets a `limits` field. Without them every record is as before
+    (smoke test: the same goal with and without, the same outcome and N).
+  - `Test/eval_driver.py`: the 10c stop rules (`m10_stop`, `SOLVE_BY_SAT_EVAL_M10`, exit 19): a decoder failure or an
+    internal error in every part; `regr` (defaults against off, bang's second phase against defaults): at an N both
+    answered, the reference SAT and this run UNSAT; `same` (the consistency check): at an N both answered, different
+    answers. `m10-selftest`: 37 passed, 0 failed. The header records a spec's own limits.
+  - `Test/m10c_run.py`: setup, the parts, pilot, projection, check, status, publish.
+- **Disk:** 41 GB free (7.3: at least 15).

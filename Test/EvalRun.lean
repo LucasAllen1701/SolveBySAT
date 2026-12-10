@@ -96,6 +96,10 @@ structure Spec where
   /-- 9c-2 (M9_PLAN 6.10): the goal's listed principles (field `using`, resolved as H), passed as
   `CompileOptions.inductionUsing` when `inductionUsing` is in the flags. Empty for every other spec. -/
   «using» : Array Name := #[]
+  /-- 10c (M10_PLAN 4.2): the solver's limit per call and the N loop's limit, in seconds (fields `solver_s`, `loop_s`).
+  Absent: milestone 7's `solverSeconds` and `loopSeconds`, so every earlier spec runs as before. -/
+  solverS : Nat := solverSeconds
+  loopS : Nat := loopSeconds
 
 def parseSpec (names : Std.HashMap String Name) (j : Json) : Except String Spec := do
   let name := fun (s : String) => match names[s]? with
@@ -132,7 +136,9 @@ def parseSpec (names : Std.HashMap String Name) (j : Json) : Except String Spec 
            mode := (j.getObjValAs? String "mode").toOption.getD "",
            probe := (j.getObjValAs? Bool "probe").toOption.getD false,
            probeGroup := (j.getObjValAs? String "probe_group").toOption.getD "",
-           «using» := ← ((j.getObjValAs? (Array String) "using").toOption.getD #[]).mapM hname }
+           «using» := ← ((j.getObjValAs? (Array String) "using").toOption.getD #[]).mapM hname,
+           solverS := (j.getObjValAs? Nat "solver_s").toOption.getD solverSeconds,
+           loopS := (j.getObjValAs? Nat "loop_s").toOption.getD loopSeconds }
 
 /-- 8c-1 (M8_PLAN 4.4): the milestone 8 flags of a run, from the environment variable
 `SOLVE_BY_SAT_EVAL_FLAGS`, a comma list of `nodeBounds` and `exclusivePairs`. Unset or empty:
@@ -362,7 +368,8 @@ def kernelCheck (goal t : Expr) : MetaM (Option String) := do
 
 /-- Returns the result object and whether it is a decoder bug. -/
 def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat → IO Unit)
-    (nmax : Nat := nMax) (watch : Array Name := #[]) («using» : Array Name := #[]) :
+    (nmax : Nat := nMax) (watch : Array Name := #[]) («using» : Array Name := #[])
+    (solverSeconds : Nat := solverSeconds) (loopSeconds : Nat := loopSeconds) :
     MetaM (Json × Bool) := do
   let t0 ← IO.monoMsNow
   let fl0 ← evalFlags
@@ -397,6 +404,9 @@ def runSat (goal : Expr) (H : Array Name) (opts : Array String) (progress : Nat 
   let flags ← evalFlags
   let eopts : EncodeOptions := withEvalFlags flags { staticTyping := !opts.contains "nostatic" }
   let base := if flags.isEmpty then base else base ++ [("enc_flags", toJson flags)]
+  -- 10c: limits other than milestone 7's are recorded
+  let base := if solverSeconds == _root_.solverSeconds && loopSeconds == _root_.loopSeconds then base
+    else base ++ [("limits", Json.mkObj [("solver_s", toJson solverSeconds), ("loop_s", toJson loopSeconds)])]
   -- 3. N = 1 … Nmax
   let mut log := #[]
   for N in [1:nmax+1] do
@@ -720,7 +730,7 @@ unsafe def runShard (specsPath results started warmup : System.FilePath) : IO UI
             [("probe_group", jStr s.probeGroup), ("probe_H_size", toJson H.size), ("probe_gen_ms", toJson genMs),
              ("probe_extra_used", toJson used), ("uses_rule", toJson (used.any (·.startsWith "_probe."))),
              ("uses_propext", toJson (used.any fun u => (u.splitOn ".propext.").length > 1))])), bug)
-        runSat goal s.H s.opts progress s.nmax s.distractors s.«using»
+        runSat goal s.H s.opts progress s.nmax s.distractors s.«using» s.solverS s.loopS
       return (sat, Json.mkObj blInfo, bug)).toBaseIO
     let (rss, hwm) ← memMB
     let head := [("key", jStr s.key), ("id", jStr s.id), ("run", jStr s.run), ("tier", jStr s.tier),

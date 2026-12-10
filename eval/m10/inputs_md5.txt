@@ -1,0 +1,7 @@
+specs_final.jsonl	48aa242de88b98bc774cf8edcf358b0a	600
+specs_L1.jsonl	c1fc5b043cea45221124a7eaf75183ab	15
+specs_L2.jsonl	15538875583dfa8b518ffcef8335c143	50
+specs_check.jsonl	e8878e087e07f65ca3260196fbb072fa	40
+ref_check.jsonl	29db63ec941c6423c4df714f4c29f104	40
+sample.tsv	d8d14e366d9b928b77f9dc0e4306f338	600
+sample_L2.txt	d1f935ec5e7b11132109f7626dfc5396	50

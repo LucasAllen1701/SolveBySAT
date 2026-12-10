@@ -33,6 +33,7 @@ Stops (§10.5, full-run instructions), besides exit 3 and 4 from the shard:
   exit 16 a 9c stop rule (M9_PLAN 6.8), with SOLVE_BY_SAT_EVAL_M9C=<expect.jsonl> (`m9c-selftest` tests them).
   exit 17 a 9c-2 stop rule (M9_PLAN 6.10), with SOLVE_BY_SAT_EVAL_M9C2=<expect.jsonl> (`m9c2-selftest` tests them).
   exit 18 a 9b-2 stop rule (M9_PLAN 6.12), with SOLVE_BY_SAT_EVAL_M9B2=<expect.jsonl> (`m9b2-selftest` tests them).
+  exit 19 a 10c stop rule (M10_PLAN 4.1, 7.3), with SOLVE_BY_SAT_EVAL_M10=<expect.jsonl> (`m10-selftest` tests them).
 9b-m: OUTDIR/peaks.jsonl gets the slice's memory.peak for each shard attempt (reset before it), with the keys started.
 --after-shard CMD is run (through the shell, with OUTDIR as $1) after each completed shard
 (the final status after a stop is written by the wrapper, Test/eval_full.sh); a failing
@@ -112,10 +113,11 @@ M9A3_GROUPS_FRESH = ("rewrite_B", "rewrite_A", "control")
 STOP_NAME = {10: "a 9a-3 stop rule, M9_PLAN 4.4", 11: "the 9a-4 stop rule, M9_PLAN 6.3",
              12: "a 9b stop rule, M9_PLAN 5.4", 13: "a 9b-m stop rule, M9_PLAN 6.6",
              14: "a 9a-5 stop rule, M9_PLAN 6.7", 16: "a 9c stop rule, M9_PLAN 6.8",
-             17: "a 9c-2 stop rule, M9_PLAN 6.10", 18: "a 9b-2 stop rule, M9_PLAN 6.12"}
+             17: "a 9c-2 stop rule, M9_PLAN 6.10", 18: "a 9b-2 stop rule, M9_PLAN 6.12",
+             19: "a 10c stop rule, M10_PLAN 4.1"}
 # every stop code m9a3_check can return (M9_PLAN 6.11, decision 3: 14, 16 and 17 had no name, so the driver raised a
 # KeyError and exited 1 when printing the stop)
-STOP_CODES = (10, 11, 12, 13, 14, 16, 17, 18)
+STOP_CODES = (10, 11, 12, 13, 14, 16, 17, 18, 19)
 
 
 def stop_line(m9stop):
@@ -792,6 +794,102 @@ def m9b2_selftest():
     return 1 if fails else 0
 
 
+def m10_stop(exp, r):
+    """10c (M10_PLAN 4.1, amendment 7.3): the stop rules for one result `r` against its line `exp` of the part's expect
+    file (None: the goal is not there). `exp["mode"]`:
+    - every mode: a decoder failure; an internal error (a reason containing `solve_by_sat: internal`);
+    - `plain` (the setting "off", groups L1 and L2): nothing more;
+    - `regr` ("defaults" against the same goal's "off" record, the second phase of "bang" against its "defaults"
+      record, `exp["ref"]`): at an N that both runs answered, the reference SAT and this run UNSAT (`m9bm_answers`:
+      a proof is SAT; UNSAT and the early exit are UNSAT; a crash passed every N below its last N). Adding clauses
+      cannot remove a proof;
+    - `same` (the consistency check, `exp["ref"]` the same spec's record in 9a-5's strict_B on the other machine): at
+      an N that both runs answered, different answers."""
+    if exp is None:
+        return "the goal is not in the 10c expectations"
+    out = r.get("outcome")
+    if out in ("decoder_bug", "solver_error"):
+        return f"a decoder failure (M10_PLAN 4.1): {out}: {str(r.get('reason', ''))[:200]}"
+    if "solve_by_sat: internal" in str(r.get("reason", "")):
+        return f"an internal error (M10_PLAN 4.1): {str(r.get('reason', ''))[:200]}"
+    mode = exp.get("mode")
+    if mode == "plain":
+        return None
+    if mode in ("regr", "same"):
+        ref = exp.get("ref")
+        if ref is None:
+            return "no reference record for the goal"
+        a, b = m9bm_answers(ref), m9bm_answers(r)
+        for n in sorted(set(a) & set(b)):
+            if a[n] == "yes" and b[n] == "no":
+                return f"a lost proof (M10_PLAN 4.1): the reference proved at N = {n}, this run UNSAT there"
+            if mode == "same" and a[n] != b[n]:
+                return f"a disagreement (M10_PLAN 4.1): at N = {n} the reference answered {a[n]}, this run {b[n]}"
+        return None
+    return f"unknown 10c mode {mode!r}"
+
+
+def m10_selftest():
+    """10c (M10_PLAN 4.1): the driver's 10c rules flag a hand-made case of each stop, and nothing else; and the driver
+    prints a stop of every code."""
+    row = lambda n, res: {"N": n, "result": res}
+    proved = lambda n: {"outcome": "proved", "N": n, "per_N": [row(i, "unsat") for i in range(1, n)] + [row(n, "proved")]}
+    nop = {"outcome": "no_proof_le_Nmax", "N": 10, "per_N": [row(i, "unsat") for i in range(1, 11)]}
+    tmo = lambda n: {"outcome": "timeout", "per_N": [row(i, "unsat") for i in range(1, n)] + [row(n, "timeout")]}
+    crash = lambda n: {"outcome": "crash", "cause": "oom", "last_N": n}
+    early = lambda n: {"outcome": "no_proof_le_Nmax", "N": 10,
+                       "per_N": [row(i, "early_exit") for i in range(1, n + 1)] + [row(i, "unsat") for i in range(n + 1, 11)]}
+    ie = {"outcome": "compile_error", "reason": "solve_by_sat: internal: a rule's shape"}
+    P = {"key": "k", "mode": "plain"}
+    G = lambda ref: {"key": "k", "mode": "regr", "ref": ref}
+    S = lambda ref: {"key": "k", "mode": "same", "ref": ref}
+    cases = [
+        ("a decoder failure (off)", P, {"outcome": "decoder_bug", "reason": "kernel"}, True),
+        ("a decoder failure (defaults)", G(nop), {"outcome": "decoder_bug", "reason": "kernel"}, True),
+        ("a solver error (check)", S(nop), {"outcome": "solver_error", "reason": "x"}, True),
+        ("an internal error (off)", P, ie, True),
+        ("an internal error (bang)", G(nop), ie, True),
+        ("an internal error (check)", S(nop), ie, True),
+        ("regr: UNSAT where off proved", G(proved(4)), nop, True),
+        ("regr: UNSAT at the reference's N, then a timeout", G(proved(3)), tmo(4), True),
+        ("regr: a crash after passing the reference's N", G(proved(3)), crash(5), True),
+        ("regr: the early exit where the reference proved", G(proved(2)), early(2), True),
+        ("regr: proved above the reference's N (UNSAT at it)", G(proved(3)), proved(4), True),
+        ("regr: no reference record", G(None), proved(3), True),
+        ("same: UNSAT where the other machine proved", S(proved(4)), nop, True),
+        ("same: proved where the other machine was UNSAT", S(nop), proved(6), True),
+        ("same: no reference record", S(None), proved(3), True),
+        ("not in the expectations", None, proved(1), True),
+        ("unknown mode", {"key": "k", "mode": "x"}, proved(1), True),
+        ("agree: plain anything", P, nop, False),
+        ("agree: plain a compile error", P, {"outcome": "compile_error", "reason": "unsupported"}, False),
+        ("agree: regr proved at the reference's N", G(proved(3)), proved(3), False),
+        ("agree: regr proved below the reference's N", G(proved(3)), proved(2), False),
+        ("agree: regr proved where the reference had none", G(nop), proved(6), False),
+        ("agree: regr a timeout before the reference's N", G(proved(5)), tmo(4), False),
+        ("agree: regr a crash at the reference's N", G(proved(3)), crash(3), False),
+        ("agree: same proved at the same N", S(proved(3)), proved(3), False),
+        ("agree: same a timeout where the other proved", S(proved(5)), tmo(5), False),
+        ("agree: same proved where the other timed out", S(tmo(4)), proved(4), False),
+        ("agree: same UNSAT throughout", S(nop), nop, False)]
+    fails = 0
+    for name, exp, r, want in cases:
+        got = m10_stop(exp, r)
+        ok = bool(got) == want
+        fails += not ok
+        print(f"{'PASS' if ok else 'FAIL'} {name}: {got or 'no stop'}")
+    for code in STOP_CODES:
+        try:
+            line = stop_line(("k", "a stop", code))
+            ok = line.startswith("STOP: a stop on k (") and line.endswith(")")
+        except KeyError:
+            line, ok = "KeyError", False
+        fails += not ok
+        print(f"{'PASS' if ok else 'FAIL'} the driver prints a stop of {code}: {line}")
+    print(f"driver 10c stop rules (M10_PLAN 4.1): {len(cases) + len(STOP_CODES) - fails} passed, {fails} failed")
+    return 1 if fails else 0
+
+
 def m9b_selftest():
     """9b (M9_PLAN 5.4): the driver's 9b rules flag a hand-made case of each stop, and nothing else."""
     row = lambda n, res: {"N": n, "result": res}
@@ -1002,7 +1100,9 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
            "git_commit": commit, "git_dirty": dirty, "shard_size": shard_size, "cap_mb": cap_mb,
            "watchdog_s": watchdog,
            "nmax": "per spec (field nmax: the goal's N in eval/final/, EVAL_PLAN 10.9 decision 6)" if any("nmax" in s for s in specs) else 10,
-           "solver_s": 20, "loop_s": 120,
+           # 10c: a spec's own limits (fields solver_s, loop_s), else milestone 7's
+           "solver_s": sorted({s.get("solver_s", 20) for s in specs}) if any("solver_s" in s for s in specs) else 20,
+           "loop_s": sorted({s.get("loop_s", 120) for s in specs}) if any("loop_s" in s for s in specs) else 120,
            "baseline_heartbeats": 200000, "sbe_max_depth": 10,
            "seeds": {"r1b": SEED_R1B, "pilot_A": SEED_PILOT_A, "pilot_B": SEED_PILOT_B},
            "parallel_shards": PARALLEL_SHARDS, "machine": machine(), "min_free_mb": min_free,
@@ -1049,10 +1149,13 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
     # 9b-2 (M9_PLAN 6.12): the stop rules against the part's expect file (exit 18)
     m9b2_path = os.environ.get("SOLVE_BY_SAT_EVAL_M9B2") or None
     m9b2 = {e["key"]: e for e in load(m9b2_path)} if m9b2_path else None
+    # 10c (M10_PLAN 4.1): the stop rules against the part's expect file (exit 19)
+    m10_path = os.environ.get("SOLVE_BY_SAT_EVAL_M10") or None
+    m10 = {e["key"]: e for e in load(m10_path)} if m10_path else None
 
     def m9a3_check():
         if m9a3 is None and m9a4 is None and m9b is None and m9bm is None and m9a5 is None and m9c is None \
-                and m9c2 is None and m9b2 is None:
+                and m9c2 is None and m9b2 is None and m10 is None:
             return None
         for r in load(results):
             if r["key"] in m9a3_seen:
@@ -1061,7 +1164,8 @@ def run(specs_path, outdir, shard_size, cap_mb, watchdog, hook=None, min_free=MI
             for tag, table, rule, code in (("m9a3", m9a3, m9a3_stop, 10), ("m9a4", m9a4, m9a4_stop, 11),
                                            ("m9b", m9b, m9b_stop, 12), ("m9bm", m9bm, m9bm_stop, 13),
                                            ("m9a5", m9a5, m9a5_stop, 14), ("m9c", m9c, m9c_stop, 16),
-                                           ("m9c2", m9c2, m9c2_stop, 17), ("m9b2", m9b2, m9b2_stop, 18)):
+                                           ("m9c2", m9c2, m9c2_stop, 17), ("m9b2", m9b2, m9b2_stop, 18),
+                                           ("m10", m10, m10_stop, 19)):
                 if table is None:
                     continue
                 m = rule(table.get(r["key"]), r)
@@ -1268,6 +1372,8 @@ def main():
         return m9c2_selftest()
     if a == ["m9b2-selftest"]:
         return m9b2_selftest()
+    if a == ["m10-selftest"]:
+        return m10_selftest()
     if a[:1] == ["run"]:
         opts = dict(zip(a[3::2], a[4::2]))
         return run(a[1], a[2], int(opts.get("--shard-size", SHARD_SIZE)),

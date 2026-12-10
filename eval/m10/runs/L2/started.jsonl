@@ -370,3 +370,13 @@
 {"N":7,"key":"main:B/String.Slice.Pattern.Model.isLongestRevMatch_iff_isLongestRevMatchAt_ofSliceTo/1"}
 {"N":8,"key":"main:B/String.Slice.Pattern.Model.isLongestRevMatch_iff_isLongestRevMatchAt_ofSliceTo/1"}
 {"N":9,"key":"main:B/String.Slice.Pattern.Model.isLongestRevMatch_iff_isLongestRevMatchAt_ofSliceTo/1"}
+{"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"key":"main:A/Std.Rxi.LawfulHasSize.ofMap","phase":"sat"}
+{"N":1,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"N":2,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"N":3,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"N":4,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"N":5,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"N":6,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"N":7,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}
+{"N":8,"key":"main:A/Std.Rxi.LawfulHasSize.ofMap"}

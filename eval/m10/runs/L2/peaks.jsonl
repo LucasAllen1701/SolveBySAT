@@ -23,3 +23,4 @@
 {"cap_mb": 24000, "keys": ["main:B/UInt64.lt_add_one/5"], "peak_mb": 2057, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:A/Int16.or_not_self"], "peak_mb": 5983, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Int.mem_toNat?/1"], "peak_mb": 9949, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:B/Int.sign_pos_iff/9"], "peak_mb": 628, "rc": 0}

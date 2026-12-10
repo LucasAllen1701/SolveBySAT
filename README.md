@@ -118,7 +118,7 @@ Every argument after the list is optional, but those given must come in this ord
   N with its size, time and answer. `set_option solve_by_sat.feedback false` turns both off.
 - **"Try this".** On success, the pinned call (only the lemmas the proof used, the N found and the options it needed)
   and the proof as `exact …`, when that term elaborates again. `set_option solve_by_sat.suggest false` turns them off.
-- **Cancellation.** Editing the file above a running call cancels it, and the SAT solver is killed.
+- **Cancellation.** Editing the file at or above a running call cancels it, and the SAT solver is killed.
 
 How long it takes depends on the size of the SAT problem, which grows with N and with the number of lemmas. Most of the
 examples in this guide take well under a second. Building a SAT problem takes about half a second per million clauses;
@@ -147,7 +147,7 @@ problem takes longer to build and to solve.
 | `induction` | false | induction or case analysis on a variable of a simple inductive type (`Nat`, `List α`, `Bool`, structures) | about 1.9 times |
 | `inductionUsing` | `[]` | with `induction`, other induction principles, such as `Nat.strongRecOn` | about 1.02 times |
 | `inductionProofFields` | follows `induction` | with `induction`, also types with proof fields, such as `Fin n` and subtypes | about 1.01 times |
-| `byCases` | false | case splits `p ∨ ¬p` on the propositions of the goal (`Classical.em`); **classical** | see below |
+| `byCases` | false | case splits `p ∨ ¬p` on the propositions of the problem: the goal, the hypotheses and the lemmas (`Classical.em`); **classical** | see below |
 | `byContra` | false | proof by contradiction (`Classical.byContradiction`); **classical** | see below |
 
 `byCases` and `byContra` together cost about 3.5 times, and they compound: on `(A ∨ B) ∨ C → C ∨ B ∨ A` they take the
@@ -289,7 +289,7 @@ example (A B : Prop) : (A → B) → (¬A → B) → B := by
 | Case splits needing a choice | `by_cases` on `P ?n`, where `?n` is still to be found | the candidates are the propositions of the problem |
 | Definitional typing, type classes | a value whose type is only definitionally right; an instance found by type class resolution | types and instances are compared syntactically |
 | Lemma reuse | a sub-proof needed twice | proofs are trees: it is counted twice (there is no `have`) |
-| Large problems | many lemmas, or large N | the SAT problem grows quadratically with the lemmas: 9 lemmas at N = 12 is 4.2 million clauses; on real goals, an estimated 13% need more than 2.5 GB of memory at N ≤ 10 |
+| Large problems | many lemmas, or large N | the SAT problem grows quadratically with the lemmas: 9 lemmas at N = 12 is 4.2 million clauses; in milestone 8's evaluation, without rewriting, an estimated 13% of real goals needed more than 2.5 GB of memory at N ≤ 10 |
 
 A constant that is not a lemma or a data constant (a type such as `Nat`, or `Or.elim`, `congrArg`, `Nat.rec`, whose
 conclusion is a bare variable or needs a motive) is rejected with the reason; `cases`, `rewrite` and `induction` make
@@ -363,8 +363,7 @@ With `(nodes := N)`, the same message means no proof of at most N nodes.
 **`solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.01 s`**
 
 The time limit stopped the search; nothing is known about N = 7 and above. Allow more time with `(timeout := 300)`
-(or `0` for none), list fewer lemmas, or turn off options the goal does not need. If a smaller N hit the limit and a
-larger one then found a proof, the summary says the proof is not certified minimal.
+(or `0` for none), list fewer lemmas, or turn off options the goal does not need.
 
 **`solve_by_sat: ran out of heartbeats at N = 2, while encoding; …`**
 

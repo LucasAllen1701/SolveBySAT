@@ -1,9 +1,9 @@
 # eval/m10: status of stage 10c (M10_PLAN 4, 7.3)
 
-Updated 2026-12-10 16:22:30.
+Updated 2026-12-10 16:35:09.
 
 - check: 40 results: no_proof_le_Nmax 5, proved 32, timeout 3
-- off: 155 results: goal_rejected 11, no_proof_le_Nmax 122, proved 8, timeout 14
+- off: 205 results: goal_rejected 16, no_proof_le_Nmax 158, proved 10, timeout 21
 - defaults: 5 results: no_proof_le_Nmax 3, proved 2
 - bang: 3 results: no_proof_le_Nmax 2, timeout 1
 - L1: 5 results: no_proof_le_Nmax 1, proved 4

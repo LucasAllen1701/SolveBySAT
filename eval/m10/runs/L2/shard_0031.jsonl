@@ -1,0 +1,1 @@
+{"H": ["Int.neg_neg", "congrArg"], "H_main_size": 2, "baselines": false, "flags": "nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases", "group": "R/rewrite_B", "id": "B/Int8.toInt32_ne_minValue/12", "key": "main:B/Int8.toInt32_ne_minValue/12", "loop_s": 1800, "nctx": 1, "nmax": 12, "pos": 12, "run": "main", "solver_s": 300, "thm": "Int8.toInt32_ne_minValue", "tier": "B"}

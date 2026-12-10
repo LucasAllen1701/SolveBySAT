@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a and 10a-2 are complete (amendments 7.1 and 7.2). 10b, the user guide, is next, with the two changes of 7.2; then 10c to 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a, 10a-2 and 10b are complete (amendments 7.1 to 7.3). 10c, the final evaluation and the limits study, is pre-registered (section 4 and 7.3); then 10d and 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -299,3 +299,46 @@ What it found:
 - run the tactic in the editor, with `lake build` or with `lake lean`. A bare `lake env lean` runs it interpreted, about 50 times slower;
 - the dependency's build takes about a minute and 77 MB;
 - the time limit and the heartbeat limit, and which one bounds what.
+
+### 7.3 After 10b: corrections to the guide, and 10c pre-registered (10 December 2026)
+
+**10b record.** NOTES.md ("10b: the user guide") has the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given;
+- `SolveBySat/Tactic.lean` changed only in `encodeTask` and the docstrings;
+- `run_all` exited with status 0, with its Lean tests compiled. It took 87 min, against 211 interpreted, with no normalised difference from 10a-2's record. Its tree was marked dirty only by NOTES.md and CLAUDE.md, which `run_all` does not read.
+
+What it found:
+
+- **The heartbeats** (7.2, decision 1). The trichotomy goal is proved at its least N, 7, under every default, in about 27 s. With `(timeout := 0)` the encoding still counts. The heartbeat message is tested at every stage.
+- **The tests run compiled** (7.2, decision 2). The suites' heartbeat settings still cover their calls, and no result changed.
+- **The guide.** `README.md` has 14 Lean blocks, all in `Test/Readme.lean`, verbatim and in order, with `Test/readme_check.py` in `run_all`. 5 of them are guarded by the messages the guide shows.
+- **Deviations, accepted:**
+  - 10a's heartbeat case with a time limit now expects the new behaviour, and its twin without one keeps the old expectation;
+  - `Test/Readme.lean` relies on the default of `inductionProofFields`, which `pin_option` cannot express;
+  - the two `theorem` blocks are compiled but not guarded;
+  - the installation says `rev = "main"`, which is right after the merge (10e).
+
+**Corrections to the guide** (Claude's review, accepted by the owner). Each changes prose only, so `Test/Readme.lean` is unaffected.
+
+1. **`byCases`'s candidates are the propositions of the problem,** not only of the goal (SPEC 4.7.5).
+2. **"13% need more than 2.5 GB"** was measured in milestone 8, without rewriting. The guide says so.
+3. **The sentence about a proof "not certified minimal" is removed.** Every time limit ends the call, so the search never goes on past an N that hit one, and the case cannot occur. The summary line that reports it is unreachable. It is harmless, and is left until 10e.
+4. **Cancellation** follows an edit at or above the running call, not only above it.
+
+**10c, the final evaluation, pre-registered** (section 4, made exact).
+
+- **The sample** of 4.1 is computed from `eval/final/results.jsonl` on tag `m7-data` (md5 `944cc58e53ee2b4ce17ee1e83d29bab1`).
+  - **The population:** the keys starting `main:A/` (3,000) and `main:B/` (3,000).
+  - **The ranking:** by the SHA-256 of `"10001:<key>"`, ascending, ties broken by the key; the first 300 of each tier.
+  - **The file** `eval/m10/sample.tsv`: lines `<tier>\t<key>`, Tier A first, ending with a newline. **Its md5 must be `d8d14e366d9b928b77f9dc0e4306f338`.** The first keys are `main:A/System.Platform.eight_le_numBits` and `main:B/ByteArray.extract_add_four/59`.
+  - Milestone 7 proved 13 of its Tier A goals and 86 of its Tier B goals.
+- **Group L1 of 4.2** has these 15 goals, in the settings 4.2 names. Claude Code checks the list against the stages' results files before any run.
+  - **`MathBench`,** in 9b's `B_all` (with 9b-m's memory reruns): `div_add`, `div_mul_of_or`, `list_forall_mem_cons`, `list_mem_append_comm`, `list_mem_map_of_forall`, `list_mem_singleton`, `order_ge_or_lt_of_le`, `parity_even_add`, `set_union_inter_distrib`;
+  - **`MathBench2`,** in 9c's `B2_rwci`: `list_nil_or_cons`, `list_append_nil`, `list_mem_append_right`;
+  - **`MathBench3`** in 9c-2's `B3_rwci`: none;
+  - **`MathBench4`,** in 9b-2's `B4_rwcbcci`: `split_eq_trichotomy`, `mixed_split_rewrite`, `mixed_split_exists`.
+- **Group L2 of 4.2.** The population is 9a-5's `strict_R` runs whose outcome was a timeout or a crash: 177 goals (176 timeouts, 1 crash). Rank them by the SHA-256 of `"10002:<key>"`, ascending, ties broken by the key, and take the first 50. The file `eval/m10/sample_L2.txt` has one key per line, ending with a newline. **Its md5 must be `d1f935ec5e7b11132109f7626dfc5396`.** The first key is `main:B/UInt16.lt_iff_le_and_ne/0`.
+- **The "bang" setting** runs the defaults first, then, for a goal they did not prove, the second phase (2.6) with its own N loop and limits. Both phases are recorded.
+- **The default `timeout`** is set by an amendment after 10c, from the limits study.
+- **Disk.** Before the runs, at least 15 GB must be free. No CNF is kept.

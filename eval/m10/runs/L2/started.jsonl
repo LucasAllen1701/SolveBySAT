@@ -324,3 +324,12 @@
 {"N":10,"key":"main:A/Int16.toInt_ofInt"}
 {"N":11,"key":"main:A/Int16.toInt_ofInt"}
 {"N":12,"key":"main:A/Int16.toInt_ofInt"}
+{"key":"main:B/UInt16.add_eq_left/1"}
+{"key":"main:B/UInt16.add_eq_left/1","phase":"sat"}
+{"N":1,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":2,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":3,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":4,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":5,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":6,"key":"main:B/UInt16.add_eq_left/1"}
+{"N":7,"key":"main:B/UInt16.add_eq_left/1"}

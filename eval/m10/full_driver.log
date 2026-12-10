@@ -37,3 +37,5 @@ crash(shard, oom) on main:A/Std.ExtHashMap.insertMany_list_eq_foldl
 shard 4: done; 253 results; 14480 s
 shard 5: done; 303 results; 16832 s
 shard 6: done; 353 results; 19213 s
+crash(shard, oom) on main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/12
+shard 7: done; 403 results; 21511 s

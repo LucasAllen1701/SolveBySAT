@@ -1,0 +1,1 @@
+{"H": [], "area": "sets", "baselines": false, "flags": "nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases", "from": "m9b/runs/B_all", "group": "B", "id": "set_union_inter_distrib", "key": "bench:set_union_inter_distrib", "label": "cases", "loop_s": 1800, "nmax": 12, "run": "bench", "solver_s": 300, "thm": "MathBench.set_union_inter_distrib", "tier": "A"}

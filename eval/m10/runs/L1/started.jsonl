@@ -116,3 +116,16 @@
 {"N":7,"key":"bench:parity_even_add"}
 {"N":8,"key":"bench:parity_even_add"}
 {"N":9,"key":"bench:parity_even_add"}
+{"key":"bench:set_union_inter_distrib"}
+{"key":"bench:set_union_inter_distrib","phase":"sat"}
+{"N":1,"key":"bench:set_union_inter_distrib"}
+{"N":2,"key":"bench:set_union_inter_distrib"}
+{"N":3,"key":"bench:set_union_inter_distrib"}
+{"N":4,"key":"bench:set_union_inter_distrib"}
+{"N":5,"key":"bench:set_union_inter_distrib"}
+{"N":6,"key":"bench:set_union_inter_distrib"}
+{"N":7,"key":"bench:set_union_inter_distrib"}
+{"N":8,"key":"bench:set_union_inter_distrib"}
+{"N":9,"key":"bench:set_union_inter_distrib"}
+{"N":10,"key":"bench:set_union_inter_distrib"}
+{"N":11,"key":"bench:set_union_inter_distrib"}

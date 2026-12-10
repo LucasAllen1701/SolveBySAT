@@ -63,3 +63,17 @@
 {"N":7,"key":"bench:div_mul_of_or"}
 {"N":8,"key":"bench:div_mul_of_or"}
 {"N":9,"key":"bench:div_mul_of_or"}
+{"key":"bench:list_forall_mem_cons"}
+{"key":"bench:list_forall_mem_cons","phase":"sat"}
+{"N":1,"key":"bench:list_forall_mem_cons"}
+{"N":2,"key":"bench:list_forall_mem_cons"}
+{"N":3,"key":"bench:list_forall_mem_cons"}
+{"N":4,"key":"bench:list_forall_mem_cons"}
+{"N":5,"key":"bench:list_forall_mem_cons"}
+{"N":6,"key":"bench:list_forall_mem_cons"}
+{"N":7,"key":"bench:list_forall_mem_cons"}
+{"N":8,"key":"bench:list_forall_mem_cons"}
+{"N":9,"key":"bench:list_forall_mem_cons"}
+{"N":10,"key":"bench:list_forall_mem_cons"}
+{"N":11,"key":"bench:list_forall_mem_cons"}
+{"N":12,"key":"bench:list_forall_mem_cons"}

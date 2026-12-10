@@ -272,3 +272,13 @@
 {"N":10,"key":"main:B/UInt64.lt_add_one/5"}
 {"N":11,"key":"main:B/UInt64.lt_add_one/5"}
 {"N":12,"key":"main:B/UInt64.lt_add_one/5"}
+{"key":"main:A/Int16.or_not_self"}
+{"key":"main:A/Int16.or_not_self","phase":"sat"}
+{"N":1,"key":"main:A/Int16.or_not_self"}
+{"N":2,"key":"main:A/Int16.or_not_self"}
+{"N":3,"key":"main:A/Int16.or_not_self"}
+{"N":4,"key":"main:A/Int16.or_not_self"}
+{"N":5,"key":"main:A/Int16.or_not_self"}
+{"N":6,"key":"main:A/Int16.or_not_self"}
+{"N":7,"key":"main:A/Int16.or_not_self"}
+{"N":8,"key":"main:A/Int16.or_not_self"}

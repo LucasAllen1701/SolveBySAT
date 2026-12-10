@@ -158,3 +158,12 @@
 {"N":6,"key":"bench4:mixed_split_rewrite"}
 {"N":7,"key":"bench4:mixed_split_rewrite"}
 {"N":8,"key":"bench4:mixed_split_rewrite"}
+{"key":"bench4:split_eq_trichotomy"}
+{"key":"bench4:split_eq_trichotomy","phase":"sat"}
+{"N":1,"key":"bench4:split_eq_trichotomy"}
+{"N":2,"key":"bench4:split_eq_trichotomy"}
+{"N":3,"key":"bench4:split_eq_trichotomy"}
+{"N":4,"key":"bench4:split_eq_trichotomy"}
+{"N":5,"key":"bench4:split_eq_trichotomy"}
+{"N":6,"key":"bench4:split_eq_trichotomy"}
+{"N":7,"key":"bench4:split_eq_trichotomy"}

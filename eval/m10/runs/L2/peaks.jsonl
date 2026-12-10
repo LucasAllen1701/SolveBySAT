@@ -2,3 +2,4 @@
 {"cap_mb": 24000, "keys": ["main:A/Std.Internal.List.Const.getValue?_modifyKey_self"], "peak_mb": 17246, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/BitVec.neg_mul_neg/1"], "peak_mb": 22498, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Lean.Grind.Linarith.zero_ne_one_of_field/11"], "peak_mb": 4054, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:B/Array.eq_iff_flatten_eq/49"], "peak_mb": 15143, "rc": 0}

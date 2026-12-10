@@ -77,3 +77,17 @@
 {"N":10,"key":"bench:list_forall_mem_cons"}
 {"N":11,"key":"bench:list_forall_mem_cons"}
 {"N":12,"key":"bench:list_forall_mem_cons"}
+{"key":"bench:list_mem_map_of_forall"}
+{"key":"bench:list_mem_map_of_forall","phase":"sat"}
+{"N":1,"key":"bench:list_mem_map_of_forall"}
+{"N":2,"key":"bench:list_mem_map_of_forall"}
+{"N":3,"key":"bench:list_mem_map_of_forall"}
+{"N":4,"key":"bench:list_mem_map_of_forall"}
+{"N":5,"key":"bench:list_mem_map_of_forall"}
+{"N":6,"key":"bench:list_mem_map_of_forall"}
+{"N":7,"key":"bench:list_mem_map_of_forall"}
+{"N":8,"key":"bench:list_mem_map_of_forall"}
+{"N":9,"key":"bench:list_mem_map_of_forall"}
+{"N":10,"key":"bench:list_mem_map_of_forall"}
+{"N":11,"key":"bench:list_mem_map_of_forall"}
+{"N":12,"key":"bench:list_mem_map_of_forall"}

@@ -5,3 +5,4 @@
 {"cap_mb": 24000, "keys": ["bench4:mixed_split_exists"], "peak_mb": 1049, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench:div_mul_of_or"], "peak_mb": 1328, "rc": 0}
 {"cap_mb": 24000, "keys": ["bench:list_forall_mem_cons"], "peak_mb": 10632, "rc": 0}
+{"cap_mb": 24000, "keys": ["bench:list_mem_map_of_forall"], "peak_mb": 800, "rc": 0}

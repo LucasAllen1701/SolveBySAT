@@ -170,3 +170,13 @@
 {"N":8,"key":"main:B/UInt8.toUInt64_sub/3"}
 {"N":9,"key":"main:B/UInt8.toUInt64_sub/3"}
 {"N":10,"key":"main:B/UInt8.toUInt64_sub/3"}
+{"key":"main:A/String.revSkip?_toSlice"}
+{"key":"main:A/String.revSkip?_toSlice","phase":"sat"}
+{"N":1,"key":"main:A/String.revSkip?_toSlice"}
+{"N":2,"key":"main:A/String.revSkip?_toSlice"}
+{"N":3,"key":"main:A/String.revSkip?_toSlice"}
+{"N":4,"key":"main:A/String.revSkip?_toSlice"}
+{"N":5,"key":"main:A/String.revSkip?_toSlice"}
+{"N":6,"key":"main:A/String.revSkip?_toSlice"}
+{"N":7,"key":"main:A/String.revSkip?_toSlice"}
+{"N":8,"key":"main:A/String.revSkip?_toSlice"}

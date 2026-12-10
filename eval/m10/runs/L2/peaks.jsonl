@@ -28,3 +28,4 @@
 {"cap_mb": 24000, "keys": ["main:B/UInt16.add_eq_left/1"], "peak_mb": 7999, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:A/USize.toUInt64_shiftLeft_of_lt"], "peak_mb": 3385, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:A/BitVec.DivModState.umod_eq_of_lawful"], "peak_mb": 9051, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:B/String.Slice.Pattern.Model.isLongestRevMatch_iff_isLongestRevMatchAt_ofSliceTo/1"], "peak_mb": 4384, "rc": 0}

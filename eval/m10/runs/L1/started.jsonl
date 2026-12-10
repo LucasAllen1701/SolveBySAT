@@ -139,3 +139,12 @@
 {"N":6,"key":"bench2:list_mem_append_right"}
 {"N":7,"key":"bench2:list_mem_append_right"}
 {"N":8,"key":"bench2:list_mem_append_right"}
+{"key":"bench2:list_nil_or_cons"}
+{"key":"bench2:list_nil_or_cons","phase":"sat"}
+{"N":1,"key":"bench2:list_nil_or_cons"}
+{"N":2,"key":"bench2:list_nil_or_cons"}
+{"N":3,"key":"bench2:list_nil_or_cons"}
+{"N":4,"key":"bench2:list_nil_or_cons"}
+{"N":5,"key":"bench2:list_nil_or_cons"}
+{"N":6,"key":"bench2:list_nil_or_cons"}
+{"N":7,"key":"bench2:list_nil_or_cons"}

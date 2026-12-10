@@ -1,0 +1,1 @@
+{"H": ["List.mem_singleton"], "area": "lists", "baselines": false, "flags": "nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases", "from": "m9b/runs/B_all", "group": "B", "id": "list_mem_singleton", "key": "bench:list_mem_singleton", "label": "rewrite", "loop_s": 1800, "nmax": 12, "run": "bench", "solver_s": 300, "thm": "MathBench.list_mem_singleton", "tier": "A"}

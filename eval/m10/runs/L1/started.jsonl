@@ -91,3 +91,17 @@
 {"N":10,"key":"bench:list_mem_map_of_forall"}
 {"N":11,"key":"bench:list_mem_map_of_forall"}
 {"N":12,"key":"bench:list_mem_map_of_forall"}
+{"key":"bench:list_mem_singleton"}
+{"key":"bench:list_mem_singleton","phase":"sat"}
+{"N":1,"key":"bench:list_mem_singleton"}
+{"N":2,"key":"bench:list_mem_singleton"}
+{"N":3,"key":"bench:list_mem_singleton"}
+{"N":4,"key":"bench:list_mem_singleton"}
+{"N":5,"key":"bench:list_mem_singleton"}
+{"N":6,"key":"bench:list_mem_singleton"}
+{"N":7,"key":"bench:list_mem_singleton"}
+{"N":8,"key":"bench:list_mem_singleton"}
+{"N":9,"key":"bench:list_mem_singleton"}
+{"N":10,"key":"bench:list_mem_singleton"}
+{"N":11,"key":"bench:list_mem_singleton"}
+{"N":12,"key":"bench:list_mem_singleton"}

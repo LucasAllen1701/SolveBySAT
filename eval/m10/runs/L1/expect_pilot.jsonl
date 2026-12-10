@@ -1,0 +1,5 @@
+{"key": "bench:div_add", "mode": "plain"}
+{"key": "bench:list_mem_append_comm", "mode": "plain"}
+{"key": "bench:order_ge_or_lt_of_le", "mode": "plain"}
+{"key": "bench2:list_append_nil", "mode": "plain"}
+{"key": "bench4:mixed_split_exists", "mode": "plain"}

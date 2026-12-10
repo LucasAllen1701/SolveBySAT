@@ -1,0 +1,1 @@
+{"H": ["Nat.mul_add"], "area": "divisibility", "baselines": false, "flags": "nodeBounds,exclusivePairs,rewriteTrim,iffEq,rewrite,cases", "from": "m9b/runs/B_all", "group": "B", "id": "div_add", "key": "bench:div_add", "label": "both", "loop_s": 1800, "nmax": 12, "run": "bench", "solver_s": 300, "thm": "MathBench.div_add", "tier": "A"}

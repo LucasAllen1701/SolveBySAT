@@ -345,3 +345,17 @@
 {"N":8,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
 {"N":9,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
 {"N":10,"key":"main:A/USize.toUInt64_shiftLeft_of_lt"}
+{"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"key":"main:A/BitVec.DivModState.umod_eq_of_lawful","phase":"sat"}
+{"N":1,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":2,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":3,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":4,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":5,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":6,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":7,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":8,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":9,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":10,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":11,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}
+{"N":12,"key":"main:A/BitVec.DivModState.umod_eq_of_lawful"}

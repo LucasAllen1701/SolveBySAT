@@ -457,3 +457,15 @@
 {"N":8,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
 {"N":9,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
 {"N":10,"key":"main:B/Std.DHashMap.Internal.Raw₀.Const.size_alter/26"}
+{"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3","phase":"sat"}
+{"N":1,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":2,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":3,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":4,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":5,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":6,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":7,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":8,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":9,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}
+{"N":10,"key":"main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"}

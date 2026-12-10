@@ -36,3 +36,4 @@
 {"cap_mb": 24000, "keys": ["main:A/Std.DTreeMap.Internal.Impl.Const.get!_insert!_self"], "peak_mb": 24000, "rc": -15}
 {"cap_mb": 24000, "keys": ["main:B/Int8.toInt32_ne_minValue/12"], "peak_mb": 461, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Std.DHashMap.Internal.Raw\u2080.Const.size_alter/26"], "peak_mb": 3811, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:B/Int.lcm_eq_natAbs_left_iff_dvd/3"], "peak_mb": 1359, "rc": 0}

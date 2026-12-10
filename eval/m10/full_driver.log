@@ -30,3 +30,5 @@ shard 0: done; 53 results; 2844 s
 shard 1: done; 103 results; 5960 s
 crash(shard, oom) on main:A/Array.set_eq_push_extract_append_extract
 shard 2: done; 153 results; 8775 s
+crash(shard, oom) on main:A/Std.DHashMap.Raw.Equiv.inter_congr
+shard 3: done; 203 results; 11433 s

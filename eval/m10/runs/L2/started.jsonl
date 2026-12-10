@@ -516,3 +516,17 @@
 {"N":7,"key":"main:B/Std.DTreeMap.Internal.Impl.getKey?_inter_of_contains_eq_false_left/4"}
 {"N":8,"key":"main:B/Std.DTreeMap.Internal.Impl.getKey?_inter_of_contains_eq_false_left/4"}
 {"N":9,"key":"main:B/Std.DTreeMap.Internal.Impl.getKey?_inter_of_contains_eq_false_left/4"}
+{"key":"main:A/ISize.ofNat_mul"}
+{"key":"main:A/ISize.ofNat_mul","phase":"sat"}
+{"N":1,"key":"main:A/ISize.ofNat_mul"}
+{"N":2,"key":"main:A/ISize.ofNat_mul"}
+{"N":3,"key":"main:A/ISize.ofNat_mul"}
+{"N":4,"key":"main:A/ISize.ofNat_mul"}
+{"N":5,"key":"main:A/ISize.ofNat_mul"}
+{"N":6,"key":"main:A/ISize.ofNat_mul"}
+{"N":7,"key":"main:A/ISize.ofNat_mul"}
+{"N":8,"key":"main:A/ISize.ofNat_mul"}
+{"N":9,"key":"main:A/ISize.ofNat_mul"}
+{"N":10,"key":"main:A/ISize.ofNat_mul"}
+{"N":11,"key":"main:A/ISize.ofNat_mul"}
+{"N":12,"key":"main:A/ISize.ofNat_mul"}

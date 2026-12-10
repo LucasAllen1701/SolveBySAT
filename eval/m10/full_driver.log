@@ -76,3 +76,4 @@ crash(shard, oom) on main:A/UInt8.add_eq_left
 shard 16: done; 22 results; 8724 s
 shard 17: done; 23 results; 9287 s
 shard 18: done; 24 results; 9735 s
+shard 19: done; 25 results; 10024 s

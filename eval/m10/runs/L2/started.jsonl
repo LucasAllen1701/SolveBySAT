@@ -392,3 +392,17 @@
 {"N":8,"key":"main:B/Int.zero_lcm/1"}
 {"N":9,"key":"main:B/Int.zero_lcm/1"}
 {"N":10,"key":"main:B/Int.zero_lcm/1"}
+{"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"key":"main:A/Std.Internal.List.getKey?_insertEntry_self","phase":"sat"}
+{"N":1,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":2,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":3,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":4,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":5,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":6,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":7,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":8,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":9,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":10,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":11,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}
+{"N":12,"key":"main:A/Std.Internal.List.getKey?_insertEntry_self"}

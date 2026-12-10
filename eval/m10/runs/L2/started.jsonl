@@ -222,3 +222,16 @@
 {"N":7,"key":"main:A/Vector.mem_singleton"}
 {"N":8,"key":"main:A/Vector.mem_singleton"}
 {"N":9,"key":"main:A/Vector.mem_singleton"}
+{"key":"main:A/UInt16.lt_add_one"}
+{"key":"main:A/UInt16.lt_add_one","phase":"sat"}
+{"N":1,"key":"main:A/UInt16.lt_add_one"}
+{"N":2,"key":"main:A/UInt16.lt_add_one"}
+{"N":3,"key":"main:A/UInt16.lt_add_one"}
+{"N":4,"key":"main:A/UInt16.lt_add_one"}
+{"N":5,"key":"main:A/UInt16.lt_add_one"}
+{"N":6,"key":"main:A/UInt16.lt_add_one"}
+{"N":7,"key":"main:A/UInt16.lt_add_one"}
+{"N":8,"key":"main:A/UInt16.lt_add_one"}
+{"N":9,"key":"main:A/UInt16.lt_add_one"}
+{"N":10,"key":"main:A/UInt16.lt_add_one"}
+{"N":11,"key":"main:A/UInt16.lt_add_one"}

@@ -87,3 +87,4 @@ crash(shard, oom) on main:A/Std.Rxi.LawfulHasSize.ofMap
 shard 26: done; 32 results; 13004 s
 shard 27: done; 33 results; 13378 s
 shard 28: done; 34 results; 13951 s
+shard 29: done; 35 results; 14089 s

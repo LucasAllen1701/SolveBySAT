@@ -160,4 +160,8 @@ if readme_out=$(timeout 1800 lake env lean $SBS_PLUGIN Test/Readme.lean 2>&1); t
 else
   echo "$readme_out"; echo "Test/Readme.lean: FAIL"; status=1
 fi
+# Milestone 10, stage 10c (M10_PLAN 4.1, 7.3): the driver's 10c stop rules (exit 19) flag each hand-made stop, and nothing
+# else
+echo "== 10c stop rules"
+python3 Test/eval_driver.py m10-selftest | grep -E "^FAIL|^driver 10c" || status=1
 exit $status

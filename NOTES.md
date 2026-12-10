@@ -7507,3 +7507,14 @@ record (`eval/m10/run_all_10a2.log`) and the README check.
     answers. `m10-selftest`: 37 passed, 0 failed. The header records a spec's own limits.
   - `Test/m10c_run.py`: setup, the parts, pilot, projection, check, status, publish.
 - **Disk:** 41 GB free (7.3: at least 15).
+
+#### Step 4: the consistency check
+
+- 9a-5's `strict_B` (`eval/m10/specs_check.jsonl`, 40 runs, its flags and limits) rerun here at a 10 GB cap
+  (`eval/m10/runs/check/`, one shard, 380 s), the 10c stop rules in mode `same` against 9a-5's records: **0 stops**
+  (`python3 Test/m10c_run.py check`: 40 records, 0 stops). Where both machines answered an N, the answers agree.
+- Outcomes: here 32 proved, 5 no proof ≤ N max, 3 timeouts; 9a-5's 29, 4, 7. Every goal proved there is proved here;
+  the 3 gained proofs and the gained "no proof" are timeouts there.
+- **Speed ratio**: on the 29 goals proved by both, `total_ms` sums to 38.6 s here against 109.4 s there: this machine
+  is **2.83× faster**.
+- `Test/run_all.sh` runs `eval_driver.py m10-selftest` (the 10c stop rules).

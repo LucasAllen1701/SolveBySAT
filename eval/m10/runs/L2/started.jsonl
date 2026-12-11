@@ -584,3 +584,15 @@
 {"N":5,"key":"main:A/Vector.getElem?_setIfInBounds_ne"}
 {"N":6,"key":"main:A/Vector.getElem?_setIfInBounds_ne"}
 {"N":7,"key":"main:A/Vector.getElem?_setIfInBounds_ne"}
+{"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"key":"main:B/Nat.getElem!_toArray_ric/1","phase":"sat"}
+{"N":1,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":2,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":3,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":4,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":5,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":6,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":7,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":8,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":9,"key":"main:B/Nat.getElem!_toArray_ric/1"}
+{"N":10,"key":"main:B/Nat.getElem!_toArray_ric/1"}

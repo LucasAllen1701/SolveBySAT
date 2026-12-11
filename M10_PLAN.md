@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a, 10a-2 and 10b are complete (amendments 7.1 to 7.3). 10c, the final evaluation and the limits study, is pre-registered (section 4 and 7.3); then 10d and 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is next; then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -342,3 +342,43 @@ What it found:
 - **The "bang" setting** runs the defaults first, then, for a goal they did not prove, the second phase (2.6) with its own N loop and limits. Both phases are recorded.
 - **The default `timeout`** is set by an amendment after 10c, from the limits study.
 - **Disk.** Before the runs, at least 15 GB must be free. No CNF is kept.
+
+### 7.4 After 10c: the results, and the time limit (11 December 2026)
+
+**10c record.** NOTES.md ("10c: the final evaluation") and `eval/m10/FINAL.md` have the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given, and both samples are byte-identical to 7.3's;
+- the tactic, the encoder and the defaults are unchanged; `README.md` has 7.3's four corrections;
+- FINAL.md regenerates byte-identically from the data;
+- coverage, the Wilson intervals, the transitions, the stop rules (0 SAT-to-UNSAT at 2,764 N for off against the defaults and 2,415 for the defaults against the second phase) and the limits study recompute from the records;
+- `run_all` exited with status 0, compiled (90 min, tree `53db00a`, marked dirty only by NOTES.md and `report.py`).
+
+What it found (300 goals per tier, N ≤ 10, milestone 7's limits, the 24 GB cap):
+
+| setting | Tier A | Tier B |
+| --- | --- | --- |
+| milestone 7, the same goals | 13 (4.3%) | 86 (28.7%) |
+| off | 13 (4.3%, 2.5–7.3%) | 87 (29.0%, 24.2–34.4%) |
+| defaults | 28 (9.3%, 6.5–13.2%) | 124 (41.3%, 35.9–47.0%) |
+| bang | 29 (9.7%) | 125 (41.7%) |
+
+- **The consistency check:** 40 of 40 agree with 9a-5's records where both answered; this machine is 2.83 times faster.
+- **Off against milestone 7:** all 99 of milestone 7's proofs again, at the same N, and 1 more (a memory crash there).
+- **Off against the defaults:** 52 gained, 0 lost, every common proof at the same N. 154 of off's 405 certified "no proof ≤ 10" answers become timeouts.
+- **The second phase** proves 2 of the 448 goals the defaults did not prove. It turns 93 "no proof" answers into timeouts, and 6 runs reach the 24 GB cap, between 123 and 179 s into the call.
+- **Time:** 98% of the defaults' proofs within 30 s and all within 60 s (under milestone 7's 20 s per solver call).
+- **The limits study** (300 s per solver call, 1,800 s per N loop, N ≤ 12): 15 of 65 goals proved (L1 9 of 15, L2 6 of 50), one at N = 11. Of the 61 goals that ended at a limit in their stage, 34 were only impatience. The study's proofs took up to 487.6 s: 2 within 30 s, 6 within 60 s, 8 within 120 s and 12 within 300 s.
+- **Deviations, accepted:**
+  - the baselines of milestone 7 were not run, so that each goal's time went to the N loop;
+  - memory is measured per goal as the larger of the process's size at the goal's end and the solver's peak, because a shard of 50 goals shares one process.
+
+**Decision** (the owner, 11 December 2026, as Claude recommended): **the default `timeout` stays at 60 s,** and is final; 2.2's "provisional" is superseded. The reasons:
+
+- every proof of the final evaluation came within 60 s;
+- 120 s would add about 2 proofs in the study's 65 hard goals;
+- every call that fails at the limit waits the whole limit, and about a third of the defaults' calls do;
+- the tactic has no memory cap of its own, and the memory crashes came after 2 minutes.
+
+**The guide** says, under the time limit message, that a longer limit lets memory grow.
+
+**10d begins.** `TESTING.md` is added: how the owner sets up a project for testing (on branch `m10` until the merge), and the form of a finding (section 5).

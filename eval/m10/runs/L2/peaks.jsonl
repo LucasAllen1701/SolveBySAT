@@ -46,3 +46,4 @@
 {"cap_mb": 24000, "keys": ["main:B/String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff/10"], "peak_mb": 6175, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:A/UInt16.sub_mul"], "peak_mb": 1431, "rc": 0}
 {"cap_mb": 24000, "keys": ["main:B/Std.Do.WP.pure/6"], "peak_mb": 11033, "rc": 0}
+{"cap_mb": 24000, "keys": ["main:A/Vector.getElem?_setIfInBounds_ne"], "peak_mb": 14382, "rc": 0}

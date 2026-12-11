@@ -7518,3 +7518,62 @@ record (`eval/m10/run_all_10a2.log`) and the README check.
 - **Speed ratio**: on the 29 goals proved by both, `total_ms` sums to 38.6 s here against 109.4 s there: this machine
   is **2.83× faster**.
 - `Test/run_all.sh` runs `eval_driver.py m10-selftest` (the 10c stop rules).
+
+#### Step 5: the runs
+
+- **Pilot** (5 runs of each part, `eval/m10/pilot/PROJECTION.md`): no stop; projected 15.1 h for the rest, under 4.3's
+  96 h, so the full run went ahead detached (`Test/m10c_run.py runs full --publish`, `eval/m10/full_driver.log`),
+  committing and pushing `eval/m10` (with `STATUS.md`) after every shard. It took about 17.5 h against the 15.1 h
+  projected; bang had 448 goals, not the 360 projected from the pilot's share. The drivers' wall times, pilot
+  included: off 2.4 h, defaults 4.5 h, bang 6.5 h, L1 0.7 h, L2 6.7 h.
+- **Every part complete, 0 stops**: 600 off, 600 defaults, 448 bang (the goals the defaults did not prove), 15 L1, 50 L2;
+  `python3 Test/m10c_run.py check`: 1,753 records, 0 stops. The `git_commit` in each part's header differs only because
+  the publish commits advanced `HEAD`; `eval_run` was not rebuilt after step 3.
+- **The bang setting** runs as two driver runs: the defaults part, and the second phase (`PHASE2`) on the goals it did
+  not prove, each with its own process and limits (7.3: "with its own N loop and limits"). The report's bang time is the
+  sum of the two phases' `total_ms`.
+
+#### Step 6: the report
+
+- `eval/m10/report.py` writes `eval/m10/FINAL.md` from the data files alone, with a data guard (tested on the incomplete
+  data: it lists the missing L2 goals and writes nothing). It regenerates byte-identically twice and under
+  `PYTHONHASHSEED` 3 and 91.
+- **Added input**: `Test/m10c_run.py refs` writes `eval/m10/ref_L1.jsonl` (`7cb5fd4d…`), `ref_L2.jsonl` (`569fddfa…`) and
+  `ref_m7.jsonl` (`eb7329fa…`): each study goal's record in its stage and milestone 7's record of each sample goal,
+  trimmed, from tags `m9-data` and `m7-data`, so that the report needs no tag. (They and `report.py` were first committed
+  by a publish commit of the run, `d9a678b`.)
+- **A measurement fact**: in the final parts a shard of 50 goals runs in one `eval_run` process, and `hwm_mb` is that
+  process's high-water mark, which accumulates over the shard (e.g. 731 MB to 10,345 MB in shard 0 of off). The report
+  therefore takes a final run's memory as the larger of `rss_mb` (the process at the goal's end) and the solver's peak,
+  and an out-of-memory crash at 24 GB. In the study (one goal per shard) `peaks.jsonl` is the run's slice peak.
+- **The results** (`eval/m10/FINAL.md`):
+  - **Coverage** (sample of 300 per tier, N ≤ 10, milestone 7's limits): off A 13 (4.3%, 2.5–7.3%), B 87 (29.0%,
+    24.2–34.4%); **defaults A 28 (9.3%, 6.5–13.2%), B 124 (41.3%, 35.9–47.0%)**; bang A 29 (9.7%), B 125 (41.7%).
+    Milestone 7: 4.7% and 27.9% of the population, 13 and 86 of this sample.
+  - **Transitions**: off → defaults 52 gained (51 from "no proof ≤ 10", 1 from a timeout), 0 lost, 0 at another N; 154 of
+    off's "no proof ≤ 10" become timeouts with the defaults. The second phase proves 2 of the 448 (both "no proof ≤ 10"
+    with the defaults), and turns 93 "no proof" answers into timeouts; 6 memory crashes. No N where a reference found a
+    proof and the next setting answered none.
+  - **Certified "no proof ≤ 10"**: off 405, defaults 200, bang 105.
+  - **Time**: proofs' median 0.1 s in every setting, max 11.6 s (off), 37.8 s (defaults); 98% of the defaults' proofs within
+    30 s, all within 60 s. All runs: 2.3 h off, 4.5 h defaults, 10.7 h bang.
+  - **Memory**: median 0.9, 1.1, 1.6 GB; runs over 10 GB 2, 6, 33; 6 out-of-memory crashes (bang's second phase).
+  - **Rules used** (defaults' 152 proofs): congr in 41, trans 8, subst 6, symm 6, refl 2, propext 10, Or.elim 1,
+    False.elim 1; 99 use none of them.
+  - **The limits study** (solver 300 s, loop 1,800 s, watchdog 3,600 s, N ≤ 12): L1 9 proved of 15, L2 6 of 50. Of the
+    61 goals that ended at a limit in their stage, 34 limits were only impatience (14 proved at N ≤ 10, 20 answered "no
+    proof" for every N ≤ 10); 22 still end at a time limit and 5 at the 24 GB cap. One L1 goal, "no proof ≤ 10" in its
+    stage, is proved at N = 11 (`set_union_inter_distrib`).
+  - **Time to proof** of the study's 15 proofs: 2 within 30 s (13.3%), 6 within 60 s (40.0%), 8 within 120 s (53.3%),
+    12 within 300 s (80.0%); the longest 487.6 s.
+
+#### Step 7: the end record
+
+- `Test/m10_runall.sh eval/m10/run_all_10c.log` (compiled, 90 min): **exit status 0**, tree `53db00a` (dirty only by
+  NOTES.md and `eval/m10/report.py`'s memory measure, which `run_all` does not read). Against 10b's record
+  (`Test/m10_logcmp.py`): 6 normalized differences, all expected: the 9c-2 and 9b-2 self-tests have one case more each
+  (40 and 42: their check that every stop code has a name now includes exit 19), and the new section "10c stop rules"
+  (37 passed, 0 failed).
+
+**Regression (10c):** `run_all` exit status 0 with its Lean tests compiled (`eval/m10/run_all_10c.log`); the 10c stop
+rules' self-test (37 cases) in it; the tactic, the encoder and every default unchanged; 0 stops in 1,753 runs.

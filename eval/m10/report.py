@@ -70,11 +70,12 @@ def gb(mb):
 
 
 def peak(r):
-    """A run's peak memory in MB: the larger of the process's high-water mark and the solver's peak at any N; a crash
-    out of memory counts at the cap (24,000)."""
+    """A final-evaluation run's memory in MB: the larger of the Lean process's resident size at the goal's end
+    (`rss_mb`) and the solver's peak at any N; a crash out of memory counts at the cap (24,000). Not `hwm_mb`: a shard
+    of 50 goals runs in one process, whose high-water mark accumulates over its goals."""
     if r.get("outcome") == "crash" and r.get("cause") == "oom":
         return 24000
-    xs = [r.get("hwm_mb") or 0] + [x.get("solver_peak_mb") or 0 for x in r.get("per_N") or []]
+    xs = [r.get("rss_mb") or 0] + [x.get("solver_peak_mb") or 0 for x in r.get("per_N") or []]
     return max(xs) if any(xs) else None
 
 
@@ -342,8 +343,9 @@ def main():
     w("## 5. Time and peak memory (4.1)")
     w("")
     w("Time: the run's `total_ms` (the call, from the goal to its end); for bang, the defaults' time plus the second")
-    w("phase's. Peak memory: the larger of the process's high-water mark and the solver's peak at any N; an out-of-memory")
-    w("crash counts at 24 GB.")
+    w("phase's. Memory: the larger of the Lean process's resident size at the goal's end and the solver's peak at any N")
+    w("(the process's high-water mark is not per goal: a shard of 50 goals shares one process); an out-of-memory crash")
+    w("counts at 24 GB. For bang, the larger of its two phases.")
     w("")
     w("| setting | runs | proofs: median s | p90 s | max s | all runs: median s | p90 s | total h |")
     w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
@@ -354,7 +356,7 @@ def main():
         w(f"| {p} | {len(fin)} | {secs(q(pr, .5))} | {secs(q(pr, .9))} | {secs(max(pr) if pr else None)} | "
           f"{secs(q(al, .5))} | {secs(q(al, .9))} | {sum(al) / 3.6e6:.1f} |")
     w("")
-    w("| setting | peak: median GB | p90 GB | max GB | runs over 2.5 GB | over 10 GB | out-of-memory crashes |")
+    w("| setting | memory: median GB | p90 GB | max GB | runs over 2.5 GB | over 10 GB | out-of-memory crashes |")
     w("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
     for p, _ in SETTINGS:
         if p == "bang":

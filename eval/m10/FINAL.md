@@ -129,8 +129,9 @@ For bang, the answer is the second phase's (with more rules than the defaults).
 ## 5. Time and peak memory (4.1)
 
 Time: the run's `total_ms` (the call, from the goal to its end); for bang, the defaults' time plus the second
-phase's. Peak memory: the larger of the process's high-water mark and the solver's peak at any N; an out-of-memory
-crash counts at 24 GB.
+phase's. Memory: the larger of the Lean process's resident size at the goal's end and the solver's peak at any N
+(the process's high-water mark is not per goal: a shard of 50 goals shares one process); an out-of-memory crash
+counts at 24 GB. For bang, the larger of its two phases.
 
 | setting | runs | proofs: median s | p90 s | max s | all runs: median s | p90 s | total h |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -138,11 +139,11 @@ crash counts at 24 GB.
 | defaults | 600 | 0.1 | 3.9 | 37.8 | 9.5 | 64.0 | 4.5 |
 | bang | 600 | 0.1 | 3.9 | 37.8 | 52.6 | 154.8 | 10.7 |
 
-| setting | peak: median GB | p90 GB | max GB | runs over 2.5 GB | over 10 GB | out-of-memory crashes |
+| setting | memory: median GB | p90 GB | max GB | runs over 2.5 GB | over 10 GB | out-of-memory crashes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| off | 3.9 | 6.6 | 12.0 | 410 | 22 | 0 |
-| defaults | 5.6 | 10.3 | 15.2 | 478 | 87 | 0 |
-| bang | 9.4 | 12.0 | 24.0 | 547 | 218 | 6 |
+| off | 0.9 | 2.6 | 12.0 | 68 | 2 | 0 |
+| defaults | 1.1 | 4.0 | 15.2 | 108 | 6 | 0 |
+| bang | 1.6 | 8.2 | 24.0 | 227 | 33 | 6 |
 
 Largest CNF encoded per run (variables and clauses at its last N), median and max:
 

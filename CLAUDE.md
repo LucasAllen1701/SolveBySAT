@@ -143,6 +143,10 @@ eval/m10/precompile/compiled_pass.sh      # 10a-2: run_all's Lean test files com
 M10_MODE=compiled M10_MEASURE_OUT=F lake lean eval/m10/precompile/Measure.lean; python3 eval/m10/precompile/report.py   # 10a-2: MEASURE.md
 lake build SolveBySat SolveBySat:shared  # 10b: the library and its shared library (lake build SolveBySat alone does not relink the .so)
 python3 Test/readme_check.py; lake lean Test/Readme.lean   # 10b: README.md's Lean blocks, verbatim and in order, and their messages (in run_all.sh)
+python3 Test/eval_driver.py m10-selftest  # 10c: the driver's stop rules of M10_PLAN 4.1, exit 19 (in run_all.sh)
+python3 Test/m10c_run.py setup|refs; … runs check|pilot|full [--publish]; … project|check|status   # 10c: the steps (setup and refs read tags m7-data, m9-data)
+setsid nohup python3 Test/m10c_run.py runs full --publish > eval/m10/full_driver.log 2>&1 &   # 10c: the final evaluation and the limits study (about 18 h)
+python3 eval/m10/report.py                # 10c: eval/m10/FINAL.md
 ```
 
 Since 10b (M10_PLAN 7.2, decision 2) `run_all.sh` and the Lean suites' scripts run every Lean test file compiled, as
@@ -226,7 +230,7 @@ laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine")
 Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
 NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (10 December 2026)
+## Status (11 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -399,7 +403,12 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     (the marked ones guarded by the messages it shows) and `Test/readme_check.py` checks they appear verbatim and in
     order (both in `run_all.sh`): **change the README and `Test/Readme.lean` together.** End record
     `eval/m10/run_all_10b.log`.
-  - 10c is not started.
+  - **10c, the final evaluation and the limits study, is done** (NOTES.md, "10c: the final evaluation"; M10_PLAN 4 and
+    7.3; `eval/m10/FINAL.md`), waiting for the owner. Inputs in `eval/m10/` (`sample.tsv`, `sample_L2.txt`, `specs_*.jsonl`,
+    `ref_*.jsonl`, md5 sums in `inputs_md5.txt` and NOTES), runs in `eval/m10/runs/<part>/` (check, off, defaults, bang,
+    L1, L2). Harness: a spec's `solver_s` and `loop_s` (`Test/EvalRun.lean`), the driver's 10c stop rules with
+    `SOLVE_BY_SAT_EVAL_M10=<expect.jsonl>` (exit 19; modes plain, regr, same), `Test/m10c_run.py`. The default `timeout`
+    is set by an amendment after 10c, from the limits study.
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 

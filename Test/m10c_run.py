@@ -7,6 +7,8 @@
   python3 Test/m10c_run.py project            eval/m10/pilot/PROJECTION.md from the pilot's times
   python3 Test/m10c_run.py check              every stop rule again, on every result
   python3 Test/m10c_run.py status             eval/m10/STATUS.md
+  python3 Test/m10c_run.py refs               the report's reference records: eval/m10/ref_L1.jsonl, ref_L2.jsonl
+                                              (each goal's stage record), ref_m7.jsonl (milestone 7's), from the tags
 
 The parts (run directories eval/m10/runs/<name>/), the stop rules of 4.1 (SOLVE_BY_SAT_EVAL_M10, exit 19) on in each:
   check     9a-5's strict_B (40 specs, its flags), 9a-5's limits, 10 GB; mode `same` against 9a-5's records
@@ -364,11 +366,42 @@ def publish(msg):
     print(f"publish failed: {msg}", flush=True)
 
 
+def refs():
+    """The report's reference records (step 6): each L1 and L2 goal's record in its stage (L1 as setup reads it,
+    with 9b-m's memory reruns), and milestone 7's final record of each sample goal, trimmed to the fields the report
+    reads. Written to eval/m10/ref_L1.jsonl, ref_L2.jsonl, ref_m7.jsonl."""
+    keep = ("key", "outcome", "N", "last_N", "cause", "timeout_kind", "total_ms", "enc_flags")
+    trim = lambda r: {k: r[k] for k in keep if k in r}
+    mem = {r["key"]: r for r in jl(show("m9-data", f"eval/{L1_MEM}/results.jsonl"))}
+    l1 = {s["key"] for s in load(os.path.join(OUT, "specs_L1.jsonl"))}
+    rows = []
+    for run, (path, _) in L1.items():
+        res = {r["key"]: r for r in jl(show("m9-data", f"eval/{path}/results.jsonl"))}
+        if run == "bench":
+            res.update({k: r for k, r in mem.items() if k in res})
+        rows += [dict(trim(res[k]), stage=path) for k in sorted(res) if k in l1]
+    l2 = {s["key"] for s in load(os.path.join(OUT, "specs_L2.jsonl"))}
+    sR = jl(show("m9-data", "eval/m9a5/runs/strict_R/results.jsonl"))
+    r2 = [dict(trim(r), stage="m9a5/runs/strict_R") for r in sorted(sR, key=lambda r: r["key"]) if r["key"] in l2]
+    fin = load(os.path.join(OUT, "specs_final.jsonl"))
+    m7 = {r["key"]: r for r in jl(show("m7-data", "eval/final/results.jsonl"))}
+    r7 = [trim(m7[s["key"]]) for s in fin]
+    for name, rr, n in (("ref_L1.jsonl", rows, len(l1)), ("ref_L2.jsonl", r2, len(l2)), ("ref_m7.jsonl", r7, len(fin))):
+        if len(rr) != n:
+            print(f"STOP: {name}: {len(rr)} records for {n} goals")
+            return 1
+        jdump(os.path.join(OUT, name), rr)
+        print(f"{name}\t{md5(os.path.join(OUT, name))}\t{len(rr)}")
+    return 0
+
+
 def main(a):
     pub = "--publish" in a
     a = [x for x in a if x != "--publish"]
     if a == ["setup"]:
         return setup()
+    if a == ["refs"]:
+        return refs()
     if a == ["project"]:
         return project()
     if a == ["check"]:

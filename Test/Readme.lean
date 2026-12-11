@@ -177,7 +177,7 @@ solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
 example : 2 + 2 = 4 := by
   solve_by_sat []
 
--- README.md:381
+-- README.md:383
 /--
 error: solve_by_sat: Nat is a type former (its result type is a Sort), neither a proof nor a data constant
 -/

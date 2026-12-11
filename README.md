@@ -363,7 +363,9 @@ With `(nodes := N)`, the same message means no proof of at most N nodes.
 **`solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.01 s`**
 
 The time limit stopped the search; nothing is known about N = 7 and above. Allow more time with `(timeout := 300)`
-(or `0` for none), list fewer lemmas, or turn off options the goal does not need.
+(or `0` for none), list fewer lemmas, or turn off options the goal does not need. A longer limit also lets the SAT
+problem grow: in the project's evaluation, some calls passed 20 GB of memory after two to three minutes, so watch
+memory with `(timeout := 300)` or `0`.
 
 **`solve_by_sat: ran out of heartbeats at N = 2, while encoding; …`**
 

@@ -155,3 +155,47 @@ Decision (owner, 12 December 2026), for 10d-fix:
 3. when the `exact` term is left out, the summary says so, and why.
 4. the `exact` term is printed with its applied functions simplified (beta-reduced), falling back to the current form
    if the simplified text does not elaborate again; checked on the 54 re-elaboration goals and this one.
+
+## 2. Work keeps running after a call is cancelled
+
+The file of finding 1, with `solve_by_sat!` calls tried and edited in `myAddZero`, `myAddSucc` and `myAddComm`:
+
+```lean
+theorem myAddComm (x y : ℕ) : myAdd x y = myAdd y x := by
+  solve_by_sat! [myZeroAdd, mySuccAdd, myAddZero]
+```
+
+Expected: when a call is replaced (here by `sorry`), it stops, and nothing is left running.
+
+Happened: with every `solve_by_sat` call replaced by `sorry` or finished, the computer kept working (the fans ran) for
+a while, and the editor's colours and messages looked stale. Earlier, calls seemed to give a proof and then fail
+(see the note at the end).
+
+A controlled check (12 December, 13:14), printing each second the CPU used by the file's Lean worker in that second
+and the number of `cadical` processes: the call above was pasted at about 13:14:20 and replaced by `sorry` at about
+13:14:41. One `cadical` ran from 13:14:20 to 13:14:40; after the edit, the worker was idle within about 3 s and no
+`cadical` was left. So the solver is killed as planned. That call's encodings were small.
+
+Triage (Claude): **a bug.** `encodeTask` (`SolveBySat/Tactic.lean`) runs each encoding as a task. On cancellation or at
+the deadline the call stops waiting for it, but the task is left to finish ("pure code cannot be stopped"). An
+encoding with `induction` at N = 9 or 10 can take many seconds and gigabytes, so each edit that cancels such a call,
+and each time limit reached while encoding, can leave one running; phase 2 of `solve_by_sat!` can start while phase 1's
+encoding still runs. The worker held 2.1 GB afterwards.
+
+The owner's requirement (12 December 2026): the user types `solve_by_sat [...]` or `solve_by_sat! [...]` and waits.
+When the wait ends, either there is a proof, which the user pastes in place of the call, or there is not, and the user
+moves on. An edit that affects the call stops everything it started, at once, and nothing is left running.
+
+Decision (owner, 12 December 2026), for 10d-fix, before any more testing:
+
+1. measure first how long an abandoned encoding runs today, on this call;
+2. the encoding stops within about a second when its call is cancelled or reaches its deadline (checks for
+   cancellation inside the encoder); the fallback, if that cannot be done cleanly, is an encoder in a separate process
+   that can be killed;
+3. the CNFs stay byte-identical (the off-switch scripts), and the encoder's speed is checked against 10a-2's measurement;
+4. every stage of a call stops on cancellation within about a second, including the work after a proof is found (the
+   pinned-call check and the `exact` re-elaboration);
+5. tests: cancellation during a long encoding, and the time limit reached during one, each showing the encoding stops.
+
+Note: the "proof, then fails" display is not explained yet. It may come from the same cause (a busy worker shows
+messages late), or from stale messages. 10d-fix reproduces it with the language-server probe before deciding.

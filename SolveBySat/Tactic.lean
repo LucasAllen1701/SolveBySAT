@@ -450,8 +450,8 @@ register_option solve_by_sat.maxNodes : Nat := {
 
 register_option solve_by_sat.timeout : Nat := {
   defValue := 60
-  descr := "solve_by_sat: milestone 10 (M10_PLAN 2.2), the time limit of the whole call in seconds (0: none); the SAT \
-    solver gets the time left. Provisional default 60, to be set after the limits study (M10_PLAN 4.2); also \
+  descr := "solve_by_sat: milestone 10 (M10_PLAN 2.2, 7.4), the time limit of the whole call in seconds, default 60; \
+    the SAT solver gets the time left. 0 means no limit: then nothing bounds a call or its solver. Also \
     `(timeout := s)` in the tactic call"
 }
 

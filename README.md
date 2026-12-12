@@ -39,7 +39,7 @@ require SolveBySat from git "https://github.com/LucasAllen1701/SolveBySAT.git" @
 ```
 
 Then run `lake update SolveBySat` and `lake build`. The first build of the dependency takes about a minute (it compiles
-the tactic to native code) and about 77 MB of disk. In your files:
+the tactic to native code) and about 89 MB of disk. In your files:
 
 ```lean
 import SolveBySat

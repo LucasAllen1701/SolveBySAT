@@ -963,38 +963,50 @@ def pinnedOptions (R : Run) (t : Expr) (eff scope : Options) (filter : Bool := t
 def pinnedCall (H : Array Name) (N : Nat) (os : Array String) : String :=
   s!"solve_by_sat [{", ".intercalate (H.toList.map toString)}] (nodes := {N}){String.join (os.toList.map (" " ++ ·))}"
 
-/-- How the last `exact` suggestion was made (for the tests): the pretty-printer setting whose text elaborated again,
-or why it was left out. -/
+/-- How the last `exact` suggestion was made (for the tests): the pretty-printer setting whose text elaborated again
+(such as `default`, or `default, expose_names`), preceded by the form of the term (`beta`, or `unreduced` for the
+fallback) when beta-reduction changed it, or why it was left out. -/
 initialize lastExactInfo : IO.Ref String ← IO.mkRef ""
 
 /-- The `exact` suggestion for the proof `e` of the main goal, if its printed text, parsed again, elaborates in `s0` (the
-state before the call): with the default pretty-printer settings, then with `pp.analyze`, then with `pp.explicit`, each
-also under `expose_names` (core's `TryThis` does the same for inaccessible names). -/
-def exactSuggestion (e : Expr) (s0 : Tactic.SavedState) : TacticM (Option String) := do
+state before the call). M10_PLAN 7.5, decision 2: the term is printed as core's `TryThis` prints it, in the goal's
+context with its inaccessible names given the names `expose_names` gives them (`withExposedNames`), and each text is
+tried as `exact …`, then as `(expose_names; exact …)`. The term is tried first beta-reduced (`Core.betaReduce`: a rule's
+proof `(fun x y h => …) a b p` becomes its body), then, if no text of it elaborates, as it is. Each form is printed
+with the default pretty-printer settings, then `pp.analyze`, then `pp.explicit`. `none` with the reason (the first
+attempt's) when no text elaborates. -/
+def exactSuggestion (e : Expr) (s0 : Tactic.SavedState) : TacticM (Except String String) := do
   let settings : List (String × (Options → Options)) :=
     [("default", id), ("pp.analyze", (pp.analyze.set · true)), ("pp.explicit", (pp.explicit.set · true))]
+  let eb ← Core.betaReduce e
+  -- the form is named only when beta-reduction changed the term
+  let forms : List (String × Expr) := if eb == e then [("", e)] else [("beta", eb), ("unreduced", e)]
   let mut why : Array String := #[]
-  for (name, st) in settings do
-    let txt? : Except String String ← withOptions (fun o => st (pp.mvars.set o false)) do
-      try
-        let stx ← PrettyPrinter.delab e
-        let tac ← `(tactic| exact $stx)
-        let f ← PrettyPrinter.ppTactic tac
-        pure (.ok (f.pretty 100000))
-      catch ex => pure (.error (← ex.toMessageData.toString))
-    let txt ← match txt? with
-      | .ok t => pure t
-      | .error m => do why := why.push s!"{name}: not printed ({m})"; continue
-    for (cand, tag) in [(txt, name), (s!"(expose_names; {txt})", s!"{name}, expose_names")] do
-      match Parser.runParserCategory (← getEnv) `tactic cand with
-      | .error err => why := why.push s!"{tag}: does not parse ({err})"
-      | .ok stx =>
-        if ← Lean.Meta.Tactic.TryThis.isValidTactic s0 ⟨stx⟩ then
-          lastExactInfo.set tag
-          return some cand
-        why := why.push s!"{tag}: does not elaborate"
+  for (form, t) in forms do
+    let pre := if form.isEmpty then "" else form ++ ", "
+    for (name, st) in settings do
+      let txt? : Except String String ← withOptions (fun o => st (pp.mvars.set o false)) do
+        try
+          let stx ← liftMetaM <| withExposedNames <| PrettyPrinter.delab t
+          let tac ← `(tactic| exact $stx)
+          let f ← PrettyPrinter.ppTactic tac
+          pure (.ok (f.pretty 100000))
+        catch ex =>
+          if ex.isInterrupt || ex.isRuntime then throw ex
+          pure (.error (← ex.toMessageData.toString))
+      let txt ← match txt? with
+        | .ok t => pure t
+        | .error m => do why := why.push s!"{pre}{name}: not printed ({m})"; continue
+      for (cand, tag) in [(txt, s!"{pre}{name}"), (s!"(expose_names; {txt})", s!"{pre}{name}, expose_names")] do
+        match Parser.runParserCategory (← getEnv) `tactic cand with
+        | .error err => why := why.push s!"{tag}: does not parse ({err})"
+        | .ok stx =>
+          if ← Lean.Meta.Tactic.TryThis.isValidTactic s0 ⟨stx⟩ then
+            lastExactInfo.set tag
+            return .ok cand
+          why := why.push s!"{tag}: does not elaborate"
   lastExactInfo.set s!"left out: {"; ".intercalate why.toList}"
-  return none
+  return .error (why[0]?.getD "no text")
 
 syntax solveBySatNodes := "(" &"nodes" " := " num ")"
 syntax solveBySatMaxNodes := "(" &"maxNodes" " := " num ")"
@@ -1153,7 +1165,12 @@ where
       unless ok do call := pinnedCall a.H N osFull
     lastSuggestions.set #[]
     let e ← instantiateMVars (mkMVar g0)
-    let ex? ← g0.withContext <| exactSuggestion e s0
+    let ex ← g0.withContext <| exactSuggestion e s0
+    let ex? := match ex with | .ok t => some t | .error _ => none
+    -- M10_PLAN 7.5, decision 2.3: the summary says when the `exact` term is left out, and why
+    let summary := match ex, summary with
+      | .error why, some s => some (s ++ s!"\n  exact term left out: its printed text did not elaborate again ({why.take 160})")
+      | _, s => s
     let mut sugg : Array Lean.Meta.Tactic.TryThis.Suggestion := #[{ suggestion := .string call }]
     if let some ex := ex? then sugg := sugg.push { suggestion := .string ex }
     lastSuggestions.set (#[call] ++ ex?.toArray)

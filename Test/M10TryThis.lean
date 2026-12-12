@@ -261,15 +261,15 @@ syntax (name := reelabSummary) "#reelab_summary" : command
 #guard_msgs in
 #reelab "M9 forall_iff" "" "(P Q : Nat → Prop) (h : ∀ x : Nat, P x ↔ Q x) : P 0 = Q 0" "solve_by_sat []"
 
-/-- info: M9 rewrite_add_zero: pinned `solve_by_sat [Nat.add_zero] (nodes := 2)` ok; exact (default) ok -/
+/-- info: M9 rewrite_add_zero: pinned `solve_by_sat [Nat.add_zero] (nodes := 2)` ok; exact (beta, default) ok -/
 #guard_msgs in
 #reelab "M9 rewrite_add_zero" "" "(a : Nat) : Nat.succ (a + 0) = Nat.succ a" "solve_by_sat [Nat.add_zero]"
 
-/-- info: M9 rewrite_trans: pinned `solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
+/-- info: M9 rewrite_trans: pinned `solve_by_sat [] (nodes := 4)` ok; exact (beta, default) ok -/
 #guard_msgs in
 #reelab "M9 rewrite_trans" "" "(f : Nat → Int) (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : f a = f c" "solve_by_sat []"
 
-/-- info: M9 rewrite_subst: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
+/-- info: M9 rewrite_subst: pinned `solve_by_sat [] (nodes := 3)` ok; exact (beta, default) ok -/
 #guard_msgs in
 #reelab "M9 rewrite_subst" "" "(P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a" "solve_by_sat []"
 
@@ -321,7 +321,7 @@ syntax (name := reelabSummary) "#reelab_summary" : command
 #guard_msgs in
 #reelab "bench order_le_or_lt" "" "(a b : Nat) : a ≤ b ∨ b < a" "solve_by_sat [Nat.lt_or_ge]"
 
-/-- info: bench order_le_of_eq_of_le: pinned `solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
+/-- info: bench order_le_of_eq_of_le: pinned `solve_by_sat [] (nodes := 3)` ok; exact (beta, default) ok -/
 #guard_msgs in
 #reelab "bench order_le_of_eq_of_le" "" "(a b c : Nat) : a = b → b ≤ c → a ≤ c" "solve_by_sat []"
 
@@ -403,10 +403,116 @@ syntax (name := reelabSummary) "#reelab_summary" : command
 
 /--
 info: goals 54, proved 54; pinned calls that close their goal: 54 of 54; exact terms offered 54, of which close their goal: 54; left out: 0
-pretty-printer settings of the exact terms offered: default 54
+pretty-printer settings of the exact terms offered: default 50, beta, default 4
 left out:
 -/
 #guard_msgs in
 #reelab_summary
+
+/-! ### 10d-fix (M10_PLAN 7.5, decision 2): inaccessible hypotheses, and terms printed beta-reduced
+
+The `exact` term is printed with the inaccessible names exposed (the names `expose_names` gives them) and offered as
+`(expose_names; exact …)` when it needs them; it is printed beta-reduced, falling back to the term as it is. Each goal
+below is elaborated with its call in a context (`CALL` in the text), and each suggestion offered is pasted in place of
+the call and elaborated again. -/
+
+inductive myNat where
+| zero : myNat
+| succ : myNat → myNat
+
+local notation "ℕ" => myNat
+
+open myNat in
+def myAdd : ℕ → ℕ → ℕ
+| zero,   y => y
+| succ x, y => succ (myAdd x y)
+
+open myNat in
+theorem myZeroAdd (x : ℕ) : myAdd zero x = x := rfl
+open myNat in
+theorem mySuccAdd (x y : ℕ) : myAdd (succ x) y = succ (myAdd x y) := rfl
+
+/-- `#reelab_ctx "key" "text with CALL" "call"`: the text with the call, then with each suggestion in its place. -/
+syntax (name := reelabCtx) "#reelab_ctx " str str str : command
+
+@[command_elab reelabCtx] def elabReelabCtx : CommandElab := fun stx => do
+  let some key := stx[1].isStrLit? | throwUnsupportedSyntax
+  let some txt := stx[2].isStrLit? | throwUnsupportedSyntax
+  let some call := stx[3].isStrLit? | throwUnsupportedSyntax
+  lastSuggestions.set #[]
+  lastExactInfo.set ""
+  -- (each text is elaborated in the environment before it: the theorem is declared again)
+  let env ← getEnv
+  let errs ← elabText (txt.replace "CALL" call)
+  setEnv env
+  let suggs ← lastSuggestions.get
+  if !errs.isEmpty || suggs.isEmpty then
+    throwError "{key}: not proved ({(errs[0]?.getD "no suggestion")})"
+  let info ← lastExactInfo.get
+  let mut lines := #[s!"{key}: exact {info}"]
+  for s in suggs do
+    let e ← elabText (txt.replace "CALL" s)
+    setEnv env
+    lines := lines.push s!"  `{s}` {if e.isEmpty then "ok" else s!"FAILS: {e[0]!}"}"
+  logInfo ("\n".intercalate lines.toList)
+
+-- the owner's goal as written (TESTING.md, finding 1): the induction hypothesis has no name (`Elab.async` off, so that
+-- the theorem is elaborated before its suggestions are read)
+/--
+info: owner myAddZero': exact beta, default, expose_names
+  `solve_by_sat [M10TryThis.mySuccAdd] (nodes := 4)` ok
+  `(expose_names; exact Eq.trans (mySuccAdd n zero) (congrArg (fun y => y.succ) a_ih))` ok
+-/
+#guard_msgs in
+#reelab_ctx "owner myAddZero'" "set_option Elab.async false in
+open myNat in
+theorem myAddZero' (x : ℕ) : myAdd x zero = x := by
+  induction x with
+  | zero   => exact myZeroAdd zero
+  | succ n => CALL" "solve_by_sat [mySuccAdd] (nodes := 4)"
+
+-- an inaccessible hypothesis from `intro`
+/--
+info: intro: exact default, expose_names
+  `solve_by_sat [] (nodes := 2)` ok
+  `(expose_names; exact h h_1)` ok
+-/
+#guard_msgs in
+#reelab_ctx "intro" "example (P Q : Prop) : P → (P → Q) → Q := by
+  intro
+  intro h
+  CALL" "solve_by_sat []"
+
+-- inaccessible hypotheses from `cases`
+/--
+info: cases: exact default, expose_names
+  `solve_by_sat [] (nodes := 2)` ok
+  `(expose_names; exact hq right)` ok
+-/
+#guard_msgs in
+#reelab_ctx "cases" "example (P Q R : Prop) (h : P ∧ Q) (hq : Q → R) : R := by
+  cases h
+  CALL" "solve_by_sat []"
+
+-- decision 2.3: when the `exact` term is left out, the summary says so, and why (here the user's `pp.proofs false`
+-- prints the proof argument `h₁ p` as `⋯`, which does not elaborate)
+/--
+info: Try this:
+  [apply] solve_by_sat [] (nodes := 3)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 20 s):
+  compiled in _ s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, _ s, no proof
+  N = 2: 93 variables, 301 clauses, _ s, no proof
+  N = 3: 183 variables, 883 clauses, _ s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total _ s
+  exact term left out: its printed text did not elaborate again (default: does not elaborate)
+-/
+#guard_msgs in
+#norm_msgs in
+set_option solve_by_sat.feedback true in
+set_option pp.proofs false in
+example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
+  solve_by_sat []
 
 end M10TryThis

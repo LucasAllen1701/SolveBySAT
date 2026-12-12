@@ -477,8 +477,8 @@ def lab {μ : Type → Type} [Monad μ] [MonadEncStop μ] (L : Layout) (o : Obj)
       pure (constBits L.syms[t.symKey]! L.SB ++ constBits L.groundIds[t]! L.IB ++
         constBits t.height L.RB ++ Array.replicate L.N BLit.ff ++ L.openBits t.isOpen)
     | .rigid _ _ _ _ sym opn | .trigid _ _ _ sym opn | .value _ _ _ sym opn =>
-      pure (constBits L.syms[some sym]! L.SB ++ (← (newLits (L.IB + L.RB + L.N) : CnfT μ _)) ++ L.openBits opn)
-    | .slot .. => pure ((← (newLits (L.W - L.OB) : CnfT μ _)) ++ L.openBits false)
+      pure (constBits L.syms[some sym]! L.SB ++ (← (newLitsT (L.IB + L.RB + L.N) : CnfT μ _)) ++ L.openBits opn)
+    | .slot .. => pure ((← (newLitsT (L.W - L.OB) : CnfT μ _)) ++ L.openBits false)
   modify fun st => { st with labels := st.labels.insert o l }
   return l
 
@@ -491,14 +491,14 @@ are the same in either. -/
 def encodeT {μ : Type → Type} [Monad μ] [MonadEncStop μ] (P : Forest) (N : Nat) (opts : EncodeOptions := {}) :
     μ Encoding := do
   -- 10d-fix: the CNF builders at the base monad `μ`, so that they lift into `EncT μ` as they did into `EncM`
-  let setFamily : String → CnfT μ Unit := CNF.setFamily
-  let addClause : Array BLit → CnfT μ Unit := CNF.addClause
-  let kill : BLit → CnfT μ BLit := CNF.kill
-  let eqUnder : Array BLit → Array BLit → Array BLit → CnfT μ Unit := CNF.eqUnder
-  let ltUnder : Array BLit → Array BLit → Array BLit → CnfT μ Unit := CNF.ltUnder
-  let amo : Array BLit → Bool → CnfT μ Unit := fun ls ladder => CNF.amo ls ladder
-  let newLit : CnfT μ BLit := CNF.newLit
-  let newLits : Nat → CnfT μ (Array BLit) := CNF.newLits
+  let setFamily : String → CnfT μ Unit := CNF.setFamilyT
+  let addClause : Array BLit → CnfT μ Unit := CNF.addClauseT
+  let kill : BLit → CnfT μ BLit := CNF.killT
+  let eqUnder : Array BLit → Array BLit → Array BLit → CnfT μ Unit := CNF.eqUnderT
+  let ltUnder : Array BLit → Array BLit → Array BLit → CnfT μ Unit := CNF.ltUnderT
+  let amo : Array BLit → Bool → CnfT μ Unit := fun ls ladder => CNF.amoT ls ladder
+  let newLit : CnfT μ BLit := CNF.newLitT
+  let newLits : Nat → CnfT μ (Array BLit) := CNF.newLitsT
   let C := P.clauses.size
   let G := P.goals.size
   let A := P.maxPrems

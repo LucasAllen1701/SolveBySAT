@@ -1,0 +1,7 @@
+phase 1 N = 6: 468698 clauses; encoding 157 ms, 122 checks, largest gap 1682 µs; DIMACS text 76 ms, 114 checks, largest gap 1353 µs
+phase 1 N = 10: 1726383 clauses; encoding 580 ms, 438 checks, largest gap 2500 µs; DIMACS text 310 ms, 421 checks, largest gap 4349 µs
+phase 2 N = 6: 1063099 clauses; encoding 362 ms, 270 checks, largest gap 2519 µs; DIMACS text 174 ms, 259 checks, largest gap 2255 µs
+phase 2 N = 10: 4033146 clauses; encoding 1351 ms, 1013 checks, largest gap 3479 µs; DIMACS text 666 ms, 984 checks, largest gap 7880 µs
+phase 2 N = 14: 9779813 clauses; encoding 3303 ms, 2445 checks, largest gap 9910 µs; DIMACS text 1608 ms, 2387 checks, largest gap 14913 µs
+byCases, byContra N = 6: 884271 clauses; encoding 301 ms, 225 checks, largest gap 1867 µs; DIMACS text 148 ms, 215 checks, largest gap 1622 µs
+byCases, byContra N = 8: 2081793 clauses; encoding 709 ms, 526 checks, largest gap 5998 µs; DIMACS text 361 ms, 508 checks, largest gap 4435 µs

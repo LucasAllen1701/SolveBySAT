@@ -148,6 +148,11 @@ python3 Test/eval_driver.py m10-selftest  # 10c: the driver's stop rules of M10_
 python3 Test/m10c_run.py setup|refs; … runs check|pilot|full [--publish]; … project|check|status   # 10c: the steps (setup and refs read tags m7-data, m9-data)
 setsid nohup python3 Test/m10c_run.py runs full --publish > eval/m10/full_driver.log 2>&1 &   # 10c: the final evaluation and the limits study (about 18 h)
 python3 eval/m10/report.py                # 10c: eval/m10/FINAL.md
+lake lean Test/M10dFix.lean; lake lean Test/M10Stop.lean   # 10d-fix: the list optional, -t, getConstVal; stops, phases, same CNF, mutations (in run_all.sh)
+SOLVE_BY_SAT_SOLVER=Test/m10_unknown_solver.py lake lean Test/M10Unknown.lean   # 10d-fix: c UNKNOWN is the time limit (in run_all.sh)
+python3 eval/m10/probe/lsp_probe.py FILE --serve --watch-solvers --steps JSON --sample-out CSV --diag-out JSONL   # 10d-fix: scripted edits, CPU and memory samples
+python3 eval/m10/fix/probe_summary.py CSV…; python3 eval/m10/fix/display.py JSONL DECLS.json   # 10d-fix: what a probe run shows
+M10_ENCODER=stop M10_MODE=X M10_MEASURE_OUT=F lake lean eval/m10/precompile/Measure.lean; python3 eval/m10/fix/measure_cmp.py BEFORE AFTER…   # 10d-fix: encoder speed
 ```
 
 Since 10b (M10_PLAN 7.2, decision 2) `run_all.sh` and the Lean suites' scripts run every Lean test file compiled, as
@@ -231,7 +236,7 @@ laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine")
 Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
 NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (12 December 2026)
+## Status (12 December 2026, 10d-fix)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -410,10 +415,21 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     L1, L2). Harness: a spec's `solver_s` and `loop_s` (`Test/EvalRun.lean`), the driver's 10c stop rules with
     `SOLVE_BY_SAT_EVAL_M10=<expect.jsonl>` (exit 19; modes plain, regr, same), `Test/m10c_run.py`. **The default `timeout`
     stays 60 s, final** (7.4); the README says a longer limit lets memory grow (NOTES.md, "10c end").
-  - **10d, the owner's testing, is next** (M10_PLAN 5): the owner tests from `README.md` alone in a project requiring
+  - **10d, the owner's testing** (M10_PLAN 5): the owner tests from `README.md` alone in a project requiring
     `rev = "m10"` and writes findings in `TESTING.md`; Claude sorts each (bug, confusing message or document, limitation,
     wish) and fixes bugs in 10d-fix with a regression test each and the full `run_all`; wishes go to `LATER.md`. Then 10e,
-    the release. Open: the `solve_by_sat.timeout` description in `SolveBySat/Tactic.lean` still says "Provisional".
+    the release.
+  - **10d-fix, the first findings, is done** (NOTES.md, "10d-fix: the first findings"; M10_PLAN 7.5), waiting for the
+    owner. The list `[…]` is optional. The `exact` suggestion is printed with inaccessible names exposed (offered as
+    `(expose_names; exact …)`) and beta-reduced (fallback: unreduced); when left out, the summary says why. **Nothing a
+    call starts outlives it**: the encoder is generic in its base monad (`MonadEncStop`; `CnfT m`, `EncT m`; `encode` in
+    `Id`, `encodeStop` in `StopIO`, the gadgets `CNF.addClauseT`, … with the old names kept in `CnfM`) and checks every
+    4,096 clauses and 16,384 variables; `encodeTask` stops its task and waits for it; `encodingsRunning`,
+    `phaseStartEncodings`, `stageLog` for the tests; testing-only `solve_by_sat.stopMutant`
+    (`encoder`/`wait`/`solverLimit`). The compiler and decoder read constants with `getConstVal` (`getConstInfo` waits
+    for a theorem's proof, uncancellable). CaDiCaL gets `-t` (seconds left, rounded up, + 2); `c UNKNOWN` with exit 0 is
+    the time limit. README: "Before you use it", the troubleshooting entry for a busy computer. CNFs unchanged
+    (off-switch scripts byte-identical). End record `eval/m10/run_all_10dfix.log`.
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 

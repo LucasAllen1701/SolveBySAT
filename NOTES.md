@@ -7637,7 +7637,8 @@ type of each constant of H with `getConstInfo` (`Compile.lean`, line 520), which
 `Environment.find?`, documented as "blocks until the constant's info is fully available", that is, until the proof of
 `myAddZero` (elaborated in parallel, by its own `solve_by_sat!`, about 60 s) is done. The time limit runs while the call
 waits. `getConstVal` (`findConstVal?`) would give the type without waiting. This is not in 7.5's decisions: **reported
-to the owner, not fixed** (see the end of this section). The decoder also uses `getConstInfo` (`Decode.lean`, 197, 223).
+to the owner, not fixed** (see the end of this section). *Later*: fixed under 3.5 (decision 3.3), since the wait is a
+stage that does not stop (an edit cannot end it): see step 3.5. The decoder also uses `getConstInfo` (`Decode.lean`, 197, 223).
 
 **2.2 Finding 1** (`Finding1.lean`, `finding1_before.log`): with `| succ n =>` the proof is found and only the pinned
 call is offered; `lastExactInfo` gives six attempts, each "does not parse (expected token)": `default`,
@@ -7712,7 +7713,8 @@ Written before the code (the prompt's order).
   `Lean/Compiler/LCNF/SpecInfo.lean`), so the `Id` encoder compiles to what it was.
 - **Where and how often it checks.** (1) In `addClause`, after a clause is counted, when the clause count is a multiple
   of 4,096; (2) in `newVar`, when the variable count is a multiple of 16,384; (3) at the start of each node `a` in the
-  object-building pass (which adds no clauses), and at the start of each node of each clause family's outer loop. (4)
+  object-building pass (which adds no clauses), and at the start of each node of each clause family's outer loop
+  (*not built*: (1) and (2) proved enough; step 5 measures the largest gap between two checks). (4)
   The DIMACS text (`CNF.toDimacsT`, the same loop as `toDimacs`) checks every 4,096 clauses. The check reads the task's
   cancellation flag (`IO.checkCanceled`), the call's token (`Core.Context.cancelTk?`) and the deadline
   (`IO.monoMsNow`). The encoder of `myAddComm`'s phase 2 adds about 3 million clauses per second, so a check comes at
@@ -7729,3 +7731,108 @@ Written before the code (the prompt's order).
   encoding starts and decremented when it ends, normal or stopped, lets the tests check that `solve_by_sat!`'s phase 2
   starts only with no encoding running. The encodings made without a task (the command line without a time limit, the
   testing-only least-N loop of `outcomeLog`, `solveCore`) use the same stoppable encoder with the token as the check.
+
+#### Step 3: the fixes (commits `3976543` to `e0bff24`)
+
+Each fix is its own commit, with its regression test; every test file pins its options (`Test/Pin.lean`).
+
+**3.1 The list is optional** (`3976543`, decision 1). `solveBySatArgs` begins with `(" [" ident,* "]")?`; left out, the
+list is empty. The pinned call still prints `[…]`. Test: `Test/M10dFix.lean`, section 1 (`solve_by_sat` and
+`solve_by_sat!`, bare and with an option, and `[]` written out).
+
+**3.2 The timeout's description** (`6e20c6b`). `solve_by_sat.timeout` now reads "the time limit of the whole call in
+seconds, default 60; the SAT solver gets the time left. 0 means no limit: then nothing bounds a call or its solver."
+("Provisional" is gone: 7.4 made 60 final.) The README's "about 77 MB" is "about 89 MB" (the size of `.lake/packages/SolveBySat` after
+the first build in a fresh project, measured in 10c's end check: NOTES, "Step 7: the end record").
+
+**3.3 The `exact` suggestion** (`09f796e`, decision 2). `exactSuggestion` prints the term in the goal's context with
+`withExposedNames` (the names `expose_names` gives inaccessible hypotheses, as core's `TryThis` does) and tries, for each
+pretty-printer setting (default, `pp.analyze`, `pp.explicit`), `exact …` then `(expose_names; exact …)`; it tries the
+term beta-reduced (`Core.betaReduce`) first and, when that changes the term, the term as it is after. The first text
+that elaborates again to a term defeq to the proof is offered. When none does, the summary ends with "exact term left
+out: its printed text did not elaborate again (…)" and the first reason. Tests in `Test/M10TryThis.lean` (each
+suggestion pasted in place of the call and elaborated again, `#reelab_ctx`): **the owner's goal as written** (the
+induction hypothesis without a name: offered `(expose_names; exact Eq.trans (mySuccAdd n zero) (congrArg (fun y => y.succ)
+a_ih))`, which elaborates; before: only the pinned call), an inaccessible hypothesis from `intro` (`(expose_names; exact h
+h_1)`), two from `cases` (`(expose_names; exact hq right)`), and the summary's line when the term is left out (the
+user's `pp.proofs false` prints a proof argument as `⋯`). The test's re-elaboration of the owner's theorem needs
+`Elab.async false` (otherwise the suggestions are read before the proof is elaborated) and restores the environment
+between elaborations (the theorem is declared each time).
+
+The 54 re-elaboration goals (`Test/M10TryThis.lean`, compiled): every one still offers an `exact` term that
+elaborates again; **4 are now beta-reduced** (`beta, default`), **50 had nothing to reduce** (`default`), **0 needed the
+fallback** to the unreduced term, and none needed `expose_names` (their hypotheses are named). Expected texts changed by
+decision (old → new):
+
+| test | old | new |
+| --- | --- | --- |
+| `M9 rewrite_add_zero` | `… ok; exact (default) ok` | `… ok; exact (beta, default) ok` |
+| `M9 rewrite_trans` | `… ok; exact (default) ok` | `… ok; exact (beta, default) ok` |
+| `M9 rewrite_subst` | `… ok; exact (default) ok` | `… ok; exact (beta, default) ok` |
+| `bench order_le_of_eq_of_le` | `… ok; exact (default) ok` | `… ok; exact (beta, default) ok` |
+| the tally | `pretty-printer settings of the exact terms offered: default 54` | `… default 50, beta, default 4` |
+
+The README's and `Test/Readme.lean`'s texts did not change (none of their terms has a redex); `readme_check` and
+`Test/Readme.lean` pass.
+
+**3.4 The encoder stops** (`c2ade2e`, follow-up `e0bff24`; decision 3.2), as designed above, with these differences:
+
+- The checks at the start of each family's outer loop were not built (see the design note).
+- **Names.** The generic gadgets are `CNF.newVarT`, `addClauseT`, … (`CnfT m`); the old names (`CNF.addClause`, …) are
+  again their `CnfM` versions. The first commit gave the generic versions the old names, which broke the build of the
+  test executables (`Test/M8Diag.lean`'s `SimM` and others lift the gadgets from their own monads, where the base monad
+  cannot be inferred); `e0bff24` restored the names. `encode` is `Id.run (encodeT …)`, `encodeStop` runs `encodeT` in
+  `StopIO`.
+- **Testing-only option** `solve_by_sat.stopMutant`: `encoder` (the stoppable encoder's check never stops), `wait` (the
+  state before 10d-fix: `encodeTask` neither cancels nor waits for its task), `solverLimit` (3.6: no `-t`).
+- `encodingsRunning` counts the encodings running (incremented and decremented in a `finally` in the task);
+  `phaseStartEncodings` records it at the start of each phase of `solve_by_sat!`; `stageLog` records the stages
+  (compiling, compiled, encoding, solving, decoding, pinned, exact, done) for the tests.
+- Tests: `Test/M10Stop.lean` 1 (the token 1 s into the N = 14 encoding: interrupted within 1 s, no encoding running), 2
+  (`(timeout := 1)` during it: the message within 1 s of the deadline), 3 (`solve_by_sat!`: no encoding running at the
+  start of either phase), 6 (the stoppable encoder gives `encode`'s DIMACS text byte for byte, three option sets; a check
+  that stops gives none), and the mutation checks (`encoder` fails 1 and 2, `wait` fails 3). The full encoding at N = 14
+  takes about 5.3 s here.
+- The stoppable encoder against the pure one, on the goal of 2.3 (`eval/m10/fix/EncStop.lean`, `enc_stop.log`): the
+  same DIMACS text at every N of both phases; the stoppable one 7 to 8 % slower than the pure one in the same run (phase
+  2, N = 10: 2,091 ms against 1,943), about the pure encoder's time before the change (2,125 ms in 2.3). Step 5 measures
+  the speed on `Measure.lean`'s goals.
+
+**3.5 Every other stage stops** (`524e4cc`, decision 3.3). Measured on this machine (`stageLog`): compiling 2 to 3 ms,
+decoding 0.09 to 0.35 s at N = 12 to 20, the `exact` re-elaboration 3 to 6 ms; the pinned call's check is an encoding
+and a solve, the slowest stage after the encoding. The compiler, the decoder and the re-elaboration reach Lean's own
+checks (`whnf`, `isDefEq`, the elaborator's `Core.checkSystem`), which raise the interrupt when the token is set; the
+pinned call's check stops through the encoder's and the solver's. **Deviation**: a first version added checks to the
+compiler's and decoder's loops and to the re-elaboration's loop, with a mutant skipping them; test 4a (the token set
+before the phase) still stopped in the compiler without them, so the mutant could not be caught: the checks were
+redundant and were taken out, with the mutant. **The fix of 2.1's finding is here**: the compiler (`H`'s types,
+`computeSig`) and the decoder read a constant with `getConstVal`, which does not wait for a theorem's proof, instead of
+`getConstInfo`, which waited (60 s in 2.1) and could not be stopped. Tests: `Test/M10Stop.lean` 4a (the token set
+before: interrupted in `#[compiling]`), 4b (the token 0.3 s into the pinned call's check, at N = 12: interrupted within
+1 s); `Test/M10dFix.lean`, section 3 (a call whose list has a theorem that takes 4 s to prove, `(timeout := 2)`: proved;
+with `getConstInfo` restored it failed with "stopped at N = 1 after 4.00 s").
+
+**3.6 The solver's own time limit** (`d1c6a78`, decision 3.4). With a deadline and a solver whose file name is
+`cadical`, the command line is `cadical -q -t S FILE` with S = the whole seconds left, rounded up, plus 2, so the solver
+ends by itself if Lean's server dies; any other solver gets no `-t` (its options are unknown). An exit with status 0
+and the line `c UNKNOWN` (CaDiCaL 2.1.2 at its `-t`: checked, 2.0 s on PHP(10)) is the time limit. `runSolverWith`
+writes its own DIMACS text (the command line without a text given) with `toDimacsT` under the stop check. Tests:
+`Test/M10dFix.lean`, section 2 (`[-q, -t, S, FILE]` with 31 ≤ S ≤ 32 at `(timeout := 30)`, `[-q, FILE]` at
+`(timeout := 0)`, no `-t` for the slow test solver, the mutant `solverLimit` caught); `Test/M10Unknown.lean` with the fake
+solver `Test/m10_unknown_solver.py` (prints `c UNKNOWN`, exits 0): `runSolverWith` gives the time limit, and so does the
+call, with its message.
+
+**3.7** `Test/run_all.sh` runs `Test/M10dFix.lean`, `Test/M10Stop.lean` and (with `SOLVE_BY_SAT_SOLVER` set to the fake
+solver) `Test/M10Unknown.lean`, compiled.
+
+#### Step 4: the documentation (`39be76e`, decision 5)
+
+README: "Before you use it" after the opening paragraphs and in the contents (resource-intensive; not meant to stay in a
+file; calls in different declarations run at the same time; what bounds a call and what does not, and the solver left
+running if Lean's server dies); the list optional; the cancellation bullet of "How a call runs" (everything the call
+started stops within about a second; calls in different declarations run at the same time); the tip "Replace the call
+by its `exact` term" first (it replaces "Keep the pinned call"); the troubleshooting entry "The computer stays busy
+after an edit, or after the editor was closed" (`pgrep -a cadical`, `kill <pid>`, restarting Lean's server). Both
+docstrings begin with the same points; `solve_by_sat!`'s says it can take twice the time. A sentence first written
+in the cancellation bullet, "Lean shows the messages of a file in order", was taken out before the commit: step 5's
+display check showed that the order effect of 2.4 was the `getConstInfo` wait, not Lean (below).

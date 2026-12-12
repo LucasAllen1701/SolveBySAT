@@ -1,0 +1,20 @@
+M2 le_trans: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:82:0: warning: declaration uses `sorry`
+M9 not_le: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:84:0: warning: declaration uses `sorry`
+M9 rewrite_trans: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:86:0: warning: declaration uses `sorry`
+M9 m9b_nested: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:88:0: warning: declaration uses `sorry`
+M10Heartbeats trichotomy: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:90:0: warning: declaration uses `sorry`
+bench order_le_or_lt: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:93:0: warning: declaration uses `sorry`
+bench set_nonempty_mono: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:95:0: warning: declaration uses `sorry`
+bench2 gen_shift: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:97:0: warning: declaration uses `sorry`
+bench3 strong_basic: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:99:0: warning: declaration uses `sorry`
+bench4 split_basic: measured N = 1 to 10
+/home/tom/SolveBySAT/eval/m10/precompile/Measure.lean:101:0: warning: declaration uses `sorry`

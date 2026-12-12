@@ -1,0 +1,175 @@
+   0.00s solvers under the server: []
+   0.00s progress: L1-22
+   0.17s diagnostics v1: 
+   0.23s progress: L1-22
+   0.23s diagnostics v1: 
+   0.67s progress: L4-4, L6-22
+   0.68s progress: L4-4, L6-22
+   0.68s progress: L4-4, L6-22
+   0.68s progress: L4-4, L6-8, L11-22
+   0.68s progress: L4-4, L6-6, L7-8, L11-22
+   0.68s progress: L4-4, L6-6, L7-8, L11-22
+   0.68s progress: L4-4, L6-6, L7-7, L8-8, L11-22
+   0.68s progress: L4-4, L6-6, L7-7, L8-8, L11-13, L16-22
+   0.68s progress: L4-4, L6-6, L7-7, L8-8, L11-13, L16-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-13, L16-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-13, L16-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L13-13, L16-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L13-13, L16-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L13-13, L16-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-17, L20-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-17, L20-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L17-17, L20-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L17-17, L20-22
+   0.68s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-22
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-21, L22-22
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20, L21-21, L22-22
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20, L21-21, L22-22
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20, L21-21, L22-22
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20, L21-21, L22-22
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20, L21-21
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.69s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+   0.69s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.69s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+   0.70s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.70s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.70s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False
+   0.70s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.70s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+   0.71s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.71s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+   0.71s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.72s solvers under the server: [36838]
+   0.72s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L13 solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+   0.72s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.73s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L13 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L17 solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+   0.73s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.74s progress: L6-6, L7-7, L8-8, L11-11, L12-12, L16-16, L20-20
+   0.74s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L13 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L17 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L13 Try this:
+  [apply] solve_by_sat [] (nodes := 3)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.01 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.01 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.04 s
+  exact term left out: its printed text did not elaborate again (default: does not elaborate)
+   0.74s progress: L6-6, L7-7, L8-8, L11-11, L16-16, L20-20
+   0.74s progress: L6-6, L7-7, L8-8, L11-11, L16-16, L20-20
+   0.75s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L13 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L17 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L13 Try this:
+  [apply] solve_by_sat [] (nodes := 3)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.01 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.01 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.04 s
+  exact term left out: its printed text did not elaborate again (default: does not elaborate) | L17 Try these:
+  [apply] solve_by_sat [] (nodes := 3)
+  [apply] exact h₂ (h₁ p)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.02 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.02 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.06 s
+   0.75s progress: L6-6, L7-7, L8-8, L11-11, L16-16, L20-20
+   0.75s progress: L6-6, L7-7, L8-8, L11-11, L16-16, L20-20
+   0.83s solvers under the server: []
+   1.00s >>> opened
+  20.68s progress: L6-6, L8-8, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L8-8, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L8-8, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L8-8, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L11-11, L16-16, L20-20
+  20.69s progress: L6-6, L11-11, L16-16, L20-20
+  20.69s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L13 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L17 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L13 Try this:
+  [apply] solve_by_sat [] (nodes := 3)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.01 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.01 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.04 s
+  exact term left out: its printed text did not elaborate again (default: does not elaborate) | L17 Try these:
+  [apply] solve_by_sat [] (nodes := 3)
+  [apply] exact h₂ (h₁ p)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.02 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.02 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.06 s
+  20.69s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L13 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L17 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L13 Try this:
+  [apply] solve_by_sat [] (nodes := 3)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.01 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.01 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.04 s
+  exact term left out: its printed text did not elaborate again (default: does not elaborate) | L17 Try these:
+  [apply] solve_by_sat [] (nodes := 3)
+  [apply] exact h₂ (h₁ p)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.02 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.02 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.06 s
+  20.69s diagnostics v1: L13 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L17 solve_by_sat: N = 1: 34 variables, 56 clauses, solving… | L21 Tactic `assumption` failed
+
+⊢ False | L13 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L17 solve_by_sat: N = 2: 93 variables, 301 clauses, solving… | L13 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L17 solve_by_sat: N = 3: 183 variables, 883 clauses, solving… | L13 Try this:
+  [apply] solve_by_sat [] (nodes := 3)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.01 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.01 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.04 s
+  exact term left out: its printed text did not elaborate again (default: does not elaborate) | L17 Try these:
+  [apply] solve_by_sat [] (nodes := 3)
+  [apply] exact h₂ (h₁ p)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.02 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.01 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.02 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.06 s
+  20.69s progress: L6-6, L11-11, L16-16, L20-20
+  20.69s progress: L11-11, L16-16
+  20.69s progress: L11-11
+  20.69s progress: 
+  20.69s progress: 

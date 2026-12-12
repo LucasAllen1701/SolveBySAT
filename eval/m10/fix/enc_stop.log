@@ -1,0 +1,22 @@
+phase 1: compiled in 2 ms: 9 goal positions, 10 clauses
+phase 1 N = 1: 2198 clauses, pure 2 ms, stoppable 1 ms, same text true
+phase 1 N = 2: 19375 clauses, pure 10 ms, stoppable 10 ms, same text true
+phase 1 N = 3: 71606 clauses, pure 36 ms, stoppable 37 ms, same text true
+phase 1 N = 4: 152608 clauses, pure 76 ms, stoppable 80 ms, same text true
+phase 1 N = 5: 298348 clauses, pure 144 ms, stoppable 154 ms, same text true
+phase 1 N = 6: 468698 clauses, pure 222 ms, stoppable 245 ms, same text true
+phase 1 N = 7: 685767 clauses, pure 331 ms, stoppable 358 ms, same text true
+phase 1 N = 8: 953887 clauses, pure 460 ms, stoppable 495 ms, same text true
+phase 1 N = 9: 1277392 clauses, pure 614 ms, stoppable 667 ms, same text true
+phase 1 N = 10: 1726383 clauses, pure 829 ms, stoppable 895 ms, same text true
+phase 2: compiled in 4 ms: 10 goal positions, 15 clauses
+phase 2 N = 1: 2387 clauses, pure 1 ms, stoppable 2 ms, same text true
+phase 2 N = 2: 40477 clauses, pure 20 ms, stoppable 22 ms, same text true
+phase 2 N = 3: 150511 clauses, pure 74 ms, stoppable 78 ms, same text true
+phase 2 N = 4: 334013 clauses, pure 162 ms, stoppable 177 ms, same text true
+phase 2 N = 5: 634444 clauses, pure 312 ms, stoppable 332 ms, same text true
+phase 2 N = 6: 1063099 clauses, pure 518 ms, stoppable 561 ms, same text true
+phase 2 N = 7: 1573360 clauses, pure 765 ms, stoppable 823 ms, same text true
+phase 2 N = 8: 2206790 clauses, pure 1071 ms, stoppable 1170 ms, same text true
+phase 2 N = 9: 3092104 clauses, pure 1500 ms, stoppable 1621 ms, same text true
+phase 2 N = 10: 4033146 clauses, pure 1943 ms, stoppable 2091 ms, same text true

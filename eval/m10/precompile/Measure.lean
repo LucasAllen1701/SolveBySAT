@@ -34,6 +34,7 @@ def jstr (s : String) : String := (Json.str s).compress
   let a ← parseArgs stx[2]
   let out := (← IO.getEnv "M10_MEASURE_OUT").getD "/dev/null"
   let mode := (← IO.getEnv "M10_MODE").getD "?"
+  let stopEnc := (← IO.getEnv "M10_ENCODER") == some "stop"
   let opts := a.apply (← getOptions)
   let g ← (← getMainGoal).revertAll
   let goal ← g.withContext do instantiateMVars (← g.getType)
@@ -52,8 +53,17 @@ def jstr (s : String) : String := (Json.str s).compress
         continue
       let h1 ← IO.getNumHeartbeats
       let t1 ← IO.monoNanosNow
-      let E := encode C.forest N enc
-      let d := E.cnf.toDimacs
+      -- 10d-fix step 5: `M10_ENCODER=stop` times the stoppable encoder the tactic runs with a time limit (`encodeStop`
+      -- and `toDimacsT` under a check that reads the clock, as the call's check does), not the pure `encode`
+      let (E, d) ← if stopEnc then do
+          let dl := (← IO.monoMsNow) + 3600000
+          let chk : BaseIO Bool := do return (← IO.monoMsNow) > dl
+          let some E ← (encodeStop C.forest N enc chk : BaseIO _) | throwError "stopped"
+          let some d ← (StopIO.run' E.cnf.toDimacsT chk : BaseIO _) | throwError "stopped"
+          pure (E, d)
+        else
+          let E := encode C.forest N enc
+          pure (E, E.cnf.toDimacs)
       let n := d.length + E.cnf.nVars
       let t2 ← IO.monoNanosNow
       let h2 ← IO.getNumHeartbeats

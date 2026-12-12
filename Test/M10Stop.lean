@@ -20,6 +20,8 @@ measures against the same encoding's full time, taken in the same file (`fullEnc
    reach Lean's (`whnf`, `isDefEq` and the elaborator call `Core.checkSystem`). A first version added checks there
    with a mutant that skipped them; test 4a still stopped in the compiler without them, so they were taken out
    (NOTES.md, 10d-fix).
+6. **The same CNF**: the stoppable encoder, with a check that never stops, gives the pure encoder's DIMACS text byte for
+   byte (three option sets); a check that stops at once gives no encoding.
 
 The time bounds (1 s after the token or the deadline) are wide against the checks (every 4,096 clauses), so that no
 result depends on the machine; each test also requires the full encoding to take at least 2 s, so that a late stop
@@ -263,6 +265,40 @@ def cancelDuringPinned (mutant := "") : Term.TermElabM String := do
 #guard_msgs in
 #eval show Term.TermElabM Unit from do
   logInfo m!"4b. {← cancelDuringPinned}"
+
+/-! ### 6. The stoppable encoder makes the same CNF
+
+The stoppable encoder (`encodeStop`, and `toDimacsT` in `StopIO`, as the call runs them) with a check that never stops
+gives the DIMACS text of the pure `encode` and `toDimacs`, byte for byte, on the goal with phase 1's and phase 2's
+options (N = 1 to 8) and with `byCases` and `byContra` (N = 1 to 6); a check that stops at once gives no encoding. -/
+
+/-- The DIMACS texts of both encoders at each N; the first N where they differ, if any. -/
+def sameText (o : Options) (maxN : Nat) : MetaM String := do
+  let C ← withOptions (fun _ => o) <| compile (← commType) #[``myZeroAdd, ``mySuccAdd, ``myAddZero] (compileOptionsOf o)
+  let enc := encodeOptionsOf o
+  for N in [1:maxN+1] do
+    let E := encode C.forest N enc
+    let some E' ← (encodeStop C.forest N enc (pure false) : BaseIO _) | return s!"FAIL: stopped at N = {N}"
+    let some d' ← (StopIO.run' E'.cnf.toDimacsT (pure false) : BaseIO _) | return s!"FAIL: text stopped at N = {N}"
+    unless E.cnf.toDimacs == d' do return s!"FAIL: the texts differ at N = {N}"
+    unless E.info.earlyExit == E'.info.earlyExit do return s!"FAIL: the early exits differ at N = {N}"
+  if (← (encodeStop C.forest maxN enc (pure true) : BaseIO _)).isSome then
+    return "FAIL: a check that stops gave an encoding"
+  return s!"ok: the same text at N = 1 to {maxN}"
+
+/--
+info: 6. phase 1: ok: the same text at N = 1 to 8
+---
+info: 6. phase 2: ok: the same text at N = 1 to 8
+---
+info: 6. byCases, byContra: ok: the same text at N = 1 to 6
+-/
+#guard_msgs in
+#eval show MetaM Unit from do
+  let o ← getOptions
+  logInfo m!"6. phase 1: {← sameText o 8}"
+  logInfo m!"6. phase 2: {← sameText (phase2 o) 8}"
+  logInfo m!"6. byCases, byContra: {← sameText ((o.setBool `solve_by_sat.byCases true).setBool `solve_by_sat.byContra true) 6}"
 
 /-! ### Mutation checks: each test fails with its safeguard removed -/
 

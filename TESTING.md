@@ -90,3 +90,51 @@ class (stated in the guide or not), or a wish (M10_PLAN 5). Bugs and confusing m
 10d-fix, each with a regression test; a wish goes to `LATER.md` unless you want it in 1.0.0.
 
 ## Findings
+
+Test machine: AMD Ryzen 7 7800X3D (8 cores, 16 threads, up to 5.05 GHz), 30 GiB of memory, 2 GiB of swap, NVMe disk.
+It is faster than the milestone 10 machine, so times here are shorter than a user on slower hardware would see.
+
+## 1. No `exact …` suggestion in an `induction` case
+
+```lean
+import SolveBySat
+
+inductive myNat where
+| zero : myNat
+| succ : myNat → myNat
+
+notation "ℕ" => myNat
+
+open myNat
+
+def myAdd : ℕ → ℕ → ℕ
+| zero,   y => y
+| succ x, y => succ (myAdd x y)
+
+theorem myZeroAdd (x : ℕ) : myAdd zero x = x := rfl
+theorem mySuccAdd (x y : ℕ) : myAdd (succ x) y = succ (myAdd x y) := rfl
+
+theorem myAddZero' (x : ℕ) : myAdd x zero = x := by
+  induction x with
+  | zero   => exact myZeroAdd zero
+  | succ n => solve_by_sat [mySuccAdd] (nodes := 4)
+```
+
+(Trimmed from a longer file; the parts left out do not affect this call.)
+
+Expected: "Try this" offers the pinned call and the proof as `exact …`. (The README says the `exact` term is offered
+"when that term elaborates again"; nothing here suggests it should not.)
+
+Happened: the proof is found, but only the pinned call is offered. There is no `[apply] exact …` line.
+
+Messages:
+
+```
+Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.15 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.15 s
+```

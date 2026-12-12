@@ -149,6 +149,16 @@ for f in M10Timeout M10Cancel; do
   echo "== Test/$f.lean (test solver)"
   SOLVE_BY_SAT_SOLVER=Test/m10_slow_solver.py SOLVE_BY_SAT_SLOW_ABOVE=1000 timeout 1800 lake env lean $SBS_PLUGIN "Test/$f.lean" || status=1
 done
+# Milestone 10, 10d-fix (M10_PLAN 7.5): the list optional, the solver's own time limit, a constant whose proof is still
+# being elaborated (M10dFix); the encoding stopped on cancellation and at the deadline, solve_by_sat!'s phases, the other
+# stages, with their mutation checks (M10Stop); a solver's `c UNKNOWN` answer is the time limit (M10Unknown, with the
+# fake solver Test/m10_unknown_solver.py)
+for f in M10dFix M10Stop; do
+  echo "== Test/$f.lean"
+  timeout 1800 lake env lean $SBS_PLUGIN "Test/$f.lean" || status=1
+done
+echo "== Test/M10Unknown.lean (fake solver)"
+SOLVE_BY_SAT_SOLVER=Test/m10_unknown_solver.py timeout 600 lake env lean $SBS_PLUGIN Test/M10Unknown.lean || status=1
 # Milestone 10, stage 10b (M10_PLAN 3, 7.2): the user guide. Every ```lean block of README.md appears in
 # Test/Readme.lean, verbatim and in order, and a block marked "readme: output" or "readme: fails" is guarded there by
 # the message the README shows; Test/Readme.lean compiles (the blocks marked "fails" are checked to fail).

@@ -861,7 +861,8 @@ where
         steps := steps.push { N, answer := .earlyExit }
         continue
       P.line s!"solve_by_sat: N = {N}: {fmtCount v} variables, {fmtCount c} clauses, solving…"
-      match ← runSolverWith E.cnf deadline? cancelTk? (dimacs? := dimacs?) with
+      setStage "solving"
+      match ← runSolverWith E.cnf deadline? cancelTk? (dimacs? := dimacs?) (timeLimit := mutant != "solverLimit") with
       | .cancelled => throwCancelled
       | .timeout =>
         steps := steps.push { N, vars := v, clauses := c, ms := (← IO.monoMsNow) - ts, answer := .timeLimit }

@@ -90,6 +90,59 @@ info: Try these:
 example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
   solve_by_sat [] (maxNodes := 4)
 
+/-! ### 2. The solver's own time limit -/
+
+/-- The solver's command line of a call of `tac` on `ty` with the options `o`, without the file. -/
+def solverArgs (ty : Lean.Term) (tac : TSyntax `tactic) (o : Options → Options := id) : Term.TermElabM (Array String) := do
+  lastSolverArgs.set #[]
+  let ty ← Term.elabType ty
+  let mv ← mkFreshExprMVar ty
+  withOptions (fun x => o (solve_by_sat.suggest.set x false)) do
+    Term.withoutErrToSorry <| Term.runTactic mv.mvarId! (← `(Lean.Parser.Term.byTactic| by $tac:tactic)) .term
+  let a ← lastSolverArgs.get
+  return (a.extract 1 (a.size - 1)).push (System.FilePath.mk (a[0]?.getD "")).fileName.get!
+
+/-- The arguments must be `-q -t S cadical` with `lo ≤ S ≤ hi`. -/
+def checkLimit (a : Array String) (lo hi : Nat) : MetaM String := do
+  match a.toList with
+  | ["-q", "-t", s, "cadical"] =>
+    let some k := s.toNat? | return s!"FAIL: {a}"
+    if lo ≤ k && k ≤ hi then return s!"ok: -q -t S cadical, {lo} ≤ S ≤ {hi}" else return s!"FAIL: {a}"
+  | _ => return s!"FAIL: {a}"
+
+/-- info: timeout 30: ok: -q -t S cadical, 31 ≤ S ≤ 32 -/
+#guard_msgs in
+#eval show Term.TermElabM Unit from do
+  let a ← solverArgs (← `(∀ (P Q : Prop), P → (P → Q) → Q)) (← `(tactic| (intros; solve_by_sat [] (nodes := 2))))
+  logInfo m!"timeout 30: {← checkLimit a 31 32}"
+
+/-- info: timeout 0: [-q, cadical] -/
+#guard_msgs in
+#eval show Term.TermElabM Unit from do
+  let a ← solverArgs (← `(∀ (P Q : Prop), P → (P → Q) → Q))
+    (← `(tactic| (intros; solve_by_sat [] (nodes := 2) (timeout := 0))))
+  logInfo m!"timeout 0: {a}"
+
+-- another solver gets no `-t` (here the test solver, which never answers: the deadline kills it after 1 s)
+/-- info: another solver: timeout; #[m10_slow_solver.py] -/
+#guard_msgs in
+#eval show IO Unit from do
+  lastSolverArgs.set #[]
+  let r ← runSolverWith (phpCNF 3) (some ((← IO.monoMsNow) + 1000)) none (some "Test/m10_slow_solver.py")
+  let a ← lastSolverArgs.get
+  let kind := match r with | .timeout => "timeout" | .cancelled => "cancelled" | .sat _ => "sat" | .unsat => "unsat"
+  IO.println s!"another solver: {kind}; {(a.extract 1 (a.size - 1)).push (System.FilePath.mk a[0]!).fileName.get!}"
+
+-- the mutation check: without `-t`, the first test fails
+/-- info: mutant solverLimit: caught ([-q, cadical]) -/
+#guard_msgs in
+#eval show Term.TermElabM Unit from do
+  let a ← solverArgs (← `(∀ (P Q : Prop), P → (P → Q) → Q)) (← `(tactic| (intros; solve_by_sat [] (nodes := 2))))
+    (solve_by_sat.stopMutant.set · "solverLimit")
+  let r ← checkLimit a 31 32
+  unless r.startsWith "FAIL" do throwError "mutant solverLimit: not caught ({r})"
+  logInfo m!"mutant solverLimit: caught ({a})"
+
 /-! ### 3. A constant of H whose proof is still being elaborated -/
 
 /-- `sleep_ms k`: sleep for `k` ms (a slow proof). -/

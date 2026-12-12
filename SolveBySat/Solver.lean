@@ -106,6 +106,10 @@ inductive SolveOutcome where
 /-- The process id of the last solver `runSolverWith` started (for the cancellation test). -/
 initialize lastSolverPid : IO.Ref UInt32 ← IO.mkRef 0
 
+/-- The command line of the last solver `runSolverWith` started (for the tests): the solver, then its arguments, the
+file last. -/
+initialize lastSolverArgs : IO.Ref (Array String) ← IO.mkRef #[]
+
 /-- Kill `child` (SIGTERM; SIGKILL if it has not exited after 1 s) and reap it. -/
 def killAndReap {cfg : IO.Process.StdioConfig} (child : IO.Process.Child cfg) : IO Unit := do
   try child.kill catch _ => pure ()
@@ -119,18 +123,50 @@ def killAndReap {cfg : IO.Process.StdioConfig} (child : IO.Process.Child cfg) : 
 
 /-- Run the solver on `F` until it answers, the monotonic clock passes `deadline?` (ms, `IO.monoMsNow`), or
 `cancelTk?` is set. A returned model is checked against every clause, as in `runSolver`. `dimacs?`: `F.toDimacs`, when
-the caller has it already. -/
+the caller has it already; otherwise the text is written here, and its writing stops at the deadline or on
+cancellation too (10d-fix).
+
+10d-fix (M10_PLAN 7.5, decision 3.4): with a deadline, CaDiCaL (a solver whose file name is `cadical`) is also given
+its own time limit, `-t S` with S the whole seconds left, rounded up, plus 2, so that it stops by itself if Lean's
+server dies while it runs. Other solvers get no `-t`. An exit with status 0 and `c UNKNOWN` in the output (CaDiCaL
+2.1.2 at its `-t` limit) is the time limit. `timeLimit := false` (testing only, `solve_by_sat.stopMutant =
+"solverLimit"`) leaves `-t` out. -/
 def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option IO.CancelToken := none)
-    (solver? : Option String := none) (dimacs? : Option String := none) : IO SolveOutcome := do
+    (solver? : Option String := none) (dimacs? : Option String := none) (timeLimit : Bool := true) :
+    IO SolveOutcome := do
   let solver ← match solver? with
     | some s => pure s
     | none => findSolver
+  let late : IO Bool := match deadline? with
+    | some d => return (← IO.monoMsNow) ≥ d
+    | none => pure false
+  let dimacs ← match dimacs? with
+    | some d => pure d
+    | none =>
+      let chk : BaseIO Bool := do
+        if ← IO.checkCanceled then return true
+        if let some tk := cancelTk? then
+          if ← tk.isSet then return true
+        late.catchExceptions fun _ => pure false
+      match ← StopIO.run' F.toDimacsT chk with
+      | some d => pure d
+      | none => return (if ← late then .timeout else .cancelled)
   let (h, path) ← IO.FS.createTempFile
   try
-    h.putStr (dimacs?.getD F.toDimacs)
+    h.putStr dimacs
     h.flush
-    let quiet := if (System.FilePath.mk solver).fileStem == some "cadical" then #["-q"] else #[]
-    let child ← IO.Process.spawn { cmd := solver, args := quiet.push path.toString,
+    let isCadical := (System.FilePath.mk solver).fileStem == some "cadical"
+    let quiet := if isCadical then #["-q"] else #[]
+    let now ← IO.monoMsNow
+    let limit : Array String := match deadline? with
+      | some d =>
+        if isCadical && timeLimit then
+          #["-t", toString ((d - min d now + 999) / 1000 + 2)]
+        else #[]
+      | none => #[]
+    let args := quiet ++ limit |>.push path.toString
+    lastSolverArgs.set (#[solver] ++ args)
+    let child ← IO.Process.spawn { cmd := solver, args,
                                    stdin := .null, stdout := .piped, stderr := .piped }
     lastSolverPid.set child.pid
     let outT ← IO.asTask (prio := .dedicated) child.stdout.readToEnd
@@ -163,6 +199,9 @@ def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option
     let err ← match ← IO.wait errT with
       | .ok s => pure s
       | .error _ => pure ""
+    -- 10d-fix: CaDiCaL 2.1.2 at its own `-t` limit prints `c UNKNOWN` and exits 0: the time limit
+    if code == 0 && (out.splitOn "c UNKNOWN").length > 1 then
+      return .timeout
     -- CaDiCaL exits with 10 (SAT) / 20 (UNSAT); anything else is a failure.
     unless code == 10 || code == 20 do
       throw <| IO.userError s!"SAT solver '{solver}' exited with code {code}:\n{err}"

@@ -138,3 +138,18 @@ solve_by_sat: summary (N = 4 given, time limit 60 s):
   N = 4 was given: the proof is not minimised
   total 0.15 s
 ```
+
+With the hypothesis named, `| succ n ih => solve_by_sat [mySuccAdd] (nodes := 4)`, both suggestions appear, and the
+`exact` term mentions `ih`.
+
+Triage (Claude): **a bug.** The unnamed induction hypothesis is inaccessible (`✝`), and the proof uses it, so the printed
+term does not parse. `exactSuggestion` (`SolveBySat/Tactic.lean`) retries as `(expose_names; exact …)`, but with the same
+text, printed before the names were exposed, so that fails too. None of 10a's 54 re-elaboration goals has an
+inaccessible hypothesis. Naming the hypothesis brings the suggestion back, which confirms the cause.
+
+Decision (owner, 12 December 2026), for 10d-fix:
+
+1. print the term with the inaccessible names exposed, and offer it as `(expose_names; exact …)`;
+2. regression tests: this goal as written, and an inaccessible hypothesis from `intro` or `cases`, in
+   `Test/M10TryThis.lean`'s re-elaboration check;
+3. when the `exact` term is left out, the summary says so, and why.

@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is next; then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way, with 10d-fix (7.5); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -382,3 +382,52 @@ What it found (300 goals per tier, N ≤ 10, milestone 7's limits, the 24 GB cap
 **The guide** says, under the time limit message, that a longer limit lets memory grow.
 
 **10d begins.** `TESTING.md` is added: how the owner sets up a project for testing (on branch `m10` until the merge), and the form of a finding (section 5).
+
+### 7.5 During 10d: the first findings, and 10d-fix (12 December 2026)
+
+**10d so far.** The owner tests from `README.md` alone, on another computer (an AMD Ryzen 7 7800X3D, 8 cores and 16 threads, 30 GiB of memory, 2 GiB of swap), in a project that requires `rev = "m10"`. The findings are in `TESTING.md` on `m10`, with Claude's triage and the owner's decisions. The owner stopped after finding 2, so that it is fixed before testing goes on.
+
+**Found before the testing** (10c end):
+
+1. a bare `solve_by_sat`, with no `[…]`, is a parse error, although the docstring says every argument is optional;
+2. the description of the option `solve_by_sat.timeout` still calls 60 s provisional (7.4 made it final);
+3. the README gives the dependency as 77 MB; it is 89 MB.
+
+**Finding 1: no `exact` suggestion when the proof uses an inaccessible hypothesis.** In `induction x with | succ n => solve_by_sat [mySuccAdd] (nodes := 4)`, the induction hypothesis has no name, so it is inaccessible (`✝`). The proof uses it, so the printed term does not parse. `exactSuggestion` retries as `(expose_names; exact …)`, but with the same text, printed before the names were exposed. Naming the hypothesis (`| succ n ih`) brings the suggestion back. None of 10a's 54 re-elaboration goals has an inaccessible hypothesis. The suggestion that did appear also showed each rule's proof as a function applied to its arguments, such as `(fun x y z h₁ h₂ => Eq.trans h₁ h₂) …`, which is hard to read.
+
+**Finding 2: work keeps running after a call is cancelled.** With every call replaced by `sorry`, the owner's computer stayed busy for a while, and the editor's colours and messages looked stale. A check with the owner showed that the solver is killed on cancellation, as planned. But `encodeTask` only stops waiting for the encoding: the encoding itself runs on to the end, on cancellation and at the deadline alike. With `induction`, at N = 9 or 10, that can be many seconds and gigabytes. Phase 2 of `solve_by_sat!` can start while phase 1's encoding is still running. Earlier, some calls also seemed to give a proof and then fail; that is not explained yet.
+
+**Found by Claude while preparing 10d-fix.** The solver is started without a time limit of its own (2.2 said it gets the time left). The call kills it at the deadline. But if Lean's server dies while a solver runs, nothing stops the solver.
+
+**The owner's requirement** (12 December 2026). The user types `solve_by_sat [...]` or `solve_by_sat! [...]` and waits. When the wait ends, either there is a proof, which the user pastes in place of the call, or there is not, and the user moves on. An edit that affects the call stops everything the call started, at once, and nothing is left running.
+
+**What the tactic cannot control** (Claude's assessment, accepted by the owner). These are documented, not fixed:
+
+- **Lean decides which edits restart a call.** Lean elaborates again everything after an edit, so an edit above a call restarts it, even one that does not concern it. Replacing a call by its `exact` term avoids this.
+- **Calls in different declarations run at the same time.** They share the processor, and the time limit is real time, so a call can fail at the limit beside others where it would succeed alone. A limit on simultaneous calls is recorded in `LATER.md`, not built.
+- **If Lean's server dies abruptly,** a running solver outlives it, until its own time limit. With `(timeout := 0)` it has none.
+- **Memory is not always returned to the system at once** after a large encoding stops.
+
+**Decisions** (the owner, 12 December 2026, as Claude recommended):
+
+1. **The items found before the testing are fixed.** The list `[…]` becomes optional (an empty list when it is left out), in both tactics; the `timeout` description says 60 s is the default; the README says 89 MB.
+2. **Finding 1.**
+   1. The `exact` term is printed with the inaccessible names exposed, and offered as `(expose_names; exact …)`.
+   2. It is printed with its applied functions simplified (beta-reduced). If that text does not elaborate again, the current form is offered instead.
+   3. When the `exact` term is left out, the summary says so, and why.
+   4. Regression tests: the owner's goal as written, and inaccessible hypotheses from `intro` and from `cases`. The 54 re-elaboration goals are checked again, with the count of terms that needed decision 2.2's fallback.
+3. **Finding 2: nothing a call starts outlives it.**
+   1. **First, the measurement:** how long an abandoned encoding runs today, on the owner's call, and in the editor through the language-server probe of 10a.
+   2. **The encoding stops** within about a second when its call is cancelled or reaches its deadline. The encoder checks for cancellation as it works. If that cannot be done cleanly, the work stops for the owner's decision. The fallback is an encoder in a separate process that can be killed.
+   3. **Every other stage stops too,** within about a second: compiling, decoding, and the work after a proof is found (the pinned-call check and the `exact` re-elaboration). Every place that encodes is covered.
+   4. **The solver gets its own time limit:** with a time limit, CaDiCaL is started with `-t`, the seconds left plus a margin, so that it stops by itself if Lean's server dies. Its answer at that limit counts as the time limit, not as an error.
+   5. **Unchanged:** the CNFs stay byte-identical (the off-switch scripts). The encoder's speed is measured before and after on the milestone 10 machine; the work stops if it is more than 10% slower, pooled.
+   6. **Tests:** cancellation during a long encoding; the time limit reached during one; phase 2 of `solve_by_sat!` starting only after phase 1's encoding has stopped; the solver's time limit. Each new safeguard has a mutation check. Decision 3.1's measurement is repeated after the fix.
+4. **The display.** The "proof, then fails" display is reproduced with the probe, on the owner's file, before and after decision 3. If it is a separate bug, the work stops and it is reported before any fix.
+5. **The documentation says plainly what a user is getting into.** The README and the docstrings of both tactics say:
+   - the tactic is resource-intensive: it runs a SAT solver as a separate program, a call can use the processor for its whole time limit and several gigabytes of memory, it has no memory limit of its own, and `solve_by_sat!` can take twice the time;
+   - it is not meant to stay in a file: once it has found a proof, replace the call with the "Try this" `exact` term, because every elaboration runs the search again, and an edit above it restarts it;
+   - calls in different declarations run at the same time and share the processor;
+   - what happens if something goes wrong: the time limit, the heartbeat limit, memory, and, **if Lean's server crashes or is killed, a solver can keep running in the background** until its own time limit (with no limit under `(timeout := 0)`); how to find such a process and stop it.
+
+**10d-fix is accepted when** every test passes, the CNFs are byte-identical, the encoder's speed is within the bound, decision 3.1's measurement shows nothing running after an edit, and the full `run_all` (compiled) exits with status 0. Then the owner's testing goes on.

@@ -153,3 +153,5 @@ Decision (owner, 12 December 2026), for 10d-fix:
 2. regression tests: this goal as written, and an inaccessible hypothesis from `intro` or `cases`, in
    `Test/M10TryThis.lean`'s re-elaboration check;
 3. when the `exact` term is left out, the summary says so, and why.
+4. the `exact` term is printed with its applied functions simplified (beta-reduced), falling back to the current form
+   if the simplified text does not elaborate again; checked on the 54 re-elaboration goals and this one.

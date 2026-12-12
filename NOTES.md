@@ -7687,7 +7687,10 @@ and no proof was followed by an error.** Two things the user sees, both Lean's o
 1. **Messages appear in file order.** `myAddZero'`'s call found its proof at 0.84 s (its "N = 4 … solving…" line), but
    its "Try this" was published only at 120.32 s, when `myAddZero`'s call above it ended. Lean's server reports the
    snapshots of a file in order: a finished call's result waits for every declaration above it. Meanwhile its line
-   shows the last feedback line, which looks stale.
+   shows the last feedback line, which looks stale. *Later (step 5): wrong.* After the fix `myAddZero'`'s proof is shown
+   at 0.96 s, and in a separate file a proof below a declaration that takes 20 s is shown at 0.73 s
+   (`eval/m10/fix/order/`). The delay came with the `getConstInfo` waits of 2.1 (the only change on that path); how
+   the waits delayed the messages of a declaration above them was not established.
 2. **An edit above restarts the calls below.** Each edit (at 30, 60, 150, 155, 160 s) restarted every call after it: the
    feedback lines start again from N = 1, and a proof already shown (`myAddZero'` at 120.32 s) is replaced by its
    running state until the call finds it again (150.26 s). A call restarted beside others shares the processor, so it
@@ -7836,3 +7839,83 @@ after an edit, or after the editor was closed" (`pgrep -a cadical`, `kill <pid>`
 docstrings begin with the same points; `solve_by_sat!`'s says it can take twice the time. A sentence first written
 in the cancellation bullet, "Lean shows the messages of a file in order", was taken out before the commit: step 5's
 display check showed that the order effect of 2.4 was the `getConstInfo` wait, not Lean (below).
+
+#### Step 5: checking the fix (tree `3b11268`)
+
+**Abandoned work, after** (the four probes of 2.3 repeated, `probe/*_after.{log,csv}`; before and after read by the same
+script, `eval/m10/fix/probe_summary.py`: the worker's CPU time at the last sample before the stop, its growth after it,
+and the last time it grew):
+
+| run | CPU after the stop, before → after | CPU last grew, after the stop | peak memory, before → after | `cadical` from 2 s after |
+| --- | --- | --- | --- | --- |
+| `edit`: the call replaced during phase 2's N = 7 encoding | +0.85 s → **+0.13 s** | 1.13 s → **0.10 s** | 1.87 → 1.81 GB | 0, 0 |
+| `edit14`: the N = 14 encoding, the call replaced at 3 s | +3.13 s → **+0.56 s** | 3.13 s → **0.58 s** | 2.44 → 1.98 GB | 0, 0 |
+| `limit`: `(nodes := 10) (timeout := 1)` | +1.25 s → **+0.25 s** | 1.32 s → **0.28 s** | 2.04 → 1.81 GB | 0, 0 |
+| `limit14`: `(nodes := 14) (timeout := 2)` | +3.08 s → **+0.27 s** | 2.88 s → **0.25 s** | 2.43 → 1.97 GB | 0, 0 |
+
+(The "before" figures differ a little from 2.3's table, which took the CPU time at the edit itself rather than at the
+last sample before it.) In every run the worker's CPU stops growing within 0.6 s of the stop, against the "about 2 s"
+of the requirement; what remains after an edit includes the edited file's own elaboration. No `cadical` was left. The
+largest gap between two checks of the stoppable encoder (`eval/m10/fix/EncGaps.lean`, `enc_gaps.log`) is 9.9 ms in an
+encoding and 14.9 ms in a DIMACS text (both at N = 14 in phase 2, 9.8 million clauses); at N = 6 to 10 it is 1.4 to 7.9 ms.
+
+**The display, after** (2.4 replayed, `display_after.{log,jsonl,csv,txt}`; `display_before.txt` is 2.4's read by the
+same script). **No proof message that the call's final state does not have, and none followed by an error.** The
+differences: `myAddZero'`'s proof is shown at **0.96 s** (before: 120.32 s), and again at once after each edit above it
+(30.24, 60.34, 150.22 s); `myAddSucc` and `myAddComm` now encode in phase 1 at once (no wait for `myAddZero`), and are
+still not proved (each phase runs to its time limit; the file has no proof of them at these sizes). `myAddZero` is
+proved in phase 2 as before (121.85 s). After the last edit the worker was idle within 0.31 s; no `cadical` left.
+
+**The off-switch scripts**: all seven pass, 194 DIMACS files byte-identical (`m8c1` 54, `m9a4`, `m9b`, `m9a5`, `m9c`,
+`m9c2` 20 each, `m9b2` 40).
+
+**The encoder's speed** (`eval/m10/precompile/Measure.lean` compiled, one run at a time; before: `measure_before.jsonl`
+at tree `3bb7846`, the pure encoder; after: the pure encoder `measure_after.jsonl` and the stoppable encoder the call
+uses with a time limit, `M10_ENCODER=stop`, `measure_after_stop.jsonl` and `measure_after_stop2.jsonl`;
+`eval/m10/fix/measure_cmp.py`). Pooled ratio over the 67 (goal, N) whose encoding took at least 10 ms before; the DIMACS
+text the same at all 100 (goal, N) in every run:
+
+| goal | pure after/before (median) | stoppable, run 1 | stoppable, run 2 |
+| --- | ---: | ---: | ---: |
+| M2 le_trans | 1.000 | 1.000 | 1.045 |
+| M9 not_le | 1.000 | 1.049 | 1.053 |
+| M9 rewrite_trans | 0.987 | 1.040 | 1.042 |
+| M9 m9b_nested | 0.991 | 1.030 | 1.050 |
+| M10Heartbeats trichotomy | 0.997 | 1.037 | 1.041 |
+| bench order_le_or_lt | 1.000 | 1.045 | 1.057 |
+| bench set_nonempty_mono | 1.000 | 1.056 | 1.059 |
+| bench2 gen_shift | 1.000 | 1.052 | 1.053 |
+| bench3 strong_basic | 1.000 | 1.054 | 1.057 |
+| bench4 split_basic | 1.000 | 1.049 | 1.066 |
+| **pooled** | **0.995** | **1.042** | **1.045** |
+
+Under the stop rule's 1.10: the stoppable encoder costs about 4 to 5 %, the pure one nothing.
+
+**The 54 re-elaboration goals** (`Test/M10TryThis.lean`, compiled, 7 s): all pass (step 3.3's counts).
+
+**The full `run_all`** (compiled, detached with `Test/m10_runall.sh`, `eval/m10/run_all_10dfix.log`): **exit status 0**,
+90 min (5,458 s; 10c's: 5,447 s), tree `3b11268` (dirty: NOTES, TESTING.md and untracked files outside the build).
+Against 10c's record (`Test/m10_logcmp.py eval/m10/run_all_10c.log eval/m10/run_all_10dfix.log`): 6 normalized
+differences, all added lines: the three headers of the new tests (`Test/M10dFix.lean`, `Test/M10Stop.lean`,
+`Test/M10Unknown.lean (fake solver)`), and three feedback lines ("N = 1 … solving…" to "N = 3") from `Test/M10TryThis.lean`'s
+new test of the summary's "exact term left out" line, which turns `feedback` on (the lines go to the standard error
+stream). No line of 10c's record changed or was lost.
+
+#### Step 6: summary
+
+- **Finding 1**: fixed (3.3). The owner's goal, as written, now gets
+  `(expose_names; exact Eq.trans (mySuccAdd n zero) (congrArg (fun y => y.succ) a_ih))`, which elaborates.
+- **Finding 2**: fixed (3.4 to 3.6). After an edit or at the time limit, the worker stops within 0.6 s (before: up to
+  3.1 s of encoding), with no `cadical` left. CaDiCaL also stops by itself 2 s after the call's deadline if Lean's server
+  dies. `solve_by_sat!`'s phase 2 starts with no encoding running. The "proof, then fails" display was not reproduced in
+  either replay. Two of Lean's effects can look like it: an edit restarts every call below it, and calls share the
+  processor.
+- **Found on the way**: in Lean 4.36, `getConstInfo` waits for a theorem's proof, and the wait cannot be cancelled. In
+  the owner's file this cost each `solve_by_sat!` that listed `myAddZero` its whole phase 1. It is fixed with
+  `getConstVal` (3.5), and the same wait explains the late messages of 2.4.
+- **The documentation** (decision 5): README "Before you use it", the troubleshooting entry, both docstrings.
+- Not changed: the CNFs (194 off-switch DIMACS byte-identical, the stoppable encoder's text equal to `encode`'s), the
+  class of proofs, any default. The encoder with a time limit is about 4 % slower (pooled 1.042 and 1.045; limit 1.10).
+
+Regression: `Test/run_all.sh` (compiled) exit status 0, `eval/m10/run_all_10dfix.log`; against 10c's record only the new
+tests' lines are added; off-switch scripts byte-identical; the 54 re-elaboration goals pass.

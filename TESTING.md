@@ -156,6 +156,8 @@ Decision (owner, 12 December 2026), for 10d-fix:
 4. the `exact` term is printed with its applied functions simplified (beta-reduced), falling back to the current form
    if the simplified text does not elaborate again; checked on the 54 re-elaboration goals and this one.
 
+Fixed in 10d-fix (commits `09f796e`, `3b11268`); see NOTES.md.
+
 ## 2. Work keeps running after a call is cancelled
 
 The file of finding 1, with `solve_by_sat!` calls tried and edited in `myAddZero`, `myAddSucc` and `myAddComm`:
@@ -199,3 +201,5 @@ Decision (owner, 12 December 2026), for 10d-fix, before any more testing:
 
 Note: the "proof, then fails" display is not explained yet. It may come from the same cause (a busy worker shows
 messages late), or from stale messages. 10d-fix reproduces it with the language-server probe before deciding.
+
+Fixed in 10d-fix (commits `c2ade2e`, `e0bff24`, `524e4cc`, `d1c6a78`, `39be76e`, `3b11268`); see NOTES.md.

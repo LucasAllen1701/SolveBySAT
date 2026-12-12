@@ -90,4 +90,25 @@ info: Try these:
 example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
   solve_by_sat [] (maxNodes := 4)
 
+/-! ### 3. A constant of H whose proof is still being elaborated -/
+
+/-- `sleep_ms k`: sleep for `k` ms (a slow proof). -/
+elab "sleep_ms " k:num : tactic => do IO.sleep k.getNat.toUInt32
+
+/-- A proposition only `slowP` proves (the tactic does not unfold it). -/
+def SlowP : Prop := True
+
+theorem slowP : SlowP := by
+  sleep_ms 4000
+  trivial
+
+/--
+info: Try these:
+  [apply] solve_by_sat [M10dFix.slowP] (nodes := 1)
+  [apply] exact slowP
+-/
+#guard_msgs in
+theorem usesSlowP : SlowP := by
+  solve_by_sat [slowP] (timeout := 2)
+
 end M10dFix

@@ -517,7 +517,7 @@ def computeSig (e : Expr) (nPieces : Nat) : MetaM Rules.Sig := do
   let nargs := e.getAppNumArgs
   let offset := nPieces - nargs
   let ty ← match f with
-    | .const c _ => pure (← getConstInfo c).type
+    | .const c _ => pure (← getConstVal c).type
     | _ => inferType f
   forallTelescope ty fun xs r => do
     let r ← instantiateMVars r
@@ -1916,7 +1916,9 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
   let go : CompileM Unit := do
     discard <| compileGoal goalType #[] (isRoot := true)
     for c in H do
-      let info ← getConstInfo c
+      -- 10d-fix: `getConstVal`, not `getConstInfo`: only the type and the level parameters are read, and
+      -- `getConstInfo` waits until a theorem proved in the same file has its proof (Lean 4.36's `Environment.find?`)
+      let info ← getConstVal c
       let ty ← preprocess info.type
       if ← isProp ty then
         for path in ← splitPaths ty do

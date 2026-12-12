@@ -7696,3 +7696,36 @@ and no proof was followed by an error.** Two things the user sees, both Lean's o
 After the last edit (165.0 s) the worker was idle within 0.4 s and no `cadical` was left: the encodings of this file are
 short. Also seen: `myAddSucc` and `myAddComm` waited, in phase 1, for `myAddZero`'s proof (2.1), each time it was
 restarted.
+
+#### Step 3.4, before building it: how the encoder checks for cancellation
+
+Written before the code (the prompt's order).
+
+- **The monad.** The encoder's builder monads become generic in a base monad `m` with one operation,
+  `MonadEncStop.stopIfAsked : m Unit`: `CnfT m := StateT CNF m`, `EncT m := StateT LabState (CnfT m)`, and `encode`'s
+  object-building pass `StateT Struct m`. `CnfM` stays `CnfT Id` (`StateM CNF`, as before), with
+  `stopIfAsked := pure ()`, so `encode` and every test that builds a CNF with `CnfM` (M0, M8Diag, the M9 diffs) are
+  unchanged. The stoppable instance is `StopIO := ReaderT (BaseIO Bool) (EIO Unit)`: `stopIfAsked` runs the check it
+  is given and, if it says stop, throws `()`. No impure code inside pure code: the check is an ordinary `BaseIO` action
+  in an `EIO` monad, and the pure encoder is the same generic code run in `Id`, where the check is `pure ()`. Lean
+  specializes a generic function for each instance it is called with (instance arguments are specialized by default,
+  `Lean/Compiler/LCNF/SpecInfo.lean`), so the `Id` encoder compiles to what it was.
+- **Where and how often it checks.** (1) In `addClause`, after a clause is counted, when the clause count is a multiple
+  of 4,096; (2) in `newVar`, when the variable count is a multiple of 16,384; (3) at the start of each node `a` in the
+  object-building pass (which adds no clauses), and at the start of each node of each clause family's outer loop. (4)
+  The DIMACS text (`CNF.toDimacsT`, the same loop as `toDimacs`) checks every 4,096 clauses. The check reads the task's
+  cancellation flag (`IO.checkCanceled`), the call's token (`Core.Context.cancelTk?`) and the deadline
+  (`IO.monoMsNow`). The encoder of `myAddComm`'s phase 2 adds about 3 million clauses per second, so a check comes at
+  least every few milliseconds wherever clauses are added; step 3.7's test measures the stop, and NOTES records the
+  largest gap seen between two checks.
+- **Why the clauses and their order cannot change.** The check only reads the clock, the token and the flag; it does
+  not touch the CNF, the labels or the counters, and the code between checks is the same code in the same order. When
+  it does not stop, the result is the one `encode` gives; when it stops, the result is discarded (`throw ()`, no
+  Encoding is returned). The off-switch scripts check the DIMACS texts byte for byte, and a new test checks that the
+  stoppable encoder with a check that never stops gives `encode`'s DIMACS text on the M10 goals.
+- **The call.** `encodeTask` runs the stoppable encoder on its dedicated task with that check; on cancellation or at the
+  deadline it also cancels the task, then **waits for the task to end** (it ends at the next check) before it returns,
+  so nothing it started is left running. A global count of running encodings (`encodingsRunning`), incremented when an
+  encoding starts and decremented when it ends, normal or stopped, lets the tests check that `solve_by_sat!`'s phase 2
+  starts only with no encoding running. The encodings made without a task (the command line without a time limit, the
+  testing-only least-N loop of `outcomeLog`, `solveCore`) use the same stoppable encoder with the token as the check.

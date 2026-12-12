@@ -56,25 +56,57 @@ structure CNF where
 
 instance : Inhabited CNF := ⟨{}⟩
 
-abbrev CnfM := StateM CNF
+/-- 10d-fix (M10_PLAN 7.5, decision 3.2): the encoder can be stopped. Its builder monads are generic in a base monad
+`m` whose `stopIfAsked` is called every so often (`addClause`, `newVar`, the encoder's loops, `toDimacsT`): it reads a
+check and stops the encoding by an exception of `m` if the check says so. It reads nothing of the CNF and writes
+nothing, so a run that is not stopped builds the same clauses in the same order. -/
+class MonadEncStop (m : Type → Type) where
+  stopIfAsked : m Unit
+
+/-- The pure encoder: never stops. -/
+instance : MonadEncStop Id := ⟨pure ()⟩
+
+/-- The encoder that can be stopped: the environment is the check (`true`: stop), and `throw ()` stops it. -/
+abbrev StopIO := ReaderT (BaseIO Bool) (EIO Unit)
+
+instance : MonadEncStop StopIO where
+  stopIfAsked := do
+    let chk ← read
+    if ← chk then throw ()
+
+/-- Run a `StopIO` action with the check `chk`: `none` when it was stopped. -/
+def StopIO.run' {α} (x : StopIO α) (chk : BaseIO Bool) : BaseIO (Option α) := do
+  match ← (x.run chk).toBaseIO with
+  | .ok a => pure (some a)
+  | .error () => pure none
+
+/-- The CNF builder over a base monad `m`. -/
+abbrev CnfT (m : Type → Type) := StateT CNF m
+
+abbrev CnfM := CnfT Id
 
 namespace CNF
 
-def newVar : CnfM Int := modifyGet fun s => ((s.nVars + 1 : Nat), { s with nVars := s.nVars + 1 })
+variable {m : Type → Type} [Monad m] [MonadEncStop m]
 
-def newLit : CnfM BLit := return .lit (← newVar)
+def newVar : CnfT m Int := do
+  let v ← modifyGet fun s => ((s.nVars + 1 : Nat), { s with nVars := s.nVars + 1 })
+  if v % 16384 == 0 then (MonadEncStop.stopIfAsked : m Unit)
+  return v
 
-def newLits (n : Nat) : CnfM (Array BLit) := do
+def newLit : CnfT m BLit := return .lit (← newVar)
+
+def newLits (n : Nat) : CnfT m (Array BLit) := do
   let mut out := Array.mkEmpty n
   for _ in [0:n] do out := out.push (← newLit)
   return out
 
-def setFamily (f : String) : CnfM Unit := modify fun s => { s with fam := f }
+def setFamily (f : String) : CnfT m Unit := modify fun s => { s with fam := f }
 
 /-- Add the disjunction of `ls`, folding constants: a `true` literal or a complementary
 pair drops the clause, `false` literals and duplicates are removed. An all-false clause
 is kept as the empty clause. -/
-def addClause (ls : Array BLit) : CnfM Unit := do
+def addClause (ls : Array BLit) : CnfT m Unit := do
   let mut out : Array Int := Array.mkEmpty ls.size
   let mut seen : Std.HashSet Int := {}
   for l in ls do
@@ -92,19 +124,20 @@ def addClause (ls : Array BLit) : CnfM Unit := do
              nClauses := s.nClauses + 1
              counts := s.counts.insert s.fam (c + 1)
              famOrder := if c == 0 && !s.famOrder.contains s.fam then s.famOrder.push s.fam else s.famOrder }
+  if (← get).nClauses % 4096 == 0 then (MonadEncStop.stopIfAsked : m Unit)
 
 /-- The dead-literal mechanism of milestone 8 (M8_PLAN 3.3): `l` is false in every model of
 the CNF, so assert `¬l` as a unit clause and return the constant `false`. The caller uses the
 constant in place of `l` from then on, so every later clause folds it (a clause with `¬l` is
 dropped, `l` is removed from a disjunction), and allocation, candidate lists and the pair loop
 skip what only a `false` literal would use. Exact: if `F ⊨ ¬l` then `F ≡ F[l := false] ∧ ¬l`. -/
-def kill (l : BLit) : CnfM BLit := do
+def kill (l : BLit) : CnfT m BLit := do
   addClause #[l.neg]
   return .const false
 
 /-- `cond ⇒ X = Y` bitwise (enc.py `eq`). Two clauses per pair of free bits, one per free
 bit against a constant; if two constant bits differ, the single clause `¬cond`. -/
-def eqUnder (cond : Array BLit) (X Y : Array BLit) : CnfM Unit := do
+def eqUnder (cond : Array BLit) (X Y : Array BLit) : CnfT m Unit := do
   let nc := cond.map BLit.neg
   for i in [0:min X.size Y.size] do
     match X[i]!, Y[i]! with
@@ -120,7 +153,7 @@ def eqUnder (cond : Array BLit) (X Y : Array BLit) : CnfM Unit := do
 /-- `cond ⇒ X < Y` as unsigned big-endian bit vectors of equal width (enc.py `lt`).
 Chain `t₀ … t_w` with `t_w = false`; assert `t₀` under `cond`; for each bit
 `tᵢ ∧ xᵢ ⇒ yᵢ`, `tᵢ ∧ xᵢ ⇒ tᵢ₊₁`, `tᵢ ∧ ¬yᵢ ⇒ tᵢ₊₁`. -/
-def ltUnder (cond : Array BLit) (X Y : Array BLit) : CnfM Unit := do
+def ltUnder (cond : Array BLit) (X Y : Array BLit) : CnfT m Unit := do
   let w := X.size
   let t := (← newLits w).push BLit.ff
   addClause ((cond.map BLit.neg).push t[0]!)
@@ -130,7 +163,7 @@ def ltUnder (cond : Array BLit) (X Y : Array BLit) : CnfM Unit := do
     addClause #[t[i]!.neg, Y[i]!, t[i+1]!]
 
 /-- At most one of `ls`, pairwise encoding (enc.py `amo`). -/
-def amoPairwise (ls : Array BLit) : CnfM Unit := do
+def amoPairwise (ls : Array BLit) : CnfT m Unit := do
   for i in [0:ls.size] do
     for j in [i+1:ls.size] do
       addClause #[ls[i]!.neg, ls[j]!.neg]
@@ -138,7 +171,7 @@ def amoPairwise (ls : Array BLit) : CnfM Unit := do
 /-- At most one of `ls`, ladder (sequential counter) encoding (milestone 6): auxiliaries
 `s₁ … s_{n-1}` with `sᵢ` meaning "one of x₁ … xᵢ is true": `xᵢ ⇒ sᵢ`, `sᵢ₋₁ ⇒ sᵢ`,
 `xᵢ ⇒ ¬sᵢ₋₁`. 3n − 4 clauses and n − 1 variables instead of n(n − 1)/2 clauses. -/
-def amoLadder (ls : Array BLit) : CnfM Unit := do
+def amoLadder (ls : Array BLit) : CnfT m Unit := do
   let n := ls.size
   if n ≤ 1 then return
   let sv ← newLits (n - 1)
@@ -150,21 +183,27 @@ def amoLadder (ls : Array BLit) : CnfM Unit := do
 
 /-- At most one of `ls`: pairwise, or with `ladder` the ladder encoding for 6 or more
 literals (below that the pairwise encoding has no more clauses and no auxiliaries). -/
-def amo (ls : Array BLit) (ladder : Bool := false) : CnfM Unit :=
+def amo (ls : Array BLit) (ladder : Bool := false) : CnfT m Unit :=
   if ladder && ls.size ≥ 6 then amoLadder ls else amoPairwise ls
 
 /-- Does `model` (indexed by variable, entry 0 unused) satisfy every clause? -/
 def satisfiedBy (F : CNF) (model : Array Bool) : Bool :=
   F.clauses.all fun c => c.any fun l => BLit.eval model (.lit l)
 
-/-- DIMACS text. -/
-def toDimacs (F : CNF) : String := Id.run do
+/-- DIMACS text, built in `m` (10d-fix: the stoppable version checks every 4,096 clauses). -/
+def toDimacsT (F : CNF) : m String := do
   let mut s := s!"p cnf {F.nVars} {F.clauses.size}\n"
+  let mut i := 0
   for c in F.clauses do
     for l in c do
       s := s ++ toString l ++ " "
     s := s ++ "0\n"
+    i := i + 1
+    if i % 4096 == 0 then MonadEncStop.stopIfAsked
   return s
+
+/-- DIMACS text. -/
+def toDimacs (F : CNF) : String := Id.run (toDimacsT F)
 
 /-- The number of clauses, stored or (under `countOnly`) only counted. -/
 def numClauses (F : CNF) : Nat := F.nClauses
@@ -177,5 +216,8 @@ end CNF
 
 /-- Run a builder from the empty CNF. -/
 def buildCNF {α} (m : CnfM α) (init : CNF := {}) : α × CNF := (StateT.run m init).run
+
+/-- Run a builder over `m` from the empty CNF. -/
+def buildCNFT {m : Type → Type} [Monad m] {α} (x : CnfT m α) (init : CNF := {}) : m (α × CNF) := StateT.run x init
 
 end SolveBySat

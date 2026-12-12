@@ -463,11 +463,13 @@ structure LabState where
   labels : Std.HashMap Obj (Array BLit) := {}
   allocs : Std.HashMap Obj Nat := {}
 
-abbrev EncM := StateT LabState CnfM
+/-- The encoder's monad over a base monad `μ` (10d-fix: `Id`, or `StopIO` for an encoding that can be stopped). -/
+abbrev EncT (μ : Type → Type) := StateT LabState (CnfT μ)
+abbrev EncM := EncT Id
 
 /-- The label of an object, allocated on first use and cached (enc.py `lab`). Every branch
 below must fall through to the cache insert; the allocation count is checked by a test. -/
-def lab (L : Layout) (o : Obj) : EncM (Array BLit) := do
+def lab {μ : Type → Type} [Monad μ] [MonadEncStop μ] (L : Layout) (o : Obj) : EncT μ (Array BLit) := do
   if let some l := (← get).labels[o]? then return l
   modify fun st => { st with allocs := st.allocs.insert o (st.allocs.getD o 0 + 1) }
   let l ← match o with
@@ -475,16 +477,28 @@ def lab (L : Layout) (o : Obj) : EncM (Array BLit) := do
       pure (constBits L.syms[t.symKey]! L.SB ++ constBits L.groundIds[t]! L.IB ++
         constBits t.height L.RB ++ Array.replicate L.N BLit.ff ++ L.openBits t.isOpen)
     | .rigid _ _ _ _ sym opn | .trigid _ _ _ sym opn | .value _ _ _ sym opn =>
-      pure (constBits L.syms[some sym]! L.SB ++ (← (newLits (L.IB + L.RB + L.N) : CnfM _)) ++ L.openBits opn)
-    | .slot .. => pure ((← (newLits (L.W - L.OB) : CnfM _)) ++ L.openBits false)
+      pure (constBits L.syms[some sym]! L.SB ++ (← (newLits (L.IB + L.RB + L.N) : CnfT μ _)) ++ L.openBits opn)
+    | .slot .. => pure ((← (newLits (L.W - L.OB) : CnfT μ _)) ++ L.openBits false)
   modify fun st => { st with labels := st.labels.insert o l }
   return l
 
 end Encode
 
 open Encode in
-/-- Encode the forest with node bound `N` (SPEC §6.1 to 6.8; enc.py `encode`). -/
-def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.run do
+/-- Encode the forest with node bound `N` (SPEC §6.1 to 6.8; enc.py `encode`), in a base monad `μ`: `encode` below
+runs it in `Id`; `encodeStop` in `StopIO`, where it stops when its check says so (10d-fix, M10_PLAN 7.5). The clauses
+are the same in either. -/
+def encodeT {μ : Type → Type} [Monad μ] [MonadEncStop μ] (P : Forest) (N : Nat) (opts : EncodeOptions := {}) :
+    μ Encoding := do
+  -- 10d-fix: the CNF builders at the base monad `μ`, so that they lift into `EncT μ` as they did into `EncM`
+  let setFamily : String → CnfT μ Unit := CNF.setFamily
+  let addClause : Array BLit → CnfT μ Unit := CNF.addClause
+  let kill : BLit → CnfT μ BLit := CNF.kill
+  let eqUnder : Array BLit → Array BLit → Array BLit → CnfT μ Unit := CNF.eqUnder
+  let ltUnder : Array BLit → Array BLit → Array BLit → CnfT μ Unit := CNF.ltUnder
+  let amo : Array BLit → Bool → CnfT μ Unit := fun ls ladder => CNF.amo ls ladder
+  let newLit : CnfT μ BLit := CNF.newLit
+  let newLits : Nat → CnfT μ (Array BLit) := CNF.newLits
   let C := P.clauses.size
   let G := P.goals.size
   let A := P.maxPrems
@@ -505,12 +519,12 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   let NB : Option NodeBounds := if opts.nodeBounds then some (opts.bounds P) else none
   if let some B := NB then
     if !B.gpLive N 0 0 opts.boundsTight then
-      let ((), F) := buildCNF (do setFamily "11 node bounds"; addClause #[]) { countOnly := opts.countOnly }
+      let ((), F) ← buildCNFT (do setFamily "11 node bounds"; addClause #[]) { countOnly := opts.countOnly }
       return { cnf := F, vars := default,
                info := { W := 0, SB := 0, IB := 0, RB := 0, pairs := 0, rigid := 0, ground := 0,
                          earlyExit := true, rootSize := B.s[0]? |>.join } }
   -- structural variables, allocated in the prototype's order
-  let go : CnfM Vars := do
+  let go : CnfT μ Vars := do
     let cl ← (List.range N).toArray.mapM fun _ => newLits C
     let gp ← (List.range N).toArray.mapM fun _ => newLits G
     let act ← newLits N
@@ -561,7 +575,7 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
             let l ← kill zc[a]![j]!
             zc := zc.modify a fun r => r.set! j l
     return { N, A, act, cl, gp, y, anc, u, zc, r, rs, sb, rp }
-  let (V, F0) := buildCNF go { countOnly := opts.countOnly }
+  let (V, F0) ← buildCNFT go { countOnly := opts.countOnly }
   let act := V.act
   let cl := V.cl
   let gp := V.gp
@@ -669,65 +683,75 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
   -- R1: an owner whose literal is the constant false gets no objects of its own, only the
   -- shared ground objects (in the same order, so the ground objects are those without R1)
   let dead := fun (l : BLit) => l == BLit.ff
-  let buildAll : StateM Struct Unit := do
-    for a in [0:N] do
-      for h : g in [0:G] do
-        let args := P.goals[g]!.tgt.args
-        if dead gp[a]![g]! then
-          for x in args do buildGroundParts x
-          continue
-        let mut os := #[]
-        for h : i in [0:args.size] do os := os.push (← build a .goal g gp[a]![g]! args[i] #[i])
-        modify fun S => { S with root := S.root.insert (a, .goal, g) os }
-      for h : c in [0:C] do
-        let args := P.clauses[c]!.head.args
-        if dead cl[a]![c]! then
-          for x in args do buildGroundParts x
-          continue
-        let mut os := #[]
-        for h : i in [0:args.size] do os := os.push (← build a .clause c cl[a]![c]! args[i] #[i])
-        modify fun S => { S with root := S.root.insert (a, .clause, c) os }
-      for (c, v) in values do
-        if dead cl[a]![c]! then
-          for x in v.args do buildGroundParts x
-          continue
-        let o ← buildValue a c cl[a]![c]! v #[] true
-        modify fun S => { S with valueRoot := S.valueRoot.insert (a, c) o }
-      -- 9c: the term of each re-entry position, at a node that may be its case child (template `G + j`)
-      for (j, _, _) in RE do
-        let t := P.cases[j]!.reentry.get!.term
-        if dead zc[a]![j]! then buildGroundParts t; continue
-        let o ← build a .goal (G + j) zc[a]![j]! t #[]
-        modify fun S => { S with caseRoot := S.caseRoot.insert (a, j) o }
+  -- 10d-fix: the pass is pure per node; the encoder may stop between nodes (M10_PLAN 7.5, decision 3.2)
+  let buildNode (a : Nat) : StateM Struct Unit := do
+    for h : g in [0:G] do
+      let args := P.goals[g]!.tgt.args
+      if dead gp[a]![g]! then
+        for x in args do buildGroundParts x
+        continue
+      let mut os := #[]
+      for h : i in [0:args.size] do os := os.push (← build a .goal g gp[a]![g]! args[i] #[i])
+      modify fun S => { S with root := S.root.insert (a, .goal, g) os }
+    for h : c in [0:C] do
+      let args := P.clauses[c]!.head.args
+      if dead cl[a]![c]! then
+        for x in args do buildGroundParts x
+        continue
+      let mut os := #[]
+      for h : i in [0:args.size] do os := os.push (← build a .clause c cl[a]![c]! args[i] #[i])
+      modify fun S => { S with root := S.root.insert (a, .clause, c) os }
+    for (c, v) in values do
+      if dead cl[a]![c]! then
+        for x in v.args do buildGroundParts x
+        continue
+      let o ← buildValue a c cl[a]![c]! v #[] true
+      modify fun S => { S with valueRoot := S.valueRoot.insert (a, c) o }
+    -- 9c: the term of each re-entry position, at a node that may be its case child (template `G + j`)
+    for (j, _, _) in RE do
+      let t := P.cases[j]!.reentry.get!.term
+      if dead zc[a]![j]! then buildGroundParts t; continue
+      let o ← build a .goal (G + j) zc[a]![j]! t #[]
+      modify fun S => { S with caseRoot := S.caseRoot.insert (a, j) o }
+  let buildRest : StateM Struct Unit := do
     for (t, _) in P.groundTypes do discard <| buildGround t
     if typingOn then
       for t in allTypes do
         if t.isGround then discard <| buildGround t
-      for a in [0:N] do
-        let addTy (owner : TyOwner) (side : Side) (al : BLit) (T : Term) : StateM Struct Unit := do
-          if dead al then buildGroundParts T; return
-          let o ← buildType a owner side al T #[]
-          modify fun S => { S with tyRoot := S.tyRoot.insert (a, owner) o }
-        for h : c in [0:C] do
-          for b in P.clauses[c]!.vars do
-            if let some T := nonGround (varType b) then addTy (.var .clause b) .clause cl[a]![c]! T
-          for (p, t) in P.clauses[c]!.headTypes do
-            if let some T := nonGround t then addTy (.pos .clause c p) .clause cl[a]![c]! T
-          for (p, t) in P.clauses[c]!.valueTypes do
-            if let some T := nonGround t then addTy (.val c p) .clause cl[a]![c]! T
-        for h : g in [0:G] do
-          for b in P.goals[g]!.eig do
-            if let some T := nonGround (varType b) then addTy (.var .goal b) .goal gp[a]![g]! T
-          for (p, t) in P.goals[g]!.tgtTypes do
-            if let some T := nonGround t then addTy (.pos .goal g p) .goal gp[a]![g]! T
-        -- 9b: the eigenvariable of a case position, at its case child
-        for (j, b) in caseEigs do
-          if let some T := nonGround (varType b) then addTy (.var .goal b) .goal zc[a]![j]! T
-        -- 9c: the positions of a re-entry position's term
-        for (j, _, _) in RE do
-          for (p, t) in P.cases[j]!.reentry.get!.termTypes do
-            if let some T := nonGround t then addTy (.pos .goal (G + j) p) .goal zc[a]![j]! T
-  let ((), S) := buildAll.run {} |>.run
+  let buildTy (a : Nat) : StateM Struct Unit := do
+    let addTy (owner : TyOwner) (side : Side) (al : BLit) (T : Term) : StateM Struct Unit := do
+      if dead al then buildGroundParts T; return
+      let o ← buildType a owner side al T #[]
+      modify fun S => { S with tyRoot := S.tyRoot.insert (a, owner) o }
+    for h : c in [0:C] do
+      for b in P.clauses[c]!.vars do
+        if let some T := nonGround (varType b) then addTy (.var .clause b) .clause cl[a]![c]! T
+      for (p, t) in P.clauses[c]!.headTypes do
+        if let some T := nonGround t then addTy (.pos .clause c p) .clause cl[a]![c]! T
+      for (p, t) in P.clauses[c]!.valueTypes do
+        if let some T := nonGround t then addTy (.val c p) .clause cl[a]![c]! T
+    for h : g in [0:G] do
+      for b in P.goals[g]!.eig do
+        if let some T := nonGround (varType b) then addTy (.var .goal b) .goal gp[a]![g]! T
+      for (p, t) in P.goals[g]!.tgtTypes do
+        if let some T := nonGround t then addTy (.pos .goal g p) .goal gp[a]![g]! T
+    -- 9b: the eigenvariable of a case position, at its case child
+    for (j, b) in caseEigs do
+      if let some T := nonGround (varType b) then addTy (.var .goal b) .goal zc[a]![j]! T
+    -- 9c: the positions of a re-entry position's term
+    for (j, _, _) in RE do
+      for (p, t) in P.cases[j]!.reentry.get!.termTypes do
+        if let some T := nonGround t then addTy (.pos .goal (G + j) p) .goal zc[a]![j]! T
+  let mut S₀ : Struct := {}
+  for a in [0:N] do
+    MonadEncStop.stopIfAsked
+    S₀ := ((buildNode a).run S₀).run.2
+  S₀ := (buildRest.run S₀).run.2
+  if typingOn then
+    for a in [0:N] do
+      MonadEncStop.stopIfAsked
+      S₀ := ((buildTy a).run S₀).run.2
+  let S := S₀
   let SB := max 1 (clog2 (syms.size + 1))
   -- idx: one code per rigid object (N·T in the prototype), ground term and eigenvariable
   let K := S.rigid.size + S.trigid.size + groundIds.size + N * (eigs.size + caseEigs.size) + 1
@@ -792,8 +816,8 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
     | .trigid _ owner path _ _ => (ownerType owner).bind (subAt · path)
     | .value _ c path _ _ => (P.clauses[c]!.dataVal).bind (subAt · path)
     | .slot .. => none
-  let families : EncM (Nat × Nat × Std.HashMap (Nat × Nat × String) (Array (Obj × BLit × Bool)) × Nat) := do
-    let lab := Encode.lab L
+  let families : EncT μ (Nat × Nat × Std.HashMap (Nat × Nat × String) (Array (Obj × BLit × Bool)) × Nat) := do
+    let lab := Encode.lab (μ := μ) L
     -- 6.1 node assignment
     setFamily "1 node assignment"
     for a in [0:N] do
@@ -992,7 +1016,7 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
                   | .const x, z => ds := ds.push (if x then neg z else z)
                   | x, .const z => ds := ds.push (if z then neg x else x)
                   | x, z =>
-                    let d ← (newLit : CnfM _)
+                    let d ← (newLit : CnfT μ _)
                     addClause #[neg d, x, z]; addClause #[neg d, neg x, neg z]; ds := ds.push d
                 unless differ do addClause (#[neg (actlit o1), neg (actlit o2)] ++ ds)
                 continue
@@ -1004,11 +1028,11 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
             | .const x, z => ds := ds.push (if x then neg z else z)
             | x, .const z => ds := ds.push (if z then neg x else x)
             | x, z =>
-              let d ← (newLit : CnfM _)
+              let d ← (newLit : CnfT μ _)
               addClause #[neg d, x, z]; addClause #[neg d, neg x, neg z]; ds := ds.push d
           if !ok then continue
           npairs := npairs + 1
-          let m ← (newLit : CnfM _)
+          let m ← (newLit : CnfT μ _)
           addClause (#[neg (actlit o1), neg (actlit o2)] ++ ds ++ #[m])
           let k1 := kids o1
           let k2 := kids o2
@@ -1213,7 +1237,7 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
               if opts.candidatePruning && !decided then
                 if let (some (t1, _), some (t2, _)) := (tb, to) then
                   if !t1.unifiableApart t2 then continue
-              let sv ← (newLit : CnfM _)
+              let sv ← (newLit : CnfT μ _)
               addClause #[neg sv, al]
               eqUnder #[sv] (← lab (slot a .clause b)) (← lab o)
               -- typing clause: sv ⇒ L(type of b at α) = L(type of o)
@@ -1227,13 +1251,20 @@ def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.
             addClause (#[neg cl[a]![c]!] ++ svs)
             svMap := svMap.insert (a, c, b) kept
     return (npairs, ntyping, svMap, nexcl)
-  let (((pairs, ntyping, svMap, nexcl), ls), F) := (families.run {}).run F0
+  let (((pairs, ntyping, svMap, nexcl), ls), F) ← (families.run {}).run F0
   return { cnf := F, vars := V, sv := svMap, labels := ls.labels, allocs := ls.allocs,
            info := { W, SB, IB, RB, pairs, rigid := S.rigid.size, ground := groundList.size,
                      typeRigid := S.trigid.size, typing := ntyping, exclusiveSkipped := nexcl,
                      rootSize := NB.bind (·.s[0]?.join),
                      gpDead := gp.foldl (fun n r => n + (r.filter dead).size) 0,
                      clDead := cl.foldl (fun n r => n + (r.filter dead).size) 0 } }
+
+/-- Encode the forest with node bound `N` (SPEC §6.1 to 6.8; enc.py `encode`). -/
+def encode (P : Forest) (N : Nat) (opts : EncodeOptions := {}) : Encoding := Id.run (encodeT P N opts)
+
+/-- 10d-fix (M10_PLAN 7.5, decision 3.2): `encode`, stopped when `chk` says so (`none`); the same CNF otherwise. -/
+def encodeStop (P : Forest) (N : Nat) (opts : EncodeOptions) (chk : BaseIO Bool) : BaseIO (Option Encoding) :=
+  StopIO.run' (encodeT P N opts) chk
 
 /-! ## Reading the proof skeleton from a model (SPEC §8 step 1) -/
 

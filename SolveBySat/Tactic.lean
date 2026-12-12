@@ -239,6 +239,13 @@ register_option solve_by_sat.checkBounds : Bool := {
     node–clause bounds (M8_PLAN 3.4.5, the model check), whether or not R1 is on"
 }
 
+register_option solve_by_sat.stopMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat (testing only): a mutation check of M10_PLAN 7.5, decision 3: `encoder` (the encoder never \
+    checks for cancellation or the deadline: it runs to its end), `wait` (the call neither waits for an encoding it \
+    stopped waiting for, nor lets it stop: the state before 10d-fix), or `solverLimit` (CaDiCaL gets no `-t`)"
+}
+
 register_option solve_by_sat.outcomeLog : String := {
   defValue := ""
   descr := "solve_by_sat (testing only, 9a-4): append one line per call to this file: the call's position \
@@ -313,6 +320,49 @@ def Compiled.ruleLine (C : Compiled) (R : RuleInfo) : String :=
   let ps := cl.prems.toList.map fun g => toString C.forest.goals[g]!.tgt
   s!"{R.name}: {cl.head}{if ps.isEmpty then "" else " ← " ++ ", ".intercalate ps}"
 
+/-- The solver was stopped by cancellation: raise Lean's interrupt. -/
+def throwCancelled : MetaM α := do
+  Core.checkInterrupted
+  throwInterruptException
+
+/-- 10d-fix (M10_PLAN 7.5, decision 3.6): the number of encodings running, in every call (for the tests). -/
+initialize encodingsRunning : IO.Ref Nat ← IO.mkRef 0
+
+/-- 10d-fix (for the tests): `encodingsRunning` when each phase of a call started, in order. -/
+initialize phaseStartEncodings : IO.Ref (Array Nat) ← IO.mkRef #[]
+
+/-- 10d-fix (for the tests): the stages of the calls, with the time each started (`IO.monoMsNow`): `compiling`,
+`compiled` (the compiler returned), `encoding`, `solving`, `decoding`, `pinned` (the pinned call's check), `exact` (the `exact` term's re-elaboration),
+`done`. -/
+initialize stageLog : IO.Ref (Array (String × Nat)) ← IO.mkRef #[]
+
+/-- The stage the last call is in (for the tests). -/
+def currentStage : BaseIO String := return ((← stageLog.get).back?.map (·.1)).getD ""
+
+/-- Enter a stage (for the tests; at most 10,000 entries are kept). -/
+def setStage (s : String) : BaseIO Unit := do
+  let t ← IO.monoMsNow
+  stageLog.modify fun l => (if l.size ≥ 10000 then l.extract 5000 l.size else l).push (s, t)
+
+/-- The encoder's stop check (M10_PLAN 7.5, decision 3.2): the task was cancelled, the call's token is set, or the
+deadline has passed. -/
+def stopCheck (deadline? : Option Nat) (cancelTk? : Option IO.CancelToken) : BaseIO Bool := do
+  if ← IO.checkCanceled then return true
+  if let some tk := cancelTk? then
+    if ← tk.isSet then return true
+  if let some d := deadline? then
+    if (← IO.monoMsNow) ≥ d then return true
+  return false
+
+/-- 10d-fix: an encoding without a task (the command line without a time limit, the testing-only paths), stopped when
+the token is set (Lean's interrupt). -/
+def encodeInline (P : Forest) (N : Nat) (enc : EncodeOptions) (mutant : String := "") : MetaM Encoding := do
+  let tk? := (← readThe Core.Context).cancelTk?
+  let chk : BaseIO Bool := if mutant == "encoder" || mutant == "wait" then pure false else stopCheck none tk?
+  match ← (encodeStop P N enc chk : BaseIO _) with
+  | some E => return E
+  | none => throwCancelled
+
 /-- Prove the closed type `goal` from the constants `H` with at most `N` nodes. -/
 def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
   -- the defaults stage (M9_PLAN 6.14, testing only): the heartbeats of the call, before `outcomeLog`'s least-N search
@@ -379,7 +429,7 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
                                 contraLinkMutant := solve_by_sat.byContraMutant.get opts == "link",
                                 contraScopeMutant := solve_by_sat.byContraMutant.get opts == "scope",
                                 contraSbMutant := solve_by_sat.byContraMutant.get opts == "sb" }
-  let E := encode C.forest N (if solve_by_sat.refinements.get opts then base else base.allOff)
+  let E ← encodeInline C.forest N (if solve_by_sat.refinements.get opts then base else base.allOff)
   -- R1's early exit: no proof has at most N nodes, so nothing was encoded or solved
   if E.info.earlyExit then
     if solve_by_sat.verbose.get opts then
@@ -387,7 +437,8 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
         | some k => s!"every proof has at least {k} nodes, more than N = {N}"
         | none => "no proof tree exists at any N"}"
     throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
-  match ← runSolver E.cnf with
+  match ← runSolverWith E.cnf none (← readThe Core.Context).cancelTk? with
+  | .cancelled | .timeout => throwCancelled
   | .unsat => throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
   | .sat model =>
     let t ← decode C E model
@@ -416,9 +467,10 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
       let mut least := match readSkeleton C.forest E.vars model with | .ok sk => sk.size | .error _ => N
       let enc := if solve_by_sat.refinements.get opts then base else base.allOff
       while least > 1 do
-        let E' := encode C.forest (least - 1) enc
+        let E' ← encodeInline C.forest (least - 1) enc
         if E'.info.earlyExit then break
-        match ← runSolver E'.cnf with
+        match ← runSolverWith E'.cnf none (← readThe Core.Context).cancelTk? with
+        | .cancelled | .timeout => throwCancelled
         | .unsat => break
         | .sat m' =>
           match readSkeleton C.forest E'.vars m' with
@@ -667,26 +719,31 @@ def checkModelBounds (C : Compiled) (E : Encoding) (N : Nat) (model : Array Bool
           throwError "solve_by_sat: internal: case child {β} (case position {j}) of the decoded proof \
             violates the node bounds (M9_PLAN 5.1)"
 
-/-- The solver was stopped by cancellation: raise Lean's interrupt. -/
-def throwCancelled : MetaM α := do
-  Core.checkInterrupted
-  throwInterruptException
-
 /-- Encode at `N` (and write the DIMACS text) on a dedicated thread, waiting for it while the deadline has not passed
-and the token is not set: `.error false` at the deadline, `.error true` on cancellation (the task is then left to
-finish; pure code cannot be stopped). Without a deadline, the task's heartbeats are added to the calling thread's; with
-one, they are not (M10_PLAN 7.2, decision 1): the encoder is pure and terminates, and the time limit and cancellation
-already bound it. -/
+and the token is not set: `.error false` at the deadline, `.error true` on cancellation. 10d-fix (M10_PLAN 7.5,
+decision 3.2): the encoder checks the deadline, the token and the task's cancellation as it works (`encodeStop`), and
+the call **waits for the task to end** before it returns, so that no encoding outlives the call. Without a deadline,
+the task's heartbeats are added to the calling thread's; with one, they are not (M10_PLAN 7.2, decision 1): the time
+limit and cancellation bound it. `mutant` (testing only, `solve_by_sat.stopMutant`): `encoder` removes the encoder's
+check, `wait` removes the check and the wait (the state before 10d-fix). -/
 def encodeTask (P : Forest) (N : Nat) (enc : EncodeOptions) (deadline? : Option Nat)
-    (cancelTk? : Option IO.CancelToken) : IO (Except Bool (Encoding × String)) := do
+    (cancelTk? : Option IO.CancelToken) (mutant : String := "") : IO (Except Bool (Encoding × String)) := do
+  let chk : BaseIO Bool := if mutant == "encoder" || mutant == "wait" then pure false else stopCheck deadline? cancelTk?
   let t ← IO.asTask (prio := .dedicated) do
-    let h0 ← IO.getNumHeartbeats
-    let E := encode P N enc
-    let d := E.cnf.toDimacs
-    -- (forces both before the heartbeats are read)
-    let n := d.length + E.cnf.nVars
-    let h1 ← IO.getNumHeartbeats
-    return (E, d, h1 - h0, n)
+    encodingsRunning.modify (· + 1)
+    try
+      let h0 ← IO.getNumHeartbeats
+      let some E ← encodeStop P N enc chk | return none
+      let some d ← StopIO.run' E.cnf.toDimacsT chk | return none
+      let h1 ← IO.getNumHeartbeats
+      return some (E, d, h1 - h0)
+    finally
+      encodingsRunning.modify (· - 1)
+  let stopped (cancelled : Bool) : IO (Except Bool (Encoding × String)) := do
+    IO.cancel t
+    unless mutant == "wait" do
+      let _ ← IO.wait t
+    return .error cancelled
   let mut wait := 1
   repeat
     if ← IO.hasFinished t then break
@@ -694,17 +751,23 @@ def encodeTask (P : Forest) (N : Nat) (enc : EncodeOptions) (deadline? : Option 
       | some tk => tk.isSet
       | none => pure false
     if cancelled || (← IO.checkCanceled) then
-      IO.cancel t
-      return .error true
+      return ← stopped true
     if let some d := deadline? then
       if (← IO.monoMsNow) ≥ d then
-        IO.cancel t
-        return .error false
+        return ← stopped false
     IO.sleep wait.toUInt32
     wait := min 50 (2 * wait)
-  let (E, d, hb, _) ← IO.ofExcept t.get
-  if deadline?.isNone then IO.addHeartbeats hb
-  return .ok (E, d)
+  match ← IO.ofExcept t.get with
+  | some (E, d, hb) =>
+    if deadline?.isNone then IO.addHeartbeats hb
+    return .ok (E, d)
+  | none =>
+    -- the encoder stopped itself before the loop above saw why
+    let cancelled ← match cancelTk? with
+      | some tk => tk.isSet
+      | none => pure false
+    if cancelled || (← IO.checkCanceled) then return .error true
+    return .error false
 
 /-- Between the steps of a call: cancellation, and in the N search (`search`) the heartbeat limit too. -/
 def checkLimits (search : Bool) : MetaM Unit :=
@@ -725,7 +788,10 @@ where
     let deadline? := if timeout == 0 then none else some (t0 + 1000 * timeout)
     let cancelTk? := (← readThe Core.Context).cancelTk?
     let cmdline := Lean.internal.cmdlineSnapshots.get opts
+    let mutant := solve_by_sat.stopMutant.get opts
+    setStage "compiling"
     let C ← compile goal H (compileOptionsOf opts)
+    setStage "compiled"
     let C := if solve_by_sat.forgetTypes.get opts then { C with forest := C.forest.forgetTypes } else C
     if C.opts.rewrite then logOutcome s!"# rules {C.rules.size} left out {C.ruleStats.trimmed.size}"
     let verbose := solve_by_sat.verbose.get opts
@@ -764,19 +830,20 @@ where
         if (← IO.monoMsNow) ≥ d then
           return ← finish steps (.timeLimit (N - 1) N)
       doing.modify fun s => { s with what := "encoding", N? := some N }
+      setStage "encoding"
       let ts ← IO.monoMsNow
       -- with a time limit, or in the editor, the encoding (pure code, which cannot check for cancellation) runs as a
       -- task that the call stops waiting for at the deadline or on cancellation; its heartbeats are added to the
       -- call's only when there is no time limit (M10_PLAN 7.2, decision 1). Otherwise (the command line with no time
       -- limit) it runs inline, as in milestone 9, and its heartbeats count.
       let (E, dimacs?) ← if deadline?.isSome || !cmdline then
-          match ← encodeTask C.forest N enc deadline? cancelTk? with
+          match ← encodeTask C.forest N enc deadline? cancelTk? mutant with
           | .ok r => pure (r.1, some r.2)
           | .error true => throwCancelled
           | .error false =>
             steps := steps.push { N, ms := (← IO.monoMsNow) - ts, answer := .timeLimit }
             return ← finish steps (.timeLimit (N - 1) N)
-        else pure (encode C.forest N enc, none)
+        else pure (← encodeInline C.forest N enc mutant, none)
       let (v, c) := (E.cnf.nVars, E.cnf.clauses.size)
       -- the heartbeat limit is checked here only in the N search: with `(nodes := N)` the call keeps milestone 9's
       -- behaviour, where nothing checked it between the (pure) encoding and the solver (NOTES.md, 10a, the heartbeat
@@ -804,6 +871,7 @@ where
       | .sat model =>
         checkLimits search
         doing.modify fun s => { s with what := "decoding" }
+        setStage "decoding"
         let t ← decode C E model
         if solve_by_sat.checkBounds.get opts then checkModelBounds C E N model
         let sk := match readSkeleton C.forest E.vars model with | .ok sk => sk | .error _ => #[]
@@ -816,9 +884,10 @@ where
           logOutcome s!"# heartbeats {((← IO.getNumHeartbeats) - hb0) / 1000}"
           let mut least := if sk.isEmpty then N else sk.size
           while least > 1 do
-            let E' := encode C.forest (least - 1) enc
+            let E' ← encodeInline C.forest (least - 1) enc mutant
             if E'.info.earlyExit then break
-            match ← runSolver E'.cnf with
+            match ← runSolverWith E'.cnf none cancelTk? with
+            | .cancelled | .timeout => throwCancelled
             | .unsat => break
             | .sat m' =>
               match readSkeleton C.forest E'.vars m' with
@@ -1090,8 +1159,13 @@ def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
                      (" (with rewriteMiddle, induction and its proof fields)", a.phase2 base)]
       else #[("", base)]
     let mut fails : Array String := #[]
+    phaseStartEncodings.set #[]
     for h : i in [0:phases.size] do
       let (label, opts) := phases[i]
+      -- 10d-fix (for the tests): the encodings running when the phase starts (M10_PLAN 7.5, decision 3.6)
+      phaseStartEncodings.modify (·.push 0)
+      let running ← encodingsRunning.get
+      phaseStartEncodings.modify fun a => a.set! (a.size - 1) running
       let who := if bang then s!"solve_by_sat! phase {i + 1}{label}" else "solve_by_sat"
       if bang then P.line s!"solve_by_sat!: phase {i + 1}{label}"
       let tp ← if bang then IO.monoMsNow else pure t0
@@ -1146,6 +1220,7 @@ where
     -- its own thread, so that its heartbeats do not count against the declaration's); if it finds no proof, the call's
     -- own constants and options are given, whose CNF at N is the one solved
     let mut call := pinnedCall Hused N os
+    setStage "pinned"
     if Hused.size != a.H.size || os != osFull then
       let ok ← try
           let .ok stx := Parser.runParserCategory (← getEnv) `tactic call | pure false
@@ -1164,6 +1239,7 @@ where
           pure false
       unless ok do call := pinnedCall a.H N osFull
     lastSuggestions.set #[]
+    setStage "exact"
     let e ← instantiateMVars (mkMVar g0)
     let ex ← g0.withContext <| exactSuggestion e s0
     let ex? := match ex with | .ok t => some t | .error _ => none
@@ -1174,6 +1250,7 @@ where
     let mut sugg : Array Lean.Meta.Tactic.TryThis.Suggestion := #[{ suggestion := .string call }]
     if let some ex := ex? then sugg := sugg.push { suggestion := .string ex }
     lastSuggestions.set (#[call] ++ ex?.toArray)
+    setStage "done"
     let footer : MessageData := match summary with
       | some s => m!"\n{s}"
       | none => .nil

@@ -1,0 +1,26 @@
+phase 1: compiled in 2 ms: 9 goal positions, 10 clauses
+phase 1 N = 1: 398 variables, 2198 clauses, encode 1 ms, DIMACS 1 ms (32100 bytes)
+phase 1 N = 2: 2296 variables, 19375 clauses, encode 7 ms, DIMACS 4 ms (323435 bytes)
+phase 1 N = 3: 6792 variables, 71606 clauses, encode 26 ms, DIMACS 12 ms (1275483 bytes)
+phase 1 N = 4: 13141 variables, 152608 clauses, encode 54 ms, DIMACS 26 ms (2885880 bytes)
+phase 1 N = 5: 23890 variables, 298348 clauses, encode 106 ms, DIMACS 51 ms (5810105 bytes)
+phase 1 N = 6: 36142 variables, 468698 clauses, encode 166 ms, DIMACS 80 ms (9228555 bytes)
+phase 1 N = 7: 51421 variables, 685767 clauses, encode 240 ms, DIMACS 117 ms (13618536 bytes)
+phase 1 N = 8: 69953 variables, 953887 clauses, encode 332 ms, DIMACS 166 ms (19052823 bytes)
+phase 1 N = 9: 91972 variables, 1277392 clauses, encode 443 ms, DIMACS 218 ms (25665983 bytes)
+phase 1 N = 10: 121665 variables, 1726383 clauses, encode 598 ms, DIMACS 300 ms (36533808 bytes)
+phase 2: compiled in 4 ms: 10 goal positions, 15 clauses
+phase 2 N = 1: 436 variables, 2387 clauses, encode 1 ms, DIMACS 0 ms (35390 bytes)
+phase 2 N = 2: 4447 variables, 40477 clauses, encode 16 ms, DIMACS 7 ms (709963 bytes)
+phase 2 N = 3: 13900 variables, 150511 clauses, encode 54 ms, DIMACS 25 ms (2856101 bytes)
+phase 2 N = 4: 28961 variables, 334013 clauses, encode 122 ms, DIMACS 60 ms (6552491 bytes)
+phase 2 N = 5: 52915 variables, 634444 clauses, encode 228 ms, DIMACS 108 ms (12659431 bytes)
+phase 2 N = 6: 86247 variables, 1063099 clauses, encode 378 ms, DIMACS 185 ms (21426523 bytes)
+phase 2 N = 7: 125735 variables, 1573360 clauses, encode 556 ms, DIMACS 284 ms (33005490 bytes)
+phase 2 N = 8: 174291 variables, 2206790 clauses, encode 777 ms, DIMACS 386 ms (47756344 bytes)
+phase 2 N = 9: 240953 variables, 3092104 clauses, encode 1078 ms, DIMACS 543 ms (68258926 bytes)
+phase 2 N = 10: 311787 variables, 4033146 clauses, encode 1402 ms, DIMACS 723 ms (89980463 bytes)
+
+real	0m10.819s
+user	0m10.435s
+sys	0m0.215s

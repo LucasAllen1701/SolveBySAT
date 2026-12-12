@@ -1,0 +1,136 @@
+   0.00s solvers under the server: []
+   0.00s progress: L1-26
+   0.17s diagnostics v1: 
+   0.23s progress: L1-26
+   0.23s diagnostics v1: 
+   0.67s progress: L4-6, L8-26
+   0.68s progress: L4-4, L8-26
+   0.68s progress: L4-4, L8-26
+   0.68s progress: L4-4, L8-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L8-8, L10-26
+   0.72s progress: L8-8, L10-26
+   0.72s progress: L8-8, L10-26
+   0.72s progress: L8-8, L10-10, L12-26
+   0.72s progress: L8-8, L10-10, L12-26
+   0.72s progress: L8-8, L10-10, L12-26
+   0.72s progress: L8-8, L10-10, L12-26
+   0.72s progress: L8-8, L12-26
+   0.72s progress: L8-8, L12-14, L16-26
+   0.72s progress: L8-8, L12-14, L16-26
+   0.72s progress: L8-8, L12-14, L16-26
+   0.72s progress: L12-12, L13-14, L16-26
+   0.72s progress: L12-12, L16-26
+   0.72s progress: L12-12, L16-26
+   0.72s progress: L12-12, L16-26
+   0.73s progress: L12-12, L16-26
+   0.73s progress: L12-12, L16-16, L17-26
+   0.73s progress: L12-12, L16-16, L17-26
+   0.73s progress: L12-12, L16-16, L16-16, L17-26
+   0.73s progress: L12-12, L16-16, L16-16, L17-26
+   0.73s progress: L12-12, L16-16, L16-16, L17-26
+   0.73s progress: L12-12, L16-16, L16-16, L17-26
+   0.73s progress: L12-12, L16-16, L16-16, L17-26
+   0.73s progress: L12-12, L16-16, L17-26
+   0.73s diagnostics v1: 
+   0.73s progress: L16-16, L17-17, L18-26
+   0.73s progress: L16-16, L17-17, L18-26
+   0.73s progress: L17-17, L18-26
+   0.73s progress: L17-17, L17-17, L18-26
+   0.73s progress: L17-17, L18-26
+   0.73s progress: L17-17, L18-26
+   0.73s progress: L17-17, L18-26
+   0.73s progress: L17-17, L18-26
+   0.73s progress: L17-17, L18-21, L24-26
+   0.73s progress: L17-17, L18-21, L24-26
+   0.73s diagnostics v1: 
+   0.73s progress: L17-17, L18-21, L24-26
+   0.73s progress: L17-17, L18-21, L24-26
+   0.73s progress: L18-18, L19-21, L24-26
+   0.73s progress: L18-18, L19-21, L24-26
+   0.73s progress: L18-18, L19-21, L24-26
+   0.73s progress: L18-18, L19-21, L24-25, L26-26
+   0.73s progress: L18-18, L20-20, L21-21, L24-25, L26-26
+   0.73s progress: L18-18, L20-20, L21-21, L24-25, L26-26
+   0.73s progress: L18-18, L20-20, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L26-26
+   0.73s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given)
+   0.73s progress: L18-18, L21-21, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given)
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L24-24
+   0.74s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving…
+   0.74s progress: L24-24
+   0.76s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving…
+   0.77s progress: L24-24
+   0.85s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving…
+   0.85s progress: L24-24
+   0.90s solvers under the server: [21314]
+   1.01s solvers under the server: []
+   1.04s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving…
+   1.04s progress: L24-24
+   1.11s solvers under the server: [21321]
+   1.32s solvers under the server: []
+   1.48s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving…
+   1.48s progress: L24-24
+   1.54s solvers under the server: [21327]
+   3.25s solvers under the server: []
+   3.48s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving…
+   3.48s progress: L24-24
+   3.57s solvers under the server: [21338]
+   9.25s solvers under the server: []
+   9.59s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving…
+   9.59s progress: L24-24
+   9.67s solvers under the server: [21351]
+  37.21s solvers under the server: []
+  37.67s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving…
+  37.67s progress: L24-24
+  37.74s solvers under the server: [21365]
+  60.78s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving… | L25 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields)
+  60.78s progress: L24-24
+  60.80s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving… | L25 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving…
+  60.80s progress: L24-24
+  60.83s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving… | L25 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L25 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving…
+  60.84s progress: L24-24
+  60.85s solvers under the server: [21387]
+  60.95s solvers under the server: []
+  60.99s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving… | L25 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L25 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L25 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving…
+  60.99s progress: L24-24
+  61.06s solvers under the server: [21394]
+  61.16s solvers under the server: []
+  61.38s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving… | L25 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L25 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L25 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L25 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving…
+  61.38s progress: L24-24
+  61.48s solvers under the server: [21400]
+  62.63s solvers under the server: []
+  62.94s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving… | L25 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L25 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L25 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L25 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L25 solve_by_sat: N = 5: 52.9k variables, 634k clauses, solving…
+  62.94s progress: L24-24
+  63.05s solvers under the server: [21406]
+  66.52s solvers under the server: []
+  67.01s diagnostics v1: L25 solve_by_sat!: phase 1 (the call as given) | L25 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L25 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L25 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L25 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L25 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L25 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving… | L25 solve_by_sat: N = 7: 51.4k variables, 685k clauses, solving… | L25 solve_by_sat: N = 8: 69.9k variables, 953k clauses, solving… | L25 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L25 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L25 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L25 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L25 solve_by_sat: N = 5: 52.9k variables, 634k clauses, solving… | L25 solve_by_sat: N = 6: 86.2k variables, 1.0M clauses, solving…
+  67.01s progress: L24-24
+  67.01s >>> phase 2, N = 6 solving
+  67.04s solvers under the server: [21412]
+  82.68s solvers under the server: []
+  82.73s >>> didChange v2: call replaced by sorry (phase 2, encoding N = 7)
+  82.93s progress: 
+  82.93s progress: 
+  82.93s diagnostics v2: L24 declaration uses `sorry`
+ 142.73s at exit, solvers under the server: []

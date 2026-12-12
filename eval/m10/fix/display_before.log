@@ -1,0 +1,753 @@
+   0.00s solvers under the server: []
+   0.00s progress: L1-32
+   0.17s diagnostics v1: 
+   0.23s progress: L1-32
+   0.23s diagnostics v1: 
+   0.67s progress: L4-6, L8-32
+   0.67s progress: L4-4, L8-32
+   0.67s progress: L4-4, L8-32
+   0.67s progress: L4-4, L8-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L4-4, L8-8, L10-32
+   0.67s progress: L8-8, L10-32
+   0.71s progress: L8-8, L10-32
+   0.71s progress: L8-8, L10-32
+   0.71s progress: L8-8, L10-10, L12-32
+   0.71s progress: L8-8, L10-10, L12-32
+   0.71s progress: L8-8, L10-10, L12-32
+   0.71s progress: L8-8, L12-14, L16-32
+   0.71s progress: L8-8, L12-14, L16-32
+   0.71s progress: L8-8, L12-14, L16-32
+   0.71s progress: L12-12, L13-14, L16-32
+   0.71s progress: L12-12, L16-32
+   0.71s progress: L12-12, L16-32
+   0.71s progress: L12-12, L16-32
+   0.71s progress: L12-12, L16-32
+   0.71s progress: L12-12, L16-16, L17-32
+   0.71s progress: L12-12, L16-16, L17-32
+   0.71s progress: L12-12, L16-16, L16-16, L17-32
+   0.71s progress: L12-12, L16-16, L16-16, L17-32
+   0.71s progress: L12-12, L16-16, L16-16, L17-32
+   0.71s progress: L12-12, L16-16, L16-16, L17-32
+   0.71s progress: L12-12, L16-16, L16-16, L17-32
+   0.71s progress: L12-12, L16-16, L17-32
+   0.72s progress: L12-12, L16-16, L17-17, L19-32
+   0.72s progress: L12-12, L16-16, L17-17, L19-32
+   0.72s progress: L12-12, L16-16, L17-17, L19-32
+   0.72s diagnostics v1: 
+   0.72s progress: L16-16, L17-17, L19-32
+   0.72s progress: L17-17, L19-32
+   0.72s progress: L17-17, L17-17, L19-32
+   0.72s progress: L17-17, L19-32
+   0.72s progress: L17-17, L19-32
+   0.72s progress: L17-17, L19-32
+   0.72s progress: L17-17, L19-32
+   0.72s diagnostics v1: 
+   0.72s progress: L17-17, L19-20, L22-32
+   0.72s progress: L17-17, L19-20, L22-32
+   0.72s progress: L19-19, L20-20, L22-32
+   0.72s progress: L19-19, L20-20, L22-32
+   0.72s progress: L19-19, L22-25, L27-32
+   0.72s progress: L19-19, L22-25, L27-32
+   0.72s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given)
+   0.72s progress: L19-19, L22-25, L27-32
+   0.72s progress: L19-19, L22-22, L23-25, L27-32
+   0.72s progress: L19-19, L22-22, L23-25, L27-32
+   0.72s progress: L19-19, L22-22, L23-25, L27-32
+   0.72s progress: L19-19, L22-22, L24-24, L25-25, L27-32
+   0.72s progress: L19-19, L22-22, L24-24, L25-25, L27-28, L30-32
+   0.72s progress: L19-19, L22-22, L24-24, L25-25, L27-28, L30-32
+   0.72s progress: L19-19, L22-22, L25-25, L27-28, L30-32
+   0.72s progress: L19-19, L22-22, L25-25, L27-28, L30-32
+   0.72s progress: L19-19, L22-22, L25-25, L27-28, L30-32
+   0.72s progress: L19-19, L22-22, L27-28, L30-32
+   0.72s progress: L19-19, L22-22, L27-27, L28-28, L30-32
+   0.72s progress: L19-19, L22-22, L27-27, L28-28, L30-32
+   0.72s progress: L19-19, L22-22, L27-27, L28-28, L30-32
+   0.72s progress: L19-19, L22-22, L27-27, L30-32
+   0.72s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given)
+   0.72s progress: L19-19, L22-22, L27-27, L30-32
+   0.72s progress: L19-19, L22-22, L27-27, L30-31, L32-32
+   0.72s progress: L19-19, L22-22, L27-27, L30-30, L31-31, L32-32
+   0.72s progress: L19-19, L22-22, L27-27, L30-30, L31-31, L32-32
+   0.72s progress: L19-19, L22-22, L27-27, L30-30, L31-31, L32-32
+   0.72s progress: L19-19, L22-22, L27-27, L30-30, L32-32
+   0.72s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given)
+   0.72s progress: L19-19, L22-22, L27-27, L30-30
+   0.73s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving…
+   0.73s progress: L19-19, L22-22, L27-27, L30-30
+   0.75s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving…
+   0.75s progress: L19-19, L22-22, L27-27, L30-30
+   0.80s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving…
+   0.80s progress: L19-19, L22-22, L27-27, L30-30
+   0.84s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving…
+   0.84s progress: L19-19, L22-22, L27-27, L30-30
+   0.89s solvers under the server: [22204]
+   0.90s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving…
+   0.90s progress: L19-19, L22-22, L27-27, L30-30
+   1.00s solvers under the server: []
+   1.09s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving…
+   1.09s progress: L19-19, L22-22, L27-27, L30-30
+   1.10s solvers under the server: [22216]
+   1.31s solvers under the server: []
+   1.38s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving…
+   1.38s progress: L19-19, L22-22, L27-27, L30-30
+   1.42s solvers under the server: [22222]
+   1.73s solvers under the server: []
+   1.88s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving…
+   1.88s progress: L19-19, L22-22, L27-27, L30-30
+   1.94s solvers under the server: [22229]
+   3.42s solvers under the server: []
+   3.68s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving…
+   3.68s progress: L19-19, L22-22, L27-27, L30-30
+   3.74s solvers under the server: [22240]
+   7.52s solvers under the server: []
+   7.90s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving…
+   7.90s progress: L19-19, L22-22, L27-27, L30-30
+   7.94s solvers under the server: [22251]
+  19.41s solvers under the server: []
+  19.94s diagnostics v1: L20 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving…
+  19.94s progress: L19-19, L22-22, L27-27, L30-30
+  20.04s solvers under the server: [22274]
+  30.00s >>> didChange v2: edit above the calls: mySuccAdd by rfl
+  30.14s solvers under the server: [22301]
+  30.21s progress: L19-19, L22-22, L27-27, L30-30
+  30.21s diagnostics v2: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given)
+  30.24s solvers under the server: [22305]
+  30.35s solvers under the server: []
+  30.39s diagnostics v2: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving…
+  30.39s progress: L19-19, L22-22, L27-27, L30-30
+  30.45s solvers under the server: [22313]
+  30.56s solvers under the server: []
+  30.68s diagnostics v2: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving…
+  30.68s progress: L19-19, L22-22, L27-27, L30-30
+  30.77s solvers under the server: [22319]
+  30.98s solvers under the server: []
+  31.18s diagnostics v2: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving…
+  31.18s progress: L19-19, L22-22, L27-27, L30-30
+  31.29s solvers under the server: [22325]
+  32.67s solvers under the server: []
+  32.93s diagnostics v2: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving…
+  32.93s progress: L19-19, L22-22, L27-27, L30-30
+  32.98s solvers under the server: [22331]
+  36.77s solvers under the server: []
+  37.15s diagnostics v2: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving…
+  37.15s progress: L19-19, L22-22, L27-27, L30-30
+  37.19s solvers under the server: [22338]
+  48.65s solvers under the server: []
+  49.19s diagnostics v2: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving…
+  49.19s progress: L19-19, L22-22, L27-27, L30-30
+  49.28s solvers under the server: [22346]
+  60.00s >>> didChange v3: edit above the calls: back to rfl
+  60.12s solvers under the server: [22364]
+  60.20s progress: L19-19, L22-22, L27-27, L30-30
+  60.20s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given)
+  60.22s solvers under the server: [22371]
+  60.33s solvers under the server: []
+  60.38s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving…
+  60.38s progress: L19-19, L22-22, L27-27, L30-30
+  60.43s solvers under the server: [22379]
+  60.54s solvers under the server: []
+  60.68s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving…
+  60.68s progress: L19-19, L22-22, L27-27, L30-30
+  60.75s solvers under the server: [22385]
+  60.96s solvers under the server: []
+  61.18s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving…
+  61.18s progress: L19-19, L22-22, L27-27, L30-30
+  61.27s solvers under the server: [22391]
+  62.64s solvers under the server: []
+  62.93s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving…
+  62.93s progress: L19-19, L22-22, L27-27, L30-30
+  62.95s solvers under the server: [22397]
+  66.85s solvers under the server: []
+  67.20s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving…
+  67.20s progress: L19-19, L22-22, L27-27, L30-30
+  67.27s solvers under the server: [22405]
+  78.73s solvers under the server: []
+  79.25s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving…
+  79.25s progress: L19-19, L22-22, L27-27, L30-30
+  79.37s solvers under the server: [22412]
+ 118.64s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields)
+ 118.64s progress: L19-19, L22-22, L27-27, L30-30
+ 118.66s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving…
+ 118.66s progress: L19-19, L22-22, L27-27, L30-30
+ 118.66s solvers under the server: [22423]
+ 118.69s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving…
+ 118.69s progress: L19-19, L22-22, L27-27, L30-30
+ 118.77s solvers under the server: []
+ 118.77s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving…
+ 118.78s progress: L19-19, L22-22, L27-27, L30-30
+ 118.93s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving…
+ 118.93s progress: L19-19, L22-22, L27-27, L30-30
+ 118.98s solvers under the server: [22443]
+ 119.09s solvers under the server: []
+ 119.27s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving…
+ 119.27s progress: L19-19, L22-22, L27-27, L30-30
+ 119.30s solvers under the server: [22449]
+ 119.61s solvers under the server: []
+ 119.92s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving…
+ 119.93s progress: L19-19, L22-22, L27-27, L30-30
+ 120.04s solvers under the server: [22455]
+ 120.25s solvers under the server: []
+ 120.31s progress: L19-19, L22-22, L27-27, L30-30
+ 120.31s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s
+ 120.32s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields)
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields)
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s progress: L22-22, L27-27, L30-30
+ 120.32s progress: L27-27, L30-30
+ 120.33s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving…
+ 120.33s progress: L27-27, L30-30
+ 120.34s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving…
+ 120.34s progress: L27-27, L30-30
+ 120.35s solvers under the server: [22488]
+ 120.38s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving…
+ 120.38s progress: L27-27, L30-30
+ 120.43s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving…
+ 120.43s progress: L27-27, L30-30
+ 120.46s solvers under the server: []
+ 120.53s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving…
+ 120.53s progress: L27-27, L30-30
+ 120.56s solvers under the server: [22509]
+ 120.57s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving…
+ 120.57s progress: L27-27, L30-30
+ 120.67s solvers under the server: [22509, 22514]
+ 120.78s solvers under the server: []
+ 120.92s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving…
+ 120.92s progress: L27-27, L30-30
+ 120.97s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L28 solve_by_sat: N = 4: 41.4k variables, 437k clauses, solving…
+ 120.97s progress: L27-27, L30-30
+ 120.99s solvers under the server: [22521, 22526]
+ 121.41s solvers under the server: [22521]
+ 121.83s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L28 solve_by_sat: N = 4: 41.4k variables, 437k clauses, solving… | L28 solve_by_sat: N = 5: 75.9k variables, 828k clauses, solving…
+ 121.83s progress: L27-27, L30-30
+ 121.93s solvers under the server: [22521, 22532]
+ 122.25s solvers under the server: [22532]
+ 122.57s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L28 solve_by_sat: N = 4: 41.4k variables, 437k clauses, solving… | L28 solve_by_sat: N = 5: 75.9k variables, 828k clauses, solving… | L31 solve_by_sat: N = 5: 52.9k variables, 634k clauses, solving…
+ 122.57s progress: L27-27, L30-30
+ 122.67s solvers under the server: [22532, 22538]
+ 125.09s solvers under the server: [22538]
+ 125.77s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L28 solve_by_sat: N = 4: 41.4k variables, 437k clauses, solving… | L28 solve_by_sat: N = 5: 75.9k variables, 828k clauses, solving… | L31 solve_by_sat: N = 5: 52.9k variables, 634k clauses, solving… | L28 solve_by_sat: N = 6: 119k variables, 1.3M clauses, solving…
+ 125.77s progress: L27-27, L30-30
+ 125.82s solvers under the server: [22538, 22545]
+ 126.24s solvers under the server: [22545]
+ 126.75s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L28 solve_by_sat: N = 4: 41.4k variables, 437k clauses, solving… | L28 solve_by_sat: N = 5: 75.9k variables, 828k clauses, solving… | L31 solve_by_sat: N = 5: 52.9k variables, 634k clauses, solving… | L28 solve_by_sat: N = 6: 119k variables, 1.3M clauses, solving… | L31 solve_by_sat: N = 6: 86.2k variables, 1.0M clauses, solving…
+ 126.75s progress: L27-27, L30-30
+ 126.77s solvers under the server: [22545, 22551]
+ 135.62s solvers under the server: [22551]
+ 136.73s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L28 solve_by_sat: N = 4: 41.4k variables, 437k clauses, solving… | L28 solve_by_sat: N = 5: 75.9k variables, 828k clauses, solving… | L31 solve_by_sat: N = 5: 52.9k variables, 634k clauses, solving… | L28 solve_by_sat: N = 6: 119k variables, 1.3M clauses, solving… | L31 solve_by_sat: N = 6: 86.2k variables, 1.0M clauses, solving… | L28 solve_by_sat: N = 7: 181k variables, 2.0M clauses, solving…
+ 136.73s progress: L27-27, L30-30
+ 136.78s solvers under the server: [22551, 22557]
+ 143.30s solvers under the server: [22557]
+ 144.11s diagnostics v3: L20 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 1: 227 variables, 1.0k clauses, solving… | L20 solve_by_sat: N = 2: 1.5k variables, 11.8k clauses, solving… | L20 solve_by_sat: N = 3: 4.4k variables, 43.6k clauses, solving… | L20 solve_by_sat: N = 4: 8.4k variables, 92.6k clauses, solving… | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat!: phase 1 (the call as given) | L20 solve_by_sat: N = 5: 14.0k variables, 163k clauses, solving… | L20 solve_by_sat: N = 6: 23.2k variables, 284k clauses, solving… | L20 solve_by_sat: N = 7: 32.9k variables, 416k clauses, solving… | L20 solve_by_sat: N = 8: 44.8k variables, 579k clauses, solving… | L20 solve_by_sat: N = 9: 58.9k variables, 776k clauses, solving… | L20 solve_by_sat: N = 10: 75.3k variables, 1.0M clauses, solving… | L20 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L20 solve_by_sat: N = 1: 263 variables, 1.2k clauses, solving… | L20 solve_by_sat: N = 2: 2.2k variables, 18.6k clauses, solving… | L20 solve_by_sat: N = 3: 7.2k variables, 78.0k clauses, solving… | L20 solve_by_sat: N = 4: 14.6k variables, 174k clauses, solving… | L20 solve_by_sat: N = 5: 27.5k variables, 350k clauses, solving… | L20 solve_by_sat: N = 6: 42.5k variables, 560k clauses, solving… | L20 Try these:
+  [apply] solve_by_sat [myZeroAdd, mySuccAdd] (nodes := 6) (rewriteMiddle := true) (induction := true)
+  [apply] exact rec (myZeroAdd zero) (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd a.succ zero) (myAdd a zero).succ a.succ (mySuccAdd a zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd a zero) a a_ih)) x
+solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 10 goal positions, 12 clauses
+  N = 1: 263 variables, 1.2k clauses, 0.02 s, no proof
+  N = 2: 2.2k variables, 18.6k clauses, 0.03 s, no proof
+  N = 3: 7.2k variables, 78.0k clauses, 0.10 s, no proof
+  N = 4: 14.6k variables, 174k clauses, 0.24 s, no proof
+  N = 5: 27.5k variables, 350k clauses, 0.55 s, no proof
+  N = 6: 42.5k variables, 560k clauses, 0.69 s, proof with 6 nodes
+  the proof is minimal: no proof with fewer than 6 nodes exists in the class
+  total 1.66 s | L31 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L28 solve_by_sat!: phase 2 (with rewriteMiddle, induction and its proof fields) | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.21 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.21 s | L31 solve_by_sat: N = 1: 436 variables, 2.3k clauses, solving… | L28 solve_by_sat: N = 1: 523 variables, 2.8k clauses, solving… | L31 solve_by_sat: N = 2: 4.4k variables, 40.4k clauses, solving… | L28 solve_by_sat: N = 2: 5.8k variables, 49.5k clauses, solving… | L31 solve_by_sat: N = 3: 13.9k variables, 150k clauses, solving… | L28 solve_by_sat: N = 3: 18.7k variables, 185k clauses, solving… | L31 solve_by_sat: N = 4: 28.9k variables, 334k clauses, solving… | L28 solve_by_sat: N = 4: 41.4k variables, 437k clauses, solving… | L28 solve_by_sat: N = 5: 75.9k variables, 828k clauses, solving… | L31 solve_by_sat: N = 5: 52.9k variables, 634k clauses, solving… | L28 solve_by_sat: N = 6: 119k variables, 1.3M clauses, solving… | L31 solve_by_sat: N = 6: 86.2k variables, 1.0M clauses, solving… | L28 solve_by_sat: N = 7: 181k variables, 2.0M clauses, solving… | L31 solve_by_sat: N = 7: 125k variables, 1.5M clauses, solving…
+ 144.11s progress: L27-27, L30-30
+ 144.15s solvers under the server: [22557, 22563]
+ 150.00s >>> didChange v4: myAddZero: call replaced by sorry
+ 150.04s solvers under the server: [22557, 22563, 22576]
+ 150.14s solvers under the server: []
+ 150.20s progress: L22-22, L27-27, L30-30
+ 150.20s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving…
+ 150.24s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving…
+ 150.24s progress: L22-22, L27-27, L30-30
+ 150.25s solvers under the server: [22592]
+ 150.26s progress: L22-22, L27-27, L30-30
+ 150.26s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s
+ 150.26s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s
+ 150.26s progress: L27-27, L30-30
+ 150.26s progress: L27-27, L30-30
+ 150.36s solvers under the server: []
+ 150.40s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving…
+ 150.40s progress: L27-27, L30-30
+ 150.46s solvers under the server: [22614]
+ 150.48s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving…
+ 150.48s progress: L27-27, L30-30
+ 150.57s solvers under the server: [22614, 22619]
+ 150.68s solvers under the server: [22619]
+ 150.78s solvers under the server: []
+ 150.84s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving…
+ 150.84s progress: L27-27, L30-30
+ 150.89s solvers under the server: [22626]
+ 151.03s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L28 solve_by_sat: N = 5: 36.4k variables, 443k clauses, solving…
+ 151.03s progress: L27-27, L30-30
+ 151.10s solvers under the server: [22626, 22631]
+ 151.73s solvers under the server: [22626]
+ 152.09s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L28 solve_by_sat: N = 5: 36.4k variables, 443k clauses, solving… | L28 solve_by_sat: N = 6: 55.8k variables, 700k clauses, solving…
+ 152.09s progress: L27-27, L30-30
+ 152.15s solvers under the server: [22626, 22637]
+ 152.57s solvers under the server: [22637]
+ 152.85s diagnostics v4: L19 declaration uses `sorry` | L25 solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving… | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L25 Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.23 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.23 s | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L28 solve_by_sat: N = 5: 36.4k variables, 443k clauses, solving… | L28 solve_by_sat: N = 6: 55.8k variables, 700k clauses, solving… | L31 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving…
+ 152.85s progress: L27-27, L30-30
+ 152.89s solvers under the server: [22637, 22643]
+ 155.00s >>> didChange v5: myAddZero': call replaced by sorry
+ 155.10s solvers under the server: [22663]
+ 155.20s solvers under the server: [22668, 22671]
+ 155.20s progress: L27-27, L30-30
+ 155.20s diagnostics v5: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving…
+ 155.31s solvers under the server: []
+ 155.34s diagnostics v5: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving…
+ 155.34s progress: L27-27, L30-30
+ 155.41s diagnostics v5: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving…
+ 155.41s progress: L27-27, L30-30
+ 155.41s solvers under the server: [22680]
+ 155.52s solvers under the server: [22680, 22685]
+ 155.62s solvers under the server: [22685]
+ 155.73s solvers under the server: []
+ 155.79s diagnostics v5: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving…
+ 155.79s progress: L27-27, L30-30
+ 155.83s solvers under the server: [22692]
+ 155.96s diagnostics v5: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L28 solve_by_sat: N = 5: 36.4k variables, 443k clauses, solving…
+ 155.96s progress: L27-27, L30-30
+ 156.04s solvers under the server: [22692, 22697]
+ 156.67s solvers under the server: [22692]
+ 156.97s diagnostics v5: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L28 solve_by_sat: N = 5: 36.4k variables, 443k clauses, solving… | L28 solve_by_sat: N = 6: 55.8k variables, 700k clauses, solving…
+ 156.97s progress: L27-27, L30-30
+ 156.99s solvers under the server: [22692, 22703]
+ 157.62s solvers under the server: [22703]
+ 157.85s diagnostics v5: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L28 solve_by_sat!: phase 1 (the call as given) | L28 solve_by_sat: N = 1: 513 variables, 2.7k clauses, solving… | L28 solve_by_sat: N = 2: 3.6k variables, 31.4k clauses, solving… | L28 solve_by_sat: N = 3: 9.9k variables, 104k clauses, solving… | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L28 solve_by_sat: N = 4: 21.6k variables, 251k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L28 solve_by_sat: N = 5: 36.4k variables, 443k clauses, solving… | L28 solve_by_sat: N = 6: 55.8k variables, 700k clauses, solving… | L31 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving…
+ 157.85s progress: L27-27, L30-30
+ 157.94s solvers under the server: [22703, 22709]
+ 160.00s >>> didChange v6: myAddSucc: call replaced by sorry
+ 160.04s solvers under the server: [22703]
+ 160.14s solvers under the server: []
+ 160.20s progress: L30-30
+ 160.20s diagnostics v6: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L27 declaration uses `sorry` | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving…
+ 160.33s diagnostics v6: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L27 declaration uses `sorry` | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving…
+ 160.33s progress: L30-30
+ 160.36s solvers under the server: [22733]
+ 160.67s solvers under the server: []
+ 160.77s diagnostics v6: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L27 declaration uses `sorry` | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving…
+ 160.77s progress: L30-30
+ 160.88s solvers under the server: [22739]
+ 162.46s solvers under the server: []
+ 162.67s diagnostics v6: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L27 declaration uses `sorry` | L31 solve_by_sat!: phase 1 (the call as given) | L31 solve_by_sat: N = 1: 398 variables, 2.1k clauses, solving… | L31 solve_by_sat: N = 2: 2.2k variables, 19.3k clauses, solving… | L31 solve_by_sat: N = 3: 6.7k variables, 71.6k clauses, solving… | L31 solve_by_sat: N = 4: 13.1k variables, 152k clauses, solving… | L31 solve_by_sat: N = 5: 23.8k variables, 298k clauses, solving… | L31 solve_by_sat: N = 6: 36.1k variables, 468k clauses, solving…
+ 162.67s progress: L30-30
+ 162.77s solvers under the server: [22745]
+ 165.00s >>> didChange v7: myAddComm: call replaced by sorry
+ 165.09s solvers under the server: []
+ 165.20s progress: 
+ 165.20s progress: 
+ 165.20s diagnostics v7: L19 declaration uses `sorry` | L22 declaration uses `sorry` | L27 declaration uses `sorry` | L30 declaration uses `sorry`
+ 225.00s at exit, solvers under the server: []

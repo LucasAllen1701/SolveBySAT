@@ -1,0 +1,19 @@
+Try this:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.14 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.15 s
+solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving…
+unnamed: left out: default: does not parse (<input>:1:174: expected token); default, expose_names: does not parse (<input>:1:189: expected token); pp.analyze: does not parse (<input>:1:236: expected token); pp.analyze, expose_names: does not parse (<input>:1:251: expected token); pp.explicit: does not parse (<input>:1:204: expected token); pp.explicit, expose_names: does not parse (<input>:1:219: expected token)
+Try these:
+  [apply] solve_by_sat [mySuccAdd] (nodes := 4)
+  [apply] exact (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd n.succ zero) (myAdd n zero).succ n.succ (mySuccAdd n zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd n zero) n ih)
+solve_by_sat: summary (N = 4 given, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 4: 11.7k variables, 121k clauses, 0.14 s, proof with 4 nodes
+  N = 4 was given: the proof is not minimised
+  total 0.14 s
+solve_by_sat: N = 4: 11.7k variables, 121k clauses, solving…
+named: default

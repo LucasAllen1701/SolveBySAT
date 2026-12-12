@@ -7604,3 +7604,95 @@ rules' self-test (37 cases) in it; the tactic, the encoder and every default unc
 
 **Regression (10c end):** `python3 Test/readme_check.py` (14 Lean blocks, 5 with their messages, 0 failures) and
 `Test/Readme.lean` compiled (`lake env lean --plugin=… Test/Readme.lean`, exit 0). No full `run_all`: only prose changed.
+
+### 10d-fix: the first findings (M10_PLAN 7.5; 12 December 2026)
+
+The owner's findings 1 and 2 (`TESTING.md`) and the items found before the testing; the decisions are amendment 7.5.
+The plan was edited as given (md5 `f15e1d0e2d22125bde49a3bf72e58e08`, commit `ba23f18`). Everything below ran on the
+milestone 10 machine (Intel Core i5-10400), on branch `m10`.
+
+#### Step 2: reproduction and measurement, before any code change (tree `ba23f18`)
+
+Files in `eval/m10/fix/`. The language-server probe `eval/m10/probe/lsp_probe.py` was extended (new flags only; the old
+ones behave as before): `--steps` (scripted edits: replace a line, or insert one at the top, after a number of seconds,
+after the K-th solver process under the server has exited since the previous step, or after a diagnostic containing a
+text), `--sample-out` (every 0.5 s: the worker's CPU time from `/proc/<pid>/stat`, its resident memory, the number of
+`cadical` processes), `--diag-out` (every `publishDiagnostics` as a JSON line). It now starts the server in its own
+session and kills the whole group at the end. `eval/m10/fix/display.py` reads `--diag-out` per declaration.
+
+**2.1 The owner's file** (`Owner.lean`: finding 1's file, with `myAddZero` by `solve_by_sat! [myZeroAdd, mySuccAdd]`,
+and `myAddSucc`, `myAddComm` by `solve_by_sat! [myZeroAdd, mySuccAdd, myAddZero]`; `lake lean`, 132 s;
+`owner_before.log`):
+
+| declaration | result |
+| --- | --- |
+| `myAddZero` | proved in **phase 2** at N = 6 (phase 1: no proof up to N = 10); "Try these" with the pinned call and `exact rec … (fun a a_ih => (fun x y z h₁ h₂ => Eq.trans h₁ h₂) … ) x` |
+| `myAddZero'` (finding 1) | proved at N = 4; **only the pinned call** offered |
+| `myAddSucc` | **not proved**: phase 1 "stopped at N = 1 after 60.30 s", "compiled in 60.30 s"; phase 2 stopped by the time limit at N = 7 |
+| `myAddComm` | **not proved**: the same (phase 1 "compiled in 60.30 s"; phase 2 at N = 7) |
+
+As the prompt expected: `myAddZero` proved in phase 2, `myAddComm` not proved. **One thing not expected: phase 1 of
+`myAddSucc` and `myAddComm` never encoded.** Their "compiled in 60.30 s" is time spent waiting: `compile` reads the
+type of each constant of H with `getConstInfo` (`Compile.lean`, line 520), which in Lean 4.36 is
+`Environment.find?`, documented as "blocks until the constant's info is fully available", that is, until the proof of
+`myAddZero` (elaborated in parallel, by its own `solve_by_sat!`, about 60 s) is done. The time limit runs while the call
+waits. `getConstVal` (`findConstVal?`) would give the type without waiting. This is not in 7.5's decisions: **reported
+to the owner, not fixed** (see the end of this section). The decoder also uses `getConstInfo` (`Decode.lean`, 197, 223).
+
+**2.2 Finding 1** (`Finding1.lean`, `finding1_before.log`): with `| succ n =>` the proof is found and only the pinned
+call is offered; `lastExactInfo` gives six attempts, each "does not parse (expected token)": `default`,
+`default, expose_names`, `pp.analyze`, `pp.analyze, expose_names`, `pp.explicit`, `pp.explicit, expose_names`. With
+`| succ n ih =>` the first attempt (`default`) is offered:
+`exact (fun x y z h₁ h₂ => Eq.trans h₁ h₂) (myAdd n.succ zero) (myAdd n zero).succ n.succ (mySuccAdd n zero) ((fun a b h => congrArg (fun y => y.succ) h) (myAdd n zero) n ih)`.
+
+**2.3 Abandoned encodings.** `myAddComm`'s call, with `myAddZero` proved by hand so that phase 1 encodes
+(`EncTimes.lean`, `enc_times.log`; encode and DIMACS text timed separately, `lake lean`):
+
+| N | phase 1 clauses | encode + DIMACS (ms) | phase 2 clauses | encode + DIMACS (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2,198 | 1 + 1 | 2,387 | 1 + 0 |
+| 2 | 19,375 | 7 + 4 | 40,477 | 16 + 7 |
+| 3 | 71,606 | 26 + 12 | 150,511 | 54 + 25 |
+| 4 | 152,608 | 54 + 26 | 334,013 | 122 + 60 |
+| 5 | 298,348 | 106 + 51 | 634,444 | 228 + 108 |
+| 6 | 468,698 | 166 + 80 | 1,063,099 | 378 + 185 |
+| 7 | 685,767 | 240 + 117 | 1,573,360 | 556 + 284 |
+| 8 | 953,887 | 332 + 166 | 2,206,790 | 777 + 386 |
+| 9 | 1,277,392 | 443 + 218 | 3,092,104 | 1,078 + 543 |
+| 10 | 1,726,383 | 598 + 300 | 4,033,146 | 1,402 + 723 |
+
+On this call an encoding is short: at most 2.1 s (phase 2, N = 10), and the search reaches only N = 7 or 8 in 60 s.
+
+The probe (`lake serve`, `probe/*.lean`: the hand-proved `myAddZero` and one call in `myAddComm`, line 25), sampled each
+0.5 s (CSV and log per run in `eval/m10/fix/probe/`):
+
+| run | the stop | worker CPU after it | worker memory | `cadical` after |
+| --- | --- | --- | --- | --- |
+| `edit_before`: the `solve_by_sat!` call replaced by `sorry` 0.05 s after phase 2's N = 6 solver exited (the N = 7 encoding running) | edit at 82.73 s | **+0.84 s** (3.47 → 4.31 s CPU, grows until 83.9 s) | 1.80 GB, 1.87 GB after | 0 |
+| `edit14_before`: `(nodes := 14)` with phase 2's options, replaced by `sorry` 3 s after the open | edit at 3.00 s | **+2.6 s** (3.03 → 5.64 s, grows until 6.1 s) | peak 2.44 GB, then 1.66 GB | 0 |
+| `limit_before`: `(nodes := 10) (timeout := 1)`, phase 2's options | time limit message at 1.74 s | **+1.0 s** (until 2.7 s) | peak 2.04 GB | 0 |
+| `limit14_before`: `(nodes := 14) (timeout := 2)` | message at 2.74 s | **+2.9 s** (until 5.6 s) | peak 2.43 GB | 0 |
+
+In each, the worker went on computing after the call had ended, for the rest of the encoding that was running, then went
+idle; no `cadical` was left. Timing the edit by the feedback lines alone did not work (they appear after an encoding),
+so the edit is timed by the solver's exit after the "N = 6" line of phase 2 (two first tries, counting solver exits from
+the open, missed: the watcher, polling each 0.1 s, does not see the shortest solver runs).
+
+**2.4 The display** (`Owner.lean` through the probe, `display_before.{log,jsonl,csv}`, per declaration by
+`display.py`): the file opened; at 30 s an edit in `mySuccAdd` (`:= rfl` to `:= by rfl`), at 60 s back; at 150, 155,
+160 and 165 s each call replaced by `sorry`. **No declaration showed a proof that its call's final state did not have,
+and no proof was followed by an error.** Two things the user sees, both Lean's own:
+
+1. **Messages appear in file order.** `myAddZero'`'s call found its proof at 0.84 s (its "N = 4 … solving…" line), but
+   its "Try this" was published only at 120.32 s, when `myAddZero`'s call above it ended. Lean's server reports the
+   snapshots of a file in order: a finished call's result waits for every declaration above it. Meanwhile its line
+   shows the last feedback line, which looks stale.
+2. **An edit above restarts the calls below.** Each edit (at 30, 60, 150, 155, 160 s) restarted every call after it: the
+   feedback lines start again from N = 1, and a proof already shown (`myAddZero'` at 120.32 s) is replaced by its
+   running state until the call finds it again (150.26 s). A call restarted beside others shares the processor, so it
+   can end at the time limit where it succeeded alone: that is a plausible "proof, then fails", but it did not happen in
+   this replay.
+
+After the last edit (165.0 s) the worker was idle within 0.4 s and no `cadical` was left: the encodings of this file are
+short. Also seen: `myAddSucc` and `myAddComm` waited, in phase 1, for `myAddZero`'s proof (2.1), each time it was
+restarted.

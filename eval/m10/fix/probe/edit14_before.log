@@ -1,0 +1,89 @@
+   0.00s solvers under the server: []
+   0.00s progress: L1-26
+   0.17s diagnostics v1: 
+   0.23s progress: L1-26
+   0.23s diagnostics v1: 
+   0.67s progress: L4-6, L8-26
+   0.68s progress: L4-4, L8-26
+   0.68s progress: L4-4, L8-26
+   0.68s progress: L4-4, L8-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L4-4, L8-8, L10-26
+   0.68s progress: L8-8, L10-26
+   0.72s progress: L8-8, L10-26
+   0.72s progress: L8-8, L10-26
+   0.72s progress: L8-8, L10-10, L12-26
+   0.72s progress: L8-8, L10-10, L12-26
+   0.72s progress: L8-8, L10-10, L12-26
+   0.72s progress: L8-8, L12-26
+   0.72s progress: L8-8, L12-14, L16-26
+   0.72s progress: L8-8, L12-14, L16-26
+   0.72s progress: L8-8, L12-14, L16-26
+   0.72s progress: L12-14, L16-26
+   0.72s progress: L12-12, L13-14, L16-26
+   0.72s progress: L12-12, L16-26
+   0.72s progress: L12-12, L16-26
+   0.72s progress: L12-12, L16-26
+   0.72s progress: L12-12, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L16-16, L17-26
+   0.72s progress: L12-12, L16-16, L16-16, L17-26
+   0.72s progress: L16-16, L17-17, L18-26
+   0.72s progress: L16-16, L17-17, L18-26
+   0.72s progress: L16-16, L17-17, L18-26
+   0.72s diagnostics v1: 
+   0.72s progress: L16-16, L17-17, L18-26
+   0.72s progress: L16-16, L17-17, L18-26
+   0.72s progress: L17-17, L18-26
+   0.72s progress: L17-17, L17-17, L18-26
+   0.72s progress: L17-17, L18-26
+   0.72s progress: L17-17, L18-26
+   0.72s diagnostics v1: 
+   0.72s progress: L17-17, L18-26
+   0.72s progress: L17-17, L18-26
+   0.72s progress: L18-21, L24-26
+   0.72s progress: L18-18, L19-21, L24-26
+   0.72s progress: L18-18, L19-21, L24-26
+   0.72s progress: L18-18, L19-21, L24-26
+   0.72s progress: L18-18, L19-21, L24-26
+   0.72s progress: L18-18, L20-20, L21-21, L24-26
+   0.72s progress: L18-18, L20-20, L21-21, L24-26
+   0.72s progress: L18-18, L20-20, L21-21, L24-25, L26-26
+   0.72s progress: L18-18, L20-20, L21-21, L24-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L25-25, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L26-26
+   0.73s progress: L18-18, L21-21, L24-24, L26-26
+   0.73s progress: L18-18, L21-21, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s diagnostics v1: 
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L18-18, L24-24
+   0.73s progress: L24-24
+   3.00s >>> didChange v2: call replaced by sorry (encoding N = 14)
+   3.20s progress: 
+   3.20s progress: 
+   3.20s diagnostics v2: L24 declaration uses `sorry`
+  63.00s at exit, solvers under the server: []

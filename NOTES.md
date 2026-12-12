@@ -7577,3 +7577,30 @@ record (`eval/m10/run_all_10a2.log`) and the README check.
 
 **Regression (10c):** `run_all` exit status 0 with its Lean tests compiled (`eval/m10/run_all_10c.log`); the 10c stop
 rules' self-test (37 cases) in it; the tactic, the encoder and every default unchanged; 0 stops in 1,753 runs.
+
+### 10c end: the time limit, and TESTING.md (M10_PLAN 7.4; 12 December 2026)
+
+10c was accepted. The owner decided that the default `timeout` stays at 60 s, and is final (amendment 7.4).
+
+- **M10_PLAN.md**: the status line and section 7.4, as given (md5 `6ab39e2284a3bc795e0f18d7019b02b9`).
+- **README.md**: under the time limit message, one sentence: a longer limit also lets the SAT problem grow (some calls
+  of the evaluation passed 20 GB after two to three minutes), so watch memory with `(timeout := 300)` or `0`. Nothing
+  else changed. One `-- README.md:<line>` reference in `Test/Readme.lean` moved (381 to 383); only the comment changed.
+- **"Provisional"**: the README does not call the default provisional, but the option's description in
+  `SolveBySat/Tactic.lean` (`solve_by_sat.timeout`) still says "Provisional default 60, to be set after the limits study
+  (M10_PLAN 4.2)". Reported to the owner, not edited (the prompt's rule); it is a one-line prose change in the code.
+- **TESTING.md** (new, at the root): setting up a project on `rev = "m10"`, what to test, the form of a finding, the
+  kinds Claude sorts them into, an empty Findings section.
+- **The setup, checked** in a temporary directory on this machine: `lake +leanprover/lean4:v4.36.0 new tryit lib`, the
+  README's `[[require]]` with `rev = "m10"` (origin's `m10` at `c72d944`; the commits since are prose only), `lake
+  update SolveBySat` **19 s** (the clone), the first `lake build` **50 s** (exit 0, the shared library built), 89 MB in
+  `.lake/packages/SolveBySat` (70 MB of it its `.lake`; the README says about 77 MB). `lake lean` on a file with a
+  `solve_by_sat []` goal: the proof and "Try these". Two things seen on the way, neither a fault of the package: the
+  default `lake new` template has an executable whose `Main.lean` uses the template's `hello`, so replacing
+  `Basic.lean` breaks `lake build` (TESTING.md uses the `lib` template); and a bare `solve_by_sat` without `[…]` is a
+  parse error ("expected '['"), although the call still runs by error recovery. The README always writes the list, so
+  this is left for 10d.
+- The tactic, the encoder and every default unchanged.
+
+**Regression (10c end):** `python3 Test/readme_check.py` (14 Lean blocks, 5 with their messages, 0 failures) and
+`Test/Readme.lean` compiled (`lake env lean --plugin=… Test/Readme.lean`, exit 0). No full `run_all`: only prose changed.

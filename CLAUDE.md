@@ -7,7 +7,8 @@ deviation from the spec and every decision, milestone by milestone. Read its Mil
 and Milestone 8 sections before touching the evaluation; `EVAL_PLAN.md` and `M8_PLAN.md` are
 those milestones' plans (both closed). `M9_PLAN.md` is milestone 9's (closed by 6.15), and `M9_DESIGN.md` (at the
 root, identical to the claude.ai project's copy; never edit it here) is the design it followed. **`M10_PLAN.md` is
-milestone 10's (the last)**: at the root, identical to the claude.ai project's copy (md5 `14547d0f…`); never edit it here.
+milestone 10's (the last)**: at the root, identical to the claude.ai project's copy (md5 `6ab39e22…`, amendment 7.4); never edit it here. **`TESTING.md`** (at the
+root) is 10d's: the owner's findings, which Claude sorts and fixes in 10d-fix.
 
 ## Standing rules (from the project owner)
 
@@ -230,7 +231,7 @@ laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine")
 Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
 NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (11 December 2026)
+## Status (12 December 2026)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -404,11 +405,15 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     order (both in `run_all.sh`): **change the README and `Test/Readme.lean` together.** End record
     `eval/m10/run_all_10b.log`.
   - **10c, the final evaluation and the limits study, is done** (NOTES.md, "10c: the final evaluation"; M10_PLAN 4 and
-    7.3; `eval/m10/FINAL.md`), waiting for the owner. Inputs in `eval/m10/` (`sample.tsv`, `sample_L2.txt`, `specs_*.jsonl`,
+    7.3; `eval/m10/FINAL.md`), **accepted** (amendment 7.4). Inputs in `eval/m10/` (`sample.tsv`, `sample_L2.txt`, `specs_*.jsonl`,
     `ref_*.jsonl`, md5 sums in `inputs_md5.txt` and NOTES), runs in `eval/m10/runs/<part>/` (check, off, defaults, bang,
     L1, L2). Harness: a spec's `solver_s` and `loop_s` (`Test/EvalRun.lean`), the driver's 10c stop rules with
-    `SOLVE_BY_SAT_EVAL_M10=<expect.jsonl>` (exit 19; modes plain, regr, same), `Test/m10c_run.py`. The default `timeout`
-    is set by an amendment after 10c, from the limits study.
+    `SOLVE_BY_SAT_EVAL_M10=<expect.jsonl>` (exit 19; modes plain, regr, same), `Test/m10c_run.py`. **The default `timeout`
+    stays 60 s, final** (7.4); the README says a longer limit lets memory grow (NOTES.md, "10c end").
+  - **10d, the owner's testing, is next** (M10_PLAN 5): the owner tests from `README.md` alone in a project requiring
+    `rev = "m10"` and writes findings in `TESTING.md`; Claude sorts each (bug, confusing message or document, limitation,
+    wish) and fixes bugs in 10d-fix with a regression test each and the full `run_all`; wishes go to `LATER.md`. Then 10e,
+    the release. Open: the `solve_by_sat.timeout` description in `SolveBySat/Tactic.lean` still says "Provisional".
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 

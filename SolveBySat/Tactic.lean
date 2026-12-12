@@ -1013,8 +1013,9 @@ syntax solveBySatInductionProofFields := "(" &"inductionProofFields" " := " (&"t
 syntax solveBySatByCases := "(" &"byCases" " := " (&"true" <|> &"false") ")"
 syntax solveBySatByContra := "(" &"byContra" " := " (&"true" <|> &"false") ")"
 
-/-- The arguments of `solve_by_sat` and `solve_by_sat!`, in this order. -/
-syntax solveBySatArgs := " [" ident,* "]" (ppSpace atomic(solveBySatNodes))? (ppSpace atomic(solveBySatMaxNodes))?
+/-- The arguments of `solve_by_sat` and `solve_by_sat!`, in this order. The list `[…]` is optional (M10_PLAN 7.5,
+decision 1): left out, it is the empty list. -/
+syntax solveBySatArgs := (" [" ident,* "]")? (ppSpace atomic(solveBySatNodes))? (ppSpace atomic(solveBySatMaxNodes))?
   (ppSpace atomic(solveBySatTimeout))? (ppSpace atomic(solveBySatClassical))?
   (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
   (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?
@@ -1025,7 +1026,7 @@ syntax solveBySatArgs := " [" ident,* "]" (ppSpace atomic(solveBySatNodes))? (pp
 /-- Read the arguments. -/
 def parseArgs (stx : Syntax) : TacticM Args := do
   match stx with
-  | `(solveBySatArgs| [$hs,*] $[$cfg]? $[$mx]? $[$to]? $[$cl]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]?
+  | `(solveBySatArgs| $[[$hs?,*]]? $[$cfg]? $[$mx]? $[$to]? $[$cl]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]?
         $[$ind]? $[$iu]? $[$ipf]? $[$bcs]? $[$bct]?) =>
     let num? := fun (s : Option Syntax) => s.map fun s => s[3].isNatLit?.getD 0
     -- a value `(&"true" <|> &"false")` is a node of kind `token.true` / `token.false`
@@ -1050,7 +1051,9 @@ def parseArgs (stx : Syntax) : TacticM Args := do
         let ns ← cs.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
         strs := strs.push (`solve_by_sat.rewriteSymbols, ",".intercalate (ns.toList.map toString))
       | _ => throwUnsupportedSyntax
-    let H ← hs.getElems.mapM fun h => realizeGlobalConstNoOverloadWithInfo h
+    let H ← match hs? with
+      | some hs => hs.getElems.mapM fun h => realizeGlobalConstNoOverloadWithInfo h
+      | none => pure #[]
     return { H, nodes? := num? (cfg.map (·.raw)), maxNodes? := num? (mx.map (·.raw)),
              timeout? := num? (to.map (·.raw)), classical? := cl.map (boolOf ·.raw), bools, strs }
   | _ => throwUnsupportedSyntax

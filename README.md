@@ -13,10 +13,27 @@ hard part.
 
 The design, the proof class and every measurement are in [`SPEC.md`](SPEC.md).
 
-**Contents:** [Installation](#installation) · [Quick start](#quick-start) · [How a call runs](#how-a-call-runs) ·
-[The options](#the-options) · [`solve_by_sat!` and classical proofs](#solve_by_sat-and-classical-proofs) ·
-[What it can prove](#what-it-can-prove) · [What it cannot prove](#what-it-cannot-prove) · [Tips](#tips) ·
-[Troubleshooting](#troubleshooting)
+**Contents:** [Before you use it](#before-you-use-it) · [Installation](#installation) · [Quick start](#quick-start) ·
+[How a call runs](#how-a-call-runs) · [The options](#the-options) ·
+[`solve_by_sat!` and classical proofs](#solve_by_sat-and-classical-proofs) · [What it can prove](#what-it-can-prove) ·
+[What it cannot prove](#what-it-cannot-prove) · [Tips](#tips) · [Troubleshooting](#troubleshooting)
+
+## Before you use it
+
+- **It is resource-intensive.** A call runs a SAT solver as a separate program. It can keep a processor core busy for
+  its whole time limit (60 s by default) and use several gigabytes of memory; it has no memory limit of its own.
+  `solve_by_sat!` can take twice as long: each of its two phases has the full time limit.
+- **It is not meant to stay in a file.** Every elaboration of the file runs the search again, and an edit anywhere
+  above the call restarts it. Once it has found a proof, replace the call with the `exact …` term that "Try this"
+  offers (or with the pinned call, when no `exact` term is offered).
+- **Calls in different declarations run at the same time** and share the processor, so a call can reach its time limit
+  beside others where it would succeed alone.
+- **When something goes wrong:** the time limit stops a call and says how far it got; Lean's heartbeat limit stops the
+  work inside Lean and says how to raise it; memory is not limited, so watch it with a long time limit. When you edit
+  the file, everything a call started stops within about a second. But **if Lean's server crashes or is killed, a
+  solver can keep running in the background** until its own time limit (the call's time left, plus 2 s), or with no
+  limit under `(timeout := 0)`. [Troubleshooting](#troubleshooting)
+  ("The computer stays busy …") says how to find such a process and stop it.
 
 ## Installation
 
@@ -101,7 +118,8 @@ solve_by_sat [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (classical 
   (inductionUsing := [p₁, …]) (inductionProofFields := b) (byCases := b) (byContra := b)
 ```
 
-Every argument after the list is optional, but those given must come in this order.
+Every argument is optional, the list included (left out, it is the empty list), but those given must come in this
+order.
 
 - **N search.** Without `(nodes := N)`, the tactic reads the goal once, then builds and solves one SAT problem per N,
   from the least size a proof could have up to `maxNodes` (10). The first N with a proof gives it, and that proof is
@@ -118,7 +136,9 @@ Every argument after the list is optional, but those given must come in this ord
   N with its size, time and answer. `set_option solve_by_sat.feedback false` turns both off.
 - **"Try this".** On success, the pinned call (only the lemmas the proof used, the N found and the options it needed)
   and the proof as `exact …`, when that term elaborates again. `set_option solve_by_sat.suggest false` turns them off.
-- **Cancellation.** Editing the file at or above a running call cancels it, and the SAT solver is killed.
+- **Cancellation.** Editing the file at or above a running call cancels it, and everything the call started stops
+  within about a second: the SAT problem being built, the solver (it is killed), and the checks after a proof. Calls in
+  different declarations run at the same time and share the processor.
 
 How long it takes depends on the size of the SAT problem, which grows with N and with the number of lemmas. Most of the
 examples in this guide take well under a second. Building a SAT problem takes about half a second per million clauses;
@@ -297,6 +317,9 @@ their uses for you.
 
 ## Tips
 
+- **Replace the call by its `exact` term** once it has found a proof (or by the pinned call that "Try this" offers, when
+  no `exact` term is offered): every elaboration of the file runs the search again, and an edit above the call restarts
+  it. With the `exact` term, nothing is searched; with the pinned call, the next elaboration is a single solve.
 - **Keep the list short.** The SAT problem grows with the square of the number of lemmas. List the few lemmas the proof
   needs; the local hypotheses are always available.
 - **Turn on `induction` only when the goal needs it** (a `∀ n : Nat, …` or `∀ l : List α, …` goal that no hypothesis
@@ -322,8 +345,6 @@ their uses for you.
     solve_by_sat []
   ```
 
-- **Keep the pinned call** that "Try this" offers, or the `exact` term: the next elaboration is then a single solve, or
-  none.
 - **`set_option solve_by_sat.verbose true in`** before the declaration shows what the tactic made of each hypothesis and
   lemma (and why one was left out), what each option added, and the proof found.
 
@@ -399,6 +420,22 @@ The solver could not be run. Check that Lean's toolchain has `bin/cadical` (it s
 **`solve_by_sat: decoder failed on a satisfiable CNF (bug)`** or **`solve_by_sat: internal: …`**
 
 A bug in the tactic, not in your goal. Please report it with the goal, the list and the options.
+
+**The computer stays busy after an edit, or after the editor was closed**
+
+After an edit, everything a call started stops within about a second, but the edit restarts every call below it, and
+calls in other declarations go on. A Lean process may also keep the memory of a large call for a while after it ends.
+If Lean's server crashed or was killed (or the editor was closed abruptly) while a call ran, its SAT solver can keep
+running in the background until its own time limit (the call's time left, plus 2 s), or with no limit under
+`(timeout := 0)`. To find such a process and stop it:
+
+```sh
+pgrep -a cadical      # lists the solver processes, each with its process id
+kill <pid>            # stops one of them
+```
+
+To stop everything a file's calls are doing, restart Lean's server for the file (in VS Code, the Lean 4 extension's
+"Restart File" command, or "Restart Server" for every file).
 
 **It is slow.** Look at the summary: the sizes show which N got large. Give `(nodes := N)` if you know the size, lower
 `maxNodes`, shorten the list, or turn off `rewrite` (`(rewrite := false)`) on a goal with no equations. Make sure the

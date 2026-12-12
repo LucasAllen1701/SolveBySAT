@@ -1260,11 +1260,20 @@ where
     else
       Lean.Meta.Tactic.TryThis.addSuggestions callStx sugg (origSpan? := callStx) (footer := footer)
 
-/-- `solve_by_sat [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (classical := b) (iffEq := b) (rewrite := b)
+/-- **Before you use it** (`README.md`, "Before you use it"): the tactic is resource-intensive. A call runs a SAT solver
+as a separate program, can keep a processor core busy for its whole time limit (60 s by default) and use several
+gigabytes of memory, and has no memory limit of its own. It is not meant to stay in a file: every elaboration runs the
+search again, and an edit above the call restarts it, so once it has found a proof, replace the call with the `exact`
+term that "Try this" offers. Calls in different declarations run at the same time and share the processor. An edit
+stops everything a call started within about a second; but if Lean's server crashes or is killed, a solver can keep
+running in the background until its own time limit (the call's time left plus 2 s; none under `(timeout := 0)`): find
+it with `pgrep -a cadical` and stop it with `kill <pid>`.
+
+`solve_by_sat [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (classical := b) (iffEq := b) (rewrite := b)
 (eqTrans := b) (rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)
 (inductionUsing := [p₁, …]) (inductionProofFields := b) (byCases := b) (byContra := b)` searches for a
 backward-chaining proof (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every argument
-is optional, and they come in this order. Each `(name := v)` other than `nodes` sets the option `solve_by_sat.name`
+is optional, the list included (left out, it is empty), and they come in this order. Each `(name := v)` other than `nodes` sets the option `solve_by_sat.name`
 for this call; the options can also be set with `set_option`.
 
 **N search.** Without `(nodes := N)`, the tactic compiles the goal once, then encodes and solves at N = s(root) (the
@@ -1273,8 +1282,9 @@ proof is minimal (every smaller N was answered "no proof"). With `(nodes := N)`,
 N nodes, not minimised. While it runs, it shows one line per N (in the editor; under `lake build`, on the standard
 error stream), and when it ends, a summary: each N tried, its CNF size, its time and its answer. On success it offers
 "Try this": the pinned call (the constants of H the proof uses, `(nodes := k)`, the options it needed) and the proof
-term as `exact …`. It stops at the time limit, kills the SAT solver when the elaboration is cancelled (an edit of the
-file), and says how to raise the heartbeat limit when it runs out.
+term as `exact …`. It stops at the time limit, stops everything it started (the encoding, the SAT solver, the checks after
+a proof) within about a second when the elaboration is cancelled (an edit of the file), and says how to raise the
+heartbeat limit when it runs out.
 
 **The two limits** (M10_PLAN 7.2). `timeout` bounds the whole call. `maxHeartbeats` bounds the work done inside Lean:
 reading the goal, reading the solver's answer and building the proof term. With a time limit, building the SAT problems
@@ -1315,7 +1325,17 @@ that uses either depends on `Classical.choice`. Every other option is constructi
 `checkBounds` and `outcomeLog` are for testing only. See also `solve_by_sat!`. -/
 syntax (name := solveBySat) "solve_by_sat" solveBySatArgs : tactic
 
-/-- `solve_by_sat! [h₁, …] …` takes the arguments of `solve_by_sat` and runs in two phases (M10_PLAN 2.6):
+/-- **Before you use it** (`README.md`, "Before you use it"): like `solve_by_sat`, the tactic is resource-intensive, and
+`solve_by_sat!` can take twice the time: each phase has the full time limit. A call runs a SAT solver as a separate
+program, can keep a processor core busy for its whole time limit (60 s by default per phase) and use several gigabytes
+of memory, and has no memory limit of its own. It is not meant to stay in a file: every elaboration runs the search
+again, and an edit above the call restarts it, so once it has found a proof, replace the call with the `exact` term
+that "Try this" offers. Calls in different declarations run at the same time and share the processor. An edit stops
+everything a call started within about a second; but if Lean's server crashes or is killed, a solver can keep running
+in the background until its own time limit (the call's time left plus 2 s; none under `(timeout := 0)`): find it with
+`pgrep -a cadical` and stop it with `kill <pid>`.
+
+`solve_by_sat! [h₁, …] …` takes the arguments of `solve_by_sat` and runs in two phases (M10_PLAN 2.6):
 
 1. the call as given (the defaults, and N search unless `(nodes := N)` is given);
 2. if that finds no proof, the same call with `rewriteMiddle`, `induction` and its proof fields

@@ -203,3 +203,78 @@ Note: the "proof, then fails" display is not explained yet. It may come from the
 messages late), or from stale messages. 10d-fix reproduces it with the language-server probe before deciding.
 
 Fixed in 10d-fix (commits `c2ade2e`, `e0bff24`, `524e4cc`, `d1c6a78`, `39be76e`, `3b11268`); see NOTES.md.
+
+## 3. A raw "not enough memory" error, and the summary lost
+
+After 10d-fix (`cf41f59`). The file of findings 1 and 2, with `myAddSucc` and `myAddComm` proved, and:
+
+```lean
+theorem myAddAssoc (x y z : ℕ) : myAdd x (myAdd y z) = myAdd (myAdd x y) z := by
+  induction z with
+  | zero      => exact Eq.mpr (congrArg (fun y_1 => myAdd x (myAdd y zero) = y_1) (myAddZero (myAdd x y))) (congrArg (fun y => myAdd x y) (myAddZero y))
+  | succ n ih => solve_by_sat [myAddSucc] (maxNodes := 12) (timeout := 180)
+```
+
+Expected: a proof, or a time limit or "no proof" message with the summary.
+
+Happened: after about 2 minutes (not timed), while solving N = 9:
+
+```
+solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving…
+solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving…
+solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving…
+solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving…
+solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving…
+solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving…
+solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving…
+solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving…
+solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving…
+resource exhausted (error code: 12, not enough memory)
+```
+
+The test computer has `vm.overcommit_memory = 0` (Linux's default). The owner ran the call again later; it ended
+within a few seconds, and `free -g` showed about 5 GB in use and 24 GB available throughout.
+
+Triage (Claude): **a bug,** in two parts.
+
+1. **The message and the summary.** The error is the operating system's (errno 12, ENOMEM), passed through as an IO
+   error. In `evalCall` (`SolveBySat/Tactic.lean`) such an error is neither the time limit nor a "no proof" answer, so
+   it is rethrown as it is: the call ends with no word on what happened or what to do, and without the summary that
+   should end every call.
+2. **The cause, not yet confirmed.** Most likely, starting the SAT solver failed: a process of several gigabytes that
+   starts a program can be refused with ENOMEM when `vm.overcommit_memory` is 0, which is why the project's machines
+   set it to 1 (HANDOFF: lake's "not enough memory"). Every machine used so far has had 1, so no evaluation could see
+   it. The memory in use on the rerun makes a real shortage unlikely.
+
+Recommended (Claude), for the owner's decision:
+
+1. reproduce it on the milestone 10 machine with `vm.overcommit_memory` set to 0 for the test, and find where the error
+   comes from (starting the solver, or elsewhere), with the worker's memory at that moment;
+2. every error while solving ends the call with the summary and a message that names the N and the stage, and says
+   what to do; a test injects the error;
+3. if it is the solver's start, find a way to start it that a large process can use under the default setting, and
+   propose it before building it; a new Troubleshooting entry explains the message and the setting.
+
+## 4. The README does not say what a long rewriting proof costs
+
+The same goal as finding 3. `solve_by_sat [myAddSucc]` could not prove the `succ` case, although `rw [myAddSucc,
+myAddSucc, myAddSucc, ih]` does; `(maxNodes := 12) (timeout := 180)` gave finding 3. Splitting the goal worked at once:
+
+```lean
+  | succ n ih =>
+    have h1 : myAdd x (myAdd y (succ n)) = succ (myAdd x (myAdd y n)) := by
+      solve_by_sat [myAddSucc]
+    solve_by_sat [myAddSucc]
+```
+
+Expected: the README to say when a goal is too large for one call, and what to do.
+
+Triage (Claude): **a confusing document.** Each lemma or hypothesis used is a node, and a rewrite at depth d costs
+about d + 1 nodes, so four rewrites, one of them inside `myAdd x (…)`, come to about 10 to 12 nodes: at or past
+`maxNodes` 10, and past the time limit where the SAT problems are millions of clauses (2.8M at N = 9). The README says
+neither, and its Tips do not mention splitting a goal with `have`. Nothing is wrong with the tactic here.
+
+Recommended (Claude), for the owner's decision: a tip in the README, near the top of Tips, saying roughly how many
+nodes a proof costs (a node per lemma or hypothesis used, about d + 1 per rewrite at depth d), that a call past about
+7 or 8 nodes with rewriting is often slow, and to split long chains of rewrites with `have`, with this example
+(compiled in `Test/Readme.lean`). The "no proof" and time-limit entries of Troubleshooting point to it.

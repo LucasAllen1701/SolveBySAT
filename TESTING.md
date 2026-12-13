@@ -217,7 +217,7 @@ theorem myAddAssoc (x y z : ℕ) : myAdd x (myAdd y z) = myAdd (myAdd x y) z := 
 
 Expected: a proof, or a time limit or "no proof" message with the summary.
 
-Happened: after about 2 minutes (not timed), while solving N = 9:
+Happened: while solving N = 9 (the owner did not time it; perhaps 2 minutes):
 
 ```
 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving…
@@ -232,8 +232,9 @@ solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving…
 resource exhausted (error code: 12, not enough memory)
 ```
 
-The test computer has `vm.overcommit_memory = 0` (Linux's default). The owner ran the call again later; it ended
-within a few seconds, and `free -g` showed about 5 GB in use and 24 GB available throughout.
+The test computer has `vm.overcommit_memory = 0` (Linux's default). The owner ran the same call again later; it ended
+within a few seconds (its messages were not recorded), and `free -g` showed about 5 GB in use and 24 GB available
+throughout. The first run's length is uncertain, so the two runs may not differ as much as they seem.
 
 Triage (Claude): **a bug,** in two parts.
 
@@ -246,7 +247,7 @@ Triage (Claude): **a bug,** in two parts.
    set it to 1 (HANDOFF: lake's "not enough memory"). Every machine used so far has had 1, so no evaluation could see
    it. The memory in use on the rerun makes a real shortage unlikely.
 
-Recommended (Claude), for the owner's decision:
+Decision (owner, 14 December 2026, as Claude recommended), for the next fix round:
 
 1. reproduce it on the milestone 10 machine with `vm.overcommit_memory` set to 0 for the test, and find where the error
    comes from (starting the solver, or elsewhere), with the worker's memory at that moment;
@@ -274,7 +275,7 @@ about d + 1 nodes, so four rewrites, one of them inside `myAdd x (…)`, come to
 `maxNodes` 10, and past the time limit where the SAT problems are millions of clauses (2.8M at N = 9). The README says
 neither, and its Tips do not mention splitting a goal with `have`. Nothing is wrong with the tactic here.
 
-Recommended (Claude), for the owner's decision: a tip in the README, near the top of Tips, saying roughly how many
+Decision (owner, 14 December 2026, as Claude recommended), for the next fix round: a tip in the README, near the top of Tips, saying roughly how many
 nodes a proof costs (a node per lemma or hypothesis used, about d + 1 per rewrite at depth d), that a call past about
 7 or 8 nodes with rewriting is often slow, and to split long chains of rewrites with `have`, with this example
 (compiled in `Test/Readme.lean`). The "no proof" and time-limit entries of Troubleshooting point to it.

@@ -236,6 +236,10 @@ The test computer has `vm.overcommit_memory = 0` (Linux's default). The owner ra
 within a few seconds (its messages were not recorded), and `free -g` showed about 5 GB in use and 24 GB available
 throughout. The first run's length is uncertain, so the two runs may not differ as much as they seem.
 
+A third run of the same call (14 December, about 08:54) ended the same way: the same lines for N = 1 to 9, then
+`resource exhausted (error code: 12, not enough memory)`, after a minute or more. `free -g` near the end showed 5 GB in
+use, 20 GB free and 24 GB available. So the error repeats, at the same N, with most of the memory free.
+
 Triage (Claude): **a bug,** in two parts.
 
 1. **The message and the summary.** The error is the operating system's (errno 12, ENOMEM), passed through as an IO
@@ -245,7 +249,7 @@ Triage (Claude): **a bug,** in two parts.
 2. **The cause, not yet confirmed.** Most likely, starting the SAT solver failed: a process of several gigabytes that
    starts a program can be refused with ENOMEM when `vm.overcommit_memory` is 0, which is why the project's machines
    set it to 1 (HANDOFF: lake's "not enough memory"). Every machine used so far has had 1, so no evaluation could see
-   it. The memory in use on the rerun makes a real shortage unlikely.
+   it. The memory in use on the later runs (about 5 GB of 30, with 24 GB available) makes a real shortage unlikely.
 
 Decision (owner, 14 December 2026, as Claude recommended), for the next fix round:
 

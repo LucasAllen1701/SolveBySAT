@@ -47,8 +47,7 @@ namespace middle9a5
 
 set_option solve_by_sat.rewriteMiddleVersion "typed" in
 theorem list_mem_singleton_typed {α : Type} (P : α → Prop) (a b : α) : a ∈ [b] → P b → P a := by
-  solve_by_sat [List.mem_singleton] (nodes := 4) (iffEq := true) (rewrite := true) (rewriteMiddle := true)
-    (cases := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteMiddle true in set_option solve_by_sat.cases true in solve_by_sat [List.mem_singleton] (nodes := 4)
 
 /--
 info: theorem middle9a5.list_mem_singleton_typed : ∀ {α : Type} (P : α → Prop) (a b : α), a ∈ [b] → P b → P a :=
@@ -60,13 +59,11 @@ fun {α} P a b a_1 a_2 => (fun a b h hp => Eq.mpr (congrArg (fun y => P y) h) hp
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example {α : Type} (P : α → Prop) (a b : α) : a ∈ [b] → P b → P a := by
-  solve_by_sat [List.mem_singleton] (nodes := 4) (iffEq := true) (rewrite := true) (rewriteMiddle := false)
-    (cases := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteMiddle false in set_option solve_by_sat.cases true in solve_by_sat [List.mem_singleton] (nodes := 4)
 
 set_option solve_by_sat.rewriteMiddleVersion "typed" in
 theorem order_ge_or_lt_of_le_typed (a b : Nat) : a ≤ b → b ≤ a ∨ a < b := by
-  solve_by_sat [Nat.eq_or_lt_of_le, Nat.le_refl] (nodes := 8) (iffEq := true) (rewrite := true)
-    (rewriteMiddle := true) (cases := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteMiddle true in set_option solve_by_sat.cases true in solve_by_sat [Nat.eq_or_lt_of_le, Nat.le_refl] (nodes := 8)
 
 /--
 info: theorem middle9a5.order_ge_or_lt_of_le_typed : ∀ (a b : Nat), a ≤ b → b ≤ a ∨ a < b :=
@@ -81,7 +78,6 @@ fun a b a_1 =>
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) : a ≤ b → b ≤ a ∨ a < b := by
-  solve_by_sat [Nat.eq_or_lt_of_le, Nat.le_refl] (nodes := 8) (iffEq := true) (rewrite := true)
-    (rewriteMiddle := false) (cases := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteMiddle false in set_option solve_by_sat.cases true in solve_by_sat [Nat.eq_or_lt_of_le, Nat.le_refl] (nodes := 8)
 
 end middle9a5

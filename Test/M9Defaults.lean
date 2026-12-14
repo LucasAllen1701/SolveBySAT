@@ -79,7 +79,7 @@ example (A B : Prop) (h : A ↔ B) : A = B := by
 /-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
 #guard_msgs in
 example (A B : Prop) (h : A ↔ B) : A = B := by
-  solve_by_sat [] (nodes := 1) (iffEq := false)
+  set_option solve_by_sat.iffEq false in solve_by_sat [] (nodes := 1)
 
 -- `rewrite`: `P b` from `P a` and `a = b`, by a substitution rule
 theorem d_rewrite (a b : Nat) (P : Nat → Prop) (h : a = b) (hp : P a) : P b := by
@@ -93,7 +93,7 @@ example (a b : Nat) (P : Nat → Prop) (h : a = b) (hp : P a) : P b := by
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) (P : Nat → Prop) (h : a = b) (hp : P a) : P b := by
-  solve_by_sat [] (nodes := 4) (rewrite := false)
+  set_option solve_by_sat.rewrite false in solve_by_sat [] (nodes := 4)
 
 -- `cases`: `C` from `A ∨ B`, `A → C` and `B → C`, by `Or.elim`
 theorem d_cases (A B C : Prop) (h : A ∨ B) (f : A → C) (g : B → C) : C := by
@@ -107,31 +107,31 @@ example (A B C : Prop) (h : A ∨ B) (f : A → C) (g : B → C) : C := by
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (A B C : Prop) (h : A ∨ B) (f : A → C) (g : B → C) : C := by
-  solve_by_sat [] (nodes := 5) (cases := false)
+  set_option solve_by_sat.cases false in solve_by_sat [] (nodes := 5)
 
 /-! ### `inductionProofFields` follows `induction` -/
 
 -- 9c-2's `Fin` goal: the case hypothesis `isLt` proves `hq`'s premise; `(induction := true)` alone is enough
 theorem d_fin (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 3) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 2) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 2)
 
 -- set false explicitly, against `induction`
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := false)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields false in solve_by_sat [] (nodes := 3)
 
 -- and with `set_option`
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.inductionProofFields false in
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 3) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)
 
 -- without `induction`, no rule at all
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
@@ -171,7 +171,7 @@ info: solve_by_sat: N = 2, 357 variables, 1552 clauses; proof with 1 nodes: fun 
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 example {α : Type} [Inhabited α] (P : α → Prop) (h : ∀ x, P x) : P default := by
-  solve_by_sat [] (nodes := 2) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 2)
 
 /-! ### The defaults are constructive -/
 

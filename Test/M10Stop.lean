@@ -134,8 +134,7 @@ def runWithToken (tac : TSyntax `tactic) (stage : String) (delay : Nat) (mutant 
 
 /-- Test 1: cancellation 1 s into the N = 14 encoding. -/
 def cancelDuringEncoding (full : Nat) (mutant := "") : Term.TermElabM String := do
-  let (res, late, running, _) ← runWithToken (← `(tactic| solve_by_sat [myZeroAdd, mySuccAdd, myAddZero] (nodes := 14)
-    (rewriteMiddle := true) (induction := true))) "encoding" 1000 mutant
+  let (res, late, running, _) ← runWithToken (← `(tactic| set_option solve_by_sat.rewriteMiddle true in set_option solve_by_sat.induction true in solve_by_sat [myZeroAdd, mySuccAdd, myAddZero] (nodes := 14))) "encoding" 1000 mutant
   unless full ≥ 2000 do throwError "the full encoding takes {full} ms: too short for the test"
   if res != "interrupt" then return s!"FAIL: the call ended with {res}"
   if late > 1000 then return s!"FAIL: the call ended {late} ms after the token (the full encoding: {full} ms)"
@@ -148,8 +147,7 @@ def limitDuringEncoding (full : Nat) (mutant := "") : Term.TermElabM String := d
   let ty ← commType
   let mv ← mkFreshExprMVar ty
   let t0 ← IO.monoMsNow
-  let tac ← `(tactic| solve_by_sat [myZeroAdd, mySuccAdd, myAddZero] (nodes := 14) (timeout := 1)
-    (rewriteMiddle := true) (induction := true))
+  let tac ← `(tactic| set_option solve_by_sat.rewriteMiddle true in set_option solve_by_sat.induction true in solve_by_sat [myZeroAdd, mySuccAdd, myAddZero] (nodes := 14) (timeout := 1))
   let r ← catchAllT <| withOptions (fun o => solve_by_sat.stopMutant.set o mutant) do
     Term.withoutErrToSorry <| Term.runTactic mv.mvarId! (← `(Lean.Parser.Term.byTactic| by $tac:tactic)) .term
   let t1 ← IO.monoMsNow

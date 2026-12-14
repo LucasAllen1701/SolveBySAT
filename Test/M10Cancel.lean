@@ -114,5 +114,5 @@ def cancelled (ty : Lean.Term) (tac : TSyntax `tactic) (afterSolver : Bool) (del
 #guard_msgs in
 #eval show Term.TermElabM Unit from do
   let s ← cancelled (← `(∀ (p q r : Prop), p ∧ (q ∨ r) → (p ∧ q) ∨ (p ∧ r)))
-    (← `(tactic| solve_by_sat [] (nodes := 6) (byCases := true) (byContra := true))) false 100
+    (← `(tactic| set_option solve_by_sat.byCases true in set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 6))) false 100
   logInfo m!"encoding: {s}"

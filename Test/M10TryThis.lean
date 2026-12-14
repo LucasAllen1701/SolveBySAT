@@ -72,15 +72,17 @@ info: Try these:
 example (a b : Nat) (h : a = b) : b = a := by
   solve_by_sat [Eq.symm, Nat.add_comm, Nat.mul_comm]
 
--- an option the proof needs is kept; one it does not need is left out
+-- an option the proof needs is kept; one it does not need is left out. (10d-fix-2, the changeover: the options are now
+-- set before the call, so both are in scope and the pinned call, pasted in their place, repeats neither; the filter is
+-- still tested by `solve_by_sat!`'s phase 2 below, whose `rewriteMiddle` is left out)
 /--
 info: Try these:
-  [apply] solve_by_sat [] (nodes := 3) (induction := true)
+  [apply] solve_by_sat [] (nodes := 3)
   [apply] exact fun b => Bool.casesOn b hf ht
 -/
 #guard_msgs in
 example (P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b := by
-  solve_by_sat [] (induction := true) (byContra := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.byContra true in solve_by_sat []
 
 -- `solve_by_sat!`'s phase 2: the pinned call is a `solve_by_sat` with the options of phase 2 it needed
 /--
@@ -143,6 +145,10 @@ syntax (name := reelab) "#reelab " str str str str : command
   lastSuggestions.set #[]
   lastExactInfo.set ""
   let errs ← elabText s!"{pre} example {stmt} := by\n  {call}"
+  -- 10d-fix-2 (M10_PLAN 7.6.2, the changeover): a call's options may be `set_option solve_by_sat.X v in` before it; a
+  -- suggestion replaces the tactic call only, so it is pasted after them, as in the editor
+  let parts := call.splitOn " in solve_by_sat"
+  let opts := if parts.length > 1 then " in solve_by_sat".intercalate parts.dropLast ++ " in " else ""
   let suggs ← lastSuggestions.get
   if !errs.isEmpty || suggs.isEmpty then
     logInfo s!"{key}: not proved ({(errs[0]?.getD "no suggestion").take 90})"
@@ -152,10 +158,10 @@ syntax (name := reelab) "#reelab " str str str str : command
   let mut line := s!"{key}: "
   for h : i in [0:suggs.size] do
     let s := suggs[i]
-    let e ← elabText s!"{pre} example {stmt} := by\n  {s}"
+    let e ← elabText s!"{pre} example {stmt} := by\n  {opts}{s}"
     let ok := e.isEmpty
     if i == 0 then
-      line := line ++ s!"pinned `{s}` {if ok then "ok" else "FAILS"}"
+      line := line ++ s!"pinned `{opts}{s}` {if ok then "ok" else "FAILS"}"
       if ok then tally.modify fun t => { t with pinnedOk := t.pinnedOk + 1 }
     else
       line := line ++ s!"; exact ({info}) {if ok then "ok" else "FAILS"}"
@@ -273,33 +279,33 @@ syntax (name := reelabSummary) "#reelab_summary" : command
 #guard_msgs in
 #reelab "M9 rewrite_subst" "" "(P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a" "solve_by_sat []"
 
-/-- info: M9c nat_ind: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok -/
+/-- info: M9c nat_ind: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "M9c nat_ind" "" "(P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n" "solve_by_sat [] (induction := true)"
+#reelab "M9c nat_ind" "" "(P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: M9c list_ind: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok -/
+/-- info: M9c list_ind: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "M9c list_ind" "" "(P : List Nat → Prop) (h0 : P []) (hs : ∀ a l, P l → P (a :: l)) : ∀ l, P l" "solve_by_sat [] (induction := true)"
+#reelab "M9c list_ind" "" "(P : List Nat → Prop) (h0 : P []) (hs : ∀ a l, P l → P (a :: l)) : ∀ l, P l" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: M9c2 fin_mk: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok -/
+/-- info: M9c2 fin_mk: pinned `set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "M9c2 fin_mk" "" "(n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i" "solve_by_sat [] (induction := true) (inductionProofFields := true)"
+#reelab "M9c2 fin_mk" "" "(n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i" "set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat []"
 
-/-- info: M9c2 subtype_mk: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok -/
+/-- info: M9c2 subtype_mk: pinned `set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "M9c2 subtype_mk" "" "(p : Nat → Prop) (Q : Subtype p → Prop) (hq : ∀ (x : Nat) (h : p x), Q ⟨x, h⟩) : ∀ s, Q s" "solve_by_sat [] (induction := true) (inductionProofFields := true)"
+#reelab "M9c2 subtype_mk" "" "(p : Nat → Prop) (Q : Subtype p → Prop) (hq : ∀ (x : Nat) (h : p x), Q ⟨x, h⟩) : ∀ s, Q s" "set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat []"
 
-/-- info: M9b2 dne: pinned `solve_by_sat [] (nodes := 4) (byContra := true)` ok; exact (default) ok -/
+/-- info: M9b2 dne: pinned `set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "M9b2 dne" "" "(A : Prop) : ¬¬A → A" "solve_by_sat [] (byContra := true)"
+#reelab "M9b2 dne" "" "(A : Prop) : ¬¬A → A" "set_option solve_by_sat.byContra true in solve_by_sat []"
 
-/-- info: M9b2 contrapos: pinned `solve_by_sat [] (nodes := 5) (byContra := true)` ok; exact (default) ok -/
+/-- info: M9b2 contrapos: pinned `set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 5)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "M9b2 contrapos" "" "(A B : Prop) : (¬B → ¬A) → A → B" "solve_by_sat [] (byContra := true)"
+#reelab "M9b2 contrapos" "" "(A B : Prop) : (¬B → ¬A) → A → B" "set_option solve_by_sat.byContra true in solve_by_sat []"
 
-/-- info: M9b2 order: pinned `solve_by_sat [Nat.lt_of_not_le] (nodes := 5) (byContra := true)` ok; exact (default) ok -/
+/-- info: M9b2 order: pinned `set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_of_not_le] (nodes := 5)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "M9b2 order" "" "(a b : Nat) (h : ¬ b < a) : a ≤ b" "solve_by_sat [Nat.lt_of_not_le] (byContra := true)"
+#reelab "M9b2 order" "" "(a b : Nat) (h : ¬ b < a) : a ≤ b" "set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_of_not_le]"
 
 /-- info: bench logic_or_comm: pinned `solve_by_sat [] (nodes := 5)` ok; exact (default) ok -/
 #guard_msgs in
@@ -333,73 +339,73 @@ syntax (name := reelabSummary) "#reelab_summary" : command
 #guard_msgs in
 #reelab "bench set_nonempty_mono" "" "{α : Type} (A B : α → Prop) : (∀ x, A x → B x) → (∃ x, A x) → ∃ x, B x" "solve_by_sat []"
 
-/-- info: bench2 cases_bool: pinned `solve_by_sat [] (nodes := 3) (induction := true)` ok; exact (default) ok -/
+/-- info: bench2 cases_bool: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench2 cases_bool" "" "(P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b" "solve_by_sat [] (induction := true)"
+#reelab "bench2 cases_bool" "" "(P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: bench2 cases_option: pinned `solve_by_sat [] (nodes := 3) (induction := true)` ok; exact (default) ok -/
+/-- info: bench2 cases_option: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench2 cases_option" "" "{α : Type} (P : Option α → Prop) (h0 : P none) (h1 : ∀ a, P (some a)) : ∀ o : Option α, P o" "solve_by_sat [] (induction := true)"
+#reelab "bench2 cases_option" "" "{α : Type} (P : Option α → Prop) (h0 : P none) (h1 : ∀ a, P (some a)) : ∀ o : Option α, P o" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: bench2 gen_shift: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok -/
+/-- info: bench2 gen_shift: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench2 gen_shift" "" "(P : Nat → Nat → Prop) (h0 : ∀ m, P 0 m) (hs : ∀ k m, P k (m + 1) → P (k + 1) m) : ∀ n m, P n m" "solve_by_sat [] (induction := true)"
+#reelab "bench2 gen_shift" "" "(P : Nat → Nat → Prop) (h0 : ∀ m, P 0 m) (hs : ∀ k m, P k (m + 1) → P (k + 1) m) : ∀ n m, P n m" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: bench2 list_ind: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok -/
+/-- info: bench2 list_ind: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench2 list_ind" "" "{α : Type} (P : List α → Prop) (h0 : P []) (hs : ∀ a l, P l → P (a :: l)) : ∀ l, P l" "solve_by_sat [] (induction := true)"
+#reelab "bench2 list_ind" "" "{α : Type} (P : List α → Prop) (h0 : P []) (hs : ∀ a l, P l → P (a :: l)) : ∀ l, P l" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: bench2 mynat_ind: pinned `solve_by_sat [] (nodes := 4) (induction := true)` ok; exact (default) ok -/
+/-- info: bench2 mynat_ind: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench2 mynat_ind" "open MathBench2 in" "(P : MyNat → Prop) (hz : P .z) (hs : ∀ n, P n → P (.s n)) : ∀ n, P n" "solve_by_sat [] (induction := true)"
+#reelab "bench2 mynat_ind" "open MathBench2 in" "(P : MyNat → Prop) (hz : P .z) (hs : ∀ n, P n → P (.s n)) : ∀ n, P n" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: bench2 pt_cases: pinned `solve_by_sat [] (nodes := 2) (induction := true)` ok; exact (default) ok -/
+/-- info: bench2 pt_cases: pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 2)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench2 pt_cases" "open MathBench2 in" "(P : Pt → Prop) (h : ∀ a b, P ⟨a, b⟩) : ∀ p, P p" "solve_by_sat [] (induction := true)"
+#reelab "bench2 pt_cases" "open MathBench2 in" "(P : Pt → Prop) (h : ∀ a b, P ⟨a, b⟩) : ∀ p, P p" "set_option solve_by_sat.induction true in solve_by_sat []"
 
-/-- info: bench3 strong_basic: pinned `solve_by_sat [] (nodes := 4) (induction := true) (inductionUsing := [Nat.strongRecOn])` ok; exact (default) ok -/
+/-- info: bench3 strong_basic: pinned `set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Nat.strongRecOn" in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench3 strong_basic" "" "(P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n" "solve_by_sat [] (induction := true) (inductionUsing := [Nat.strongRecOn])"
+#reelab "bench3 strong_basic" "" "(P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n" "set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing \"Nat.strongRecOn\" in solve_by_sat []"
 
-/-- info: bench3 bag_of_list: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionUsing := [MathBench3.Bag.inductionOn])` ok; exact (default) ok -/
+/-- info: bench3 bag_of_list: pinned `set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "MathBench3.Bag.inductionOn" in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench3 bag_of_list" "open MathBench3 in" "(P Q : Bag → Prop) (hq : ∀ l, Q (Bag.ofList l)) (h : ∀ l, Q (Bag.ofList l) → P (Bag.ofList l)) : ∀ b, P b" "solve_by_sat [] (induction := true) (inductionUsing := [MathBench3.Bag.inductionOn])"
+#reelab "bench3 bag_of_list" "open MathBench3 in" "(P Q : Bag → Prop) (hq : ∀ l, Q (Bag.ofList l)) (h : ∀ l, Q (Bag.ofList l) → P (Bag.ofList l)) : ∀ b, P b" "set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing \"MathBench3.Bag.inductionOn\" in solve_by_sat []"
 
-/-- info: bench3 fin_mk: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok -/
+/-- info: bench3 fin_mk: pinned `set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench3 fin_mk" "" "(n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i" "solve_by_sat [] (induction := true) (inductionProofFields := true)"
+#reelab "bench3 fin_mk" "" "(n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i" "set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat []"
 
-/-- info: bench3 subtype_mk: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok -/
+/-- info: bench3 subtype_mk: pinned `set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench3 subtype_mk" "" "(p : Nat → Prop) (Q : Subtype p → Prop) (hq : ∀ (x : Nat) (h : p x), Q ⟨x, h⟩) : ∀ s, Q s" "solve_by_sat [] (induction := true) (inductionProofFields := true)"
+#reelab "bench3 subtype_mk" "" "(p : Nat → Prop) (Q : Subtype p → Prop) (hq : ∀ (x : Nat) (h : p x), Q ⟨x, h⟩) : ∀ s, Q s" "set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat []"
 
-/-- info: bench3 vector_size: pinned `solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)` ok; exact (default) ok -/
+/-- info: bench3 vector_size: pinned `set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench3 vector_size" "" "(α : Type) (n : Nat) (P : Nat → Prop) (hp : ∀ (a : Array α) (m : Nat), a.size = m → P m) : ∀ _ : Vector α n, P n" "solve_by_sat [] (induction := true) (inductionProofFields := true)"
+#reelab "bench3 vector_size" "" "(α : Type) (n : Nat) (P : Nat → Prop) (hp : ∀ (a : Array α) (m : Nat), a.size = m → P m) : ∀ _ : Vector α n, P n" "set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat []"
 
-/-- info: bench4 contra_dne: pinned `solve_by_sat [] (nodes := 4) (byContra := true)` ok; exact (default) ok -/
+/-- info: bench4 contra_dne: pinned `set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 4)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench4 contra_dne" "" "(A : Prop) (h : ¬¬A) : A" "solve_by_sat [] (byContra := true)"
+#reelab "bench4 contra_dne" "" "(A : Prop) (h : ¬¬A) : A" "set_option solve_by_sat.byContra true in solve_by_sat []"
 
-/-- info: bench4 contra_contrapos: pinned `solve_by_sat [] (nodes := 5) (byContra := true)` ok; exact (default) ok -/
+/-- info: bench4 contra_contrapos: pinned `set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 5)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench4 contra_contrapos" "" "(A B : Prop) (h : ¬B → ¬A) (ha : A) : B" "solve_by_sat [] (byContra := true)"
+#reelab "bench4 contra_contrapos" "" "(A B : Prop) (h : ¬B → ¬A) (ha : A) : B" "set_option solve_by_sat.byContra true in solve_by_sat []"
 
-/-- info: bench4 contra_le_of_not_lt: pinned `solve_by_sat [Nat.lt_of_not_le] (nodes := 5) (byContra := true)` ok; exact (default) ok -/
+/-- info: bench4 contra_le_of_not_lt: pinned `set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_of_not_le] (nodes := 5)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench4 contra_le_of_not_lt" "" "(a b : Nat) (h : ¬b < a) : a ≤ b" "solve_by_sat [Nat.lt_of_not_le] (byContra := true)"
+#reelab "bench4 contra_le_of_not_lt" "" "(a b : Nat) (h : ¬b < a) : a ≤ b" "set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_of_not_le]"
 
-/-- info: bench4 contra_irrefl: pinned `solve_by_sat [Nat.lt_irrefl] (nodes := 5) (byContra := true)` ok; exact (default) ok -/
+/-- info: bench4 contra_irrefl: pinned `set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_irrefl] (nodes := 5)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench4 contra_irrefl" "" "(a : Nat) (P : Prop) (h : ¬P → a < a) : P" "solve_by_sat [Nat.lt_irrefl] (byContra := true)"
+#reelab "bench4 contra_irrefl" "" "(a : Nat) (P : Prop) (h : ¬P → a < a) : P" "set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_irrefl]"
 
-/-- info: bench4 split_basic: pinned `solve_by_sat [] (nodes := 6) (byCases := true)` ok; exact (default) ok -/
+/-- info: bench4 split_basic: pinned `set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 6)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench4 split_basic" "" "(A B : Prop) (h1 : A → B) (h2 : ¬A → B) : B" "solve_by_sat [] (byCases := true)"
+#reelab "bench4 split_basic" "" "(A B : Prop) (h1 : A → B) (h2 : ¬A → B) : B" "set_option solve_by_sat.byCases true in solve_by_sat []"
 
-/-- info: bench4 split_em: pinned `solve_by_sat [] (nodes := 1) (byCases := true)` ok; exact (default) ok -/
+/-- info: bench4 split_em: pinned `set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 1)` ok; exact (default) ok -/
 #guard_msgs in
-#reelab "bench4 split_em" "" "(A : Prop) : A ∨ ¬A" "solve_by_sat [] (byCases := true)"
+#reelab "bench4 split_em" "" "(A : Prop) : A ∨ ¬A" "set_option solve_by_sat.byCases true in solve_by_sat []"
 
 /--
 info: goals 54, proved 54; pinned calls that close their goal: 54 of 54; exact terms offered 54, of which close their goal: 54; left out: 0

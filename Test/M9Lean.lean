@@ -52,7 +52,7 @@ pin_option solve_by_sat.suggest false
 
 -- `(¬ a ≤ b) = (b < a)` from `Nat.not_le`: the `L = R` path
 theorem m9_not_le (a b : Nat) : (¬ a ≤ b) = (b < a) := by
-  solve_by_sat [Nat.not_le] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le] (nodes := 1)
 
 /--
 info: theorem m9_not_le : ∀ (a b : Nat), (¬a ≤ b) = (b < a) :=
@@ -63,7 +63,7 @@ fun a b => propext Nat.not_le
 
 -- the sides swapped: the `R = L` path, one node (no `Eq.symm` node)
 theorem m9_not_le_symm (a b : Nat) : (b < a) = (¬ a ≤ b) := by
-  solve_by_sat [Nat.not_le] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le] (nodes := 1)
 
 /--
 info: theorem m9_not_le_symm : ∀ (a b : Nat), (b < a) = ¬a ≤ b :=
@@ -74,10 +74,10 @@ fun a b => Eq.symm (propext Nat.not_le)
 
 -- a local hypothesis, both sides
 theorem m9_local (A B : Prop) (h : A ↔ B) : A = B := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 theorem m9_local_symm (A B : Prop) (h : A ↔ B) : B = A := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 /--
 info: theorem m9_local : ∀ (A B : Prop), (A ↔ B) → A = B :=
@@ -95,7 +95,7 @@ fun A B h => Eq.symm (propext h)
 
 -- a nested path: the `↔` is the right component of an `∧` head
 theorem m9_nested (A B C : Prop) (h : C ∧ (A ↔ B)) : A = B := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 /--
 info: theorem m9_nested : ∀ (A B C : Prop), C ∧ (A ↔ B) → A = B :=
@@ -106,7 +106,7 @@ fun A B C h => propext h.right
 
 -- a quantified lemma
 theorem m9_forall (P Q : Nat → Prop) (h : ∀ x : Nat, P x ↔ Q x) : P 0 = Q 0 := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 /--
 info: theorem m9_forall : ∀ (P Q : Nat → Prop), (∀ (x : Nat), P x ↔ Q x) → P 0 = Q 0 :=
@@ -129,32 +129,32 @@ example (A B C : Prop) (h : C ∧ (A ↔ B)) : A = B := by
 /-- error: solve_by_sat: no proof with at most 0 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) : (¬ a ≤ b) = (b < a) := by
-  solve_by_sat [Nat.not_le] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le] (nodes := 0)
 
 /-- error: solve_by_sat: no proof with at most 0 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) : (b < a) = (¬ a ≤ b) := by
-  solve_by_sat [Nat.not_le] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le] (nodes := 0)
 
 /-- error: solve_by_sat: no proof with at most 0 nodes exists in the class -/
 #guard_msgs in
 example (A B : Prop) (h : A ↔ B) : A = B := by
-  solve_by_sat [] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 0)
 
 /-- error: solve_by_sat: no proof with at most 0 nodes exists in the class -/
 #guard_msgs in
 example (A B : Prop) (h : A ↔ B) : B = A := by
-  solve_by_sat [] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 0)
 
 /-- error: solve_by_sat: no proof with at most 0 nodes exists in the class -/
 #guard_msgs in
 example (A B C : Prop) (h : C ∧ (A ↔ B)) : A = B := by
-  solve_by_sat [] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 0)
 
 /-- error: solve_by_sat: no proof with at most 0 nodes exists in the class -/
 #guard_msgs in
 example (P Q : Nat → Prop) (h : ∀ x : Nat, P x ↔ Q x) : P 0 = Q 0 := by
-  solve_by_sat [] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 0)
 
 /-! ## With `iffEq` off, each fails with the no-proof message (at the default N = 8) -/
 
@@ -199,7 +199,7 @@ example (P Q : Nat → Prop) (h : ∀ x : Nat, P x ↔ Q x) : P 0 = Q 0 := by
 #guard_msgs in
 set_option solve_by_sat.iffEq true in
 example (A B : Prop) (h : A ↔ B) : A = B := by
-  solve_by_sat [] (nodes := 1) (iffEq := false)
+  set_option solve_by_sat.iffEq false in solve_by_sat [] (nodes := 1)
 
 /-! ## The mutation check: the two recipes swapped give a decoder error, never a proof -/
 
@@ -212,7 +212,7 @@ error: node 0: the head (?b < ?a) =
 #guard_msgs in
 set_option solve_by_sat.iffEqMutant true in
 example (a b : Nat) : (¬ a ≤ b) = (b < a) := by
-  solve_by_sat [Nat.not_le] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le] (nodes := 1)
 
 /--
 error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
@@ -223,7 +223,7 @@ error: node 0: the head (?a ≤ ?b → False) =
 #guard_msgs in
 set_option solve_by_sat.iffEqMutant true in
 example (a b : Nat) : (b < a) = (¬ a ≤ b) := by
-  solve_by_sat [Nat.not_le] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le] (nodes := 1)
 
 /--
 error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
@@ -233,7 +233,7 @@ error: node 0: the head B✝ = A✝ of h.propext does not unify with the target 
 #guard_msgs in
 set_option solve_by_sat.iffEqMutant true in
 example (A B : Prop) (h : A ↔ B) : A = B := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 /--
 error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
@@ -243,7 +243,7 @@ error: node 0: the head A✝ = B✝ of h.propext_symm does not unify with the ta
 #guard_msgs in
 set_option solve_by_sat.iffEqMutant true in
 example (A B : Prop) (h : A ↔ B) : B = A := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 /--
 error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
@@ -253,7 +253,7 @@ error: node 0: the head B✝ = A✝ of h.right.propext does not unify with the t
 #guard_msgs in
 set_option solve_by_sat.iffEqMutant true in
 example (A B C : Prop) (h : C ∧ (A ↔ B)) : A = B := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 /--
 error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
@@ -263,7 +263,7 @@ error: node 0: the head Q✝ ?x = P✝ ?x of h.propext does not unify with the t
 #guard_msgs in
 set_option solve_by_sat.iffEqMutant true in
 example (P Q : Nat → Prop) (h : ∀ x : Nat, P x ↔ Q x) : P 0 = Q 0 := by
-  solve_by_sat [] (nodes := 1) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 1)
 
 /-! ## `verbose`: the paths added, and the paths dropped -/
 
@@ -278,7 +278,7 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 example (A B C : Prop) (h : C ∧ (A ↔ B)) (k : ∀ x : Nat, x = x ↔ True) : A = B := by
-  solve_by_sat [Nat.not_le, Nat.lt_irrefl] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le, Nat.lt_irrefl] (nodes := 0)
 
 -- a root hypothesis whose sides cannot be compiled as terms (`g` is applied to an argument): its
 -- `propext` paths are dropped and reported with its other paths; none is added, so there is no
@@ -304,7 +304,7 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 example (A B : Prop) (h : ∀ g : Nat → Prop, g 0 ↔ g 1) : A = B := by
-  solve_by_sat [] (nodes := 0) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [] (nodes := 0)
 
 /-! # Milestone 9a-2 (M9_PLAN 3.1, 3.2, amendment 6.1): equality rules made per use
 
@@ -332,7 +332,7 @@ options they show.
 -- clarification 2): the rule `Q a ← a = b, Q b` is local to the root; `(b < a) = (¬ a ≤ b)` is the
 -- `R = L` path of `Nat.not_le`
 theorem m9_rw_subst (Q : Prop → Prop) (a b : Nat) (h : Q (¬ a ≤ b)) : Q (b < a) := by
-  solve_by_sat [Nat.not_le] (nodes := 3) (iffEq := true) (rewrite := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in solve_by_sat [Nat.not_le] (nodes := 3)
 
 /--
 info: theorem m9_rw_subst : ∀ (Q : Prop → Prop) (a b : Nat), Q ¬a ≤ b → Q (b < a) :=
@@ -344,7 +344,7 @@ fun Q a b h =>
 
 -- a congruence
 theorem m9_rw_congr (a : Nat) : Nat.succ (a + 0) = Nat.succ a := by
-  solve_by_sat [Nat.add_zero] (nodes := 2) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [Nat.add_zero] (nodes := 2)
 
 /--
 info: theorem m9_rw_congr : ∀ (a : Nat), (a + 0).succ = a.succ :=
@@ -355,7 +355,7 @@ fun a => (fun a b h => congrArg (fun y => y.succ) h) (a + 0) a (Nat.add_zero a)
 
 -- a two-step chain: congruence of `f`, then `Eq.trans` at `Nat` (4 nodes)
 theorem m9_rw_trans (f : Nat → Int) (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : f a = f c := by
-  solve_by_sat [] (nodes := 4) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 4)
 
 /--
 info: theorem m9_rw_trans : ∀ (f : Nat → Int) (a b c : Nat), a = b → b = c → f a = f c :=
@@ -369,15 +369,15 @@ fun f a b c h₁ h₂ => (fun a b h => congrArg (fun y => f y) h) a c ((fun x y 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (f : Nat → Int) (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : f a = f c := by
-  solve_by_sat [] (nodes := 4) (rewrite := true) (eqTrans := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.eqTrans false in solve_by_sat [] (nodes := 4)
 
 example (f : Nat → Int) (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : f a = f c := by
-  solve_by_sat [] (nodes := 5) (rewrite := true) (eqTrans := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.eqTrans false in solve_by_sat [] (nodes := 5)
 
 -- a goal over the root's type parameters: the congruence of `HAdd.hAdd` at `α` and the root's
 -- instance, a rule local to the root
 theorem m9_rw_root {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
-  solve_by_sat [] (nodes := 2) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 2)
 
 /--
 info: theorem m9_rw_root.{u_1} : ∀ {α : Type u_1} [inst : Add α] (x y : α), x = y → x + x = y + x :=
@@ -388,7 +388,7 @@ fun {α} [Add α] x y h => (fun a b x0 h => congrArg (fun y => y + x0) h) x y x 
 
 -- an `app` atom (6.1, clarification 2): substitution at the eigenvariable `P`, local to the root
 theorem m9_rw_app (P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a := by
-  solve_by_sat [] (nodes := 3) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 3)
 
 /--
 info: theorem m9_rw_app : ∀ (P : Nat → Prop) (a b : Nat), a = b → P b → P a :=
@@ -414,27 +414,27 @@ example (f : Nat → Int) (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : f a = f 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (Q : Prop → Prop) (a b : Nat) (h : Q (¬ a ≤ b)) : Q (b < a) := by
-  solve_by_sat [Nat.not_le] (nodes := 2) (iffEq := true) (rewrite := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in solve_by_sat [Nat.not_le] (nodes := 2)
 
 /-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
 #guard_msgs in
 example (a : Nat) : Nat.succ (a + 0) = Nat.succ a := by
-  solve_by_sat [Nat.add_zero] (nodes := 1) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [Nat.add_zero] (nodes := 1)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (f : Nat → Int) (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : f a = f c := by
-  solve_by_sat [] (nodes := 3) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
 #guard_msgs in
 example {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
-  solve_by_sat [] (nodes := 1) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 1)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a := by
-  solve_by_sat [] (nodes := 2) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 2)
 
 /-! ## With `rewrite` off, each fails with the no-proof message (at the default N = 8) -/
 
@@ -442,7 +442,7 @@ example (P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a := by
 #guard_msgs in
 set_option solve_by_sat.rewrite false in
 example (Q : Prop → Prop) (a b : Nat) (h : Q (¬ a ≤ b)) : Q (b < a) := by
-  solve_by_sat [Nat.not_le] (nodes := 8) (iffEq := true)
+  set_option solve_by_sat.iffEq true in solve_by_sat [Nat.not_le] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
@@ -473,7 +473,7 @@ example (P : Nat → Prop) (a b : Nat) (h : a = b) (hp : P b) : P a := by
 #guard_msgs in
 set_option solve_by_sat.rewrite true in
 example {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
-  solve_by_sat [] (nodes := 2) (rewrite := false)
+  set_option solve_by_sat.rewrite false in solve_by_sat [] (nodes := 2)
 
 /-! ## `verbose`: the rules by kind and row, and the list -/
 
@@ -494,7 +494,7 @@ set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
 set_option solve_by_sat.rewriteTrim false in
 example {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
-  solve_by_sat [] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 0)
 
 -- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
 /--
@@ -515,14 +515,14 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
 example {α} [Add α] (x y : α) (h : x = y) : x + x = y + x := by
-  solve_by_sat [] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 0)
 
 -- no rule and no equation: nothing is printed
 /-- error: solve_by_sat: no proof with at most 0 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 example (P : Nat → Prop) (a : Nat) : P a := by
-  solve_by_sat [] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 0)
 
 -- H's polymorphic `Eq.symm` is left as it is: no `symm` rule is made. Its head `?y = ?x`, an `Eq`
 -- atom over H's variables, is a source, so the core also gets `refl` and `trans` in the H row
@@ -544,7 +544,7 @@ set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
 set_option solve_by_sat.rewriteTrim false in
 example (a b : Nat) (h : a = b) : b = a := by
-  solve_by_sat [Eq.symm] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [Eq.symm] (nodes := 0)
 
 -- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
 /--
@@ -564,7 +564,7 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
 example (a b : Nat) (h : a = b) : b = a := by
-  solve_by_sat [Eq.symm] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [Eq.symm] (nodes := 0)
 
 /-! ## The static check drops a rule whose statement cannot be compiled
 
@@ -593,7 +593,7 @@ set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
 set_option solve_by_sat.rewriteTrim false in
 example (a : Nat) (h : a = 0) : a = 0 ∧ True := by
-  solve_by_sat [] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 0)
 
 -- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
 /--
@@ -619,7 +619,7 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
 example (a : Nat) (h : a = 0) : a = 0 ∧ True := by
-  solve_by_sat [] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 0)
 
 /-! ## Mutation checks of M9_PLAN 3.2 -/
 
@@ -702,7 +702,7 @@ set_option solve_by_sat.rewriteTrim false in
 set_option solve_by_sat.rewriteIneligibleMutant true in
 set_option solve_by_sat.iffEq false in
 example (a : Nat) : a + 0 = a := by
-  solve_by_sat [] (nodes := 0) (rewrite := true) (rewriteSymbols := [Nat])
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteSymbols "Nat" in solve_by_sat [] (nodes := 0)
 
 -- the same with rewriteTrim on (the default since 9a-4): the rules left out are listed
 /--
@@ -780,7 +780,7 @@ set_option solve_by_sat.verbose true in
 set_option solve_by_sat.rewriteIneligibleMutant true in
 set_option solve_by_sat.iffEq false in
 example (a : Nat) : a + 0 = a := by
-  solve_by_sat [] (nodes := 0) (rewrite := true) (rewriteSymbols := [Nat])
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteSymbols "Nat" in solve_by_sat [] (nodes := 0)
 
 -- without the mutation, the same spines pass non-term positions and give no rule but the core
 /--
@@ -795,7 +795,7 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 set_option solve_by_sat.verbose true in
 set_option solve_by_sat.iffEq false in
 example (a : Nat) : a + 0 = a := by
-  solve_by_sat [] (nodes := 0) (rewrite := true) (rewriteSymbols := [Nat])
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteSymbols "Nat" in solve_by_sat [] (nodes := 0)
 
 -- each rule's proof taken from a rule of the same kind, symbol and position in another context
 -- (`rewriteContextMutant`, testing only): the congruence of `HAdd.hAdd` at `α` gets the proof of
@@ -810,11 +810,11 @@ error: node 0: the proof of the rule rw.HAdd.hAdd.congr.4@root#1 does not prove 
 #guard_msgs in
 set_option solve_by_sat.rewriteContextMutant true in
 example {α} [Add α] (x y : α) (n m : Nat) (h : x = y) (k : n + n = m) : x + x = y + x := by
-  solve_by_sat [] (nodes := 2) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 2)
 
 -- the same without the mutation is proved
 example {α} [Add α] (x y : α) (n m : Nat) (h : x = y) (k : n + n = m) : x + x = y + x := by
-  solve_by_sat [] (nodes := 2) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 2)
 
 /-! # Milestone 9a-4 (M9_PLAN 6.3): trimming that keeps every proof, and `rewriteLiberal`
 
@@ -846,13 +846,13 @@ set_option solve_by_sat.rewriteTrim true in
 set_option solve_by_sat.rewriteLiberal false in
 set_option solve_by_sat.iffEq false in
 example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
-  solve_by_sat [] (nodes := 3) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.rewriteTrim true in
 example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
-  solve_by_sat [] (nodes := 2) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 2)
 
 -- covered: the substitution rule by `Eq.trans` of H (σ sends its level and type to `1` and `Nat`), and
 -- the core at `Nat` by the core made for H's polymorphic `Eq` atoms (the `H` row)
@@ -878,7 +878,7 @@ set_option solve_by_sat.rewriteTrim true in
 set_option solve_by_sat.rewriteLiberal false in
 set_option solve_by_sat.iffEq false in
 example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
-  solve_by_sat [Eq.trans] (nodes := 3) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [Eq.trans] (nodes := 3)
 
 -- with `rewriteTrim` off, the rules are 9a-3's
 /--
@@ -897,7 +897,7 @@ set_option solve_by_sat.rewriteTrim false in
 set_option solve_by_sat.rewriteLiberal false in
 set_option solve_by_sat.iffEq false in
 example (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
-  solve_by_sat [] (nodes := 0) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [] (nodes := 0)
 
 /-! ## `rewriteLiberal` as a user option (M9_PLAN 6.3, decision 3)
 
@@ -916,7 +916,7 @@ strict selection makes no substitution rule for it; the liberal variant does.
 theorem m9a4_allEq : ∀ a b : Unit, a = b := fun _ _ => rfl
 
 theorem m9a4_liberal (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
-  solve_by_sat [m9a4_allEq] (nodes := 3) (rewrite := true) (rewriteLiberal := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteLiberal true in solve_by_sat [m9a4_allEq] (nodes := 3)
 
 /--
 info: theorem m9a4_liberal : ∀ (P : Unit → Prop) (x y : Unit), P x → P y :=
@@ -928,20 +928,20 @@ fun P x y h => (fun a b h hp => Eq.mpr (congrArg (fun y => P y) h) hp) y x (m9a4
 -- the option form
 set_option solve_by_sat.rewriteLiberal true in
 example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
-  solve_by_sat [m9a4_allEq] (nodes := 3) (rewrite := true)
+  set_option solve_by_sat.rewrite true in solve_by_sat [m9a4_allEq] (nodes := 3)
 
 -- minimal: N = 2 fails
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
-  solve_by_sat [m9a4_allEq] (nodes := 2) (rewrite := true) (rewriteLiberal := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteLiberal true in solve_by_sat [m9a4_allEq] (nodes := 2)
 
 -- without it (strict selection): no proof, at any N up to 8
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.rewriteLiberal false in
 example (P : Unit → Prop) (x y : Unit) (h : P x) : P y := by
-  solve_by_sat [m9a4_allEq] (nodes := 8) (rewrite := true) (rewriteLiberal := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteLiberal false in solve_by_sat [m9a4_allEq] (nodes := 8)
 
 /-! ## 9b: family 1, the motive is the current goal (M9_PLAN 5.1, 5.2, amendment 6.5)
 
@@ -961,29 +961,29 @@ set_option solve_by_sat.checkBounds true
 -- fix 2 of amendment 6.5: the built-in rules `Or.inr` and `Or.inl` are applied at the two case children,
 -- which resume the root (no other node solves the root goal, so every 5-node proof does this)
 theorem m9b_or_comm (A B : Prop) : A ∨ B → B ∨ A := by
-  solve_by_sat [] (nodes := 5) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 5)
 
 theorem m9b_exists (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by
-  solve_by_sat [] (nodes := 3) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 3)
 
 theorem m9b_ex_falso (A B : Prop) : A → ¬A → B := by
-  solve_by_sat [] (nodes := 3) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 3)
 
 -- a nested case split: the case hypothesis `A ∨ B` has its own elimination clause, local to its case
 theorem m9b_nested (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by
-  solve_by_sat [] (nodes := 9) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 9)
 
 -- a disjunction from a lemma in H, with a goal that needs both cases
 theorem m9b_le_total (P : Prop) (a b : Nat) : (a ≤ b → P) → (b ≤ a → P) → P := by
-  solve_by_sat [Nat.le_total] (nodes := 5) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [Nat.le_total] (nodes := 5)
 
 -- a disjunction on a split path
 theorem m9b_split_path (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by
-  solve_by_sat [] (nodes := 5) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 5)
 
 -- with `rewrite`: the case hypothesis `a = f k` of an `∃` hypothesis is a source, used to rewrite `P a`
 theorem m9b_rewrite (f : Nat → Nat) (P : Nat → Prop) (a : Nat) : (∃ k, a = f k) → (∀ k, P (f k)) → P a := by
-  solve_by_sat [] (nodes := 4) (rewrite := true) (cases := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 4)
 
 -- the terms: the motive is the target
 /--
@@ -1011,71 +1011,71 @@ fun A B a a_1 => False.elim (a_1 a)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
-example (A B : Prop) : A ∨ B → B ∨ A := by solve_by_sat [] (nodes := 4) (cases := true)
+example (A B : Prop) : A ∨ B → B ∨ A := by set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
-example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by solve_by_sat [] (nodes := 2) (cases := true)
+example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 2)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
-example (A B : Prop) : A → ¬A → B := by solve_by_sat [] (nodes := 2) (cases := true)
+example (A B : Prop) : A → ¬A → B := by set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 2)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
-example (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by solve_by_sat [] (nodes := 8) (cases := true)
+example (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (P : Prop) (a b : Nat) : (a ≤ b → P) → (b ≤ a → P) → P := by
-  solve_by_sat [Nat.le_total] (nodes := 4) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [Nat.le_total] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
-example (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by solve_by_sat [] (nodes := 4) (cases := true)
+example (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (f : Nat → Nat) (P : Nat → Prop) (a : Nat) : (∃ k, a = f k) → (∀ k, P (f k)) → P a := by
-  solve_by_sat [] (nodes := 3) (rewrite := true) (cases := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 3)
 
 /-! ### With `cases` off: no proof at the same N -/
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
-example (A B : Prop) : A ∨ B → B ∨ A := by solve_by_sat [] (nodes := 5) (cases := false)
+example (A B : Prop) : A ∨ B → B ∨ A := by set_option solve_by_sat.cases false in solve_by_sat [] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
-example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by solve_by_sat [] (nodes := 3) (cases := false)
+example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by set_option solve_by_sat.cases false in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
-example (A B : Prop) : A → ¬A → B := by solve_by_sat [] (nodes := 3) (cases := false)
+example (A B : Prop) : A → ¬A → B := by set_option solve_by_sat.cases false in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 9 nodes exists in the class -/
 #guard_msgs in
-example (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by solve_by_sat [] (nodes := 9) (cases := false)
+example (A B C : Prop) : (A ∨ B) ∨ C → C ∨ B ∨ A := by set_option solve_by_sat.cases false in solve_by_sat [] (nodes := 9)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (P : Prop) (a b : Nat) : (a ≤ b → P) → (b ≤ a → P) → P := by
-  solve_by_sat [Nat.le_total] (nodes := 5) (cases := false)
+  set_option solve_by_sat.cases false in solve_by_sat [Nat.le_total] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
-example (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by solve_by_sat [] (nodes := 5) (cases := false)
+example (A B D : Prop) (h : D ∧ (A ∨ B)) : B ∨ A := by set_option solve_by_sat.cases false in solve_by_sat [] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (f : Nat → Nat) (P : Nat → Prop) (a : Nat) : (∃ k, a = f k) → (∀ k, P (f k)) → P a := by
-  solve_by_sat [] (nodes := 4) (rewrite := true) (cases := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.cases false in solve_by_sat [] (nodes := 4)
 
 /-! ### Escape: the eigenvariable of `Exists.elim` cannot leave its case child -/
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
-example (P : Nat → Prop) : ∀ y, (∃ x, P x) → P y := by solve_by_sat [] (nodes := 6) (cases := true)
+example (P : Nat → Prop) : ∀ y, (∃ x, P x) → P y := by set_option solve_by_sat.cases true in solve_by_sat [] (nodes := 6)
 
 /-! ### Case hypotheses that do not compile are left out (`verbose`) -/
 
@@ -1092,7 +1092,7 @@ error: solve_by_sat: no proof with at most 0 nodes exists in the class
 -/
 #guard_msgs in
 set_option solve_by_sat.verbose true in
-example (A : Prop) : A ∨ ¬A := by solve_by_sat [Classical.em] (nodes := 0) (cases := true)
+example (A : Prop) : A ∨ ¬A := by set_option solve_by_sat.cases true in solve_by_sat [Classical.em] (nodes := 0)
 
 end cases9b
 
@@ -1114,8 +1114,7 @@ namespace liberalFix9a5
 #guard_msgs in
 set_option maxHeartbeats 0 in
 example {α} {a : α} {l : List α} (h : a ∈ l) : ∃ n : Nat, l[n]? = some a := by
-  solve_by_sat [List.getElem?_eq_getElem, List.getElem_of_mem] (nodes := 1) (iffEq := true) (rewrite := true)
-    (rewriteLiberal := true) (cases := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteLiberal true in set_option solve_by_sat.cases true in solve_by_sat [List.getElem?_eq_getElem, List.getElem_of_mem] (nodes := 1)
 
 open Lean Meta SolveBySat in
 /-- info: compiled; with the fix reverted: the internal error -/

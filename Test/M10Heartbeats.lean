@@ -48,7 +48,7 @@ The limit is maxHeartbeats = 40 (thousands); raise it with `set_option maxHeartb
 #guard_msgs in
 set_option maxHeartbeats 40 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne]
 
 /-! ### While encoding, at the second N (no time limit: the encoding's heartbeats count) -/
 
@@ -59,7 +59,7 @@ The limit is maxHeartbeats = 500 (thousands); raise it with `set_option maxHeart
 #guard_msgs in
 set_option maxHeartbeats 500 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne]
 
 -- the same call with `(timeout := 0)` given (7.2, decision 1: with no time limit nothing else bounds the encoding)
 /--
@@ -69,7 +69,7 @@ The limit is maxHeartbeats = 500 (thousands); raise it with `set_option maxHeart
 #guard_msgs in
 set_option maxHeartbeats 500 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (timeout := 0) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne] (timeout := 0)
 
 /-! ### With a time limit the encoding's heartbeats are not counted (M10_PLAN 7.2, decision 1)
 
@@ -84,7 +84,7 @@ The limit is maxHeartbeats = 500 (thousands); raise it with `set_option maxHeart
 #guard_msgs in
 set_option maxHeartbeats 500 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (timeout := 300) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne] (timeout := 300)
 
 /-! ### While decoding
 
@@ -97,7 +97,7 @@ The limit is maxHeartbeats = 5000 (thousands); raise it with `set_option maxHear
 #guard_msgs in
 set_option maxHeartbeats 5000 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 7) (timeout := 300) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 7) (timeout := 300)
 
 -- with `(nodes := N)` the call keeps milestone 9's behaviour: the limit is not checked between the (pure) encoding and
 -- the solver, so the same call answers as it did before milestone 10 (NOTES.md, 10a, the heartbeat regression)
@@ -105,7 +105,7 @@ example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
 #guard_msgs in
 set_option maxHeartbeats 500 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 3) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 3)
 
 -- with `(nodes := N)`, the limit reached in the compiler still gives the message
 /--
@@ -115,7 +115,7 @@ The limit is maxHeartbeats = 40 (thousands); raise it with `set_option maxHeartb
 #guard_msgs in
 set_option maxHeartbeats 40 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 3) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 3)
 
 /-! ### A heartbeat error is not caught by `solve_by_sat!` (phase 2 would share the limit) -/
 
@@ -126,18 +126,19 @@ The limit is maxHeartbeats = 500 (thousands); raise it with `set_option maxHeart
 #guard_msgs in
 set_option maxHeartbeats 500 in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat! [Nat.lt_or_lt_of_ne] (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat! [Nat.lt_or_lt_of_ne]
 
 /-! ### Under every default (M10_PLAN 7.2): proved at its least N, 7, within the time limit
 
 Every option at the tactic's default, set explicitly (Lean's `maxHeartbeats` 200000, the time limit 60 s, `maxNodes`
 10, feedback and suggestions on), with `byCases` as in 10a-2's measurement. Before 7.2 this call ran out of heartbeats
 at N = 7 while encoding (`eval/m10/precompile/defaults.log`); it takes about 27 s on the milestone 10 machine. The
-feedback lines (on the standard error stream here) and the times are checked with the times replaced by `_ s`. -/
+feedback lines (on the standard error stream here) and the times are checked with the times replaced by `_ s`. (10d-fix-2,
+the changeover: `byCases` is set before the call, so the pinned call, pasted in its place, does not repeat it.) -/
 
 /--
 info: Try these:
-  [apply] solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 7) (byCases := true)
+  [apply] solve_by_sat [Nat.lt_or_lt_of_ne] (nodes := 7)
   [apply] exact Or.elim (Classical.em (a = b ∨ a < b ∨ b < a)) (fun x => x) fun x => Or.inr (Nat.lt_or_lt_of_ne fun a_1 => x (Or.inl a_1))
 solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
   compiled in _ s: 39 goal positions, 69 clauses
@@ -171,4 +172,4 @@ set_option solve_by_sat.classical false in
 set_option solve_by_sat.feedback true in
 set_option solve_by_sat.suggest true in
 example (a b : Nat) : a = b ∨ a < b ∨ b < a := by
-  solve_by_sat [Nat.lt_or_lt_of_ne] (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_or_lt_of_ne]

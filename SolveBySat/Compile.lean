@@ -333,6 +333,8 @@ structure Compiled where
   ems : Array EmInfo := #[]
   emLeftOut : Array (String × String) := #[]
   contras : Array (Nat × Nat × Nat × Nat) := #[]
+  /-- 10d-fix-2 (M10_PLAN 7.6.1): the tagged constants the compiler rejected, left out (their notes are in `notes`). -/
+  taggedLeftOut : Array Name := #[]
 
 /-- M9_PLAN 2.1: is a clause one of the `iffEq` paths (its last split is `propEq` or
 `propEqSymm`)? -/
@@ -1898,7 +1900,8 @@ def addEmClauses : CompileM Unit := do
                        emLeftOut := saved.emLeftOut.push (toString t, msg) }
 
 /-- Compile a closed goal and the constants `H` into a clause forest (SPEC §4). -/
-def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM Compiled := do
+def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) (tolerant : Array Name := #[]) :
+    MetaM Compiled := do
   if goal.hasFVar then throwError "solve_by_sat: internal: the goal is not closed after revert"
   let goalType ← preprocess goal
   -- 9c-2 (M9_PLAN 6.10): the shape test of each listed principle, once (only with `induction`)
@@ -1913,9 +1916,13 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
       | .error why =>
         rejected := rejected.push (p, why)
         notes0 := notes0.push m!"solve_by_sat: induction: the principle {p} is rejected: {why}"
-  let go : CompileM Unit := do
+  -- 10d-fix-2 (M10_PLAN 7.6.1): a constant of `tolerant` (a tagged one) that the compiler rejects is left out with a
+  -- note, the compiler's state restored as it was before it; a listed constant that is rejected is an error, as before
+  let leftOut ← IO.mkRef (#[] : Array Name)
+  let go (H : Array Name) : CompileM Unit := do
     discard <| compileGoal goalType #[] (isRoot := true)
     for c in H do
+     let one : CompileM Unit := do
       -- 10d-fix: `getConstVal`, not `getConstInfo`: only the type and the level parameters are read, and
       -- `getConstInfo` waits until a theorem proved in the same file has its proof (Lean 4.36's `Environment.find?`)
       let info ← getConstVal c
@@ -1934,6 +1941,15 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
           compileError m!"{c} is a type former (its result type is a Sort), neither a proof nor a data constant"
         discard <| compileDataClause ty #[] none (.global c) s!"{c}" info.levelParams
           (mkConst c (info.levelParams.map Level.param))
+     if tolerant.contains c then
+       let saved ← get
+       try one
+       catch ex =>
+         if ex.isInterrupt || ex.isRuntime then throw ex
+         set { saved with notes := saved.notes.push
+           m!"solve_by_sat: the tagged constant {c} is left out:\n{ex.toMessageData}" }
+         leftOut.modify fun l => if l.contains c then l else l.push c
+     else one
     -- 9b (M9_PLAN 5.1): `False.elim`, one global elimination clause with the premise `False`
     if (← get).opts.cases then
       let cid := (← get).clauses.size
@@ -1945,10 +1961,12 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
       modify fun s => { s with clauses := s.clauses.modify cid fun c => { c with prems := #[gid] } }
   -- pass 1 finds the data clauses; only if there are some, pass 2 adds data positions
   -- (milestone 5, requirement 1: with no data clause every CNF is unchanged)
-  let ((), s1) ← go.run { opts, principles, notes := notes0 }
+  let ((), s1) ← (go H).run { opts, principles, notes := notes0 }
+  let H ← do let lo ← leftOut.get; pure (H.filter (!lo.contains ·))
   let s ← if s1.dataHeads.isEmpty then pure s1 else
     let keys := s1.dataHeads.foldl (fun h k => h.insert k) ({} : Std.HashSet (String × Nat))
-    pure (← go.run { dataKeys := some keys, opts, principles, notes := notes0 }).2
+    pure (← (go H).run { dataKeys := some keys, opts, principles, notes := notes0 }).2
+  let H ← do let lo ← leftOut.get; pure (H.filter (!lo.contains ·))
   -- 9b-2: the excluded-middle clauses (only with `byCases`), from the candidates of the forest so far
   let s ← if !opts.byCases then pure s else pure (← addEmClauses.run s).2
   -- 9c: the binder each clause local to a goal position comes from (only with `induction`)
@@ -1978,6 +1996,6 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) : MetaM
   return { forest, goalInfo, clauseInfo, groundExprs := s.groundExprs, ems := s.ems, emLeftOut := s.emLeftOut, contras,
            goalType, notes := s.notes, opts, rules := s.rules, ruleStats := s.ruleStats,
            casesLeftOut := s.casesLeftOut, inductLeftOut := s.inductLeftOut, principlesRejected := rejected,
-           inductCovered := s.inductCovered }
+           inductCovered := s.inductCovered, taggedLeftOut := ← leftOut.get }
 
 end SolveBySat

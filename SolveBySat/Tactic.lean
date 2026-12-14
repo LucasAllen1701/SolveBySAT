@@ -12,6 +12,13 @@ import SolveBySat.Encode
 import SolveBySat.Solver
 import SolveBySat.Decode
 
+/-- `@[solve_by_sat]` (M10_PLAN 7.6.1): adds the constant to every `solve_by_sat` call where the tag is in scope (after
+the listed constants, by name); `solve_by_sat only […]` uses only its list. Global, `local` (`attribute [local
+solve_by_sat] c`, to the end of the section or file) or `scoped` (where the namespace is open); `attribute
+[-solve_by_sat] c` removes it. Every tagged lemma goes into every call where the tag is in scope, whether that call needs
+it or not, and the SAT problem grows quickly with the number of lemmas: prefer `local` or `scoped` tags. -/
+register_label_attr solve_by_sat
+
 namespace SolveBySat
 
 open Lean Meta Elab Tactic
@@ -658,6 +665,8 @@ structure Run where
   totalMs : Nat
   /-- The skeleton of the proof, when there is one. -/
   skel : Array SkelNode := #[]
+  /-- 10d-fix-2 (M10_PLAN 7.6.1): the tagged constants the call added to its list. -/
+  tagged : Array Name := #[]
 
 /-- What a run is doing, for the heartbeat message (M10_PLAN 2.5). -/
 structure Doing where
@@ -786,7 +795,8 @@ def checkLimits (search : Bool) : MetaM Unit :=
 /-- Compile `goal` with `H` and solve at `N` (given), or at each N of the search. `t0` is the start of the call
 (`IO.monoMsNow`), from which the time limit counts. Errors of the compiler propagate; the heartbeat limit gives the
 message of M10_PLAN 2.5. -/
-def runPhase (goal : Expr) (H : Array Name) (nodes? : Option Nat) (P : Progress) (t0 : Nat) : MetaM Run := do
+def runPhase (goal : Expr) (H : Array Name) (nodes? : Option Nat) (P : Progress) (t0 : Nat)
+    (tagged : Array Name := #[]) : MetaM Run := do
   let opts ← getOptions
   let doing ← IO.mkRef ({} : Doing)
   tryCatchRuntimeEx (go opts doing) fun e => do
@@ -800,19 +810,27 @@ where
     let cmdline := Lean.internal.cmdlineSnapshots.get opts
     let mutant := solve_by_sat.stopMutant.get opts
     setStage "compiling"
-    let C ← compile goal H (compileOptionsOf opts)
+    -- 10d-fix-2 (M10_PLAN 7.6.1): a tagged constant the compiler rejects is left out with a note
+    let C ← compile goal H (compileOptionsOf opts) (tolerant := tagged)
     setStage "compiled"
     let C := if solve_by_sat.forgetTypes.get opts then { C with forest := C.forest.forgetTypes } else C
     if C.opts.rewrite then logOutcome s!"# rules {C.rules.size} left out {C.ruleStats.trimmed.size}"
     let verbose := solve_by_sat.verbose.get opts
-    if verbose then logVerboseCompiled C
+    if verbose then
+      if !tagged.isEmpty then
+        logInfo m!"solve_by_sat: tagged constants (@[solve_by_sat]) in this call: {", ".intercalate (tagged.toList.map toString)}"
+      logVerboseCompiled C
+    else
+      -- the notes of the tagged constants left out are given without `verbose` too
+      for n in C.notes do
+        if (← n.toString).startsWith "solve_by_sat: the tagged constant" then logInfo n
     let compileMs := (← IO.monoMsNow) - t0
     let enc := encodeOptionsOf opts
     let bound : Option (Option Nat) := if enc.nodeBounds then some ((enc.bounds C.forest).s[0]?.join) else none
     let search := nodes?.isNone
     let maxN := solve_by_sat.maxNodes.get opts
     let finish (steps : Array NStep) (ended : Ended) (skel : Array SkelNode := #[]) : MetaM Run := do
-      return { C, bound, search, compileMs, steps, ended, totalMs := (← IO.monoMsNow) - t0, skel }
+      return { C, bound, search, compileMs, steps, ended, totalMs := (← IO.monoMsNow) - t0, skel, tagged }
     -- the Ns to try
     let Ns : Array Nat ← match nodes? with
       | some N =>
@@ -956,6 +974,14 @@ def Run.summary (R : Run) (opts : Options) (who : String := "solve_by_sat") : St
   | _ => pure ()
   if classicalOn opts then
     ls := ls.push "  classical: byCases or byContra is on, so the proof may depend on `Classical.choice`"
+  -- 10d-fix-2 (M10_PLAN 7.6.1): the tagged constants, when the call has some
+  if !R.tagged.isEmpty then
+    let used := match R.ended with
+      | .proof t .. => s!", {(R.tagged.filter t.getUsedConstants.contains).size} used by the proof"
+      | _ => ""
+    let lo := R.C.taggedLeftOut.size
+    ls := ls.push s!"  tagged constants (@[solve_by_sat]): {R.tagged.size} in the call{used}\
+      {if lo == 0 then "" else s!", {lo} left out"}"
   ls := ls.push s!"  total {fmtSecs R.totalMs} s"
   return "\n".intercalate ls.toList
 
@@ -1082,6 +1108,12 @@ def ClassicalLevel.ofSwitches : Bool × Bool → ClassicalLevel
   | (false, false) => .off | (true, false) => .byCases | (false, true) => .byContra | (true, true) => .on
 
 def classicalLevelOf (o : Options) : ClassicalLevel := .ofSwitches (classicalSwitches o)
+
+/-- 10d-fix-2 (M10_PLAN 7.6.1): the constants tagged `@[solve_by_sat]` in scope, by name. -/
+def taggedConstants : CoreM (Array Name) := do
+  let ns ← labelled `solve_by_sat
+  let ns := ns.foldl (fun acc n => if acc.contains n then acc else acc.push n) #[]
+  return ns.qsort fun a b => a.toString < b.toString
 
 /-- The arguments of a call. -/
 structure Args where
@@ -1324,6 +1356,10 @@ def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
     let g0 ← getMainGoal
     let g ← g0.revertAll
     let goal ← g.withContext do instantiateMVars (← g.getType)
+    -- 7.6.1: the listed constants, then the tagged ones in scope (unless `only`), by name
+    let inScope ← taggedConstants
+    let tagged := if a.only then #[] else inScope.filter (!a.H.contains ·)
+    let H := a.H ++ tagged
     let base := a.apply (← getOptions)
     -- 7.6.2: phase 2 raises `rewrite` from `true` to `middle` and `cases` from `true` to `induction`; when neither is
     -- `true`, it would repeat phase 1 and is not run
@@ -1349,7 +1385,7 @@ def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
       -- logged before the error, such as `verbose`'s)
       let r? ← liftMetaM <| withOptions (fun _ => opts) <| g.withContext do
         try
-          let R ← runPhase goal a.H a.nodes? P tp
+          let R ← runPhase goal H a.nodes? P tp (tagged := tagged)
           match R.ended with
           | .proof .. => pure (Except.ok R)
           | _ => throwError (R.failure opts ++ (if P.on then "\n" ++ R.summary opts who else ""))
@@ -1376,6 +1412,7 @@ def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
         let info := "\n".intercalate (found.toList ++ summary.toList)
         if solve_by_sat.suggest.get opts then
           withOptions (fun _ => opts) <| suggest R t N g0 s0 callStx (if info.isEmpty then none else some info) scope
+            (H.filter (!R.C.taggedLeftOut.contains ·)) inScope
         else if !info.isEmpty then
           logInfo info
         return
@@ -1388,21 +1425,22 @@ def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
 where
   /-- M10_PLAN 2.8: the suggestions, with the summary below them. -/
   suggest (R : Run) (t : Expr) (N : Nat) (g0 : MVarId) (s0 : Tactic.SavedState) (callStx : Syntax)
-      (summary : Option String) (scope : Options) : TacticM Unit := do
+      (summary : Option String) (scope : Options) (H inScope : Array Name) : TacticM Unit := do
     let eff ← getOptions
     let used := t.getUsedConstants
-    let Hused := a.H.filter used.contains
+    let Hused := H.filter used.contains
     -- what a pasted call gets without groups: the options in scope, with `classical`'s setting (7.6.2)
     let pasted := ({} : Args).apply scope
     let os := pinnedOptions R t eff pasted
     let osFull := pinnedOptions R t eff pasted (filter := false)
-    let only := false
+    -- 7.6.1: `only` when tagged constants are in scope, so that the pinned call uses exactly its list
+    let only := !inScope.isEmpty
     -- the pinned call; when it has fewer constants or options than the call that found the proof, it is run at N (on
     -- its own thread, so that its heartbeats do not count against the declaration's); if it finds no proof, the call's
     -- own constants and options are given, whose CNF at N is the one solved
     let mut call := pinnedCall only Hused N os
     setStage "pinned"
-    if Hused.size != a.H.size || os != osFull then
+    if Hused.size != H.size || os != osFull then
       let ok ← try
           -- the tactic, without its `set_option … in` lines (applied to the scope below)
           let .ok stx := Parser.runParserCategory (← getEnv) `tactic (pinnedCall only Hused N { os with sets := #[] })
@@ -1412,7 +1450,9 @@ where
           let o' := solve_by_sat.verbose.set (solve_by_sat.feedback.set (a'.apply scope') false) false
           let goal ← instantiateMVars (← inferType t)
           let act ← withOptions (fun _ => o') <| Core.wrapAsync (fun _ => do
-            let R' ← (runPhase goal a'.H (some N) { lines := ← IO.mkRef #[] } (← IO.monoMsNow)).run'
+            let H' := if a'.only then a'.H else a'.H ++ inScope.filter (!a'.H.contains ·)
+            let R' ← (runPhase goal H' (some N) { lines := ← IO.mkRef #[] } (← IO.monoMsNow)
+              (tagged := H'.filter (!a'.H.contains ·))).run'
             return match R'.ended with | .proof .. => true | _ => false) (← readThe Core.Context).cancelTk?
           let tk ← BaseIO.asTask (prio := .dedicated) (act ()).toBaseIO
           match ← IO.wait tk with
@@ -1421,7 +1461,7 @@ where
         catch e =>
           if e.isInterrupt then throw e
           pure false
-      unless ok do call := pinnedCall only a.H N osFull
+      unless ok do call := pinnedCall only H N osFull
     lastSuggestions.set #[]
     setStage "exact"
     let e ← instantiateMVars (mkMVar g0)

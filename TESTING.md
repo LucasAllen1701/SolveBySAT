@@ -307,3 +307,25 @@ N = 6), by `Eq.trans (Eq.trans (myAddComm (myAdd (myMul n y) y) n) (myAddAssoc n
 myAdd y_1 y) (myAddComm n (myMul n y)))`: one node fewer than Claude's estimate. The last call was proved at N = 6,
 minimal, in 8.36 s, from the hypotheses alone. Its pinned call is `solve_by_sat [] (nodes := 6)`. This is a good
 example for the tip: each step names only the lemmas it needs, and the steps without lemmas use the hypotheses above.
+
+## 5. The pinned call writes an empty list
+
+The last call of finding 4's second example, a bare `solve_by_sat`, was proved, and "Try this" offered:
+
+```
+  [apply] solve_by_sat [] (nodes := 6)
+```
+
+Expected: `solve_by_sat (nodes := 6)`. Since 10d-fix the list is optional, so `[]` is noise.
+
+Triage (Claude): **a wish.** The pinned call prints the list even when it is empty, as 10d-fix's prompt asked. The
+README also writes `solve_by_sat []` in its examples (lines 107 to 264 at `52f87b0`), from before the list was optional.
+
+Decision (owner, 14 December 2026), for the next fix round, in 1.0.0: leave the brackets out wherever possible.
+
+1. The pinned call omits the list when it is empty, in both tactics (`solve_by_sat (nodes := 6)`,
+   `solve_by_sat! (nodes := 6) (induction := true)`, or a bare `solve_by_sat` when nothing else is needed).
+2. The README's examples and the docstrings write the call without `[]` when the list is empty, and say once that the
+   list may be left out. Change `README.md` and `Test/Readme.lean` together; guarded texts that change, change by
+   decision.
+3. Tests: the pinned call of an empty list re-elaborates and closes its goal, in both tactics, bare and with options.

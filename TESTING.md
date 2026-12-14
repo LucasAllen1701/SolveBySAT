@@ -342,8 +342,8 @@ Decision (owner, 14 December 2026), for the next fix round, in 1.0.0: leave the 
 
 The owner finished his first test file, `eval/m10/owner/Test1.lean` (committed verbatim; md5
 `eeba08ca5cd074cd341d08e0d85c2415`): addition and multiplication on a hand-made `myNat`, with each proof found by
-`solve_by_sat` pasted in from "Try this", and the calls left as comments. Single calls proved both cases of
-`myAddZero` and `myMulComm`, the `succ` case of `myMulOne`, and the `zero` cases of `myMulSucc`, `myDistrib` and
+`solve_by_sat` pasted in from "Try this", and some calls left as comments. Single calls proved the `succ` case of
+`myAddZero` (finding 1), both cases of `myMulComm`, the `succ` case of `myMulOne`, and the `zero` cases of `myMulSucc`, `myDistrib` and
 `myMulAssoc`; `have` chains proved `myAddAssoc` and `myMulSucc` (finding 4). The `rw` chains of 4 and 5 rewrites in one
 call gave finding 3.
 

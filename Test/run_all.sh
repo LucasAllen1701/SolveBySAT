@@ -159,6 +159,13 @@ for f in M10dFix M10Stop; do
 done
 echo "== Test/M10Unknown.lean (fake solver)"
 SOLVE_BY_SAT_SOLVER=Test/m10_unknown_solver.py timeout 600 lake env lean $SBS_PLUGIN Test/M10Unknown.lean || status=1
+# Milestone 10, 10d-fix-2 (M10_PLAN 7.6.4): an error while solving ends the call with its N, its stage and the summary
+# (M10Fix2, with injected errors; M10Fix2Solver, a solver path that cannot be started); the pinned call leaves out an
+# empty list (M10Fix2)
+echo "== Test/M10Fix2.lean"
+timeout 1800 lake env lean $SBS_PLUGIN Test/M10Fix2.lean || status=1
+echo "== Test/M10Fix2Solver.lean (a solver that cannot be started)"
+SOLVE_BY_SAT_SOLVER=/nonexistent/cadical timeout 600 lake env lean $SBS_PLUGIN Test/M10Fix2Solver.lean 2>/dev/null || status=1
 # Milestone 10, stage 10b (M10_PLAN 3, 7.2): the user guide. Every ```lean block of README.md appears in
 # Test/Readme.lean, verbatim and in order, and a block marked "readme: output" or "readme: fails" is guarded there by
 # the message the README shows; Test/Readme.lean compiles (the blocks marked "fails" are checked to fail).

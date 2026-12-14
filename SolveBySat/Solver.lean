@@ -131,9 +131,10 @@ its own time limit, `-t S` with S the whole seconds left, rounded up, plus 2, so
 server dies while it runs. Other solvers get no `-t`. An exit with status 0 and `c UNKNOWN` in the output (CaDiCaL
 2.1.2 at its `-t` limit) is the time limit. `timeLimit := false` (testing only, `solve_by_sat.stopMutant =
 "solverLimit"`) leaves `-t` out. -/
-def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option IO.CancelToken := none)
-    (solver? : Option String := none) (dimacs? : Option String := none) (timeLimit : Bool := true) :
-    IO SolveOutcome := do
+def runSolverCore (stage : IO.Ref String) (F : CNF) (deadline? : Option Nat := none)
+    (cancelTk? : Option IO.CancelToken := none) (solver? : Option String := none) (dimacs? : Option String := none)
+    (timeLimit : Bool := true) (inject : String := "") : IO SolveOutcome := do
+  stage.set "writing the SAT problem"
   let solver ← match solver? with
     | some s => pure s
     | none => findSolver
@@ -151,6 +152,7 @@ def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option
       match ← StopIO.run' F.toDimacsT chk with
       | some d => pure d
       | none => return (if ← late then .timeout else .cancelled)
+  if inject == "write" then throw <| IO.userError "injected error (testing only: solve_by_sat.solveErrorMutant)"
   let (h, path) ← IO.FS.createTempFile
   try
     h.putStr dimacs
@@ -166,11 +168,14 @@ def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option
       | none => #[]
     let args := quiet ++ limit |>.push path.toString
     lastSolverArgs.set (#[solver] ++ args)
+    stage.set "starting the SAT solver"
+    if inject == "start" then throw <| IO.userError "injected error (testing only: solve_by_sat.solveErrorMutant)"
     let child ← IO.Process.spawn { cmd := solver, args,
                                    stdin := .null, stdout := .piped, stderr := .piped }
     lastSolverPid.set child.pid
     let outT ← IO.asTask (prio := .dedicated) child.stdout.readToEnd
     let errT ← IO.asTask (prio := .dedicated) child.stderr.readToEnd
+    stage.set "reading the SAT solver's answer"
     let mut wait := 1
     let mut stop : Option SolveOutcome := none
     let mut code : UInt32 := 0
@@ -196,12 +201,18 @@ def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option
       let _ ← IO.wait errT
       return o
     let out ← IO.ofExcept (← IO.wait outT)
+    if inject == "read" then throw <| IO.userError "injected error (testing only: solve_by_sat.solveErrorMutant)"
     let err ← match ← IO.wait errT with
       | .ok s => pure s
       | .error _ => pure ""
     -- 10d-fix: CaDiCaL 2.1.2 at its own `-t` limit prints `c UNKNOWN` and exits 0: the time limit
     if code == 0 && (out.splitOn "c UNKNOWN").length > 1 then
       return .timeout
+    -- 10d-fix-2: Lean 4.36 starts a process with `fork` and `execvp`; when `execvp` fails, the child prints this and
+    -- exits with status 255: the solver could not be started
+    if code == 255 && err.startsWith "could not execute external process" then
+      stage.set "starting the SAT solver"
+      throw <| IO.userError err.trimAscii.toString
     -- CaDiCaL exits with 10 (SAT) / 20 (UNSAT); anything else is a failure.
     unless code == 10 || code == 20 do
       throw <| IO.userError s!"SAT solver '{solver}' exited with code {code}:\n{err}"
@@ -216,5 +227,24 @@ def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option
       | .unsat => return .unsat
   finally
     IO.FS.removeFile path
+
+/-- `runSolverCore`, whose errors propagate as they are. -/
+def runSolverWith (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option IO.CancelToken := none)
+    (solver? : Option String := none) (dimacs? : Option String := none) (timeLimit : Bool := true) :
+    IO SolveOutcome := do
+  runSolverCore (← IO.mkRef "") F deadline? cancelTk? solver? dimacs? timeLimit
+
+/-- 10d-fix-2 (M10_PLAN 7.6.4, decision 1.2): `runSolverWith`, with an error while solving returned with the stage it
+happened in: `writing the SAT problem` (the temporary file), `starting the SAT solver` (the process), or `reading the
+SAT solver's answer` (its exit, its output, the check of its model). `inject` (testing only,
+`solve_by_sat.solveErrorMutant`): an error at the stage `write`, `start` or `read`. -/
+def runSolverStaged (F : CNF) (deadline? : Option Nat := none) (cancelTk? : Option IO.CancelToken := none)
+    (solver? : Option String := none) (dimacs? : Option String := none) (timeLimit : Bool := true)
+    (inject : String := "") : IO (Except (String × String) SolveOutcome) := do
+  let stage ← IO.mkRef ""
+  try
+    return .ok (← runSolverCore stage F deadline? cancelTk? solver? dimacs? timeLimit inject)
+  catch e =>
+    return .error (← stage.get, toString e)
 
 end SolveBySat

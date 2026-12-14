@@ -246,6 +246,12 @@ register_option solve_by_sat.stopMutant : String := {
     stopped waiting for, nor lets it stop: the state before 10d-fix), or `solverLimit` (CaDiCaL gets no `-t`)"
 }
 
+register_option solve_by_sat.solveErrorMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat: testing only (10d-fix-2, M10_PLAN 7.6.4, decision 1.2): inject an error while solving, at the \
+    stage `write` (the SAT problem's file), `start` (the solver's process) or `read` (its answer)"
+}
+
 register_option solve_by_sat.outcomeLog : String := {
   defValue := ""
   descr := "solve_by_sat (testing only, 9a-4): append one line per call to this file: the call's position \
@@ -617,6 +623,8 @@ inductive StepAnswer where
   | proof (size : Nat)
   | timeLimit
   | earlyExit
+  /-- 10d-fix-2: an error while solving, in the stage given (`writing the SAT problem`, …). -/
+  | error (stage : String)
   deriving Inhabited
 
 structure NStep where
@@ -635,6 +643,8 @@ inductive Ended where
   | noProof (k : Nat)
   /-- The time limit stopped the run at `N`; no proof with at most `k` nodes is certified. -/
   | timeLimit (k N : Nat)
+  /-- 10d-fix-2 (M10_PLAN 7.6.4, decision 1.2): an error while solving at `N`, in `stage`, with the error's message. -/
+  | error (N : Nat) (stage msg : String)
   deriving Inhabited
 
 structure Run where
@@ -862,7 +872,15 @@ where
         continue
       P.line s!"solve_by_sat: N = {N}: {fmtCount v} variables, {fmtCount c} clauses, solving…"
       setStage "solving"
-      match ← runSolverWith E.cnf deadline? cancelTk? (dimacs? := dimacs?) (timeLimit := mutant != "solverLimit") with
+      -- 10d-fix-2 (M10_PLAN 7.6.4, decision 1.2): an error while solving ends the run, with its stage
+      let r ← runSolverStaged E.cnf deadline? cancelTk? (dimacs? := dimacs?) (timeLimit := mutant != "solverLimit")
+        (inject := solve_by_sat.solveErrorMutant.get opts)
+      let r ← match r with
+        | .ok r => pure r
+        | .error (stage, msg) =>
+          steps := steps.push { N, vars := v, clauses := c, ms := (← IO.monoMsNow) - ts, answer := .error stage }
+          return ← finish steps (.error N stage msg)
+      match r with
       | .cancelled => throwCancelled
       | .timeout =>
         steps := steps.push { N, vars := v, clauses := c, ms := (← IO.monoMsNow) - ts, answer := .timeLimit }
@@ -923,6 +941,7 @@ def Run.summary (R : Run) (opts : Options) (who : String := "solve_by_sat") : St
       | .proof k => s!"proof with {k} nodes"
       | .timeLimit => "stopped by the time limit"
       | .earlyExit => "no proof (node bounds)"
+      | .error stage => s!"an error while {stage}"
     ls := ls.push (match s.answer with
       | .earlyExit => s!"  N = {s.N}: {a}"
       | .timeLimit => if s.clauses == 0 then s!"  N = {s.N}: stopped by the time limit while encoding, {fmtSecs s.ms} s"
@@ -950,6 +969,11 @@ def Run.failure (R : Run) (opts : Options) : String :=
   | .timeLimit k N =>
     if R.search then s!"solve_by_sat: no proof with at most {k} nodes; stopped at N = {N} after {fmtSecs R.totalMs} s\n{more}"
     else s!"solve_by_sat: stopped at N = {N} after {fmtSecs R.totalMs} s, before the solver answered\n{more}"
+  | .error N stage msg =>
+    s!"solve_by_sat: an error at N = {N} while {stage}: {msg}\n\
+      The call stopped there. What to do: split the goal into smaller steps with `have`, give a smaller N \
+      (`(nodes := N)` or `(maxNodes := k)`), or use fewer lemmas or options; see \"An error while solving\" in the \
+      README's Troubleshooting."
   | .proof .. => "solve_by_sat: internal: a proof is not a failure"
 
 /-! ### The call -/
@@ -1029,9 +1053,11 @@ def pinnedOptions (R : Run) (t : Expr) (eff scope : Options) (filter : Bool := t
       out := out.push s!"({o.name.componentsRev.head!} := {v})"
   return out
 
-/-- The text of a pinned call. -/
+/-- The text of a pinned call. 10d-fix-2 (M10_PLAN 7.6.4, decision 3): an empty list is left out; `(nodes := N)` is
+always given, so the call is never bare. -/
 def pinnedCall (H : Array Name) (N : Nat) (os : Array String) : String :=
-  s!"solve_by_sat [{", ".intercalate (H.toList.map toString)}] (nodes := {N}){String.join (os.toList.map (" " ++ ·))}"
+  let list := if H.isEmpty then "" else s!" [{", ".intercalate (H.toList.map toString)}]"
+  s!"solve_by_sat{list} (nodes := {N}){String.join (os.toList.map (" " ++ ·))}"
 
 /-- How the last `exact` suggestion was made (for the tests): the pretty-printer setting whose text elaborated again
 (such as `default`, or `default, expose_names`), preceded by the form of the term (`beta`, or `unreduced` for the

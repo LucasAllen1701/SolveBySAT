@@ -104,10 +104,10 @@ Implications, and a case analysis on a hypothesis, need no lemmas at all:
 
 ```lean
 example (A B C : Prop) : (A → B) → (B → C) → A → C := by
-  solve_by_sat []
+  solve_by_sat
 
 example (A B : Prop) : A ∨ B → B ∨ A := by
-  solve_by_sat []
+  solve_by_sat
 ```
 
 ## How a call runs
@@ -187,7 +187,7 @@ For example, induction is off by default, so turn it on for a goal that needs it
 
 ```lean
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat [] (induction := true)
+  solve_by_sat (induction := true)
 ```
 
 ## `solve_by_sat!` and classical proofs
@@ -198,7 +198,7 @@ and the message says which phase found the proof.
 
 ```lean
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat! []
+  solve_by_sat!
 ```
 
 Neither tactic uses classical reasoning unless you ask. `(classical := true)` turns on `byCases` and `byContra`, and the
@@ -206,10 +206,10 @@ proof may then depend on `Classical.choice`. `#print axioms` shows what a proof 
 
 ```lean
 theorem not_not_elim (A : Prop) : ¬¬A → A := by
-  solve_by_sat [] (classical := true)
+  solve_by_sat (classical := true)
 ```
 
-It offers the pinned call `solve_by_sat [] (nodes := 4) (byContra := true)` (only the option the proof used) and the
+It offers the pinned call `solve_by_sat (nodes := 4) (byContra := true)` (only the option the proof used) and the
 term `exact fun a => Classical.byContradiction fun x => a fun a => x a`; the summary ends with "classical: byCases or
 byContra is on, so the proof may depend on `Classical.choice`".
 
@@ -226,7 +226,7 @@ A proof with the defaults uses `propext` at most; this one uses no axiom:
 
 ```lean
 theorem or_swap (A B : Prop) : A ∨ B → B ∨ A := by
-  solve_by_sat [] (nodes := 5)
+  solve_by_sat (nodes := 5)
 ```
 
 <!-- readme: output -->
@@ -249,7 +249,7 @@ Every example below runs with the defaults unless it says otherwise.
 ```lean
 -- a quantified hypothesis
 example (P Q : Nat → Prop) (h : ∀ y, P y → Q y) (a : Nat) (ha : P a) : Q a := by
-  solve_by_sat []
+  solve_by_sat
 
 -- reflexivity, from a lemma
 example (n : Nat) : n ≤ n := by
@@ -257,11 +257,11 @@ example (n : Nat) : n ≤ n := by
 
 -- connectives in the goal, and projections of a hypothesis
 example (A B C : Prop) (h : A ∧ B) (c : C) : B ∧ C := by
-  solve_by_sat []
+  solve_by_sat
 
 -- an existential whose witness is forced by a hypothesis
 example (a b : Nat) (h : a ≤ b) : ∃ x, x ≤ b := by
-  solve_by_sat []
+  solve_by_sat
 
 -- a witness built from a listed data constant
 example : ∃ n : Nat, n ≤ n := by
@@ -277,22 +277,22 @@ example (a : Nat) : Nat.succ (a + 0) = Nat.succ a := by
 
 -- case analysis on an ∃ hypothesis, and on False (cases)
 example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by
-  solve_by_sat []
+  solve_by_sat
 
 example (A B : Prop) : A → ¬A → B := by
-  solve_by_sat []
+  solve_by_sat
 
 -- strong induction, a listed principle (induction, inductionUsing)
 example (P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n := by
-  solve_by_sat [] (induction := true) (inductionUsing := [Nat.strongRecOn])
+  solve_by_sat (induction := true) (inductionUsing := [Nat.strongRecOn])
 
 -- a proof field: `i : Fin n` is `⟨v, h⟩` with `h : v < n` (induction, with its proof fields)
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (induction := true)
+  solve_by_sat (induction := true)
 
 -- a case split on a proposition (byCases: classical)
 example (A B : Prop) : (A → B) → (¬A → B) → B := by
-  solve_by_sat [] (byCases := true)
+  solve_by_sat (byCases := true)
 ```
 
 ## What it cannot prove
@@ -332,8 +332,8 @@ their uses for you.
   example (p q : Prop) (h1 : p → q) (h2 : ¬p → q) : q := by
     have h := Classical.em p
     cases h with
-    | inl hp => solve_by_sat []
-    | inr hnp => solve_by_sat []
+    | inl hp => solve_by_sat
+    | inr hnp => solve_by_sat
   ```
 
 - **For a proof by contradiction,** core Lean has no `by_contra`: use `apply Classical.byContradiction`, then `intro`:
@@ -342,7 +342,7 @@ their uses for you.
   example (A B : Prop) (h : ¬B → ¬A) (a : A) : B := by
     apply Classical.byContradiction
     intro hnb
-    solve_by_sat []
+    solve_by_sat
   ```
 
 - **`set_option solve_by_sat.verbose true in`** before the declaration shows what the tactic made of each hypothesis and
@@ -359,7 +359,7 @@ outside the class ([What it cannot prove](#what-it-cannot-prove)).
 <!-- readme: fails -->
 ```lean
 example : 2 + 2 = 4 := by
-  solve_by_sat []
+  solve_by_sat
 ```
 
 ```text

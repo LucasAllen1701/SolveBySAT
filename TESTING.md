@@ -283,3 +283,27 @@ Decision (owner, 14 December 2026, as Claude recommended), for the next fix roun
 nodes a proof costs (a node per lemma or hypothesis used, about d + 1 per rewrite at depth d), that a call past about
 7 or 8 nodes with rewriting is often slow, and to split long chains of rewrites with `have`, with this example
 (compiled in `Test/Readme.lean`). The "no proof" and time-limit entries of Troubleshooting point to it.
+
+A second example (14 December). `myMulSucc (x y : ℕ) : myMul x (succ y) = myAdd (myMul x y) x`, whose `succ` case
+`rw` proves with 8 rewrites (`mySuccMul` twice, `myAddSucc` twice, `← myAddAssoc`, `myAddComm y n`, `myAddAssoc`,
+`ih`). One call, `solve_by_sat [mySuccMul, myAddSucc] (nodes := 12) (timeout := 180)` on part of it, reached the time
+limit. Split into five calls, every one succeeds:
+
+```lean
+  | succ n ih =>
+    have hL : myMul (succ n) (succ y) = succ (myAdd (myMul n (succ y)) y) := by
+      solve_by_sat [mySuccMul, myAddSucc]
+    have hR : myAdd (myMul (succ n) y) (succ n) = succ (myAdd (myAdd (myMul n y) y) n) := by
+      solve_by_sat [mySuccMul, myAddSucc]
+    have hC : myAdd (myAdd (myMul n y) y) n = myAdd (myAdd (myMul n y) n) y := by
+      solve_by_sat [myAddAssoc, myAddComm]
+    have hM : myAdd (myMul n (succ y)) y = myAdd (myAdd (myMul n y) y) n := by
+      solve_by_sat
+    solve_by_sat
+```
+
+`hL`, `hR` and `hM` came back almost at once. `hC` was proved at N = 6, certified minimal, in 20.76 s (2.7M clauses at
+N = 6), by `Eq.trans (Eq.trans (myAddComm (myAdd (myMul n y) y) n) (myAddAssoc n (myMul n y) y)) (congrArg (fun y_1 =>
+myAdd y_1 y) (myAddComm n (myMul n y)))`: one node fewer than Claude's estimate. The last call was proved at N = 6,
+minimal, in 8.36 s, from the hypotheses alone. Its pinned call is `solve_by_sat [] (nodes := 6)`. This is a good
+example for the tip: each step names only the lemmas it needs, and the steps without lemmas use the hypotheses above.

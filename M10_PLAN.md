@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way, with 10d-fix (7.5); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way: 10d-fix is accepted (7.5), and 10d-fix-2 adds three features (7.6); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -431,3 +431,108 @@ What it found (300 goals per tier, N ≤ 10, milestone 7's limits, the 24 GB cap
    - what happens if something goes wrong: the time limit, the heartbeat limit, memory, and, **if Lean's server crashes or is killed, a solver can keep running in the background** until its own time limit (with no limit under `(timeout := 0)`); how to find such a process and stop it.
 
 **10d-fix is accepted when** every test passes, the CNFs are byte-identical, the encoder's speed is within the bound, decision 3.1's measurement shows nothing running after an edit, and the full `run_all` (compiled) exits with status 0. Then the owner's testing goes on.
+
+### 7.6 After 10d-fix: findings 3 to 5, three features for 1.0.0, and 10d-fix-2 (15 December 2026)
+
+**10d-fix record.** NOTES.md ("10d-fix: the first findings") has the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given;
+- the probe's raw samples, recomputed: after an edit, and after a time limit reached during an encoding, the Lean worker's CPU time stops growing within 0.1 to 0.6 s, against 1.1 to 3.1 s before, and no `cadical` is left;
+- the encoder's speed, recomputed from the measurement files: 0.995 for the plain encoder, 1.042 and 1.045 for the stoppable one, pooled, with all 100 DIMACS texts identical; the off-switch scripts give byte-identical CNFs;
+- the 54 re-elaboration goals all pass, 4 with shorter terms; the owner's goal gets `(expose_names; exact …)`;
+- `run_all` exited with status 0, compiled, and differs from 10c's record only by the new tests.
+
+What it found besides: in Lean 4.36, `getConstInfo` on a theorem waits for its proof, and cannot be cancelled. In the owner's file, calls listing `myAddZero` spent their first phase waiting for `myAddZero`'s own call. The compiler and the decoder now read only the type (`getConstVal`). The "proof, then fails" display did not reproduce.
+
+Two things are left over: whether CaDiCaL 2.1.2 started with `-q` still prints `c UNKNOWN` at its `-t` limit was not checked against the real solver (the test used a fake one); and CLAUDE.md gives M10_PLAN's md5 of 7.4.
+
+**The owner accepted 10d-fix and went on testing** (12 to 15 December). His first test file is `eval/m10/owner/Test1.lean` (md5 `eeba08ca5cd074cd341d08e0d85c2415`). `TESTING.md` has findings 3 to 5, with Claude's triage and the owner's decisions:
+
+- **Finding 3, a bug.** On `rw` chains of 4 and 5 rewrites, `solve_by_sat [myAddSucc] (maxNodes := 12) (timeout := 180)` ended at N = 9 (2.8 million clauses) with `resource exhausted (error code: 12, not enough memory)`, twice, with 24 GB of memory available. So did two more calls (`myDistrib`, `myMulAssoc`). The message is the operating system's, it says nothing about what to do, and the summary is lost. The test computer has `vm.overcommit_memory = 0`, the Linux default; every project machine has 1. The likely cause is that starting the solver from a large Lean process is refused.
+- **Finding 4, a confusing document.** The README does not say what a long rewriting proof costs (a node per lemma or hypothesis used, about d + 1 per rewrite at depth d), or that splitting it with `have` works. The owner's `myAddAssoc` and `myMulSucc` were proved by `have` chains (2 and 5 calls), but not by one call.
+- **Finding 5, a wish accepted for 1.0.0.** The pinned call writes an empty list (`solve_by_sat [] (nodes := 6)`); the README's examples write `[]` too.
+
+**Three features join 1.0.0** (the owner, 15 December 2026). Claude's design (`M10_FEATURES.md` in the claude.ai project) was approved with one change: the export leaves the goal as it is. The design follows (7.6.1 to 7.6.3). A rewrite-only search answering with `rw [...]` went to `LATER.md` (section 4), for after 1.0.0. A document on the encoder, `ENCODER.md`, is written by Claude and joins the repository at the release.
+
+**Rules for the three features.** The CNF does not change: for a given goal, list, N and setting, every CNF stays byte-identical, as the off-switch scripts check. What the user writes changes, so the tests are rewritten first into a form that does not depend on the new syntax, and `run_all` must give the same results before the syntax changes. Every Lean example in the README stays compiled by `Test/Readme.lean`.
+
+#### 7.6.1 The attribute `@[solve_by_sat]`
+
+- **Use.** `@[solve_by_sat]` on a constant adds it to every call where the tag is in scope: `solve_by_sat` uses the tagged constants, `solve_by_sat [h]` the tagged ones and `h`, and `solve_by_sat only [h]` only `h`. `solve_by_sat!` is the same.
+- **Scope,** as Lean's own attributes: global; `attribute [local solve_by_sat] c` to the end of the section or file; `@[scoped solve_by_sat]` where the namespace is open; `attribute [-solve_by_sat] c` removes a tag, if Lean 4.36 allows erasing for this kind of attribute.
+- **What may be tagged:** any constant the list accepts. A tagged constant the compiler rejects is left out with a note, as a listed one is.
+- **The order of H:** the listed constants first, then the tagged ones, by name. The CNF depends on the order, and the import (7.6.3) must rebuild it exactly.
+- **Messages.** The summary counts the tagged constants used, and `verbose` lists them. The pinned call lists the constants the proof used, and adds `only` when tagged constants were in scope.
+- **The documentation** (the owner's request), in the README's "Before you use it" and both docstrings, beside the warning on resources: every tagged lemma goes into every call where the tag is in scope, whether that call needs it or not; the SAT problem grows quickly with the number of lemmas (roughly with its square, and more with rewriting), so a few tags too many slow every call in a file and can push calls past the time limit; a global tag reaches every file that imports the file; prefer `local` or `scoped` tags, remove tags no longer needed, and use `solve_by_sat only [...]` when a call needs only its own lemmas.
+- **Tests:** global, local, scoped and removed tags; `only`; a CNF the same whatever the order of tagging; the pinned call with and without tags, re-elaborated; a tagged constant that is rejected.
+
+#### 7.6.2 Grouped options
+
+The call has three plain options and three groups, **in any order**. Giving an option twice is an error.
+
+| option | values | default | what each value turns on |
+| --- | --- | --- | --- |
+| `nodes` | a number | the search | one SAT problem for "at most N nodes" |
+| `maxNodes` | a number | 10 | the end of the search |
+| `timeout` | seconds | 60 | 0: no limit |
+| `rewrite` | `false`, `iff`, `true`, `middle`, `liberal` | `true` | `false`: no rewriting; `iff`: `↔` as equations only (`iffEq`); `true`: `iffEq` and rewriting with strict selection (`rewrite`); `middle`: the middle selection (`rewriteMiddle`); `liberal`: the liberal selection (`rewriteLiberal`) |
+| `cases` | `false`, `true`, `induction`, `[p₁, …]` | `true` | `false`: no case analysis; `true`: `∨`, `∃` and `False` in hypotheses (`cases`); `induction`: also case analysis and induction on data (`induction`, with its proof fields); `[p₁, …]`: also induction with those principles (`inductionUsing`) |
+| `classical` | `false`, `byCases`, `byContra`, `true` | `false` | `byCases`: case splits on a proposition; `byContra`: proof by contradiction; `true`: both |
+
+- **Each group sets its switches as the table says,** and nothing else. The values of `rewrite` and `cases` are ordered from least to most, and each turns on what the ones before it do. In `classical`, `byCases` and `byContra` are independent, and `true` is both.
+- **`true` keeps its meaning** where it was valid before: a call written for the defaults is unchanged.
+- **`solve_by_sat!`'s second phase** raises `rewrite` from `true` to `middle` and `cases` from `true` to `induction`. Any other value given in the call is kept in both phases.
+- **Out of the call, kept as settings:** `eqTrans`, `rewriteSymbols`, `rewriteTrim`, `inductionProofFields` and the single switches (`iffEq`, `rewriteMiddle`, `byCases`, …), as `set_option solve_by_sat.X`, for advanced use and for the tests. The README lists them in one place ("Settings for advanced use").
+- **The pinned call** writes the groups whose value differs from what a pasted call would get. A setting that no group expresses is written as `set_option solve_by_sat.X v in` before the call.
+- **The changeover, in this order:**
+  1. every call option of the old form in a test, `(X := v)`, becomes `set_option solve_by_sat.X v in` before the tactic, by a script (a list of names is written as the setting's string of full names). `classical` keeps its rule. Then `run_all` must give the same results as 10d-fix's record, with no difference other than times and positions;
+  2. then the new syntax, with the old single switches removed from the call; the README, the docstrings and the "Try this" texts follow.
+- **Tests:** every value of every group gives the switches of the table; any order; a repeated option is an error; `solve_by_sat!`'s raising; the pinned call of each group, re-elaborated.
+
+#### 7.6.3 Exporting the SAT problem, and checking a solution
+
+Two tactics beside the main one, on the same compiler, encoder and decoder:
+
+```lean
+example … := by
+  solve_by_sat_export "goal.cnf" [h₁, h₂] (nodes := 9)
+  sorry
+-- outside Lean: any SAT solver, for example  kissat goal.cnf > goal.sol
+example … := by solve_by_sat_import "goal.sol" [h₁, h₂] (nodes := 9)
+```
+
+- **`solve_by_sat_export "path" [...] (nodes := N) (options…)`.** `nodes` is required. The list, `only`, the tags and the options are as in the main tactic. It writes the problem in DIMACS format, with comment lines at the top: the package's version, N, the options, the lemmas in order, the counts, and a fingerprint of the clauses (a 64-bit hash of the clause lines). It reports the counts and the file's size, and **leaves the goal as it was**, so that the user goes on with other tactics, or `sorry`. When the early exit applies (no proof of any size), it writes nothing and says so.
+- **`solve_by_sat_import "path" [...] (nodes := N) (options…)`,** with the same arguments as the export. It builds the same SAT problem again; the encoding is deterministic. It reads the solver's output in the format of the SAT competitions (`s SATISFIABLE`, then `v` lines), or a bare list of literals.
+  - **It checks the assignment against every clause.** If a clause is not satisfied, or a variable is missing, it stops with a message that the assignment does not satisfy the SAT problem built from this call, and lists what could differ: the lemmas, the tags in scope, N, the options, the package's version.
+  - Otherwise it builds the proof as the main tactic does, the kernel checks it, and it offers "Try this": the `exact` term, and the pinned main call.
+  - `s UNSATISFIABLE` gives "the solver reports that no proof with at most N nodes exists in the class", and says that the tactic cannot check that answer.
+- **Paths** are relative to the directory Lean runs in (to be checked and documented); an absolute path always works. An existing file is overwritten. The README says how large the file can be (tens of megabytes at a few million clauses).
+- **Tests:** export, then import of a small goal, solved by the bundled CaDiCaL in the test; exporting twice gives the same file; the goal is unchanged after the export; an assignment that breaks one clause is refused; a solution of another N is refused; an UNSATISFIABLE file; the early exit.
+
+#### 7.6.4 Decisions on the findings (the owner, 14 December 2026)
+
+1. **Finding 3.**
+   1. Reproduce it on the milestone 10 machine with `vm.overcommit_memory` set to 0 for the test, find which system call fails, and record the worker's memory at that moment.
+   2. Every error while solving (writing the problem, starting or reading the solver) ends the call with the summary and a message that names the N and the stage and says what to do. A test injects such an error.
+   3. If the cause is the solver's start, propose a way to start it that a large process can use under the default setting, with the evidence, **for the owner's decision; it is not built in this stage.** A Troubleshooting entry explains the message, splitting the goal, and the setting.
+2. **Finding 4.** A tip near the top of the README's Tips: roughly what a proof costs in nodes, that one call past about 7 or 8 nodes with rewriting is often slow, and to split long chains of rewrites with `have`, with a self-contained example checked in `Test/Readme.lean` (one call fails or reaches the limit, the split succeeds). The "no proof" and time-limit entries of Troubleshooting point to it.
+3. **Finding 5.** The pinned call leaves out an empty list, in both tactics; it always pins `(nodes := k)`. The README's examples and the docstrings leave out `[]` where the list is empty, and say once that the list may be left out. A test re-elaborates a pinned call with no list, in both tactics.
+
+#### 7.6.5 Can one call find a chain of four or five rewrites? (pre-registered)
+
+The owner wants to know. A measurement, with no change to the tactic for it:
+
+- **Group W:** the `succ` cases of four of the owner's goals, each stated as a theorem with its induction hypothesis as a hypothesis, over the definitions and proved lemmas of `eval/m10/owner/Test1.lean`, with the lemmas of the owner's own calls:
+
+  | goal | lemmas | the owner's `rw` chain |
+  | --- | --- | --- |
+  | W1 `myAddAssoc` | `myAddSucc` | 4 rewrites |
+  | W2 `myMulSucc` | `mySuccMul`, `myAddSucc`, `myAddAssoc`, `myAddComm` | 8 rewrites |
+  | W3 `myDistrib` | `myAddSucc`, `myMulSucc`, `myAddAssoc` | 5 rewrites |
+  | W4 `myMulAssoc` | `myMulSucc`, `myDistrib` | 4 rewrites |
+
+- **The setting:** the defaults, with `(maxNodes := 14) (timeout := 900)`; on the milestone 10 machine, compiled (`lake lean`), one goal at a time, under the 24 GB cap; `vm.overcommit_memory = 1`, as the machine keeps it.
+- **Recorded,** per goal and per N: the clauses, the time, the answer, and the peak memory; and where each search ended (a proof, a time limit, memory, or an error).
+- **No stop rule** but a decoder failure or an internal error. The report states the facts, and the owner decides what follows (for example `LATER.md` section 4).
+
+**10d-fix-2 is accepted when** every test passes, the CNFs are byte-identical, the changeover's `run_all` equals 10d-fix's record, and the full `run_all` (compiled) exits with status 0. Then the owner tests again, on the new syntax.

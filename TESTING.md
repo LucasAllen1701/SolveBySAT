@@ -324,7 +324,7 @@ README also writes `solve_by_sat []` in its examples (lines 107 to 264 at `52f87
 Decision (owner, 14 December 2026), for the next fix round, in 1.0.0: leave the brackets out wherever possible.
 
 1. The pinned call omits the list when it is empty, in both tactics (`solve_by_sat (nodes := 6)`,
-   `solve_by_sat! (nodes := 6) (induction := true)`, or a bare `solve_by_sat` when nothing else is needed).
+   `solve_by_sat! (nodes := 6) (induction := true)`); it always pins `(nodes := k)`, so it is never bare.
 2. The README's examples and the docstrings write the call without `[]` when the list is empty, and say once that the
    list may be left out. Change `README.md` and `Test/Readme.lean` together; guarded texts that change, change by
    decision.

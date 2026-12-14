@@ -978,42 +978,171 @@ def Run.failure (R : Run) (opts : Options) : String :=
 
 /-! ### The call -/
 
-/-- The arguments of a call, and which options it gives. -/
+/-! #### The call's options (10d-fix-2, M10_PLAN 7.6.2): three plain options and three groups
+
+`nodes`, `maxNodes` and `timeout` take a number. The groups `rewrite`, `cases` and `classical` each set several of the
+`solve_by_sat.*` switches at once, as the table of 7.6.2 says, and nothing else; the values of `rewrite` and `cases` are
+ordered from least to most, each turning on what the ones before it do. A group the call does not give leaves its
+switches as they are in scope (`set_option`, or the defaults). -/
+
+/-- The values of the group `rewrite`. -/
+inductive RewriteLevel where
+  | off | iff | on | middle | liberal
+  deriving BEq, Inhabited, Repr
+
+/-- The values of the group `cases`; `using ps` lists induction principles. -/
+inductive CasesLevel where
+  | off | on | induction | using (ps : Array Name)
+  deriving BEq, Inhabited, Repr
+
+/-- The values of the group `classical`. -/
+inductive ClassicalLevel where
+  | off | byCases | byContra | on
+  deriving BEq, Inhabited, Repr
+
+def RewriteLevel.text : RewriteLevel → String
+  | .off => "false" | .iff => "iff" | .on => "true" | .middle => "middle" | .liberal => "liberal"
+
+def CasesLevel.text : CasesLevel → String
+  | .off => "false" | .on => "true" | .induction => "induction"
+  | .using ps => s!"[{", ".intercalate (ps.toList.map toString)}]"
+
+def ClassicalLevel.text : ClassicalLevel → String
+  | .off => "false" | .byCases => "byCases" | .byContra => "byContra" | .on => "true"
+
+/-- `(iffEq, rewrite, rewriteMiddle, rewriteLiberal)` of each value of `rewrite` (7.6.2's table). -/
+def RewriteLevel.switches : RewriteLevel → Bool × Bool × Bool × Bool
+  | .off => (false, false, false, false)
+  | .iff => (true, false, false, false)
+  | .on => (true, true, false, false)
+  | .middle => (true, true, true, false)
+  | .liberal => (true, true, true, true)
+
+def RewriteLevel.set (v : RewriteLevel) (o : Options) : Options :=
+  let (a, b, c, d) := v.switches
+  let o := solve_by_sat.iffEq.set o a
+  let o := solve_by_sat.rewrite.set o b
+  let o := solve_by_sat.rewriteMiddle.set o c
+  solve_by_sat.rewriteLiberal.set o d
+
+/-- The rewriting switches in `o`, as they act: without `rewrite` the selections do not act, and with `rewriteLiberal`
+the liberal selection is used whatever `rewriteMiddle` is. -/
+def rewriteSwitches (o : Options) : Bool × Bool × Bool × Bool :=
+  let (a, b, c, d) := (solve_by_sat.iffEq.get o, solve_by_sat.rewrite.get o, solve_by_sat.rewriteMiddle.get o,
+    solve_by_sat.rewriteLiberal.get o)
+  if !b then (a, false, false, false) else if d then (a, true, true, true) else (a, true, c, false)
+
+/-- The value of `rewrite` whose switches `o` has, if any. -/
+def rewriteLevelOf (o : Options) : Option RewriteLevel :=
+  #[RewriteLevel.off, .iff, .on, .middle, .liberal].find? (·.switches == rewriteSwitches o)
+
+/-- A list of names as the setting `inductionUsing` holds it (full names, separated by commas). -/
+def usingText (ps : Array Name) : String := ",".intercalate (ps.toList.map toString)
+
+/-- The names of the setting `inductionUsing`. -/
+def usingNames (s : String) : Array Name :=
+  if s.trimAscii.isEmpty then #[] else (s.splitOn ",").toArray.map fun x => x.trimAscii.toString.toName
+
+def CasesLevel.set (v : CasesLevel) (o : Options) : Options :=
+  match v with
+  | .off => solve_by_sat.inductionUsing.set (solve_by_sat.induction.set (solve_by_sat.cases.set o false) false) ""
+  | .on => solve_by_sat.inductionUsing.set (solve_by_sat.induction.set (solve_by_sat.cases.set o true) false) ""
+  | .induction =>
+    let o := solve_by_sat.induction.set (solve_by_sat.cases.set o true) true
+    solve_by_sat.inductionUsing.set (solve_by_sat.inductionProofFields.set o true) ""
+  | .using ps =>
+    let o := solve_by_sat.induction.set (solve_by_sat.cases.set o true) true
+    solve_by_sat.inductionUsing.set (solve_by_sat.inductionProofFields.set o true) (usingText ps)
+
+/-- `(cases, induction, its proof fields, inductionUsing)` in `o`, as they act: without `induction` the last two do not
+act; unset, the proof fields follow `induction` (M9_PLAN 6.14). -/
+def casesSwitches (o : Options) : Bool × Bool × Bool × String :=
+  let ind := solve_by_sat.induction.get o
+  let pf := if o.contains `solve_by_sat.inductionProofFields then solve_by_sat.inductionProofFields.get o else ind
+  if ind then (solve_by_sat.cases.get o, true, pf, usingText (usingNames (solve_by_sat.inductionUsing.get o)))
+  else (solve_by_sat.cases.get o, false, false, "")
+
+/-- The value of `cases` whose switches `o` has, if any. -/
+def casesLevelOf (o : Options) : Option CasesLevel :=
+  match casesSwitches o with
+  | (false, false, _, _) => some .off
+  | (true, false, _, _) => some .on
+  | (true, true, true, u) => if u.isEmpty then some .induction else some (.using (usingNames u))
+  | _ => none
+
+def ClassicalLevel.switches : ClassicalLevel → Bool × Bool
+  | .off => (false, false) | .byCases => (true, false) | .byContra => (false, true) | .on => (true, true)
+
+def ClassicalLevel.set (v : ClassicalLevel) (o : Options) : Options :=
+  solve_by_sat.byContra.set (solve_by_sat.byCases.set o v.switches.1) v.switches.2
+
+def classicalSwitches (o : Options) : Bool × Bool := (solve_by_sat.byCases.get o, solve_by_sat.byContra.get o)
+
+def ClassicalLevel.ofSwitches : Bool × Bool → ClassicalLevel
+  | (false, false) => .off | (true, false) => .byCases | (false, true) => .byContra | (true, true) => .on
+
+def classicalLevelOf (o : Options) : ClassicalLevel := .ofSwitches (classicalSwitches o)
+
+/-- The arguments of a call. -/
 structure Args where
+  /-- The constants listed. -/
   H : Array Name := #[]
+  /-- `only`: the tagged constants are not used (7.6.1). -/
+  only : Bool := false
   nodes? : Option Nat := none
   maxNodes? : Option Nat := none
   timeout? : Option Nat := none
-  classical? : Option Bool := none
-  bools : Array (Name × Bool) := #[]
-  strs : Array (Name × String) := #[]
+  rewrite? : Option RewriteLevel := none
+  cases? : Option CasesLevel := none
+  classical? : Option ClassicalLevel := none
+  deriving Inhabited
 
-/-- The options of the call: the arguments given, and `classical`. -/
+/-- The options of the call: the options in scope, with the call's plain options and groups. Without the group
+`classical`, the setting `solve_by_sat.classical` turns on `byCases` and `byContra` (M10_PLAN 2.7). -/
 def Args.apply (a : Args) (o : Options) : Options := Id.run do
   let mut o := o
   if let some k := a.maxNodes? then o := solve_by_sat.maxNodes.set o k
   if let some s := a.timeout? then o := solve_by_sat.timeout.set o s
-  if let some b := a.classical? then o := solve_by_sat.classical.set o b
-  -- M10_PLAN 2.7: `classical` turns on byCases and byContra, unless the call sets them
-  if solve_by_sat.classical.get o then
-    unless a.bools.any (·.1 == `solve_by_sat.byCases) do o := solve_by_sat.byCases.set o true
-    unless a.bools.any (·.1 == `solve_by_sat.byContra) do o := solve_by_sat.byContra.set o true
-  for (n, b) in a.bools do o := o.setBool n b
-  for (n, s) in a.strs do o := o.set n s
+  match a.classical? with
+  | some v => o := v.set o
+  | none => if solve_by_sat.classical.get o then o := ClassicalLevel.on.set o
+  if let some v := a.rewrite? then o := v.set o
+  if let some v := a.cases? then o := v.set o
   return o
 
-/-- M10_PLAN 2.6: the second phase of `solve_by_sat!`: `rewriteMiddle`, `induction` and its proof fields on, unless the
-call sets them. -/
-def Args.phase2 (a : Args) (o : Options) : Options := Id.run do
+/-- 7.6.2: the second phase of `solve_by_sat!` raises `rewrite` from `true` to `middle` and `cases` from `true` to
+`induction`; any other value (given in the call or in scope) is kept. With the raised groups, as text (empty: neither
+is raised, and the phase would repeat the first). -/
+def phase2 (o : Options) : Options × Array String := Id.run do
   let mut o := o
-  for n in [`solve_by_sat.rewriteMiddle, `solve_by_sat.induction, `solve_by_sat.inductionProofFields] do
-    unless a.bools.any (·.1 == n) do o := o.setBool n true
-  return o
+  let mut raised := #[]
+  if rewriteLevelOf o == some .on then
+    o := RewriteLevel.middle.set o
+    raised := raised.push "rewrite := middle"
+  if casesLevelOf o == some .on then
+    o := CasesLevel.induction.set o
+    raised := raised.push "cases := induction"
+  return (o, raised)
 
-/-- M10_PLAN 2.8: the options of a pinned call, against the options in scope (`scope`, those a pasted call gets): the
-options the call turned off, and the options it turned on, when the proof uses what they add (with `filter := false`,
-every option it set). -/
-def pinnedOptions (R : Run) (t : Expr) (eff scope : Options) (filter : Bool := true) : Array String := Id.run do
+/-- What a pinned call writes besides its constants and N (7.6.2): the groups whose value differs from what a pasted call
+would get, and the settings no group expresses, as `set_option solve_by_sat.X v in` before the call. -/
+structure Pinned where
+  groups : Array String := #[]
+  sets : Array (Name × DataValue) := #[]
+  deriving BEq, Inhabited
+
+/-- `DataValue` as `set_option` writes it. -/
+def dataValueText : DataValue → String
+  | .ofBool b => toString b
+  | .ofString s => s.quote
+  | .ofNat n => toString n
+  | v => toString v
+
+/-- M10_PLAN 2.8, 7.6.2: what the pinned call writes, against `pasted`, the options a pasted call gets without groups
+(the options in scope, with `classical`'s setting): each group whose switches differ, when the proof uses what it adds or
+when it turns something off (with `filter := false`, every group that differs). A group whose switches no value has is
+written as `set_option` lines, one per switch that differs. -/
+def pinnedOptions (R : Run) (t : Expr) (eff pasted : Options) (filter : Bool := true) : Pinned := Id.run do
   let used := t.getUsedConstants
   let ruleClauses := R.C.rules.map (·.clause)
   let usesRule := R.skel.any fun n => ruleClauses.contains n.clause
@@ -1022,42 +1151,50 @@ def pinnedOptions (R : Run) (t : Expr) (eff scope : Options) (filter : Bool := t
     | some .or | some .ex | some .falso => true | _ => false
   let usesEm := used.contains ``Classical.em
   let usesContra := used.contains ``Classical.byContradiction
-  let mut out := #[]
-  let mut inductionPasted := solve_by_sat.induction.get scope
-  -- in the order of the call's arguments
-  for (o, uses) in [(solve_by_sat.iffEq, true), (solve_by_sat.rewrite, usesRule), (solve_by_sat.eqTrans, usesRule),
-      (solve_by_sat.rewriteLiberal, usesRule), (solve_by_sat.rewriteMiddle, usesRule), (solve_by_sat.cases, usesElim),
-      (solve_by_sat.induction, usesInduct)] do
-    let v := o.get eff
-    if v != o.get scope && (!v || !filter || uses) then
-      out := out.push s!"({o.name.componentsRev.head!} := {v})"
-      if o.name == `solve_by_sat.induction then inductionPasted := v
-  -- the string options, when they differ (and what they act on is used)
-  let syms := solve_by_sat.rewriteSymbols.get eff
-  if syms != solve_by_sat.rewriteSymbols.get scope && (!filter || usesRule) then
-    let i := out.findIdx? (·.startsWith "(rewriteLiberal") |>.getD (out.findIdx? (·.startsWith "(rewriteMiddle")
-      |>.getD (out.findIdx? (·.startsWith "(cases") |>.getD (out.findIdx? (·.startsWith "(induction") |>.getD out.size)))
-    out := out.insertIdxIfInBounds i s!"(rewriteSymbols := [{", ".intercalate ((syms.splitOn ",").map (·.trimAscii.toString))}])"
-  let using_ := solve_by_sat.inductionUsing.get eff
-  if using_ != solve_by_sat.inductionUsing.get scope && (!filter || usesInduct) then
-    out := out.push s!"(inductionUsing := [{", ".intercalate ((using_.splitOn ",").map (·.trimAscii.toString))}])"
-  -- unset, `inductionProofFields` follows `induction`
-  let pf (o : Options) (ind : Bool) := if o.contains `solve_by_sat.inductionProofFields then
-    solve_by_sat.inductionProofFields.get o else ind
-  let v := pf eff (solve_by_sat.induction.get eff)
-  if v != pf scope inductionPasted && (!filter || usesInduct || !v) then
-    out := out.push s!"(inductionProofFields := {v})"
-  for (o, uses) in [(solve_by_sat.byCases, usesEm), (solve_by_sat.byContra, usesContra)] do
-    let v := o.get eff
-    if v != o.get scope && (!v || !filter || uses) then
-      out := out.push s!"({o.name.componentsRev.head!} := {v})"
-  return out
+  -- a switch on in `pasted` and off in `eff`
+  let lower (es ps : List Bool) : Bool := (es.zip ps).any fun (x, y) => y && !x
+  let mut p : Pinned := {}
+  -- rewrite (a change of `iffEq` is always written, as before)
+  let (e, q) := (rewriteSwitches eff, rewriteSwitches pasted)
+  if e != q then
+    let el := [e.1, e.2.1, e.2.2.1, e.2.2.2]
+    let ql := [q.1, q.2.1, q.2.2.1, q.2.2.2]
+    if !filter || usesRule || e.1 != q.1 || lower el ql then
+      match rewriteLevelOf eff with
+      | some v => p := { p with groups := p.groups.push s!"(rewrite := {v.text})" }
+      | none =>
+        for (n, x, y) in [(`solve_by_sat.iffEq, e.1, q.1), (`solve_by_sat.rewrite, e.2.1, q.2.1),
+            (`solve_by_sat.rewriteMiddle, e.2.2.1, q.2.2.1), (`solve_by_sat.rewriteLiberal, e.2.2.2, q.2.2.2)] do
+          if x != y then p := { p with sets := p.sets.push (n, .ofBool x) }
+  -- cases
+  let (e, q) := (casesSwitches eff, casesSwitches pasted)
+  if e != q then
+    let el := [e.1, e.2.1, e.2.2.1, !e.2.2.2.isEmpty]
+    let ql := [q.1, q.2.1, q.2.2.1, !q.2.2.2.isEmpty]
+    if !filter || usesElim || usesInduct || lower el ql then
+      match casesLevelOf eff with
+      | some v => p := { p with groups := p.groups.push s!"(cases := {v.text})" }
+      | none =>
+        if e.1 != q.1 then p := { p with sets := p.sets.push (`solve_by_sat.cases, .ofBool e.1) }
+        if e.2.1 != q.2.1 then p := { p with sets := p.sets.push (`solve_by_sat.induction, .ofBool e.2.1) }
+        if e.2.2.1 != q.2.2.1 then
+          p := { p with sets := p.sets.push (`solve_by_sat.inductionProofFields, .ofBool e.2.2.1) }
+        if e.2.2.2 != q.2.2.2 then
+          p := { p with sets := p.sets.push (`solve_by_sat.inductionUsing, .ofString e.2.2.2) }
+  -- classical: each switch that differs is kept when it is turned off, when the proof uses it, or without `filter`
+  let (e, q) := (classicalSwitches eff, classicalSwitches pasted)
+  let keep (x y uses : Bool) : Bool := if x != y && (!x || !filter || uses) then x else y
+  let tgt := (keep e.1 q.1 usesEm, keep e.2 q.2 usesContra)
+  if tgt != q then
+    p := { p with groups := p.groups.push s!"(classical := {(ClassicalLevel.ofSwitches tgt).text})" }
+  return p
 
 /-- The text of a pinned call. 10d-fix-2 (M10_PLAN 7.6.4, decision 3): an empty list is left out; `(nodes := N)` is
-always given, so the call is never bare. -/
-def pinnedCall (H : Array Name) (N : Nat) (os : Array String) : String :=
+always given, so the call is never bare. 7.6.1: `only` when tagged constants are in scope. -/
+def pinnedCall (only : Bool) (H : Array Name) (N : Nat) (P : Pinned) : String :=
+  let pre := String.join (P.sets.toList.map fun (n, v) => s!"set_option {n} {dataValueText v} in ")
   let list := if H.isEmpty then "" else s!" [{", ".intercalate (H.toList.map toString)}]"
-  s!"solve_by_sat{list} (nodes := {N}){String.join (os.toList.map (" " ++ ·))}"
+  s!"{pre}solve_by_sat{if only then " only" else ""}{list} (nodes := {N}){String.join (P.groups.toList.map (" " ++ ·))}"
 
 /-- How the last `exact` suggestion was made (for the tests): the pretty-printer setting whose text elaborated again
 (such as `default`, or `default, expose_names`), preceded by the form of the term (`beta`, or `unreduced` for the
@@ -1107,64 +1244,71 @@ def exactSuggestion (e : Expr) (s0 : Tactic.SavedState) : TacticM (Except String
 syntax solveBySatNodes := "(" &"nodes" " := " num ")"
 syntax solveBySatMaxNodes := "(" &"maxNodes" " := " num ")"
 syntax solveBySatTimeout := "(" &"timeout" " := " num ")"
-syntax solveBySatClassical := "(" &"classical" " := " (&"true" <|> &"false") ")"
-syntax solveBySatIffEq := "(" &"iffEq" " := " (&"true" <|> &"false") ")"
-syntax solveBySatRewrite := "(" &"rewrite" " := " (&"true" <|> &"false") ")"
-syntax solveBySatEqTrans := "(" &"eqTrans" " := " (&"true" <|> &"false") ")"
-syntax solveBySatRewriteSymbols := "(" &"rewriteSymbols" " := " "[" ident,* "]" ")"
-syntax solveBySatRewriteLiberal := "(" &"rewriteLiberal" " := " (&"true" <|> &"false") ")"
-syntax solveBySatRewriteMiddle := "(" &"rewriteMiddle" " := " (&"true" <|> &"false") ")"
-syntax solveBySatCases := "(" &"cases" " := " (&"true" <|> &"false") ")"
-syntax solveBySatInduction := "(" &"induction" " := " (&"true" <|> &"false") ")"
-syntax solveBySatInductionUsing := "(" &"inductionUsing" " := " "[" ident,* "]" ")"
-syntax solveBySatInductionProofFields := "(" &"inductionProofFields" " := " (&"true" <|> &"false") ")"
-syntax solveBySatByCases := "(" &"byCases" " := " (&"true" <|> &"false") ")"
-syntax solveBySatByContra := "(" &"byContra" " := " (&"true" <|> &"false") ")"
+syntax solveBySatRewrite := "(" &"rewrite" " := " (&"false" <|> &"iff" <|> &"true" <|> &"middle" <|> &"liberal") ")"
+syntax solveBySatCases := "(" &"cases" " := " (&"false" <|> &"true" <|> &"induction" <|> ("[" ident,* "]")) ")"
+syntax solveBySatClassical := "(" &"classical" " := " (&"false" <|> &"byCases" <|> &"byContra" <|> &"true") ")"
 
-/-- The arguments of `solve_by_sat` and `solve_by_sat!`, in this order. The list `[…]` is optional (M10_PLAN 7.5,
-decision 1): left out, it is the empty list. -/
-syntax solveBySatArgs := (" [" ident,* "]")? (ppSpace atomic(solveBySatNodes))? (ppSpace atomic(solveBySatMaxNodes))?
-  (ppSpace atomic(solveBySatTimeout))? (ppSpace atomic(solveBySatClassical))?
-  (ppSpace atomic(solveBySatIffEq))? (ppSpace atomic(solveBySatRewrite))? (ppSpace atomic(solveBySatEqTrans))?
-  (ppSpace atomic(solveBySatRewriteSymbols))? (ppSpace atomic(solveBySatRewriteLiberal))?
-  (ppSpace atomic(solveBySatRewriteMiddle))? (ppSpace atomic(solveBySatCases))? (ppSpace atomic(solveBySatInduction))?
-  (ppSpace atomic(solveBySatInductionUsing))? (ppSpace atomic(solveBySatInductionProofFields))?
-  (ppSpace atomic(solveBySatByCases))? (ppSpace solveBySatByContra)?
+/-- One option of a call (M10_PLAN 7.6.2). -/
+syntax solveBySatOption := atomic(solveBySatNodes) <|> atomic(solveBySatMaxNodes) <|> atomic(solveBySatTimeout) <|>
+  atomic(solveBySatRewrite) <|> atomic(solveBySatCases) <|> atomic(solveBySatClassical)
 
-/-- Read the arguments. -/
-def parseArgs (stx : Syntax) : TacticM Args := do
+/-- The arguments of `solve_by_sat`, `solve_by_sat!`, `solve_by_sat_export` and `solve_by_sat_import`: `only` (7.6.1), the
+list `[…]` (optional: left out, it is the empty list), then the options in any order (7.6.2). -/
+syntax solveBySatArgs := (&" only")? (" [" ident,* "]")? (ppSpace solveBySatOption)*
+
+register_option solve_by_sat.argsMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat: testing only (10d-fix-2): `repeat` removes the error on an option given twice (the last one \
+    is used)"
+}
+
+/-- The first atom of `stx` (a keyword or a value). -/
+partial def firstAtom (stx : Syntax) : String :=
   match stx with
-  | `(solveBySatArgs| $[[$hs?,*]]? $[$cfg]? $[$mx]? $[$to]? $[$cl]? $[$ie]? $[$rw]? $[$et]? $[$rs]? $[$rl]? $[$rm]? $[$cs]?
-        $[$ind]? $[$iu]? $[$ipf]? $[$bcs]? $[$bct]?) =>
-    let num? := fun (s : Option Syntax) => s.map fun s => s[3].isNatLit?.getD 0
-    -- a value `(&"true" <|> &"false")` is a node of kind `token.true` / `token.false`
-    let boolOf := fun (s : Syntax) => s[3].getKind == `token.true || s[3][0].getAtomVal == "true"
-    let mut bools : Array (Name × Bool) := #[]
-    for (n, s?) in [(`solve_by_sat.iffEq, ie.map (·.raw)), (`solve_by_sat.rewrite, rw.map (·.raw)),
-        (`solve_by_sat.eqTrans, et.map (·.raw)), (`solve_by_sat.rewriteLiberal, rl.map (·.raw)),
-        (`solve_by_sat.rewriteMiddle, rm.map (·.raw)), (`solve_by_sat.cases, cs.map (·.raw)),
-        (`solve_by_sat.induction, ind.map (·.raw)), (`solve_by_sat.inductionProofFields, ipf.map (·.raw)),
-        (`solve_by_sat.byCases, bcs.map (·.raw)), (`solve_by_sat.byContra, bct.map (·.raw))] do
-      if let some s := s? then bools := bools.push (n, boolOf s)
-    let mut strs : Array (Name × String) := #[]
-    if let some s := iu then
-      match s with
-      | `(solveBySatInductionUsing| (inductionUsing := [$ps,*])) =>
-        let ns ← ps.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
-        strs := strs.push (`solve_by_sat.inductionUsing, ",".intercalate (ns.toList.map toString))
-      | _ => throwUnsupportedSyntax
-    if let some s := rs then
-      match s with
-      | `(solveBySatRewriteSymbols| (rewriteSymbols := [$cs,*])) =>
-        let ns ← cs.getElems.mapM fun c => realizeGlobalConstNoOverloadWithInfo c
-        strs := strs.push (`solve_by_sat.rewriteSymbols, ",".intercalate (ns.toList.map toString))
-      | _ => throwUnsupportedSyntax
-    let H ← match hs? with
-      | some hs => hs.getElems.mapM fun h => realizeGlobalConstNoOverloadWithInfo h
-      | none => pure #[]
-    return { H, nodes? := num? (cfg.map (·.raw)), maxNodes? := num? (mx.map (·.raw)),
-             timeout? := num? (to.map (·.raw)), classical? := cl.map (boolOf ·.raw), bools, strs }
-  | _ => throwUnsupportedSyntax
+  | .atom _ v => v
+  | .ident _ _ n _ => n.toString
+  | .node _ _ args => args.foldl (fun acc a => if acc.isEmpty then firstAtom a else acc) ""
+  | .missing => ""
+
+/-- The nodes of the given kinds in `stx`, in order (not looking inside them). -/
+partial def nodesOfKinds (ks : List SyntaxNodeKind) (stx : Syntax) : Array Syntax :=
+  if ks.contains stx.getKind then #[stx] else stx.getArgs.foldl (fun acc a => acc ++ nodesOfKinds ks a) #[]
+
+/-- Read the arguments. An option given twice is an error (7.6.2). -/
+def parseArgs (stx : Syntax) : TacticM Args := do
+  let only := !stx[0].isNone
+  let H ← if stx[1].isNone then pure #[] else
+    stx[1][1].getSepArgs.mapM fun h => realizeGlobalConstNoOverloadWithInfo h
+  let kinds := [``solveBySatNodes, ``solveBySatMaxNodes, ``solveBySatTimeout, ``solveBySatRewrite, ``solveBySatCases,
+    ``solveBySatClassical]
+  let opts := nodesOfKinds kinds stx[2]
+  let mut a : Args := { H, only }
+  let mut seen : Array SyntaxNodeKind := #[]
+  for o in opts do
+    let k := o.getKind
+    if seen.contains k && solve_by_sat.argsMutant.get (← getOptions) != "repeat" then
+      throwErrorAt o "solve_by_sat: the option `{firstAtom o[1]}` is given twice"
+    seen := seen.push k
+    let v := o[3]
+    let num := v.isNatLit?.getD 0
+    let word := firstAtom v
+    if k == ``solveBySatNodes then a := { a with nodes? := some num }
+    else if k == ``solveBySatMaxNodes then a := { a with maxNodes? := some num }
+    else if k == ``solveBySatTimeout then a := { a with timeout? := some num }
+    else if k == ``solveBySatRewrite then
+      a := { a with rewrite? := some (match word with
+        | "false" => .off | "iff" => .iff | "true" => .on | "middle" => .middle | _ => .liberal) }
+    else if k == ``solveBySatCases then
+      if word == "[" then
+        let ps ← (nodesOfKinds [identKind] v).mapM fun p => realizeGlobalConstNoOverloadWithInfo p
+        a := { a with cases? := some (.using ps) }
+      else
+        a := { a with cases? := some (match word with
+          | "false" => .off | "true" => .on | _ => .induction) }
+    else
+      a := { a with classical? := some (match word with
+        | "false" => .off | "byCases" => .byCases | "byContra" => .byContra | _ => .on) }
+  return a
 
 /-- The suggestions of the last call that offered them (for the tests): the pinned call, then the `exact` term if it was
 offered. -/
@@ -1181,9 +1325,13 @@ def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
     let g ← g0.revertAll
     let goal ← g.withContext do instantiateMVars (← g.getType)
     let base := a.apply (← getOptions)
+    -- 7.6.2: phase 2 raises `rewrite` from `true` to `middle` and `cases` from `true` to `induction`; when neither is
+    -- `true`, it would repeat phase 1 and is not run
+    let (base2, raised) := phase2 base
     let phases : Array (String × Options) :=
-      if bang then #[(" (the call as given)", base),
-                     (" (with rewriteMiddle, induction and its proof fields)", a.phase2 base)]
+      if bang then
+        if raised.isEmpty then #[(" (the call as given)", base)]
+        else #[(" (the call as given)", base), (s!" (with {" and ".intercalate raised.toList})", base2)]
       else #[("", base)]
     let mut fails : Array String := #[]
     phaseStartEncodings.set #[]
@@ -1231,6 +1379,9 @@ def evalCall (bang : Bool) (a : Args) (callStx : Syntax) : TacticM Unit := do
         else if !info.isEmpty then
           logInfo info
         return
+    if phases.size == 1 && bang then
+      throwError "solve_by_sat!: no proof in phase 1; phase 2 was not run, because the call's `rewrite` and `cases` are \
+        not `true`, so it would repeat phase 1.\n{"\n".intercalate fails.toList}"
     throwError "solve_by_sat!: no proof in either phase.\n{"\n".intercalate fails.toList}"
   finally
     P.close
@@ -1241,18 +1392,24 @@ where
     let eff ← getOptions
     let used := t.getUsedConstants
     let Hused := a.H.filter used.contains
-    let os := pinnedOptions R t eff scope
-    let osFull := pinnedOptions R t eff scope (filter := false)
+    -- what a pasted call gets without groups: the options in scope, with `classical`'s setting (7.6.2)
+    let pasted := ({} : Args).apply scope
+    let os := pinnedOptions R t eff pasted
+    let osFull := pinnedOptions R t eff pasted (filter := false)
+    let only := false
     -- the pinned call; when it has fewer constants or options than the call that found the proof, it is run at N (on
     -- its own thread, so that its heartbeats do not count against the declaration's); if it finds no proof, the call's
     -- own constants and options are given, whose CNF at N is the one solved
-    let mut call := pinnedCall Hused N os
+    let mut call := pinnedCall only Hused N os
     setStage "pinned"
     if Hused.size != a.H.size || os != osFull then
       let ok ← try
-          let .ok stx := Parser.runParserCategory (← getEnv) `tactic call | pure false
+          -- the tactic, without its `set_option … in` lines (applied to the scope below)
+          let .ok stx := Parser.runParserCategory (← getEnv) `tactic (pinnedCall only Hused N { os with sets := #[] })
+            | pure false
           let a' ← parseArgs stx[1]
-          let o' := solve_by_sat.verbose.set (solve_by_sat.feedback.set (a'.apply scope) false) false
+          let scope' := os.sets.foldl (fun o (n, v) => o.insert n v) scope
+          let o' := solve_by_sat.verbose.set (solve_by_sat.feedback.set (a'.apply scope') false) false
           let goal ← instantiateMVars (← inferType t)
           let act ← withOptions (fun _ => o') <| Core.wrapAsync (fun _ => do
             let R' ← (runPhase goal a'.H (some N) { lines := ← IO.mkRef #[] } (← IO.monoMsNow)).run'
@@ -1264,7 +1421,7 @@ where
         catch e =>
           if e.isInterrupt then throw e
           pure false
-      unless ok do call := pinnedCall a.H N osFull
+      unless ok do call := pinnedCall only a.H N osFull
     lastSuggestions.set #[]
     setStage "exact"
     let e ← instantiateMVars (mkMVar g0)

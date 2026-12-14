@@ -240,6 +240,14 @@ A third run of the same call (14 December, about 08:54) ended the same way: the 
 `resource exhausted (error code: 12, not enough memory)`, after a minute or more. `free -g` near the end showed 5 GB in
 use, 20 GB free and 24 GB available. So the error repeats, at the same N, with most of the memory free.
 
+Two more calls gave the same error (15 December), in the owner's finished test file (`eval/m10/owner/Test1.lean`,
+lines 104 to 112), on the `succ` cases of two `rw` chains:
+
+- `myDistrib`: `solve_by_sat [myAddSucc, myMulSucc, myAddAssoc]`, where `rw [myAddSucc, myMulSucc, myMulSucc, ih,
+  myAddAssoc]` works (5 rewrites);
+- `myMulAssoc`: `solve_by_sat [myMulSucc, myDistrib]`, where `rw [myMulSucc, myMulSucc, myDistrib, ih]` works
+  (4 rewrites).
+
 Triage (Claude): **a bug,** in two parts.
 
 1. **The message and the summary.** The error is the operating system's (errno 12, ENOMEM), passed through as an IO
@@ -329,3 +337,16 @@ Decision (owner, 14 December 2026), for the next fix round, in 1.0.0: leave the 
    list may be left out. Change `README.md` and `Test/Readme.lean` together; guarded texts that change, change by
    decision.
 3. Tests: the pinned call of an empty list re-elaborates and closes its goal, in both tactics, bare and with options.
+
+## The end of the first round (15 December 2026)
+
+The owner finished his first test file, `eval/m10/owner/Test1.lean` (committed verbatim; md5
+`eeba08ca5cd074cd341d08e0d85c2415`): addition and multiplication on a hand-made `myNat`, with each proof found by
+`solve_by_sat` pasted in from "Try this", and the calls left as comments. Single calls proved both cases of
+`myAddZero` and `myMulComm`, the `succ` case of `myMulOne`, and the `zero` cases of `myMulSucc`, `myDistrib` and
+`myMulAssoc`; `have` chains proved `myAddAssoc` and `myMulSucc` (finding 4). The `rw` chains of 4 and 5 rewrites in one
+call gave finding 3.
+
+The owner wants to see, after the next fixes, whether one call can find proofs of four or five rewrites, and to test
+further. The next fix round also builds three features the owner added to 1.0.0 on 15 December (an attribute
+`@[solve_by_sat]`, grouped options, and exporting the SAT problem with a check of a solution): M10_PLAN amendment 7.6.

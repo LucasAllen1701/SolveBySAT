@@ -73,7 +73,7 @@ register_option solve_by_sat.iffEq : Bool := {
   defValue := ({} : CompileOptions).iffEq
   descr := "solve_by_sat: milestone 9a-1 (M9_PLAN 2.1), every clause with an `↔` head `L ↔ R`, on any \
     split path, also gives the clauses with heads `L = R` (by `propext`) and `R = L` (by `Eq.symm`); \
-    on by default (M9_PLAN 6.14); also `(iffEq := b)` in the tactic call"
+    on by default (M9_PLAN 6.14); in a call, the `rewrite` group sets it (`iff` and above)"
 }
 
 register_option solve_by_sat.iffEqMutant : Bool := {
@@ -86,21 +86,20 @@ register_option solve_by_sat.rewrite : Bool := {
   defValue := ({} : CompileOptions).rewrite
   descr := "solve_by_sat: milestone 9a-2 (M9_PLAN 3.1), equality rules made per use: substitution and \
     congruence at the term positions on rewriting paths, and `Eq.refl`, `Eq.symm`, `Eq.trans` at each \
-    type at which an equation occurs; on by default (M9_PLAN 6.14), with the strict selection; also \
-    `(rewrite := b)` in the tactic call"
+    type at which an equation occurs; on by default (M9_PLAN 6.14), with the strict selection; in a call, \
+    the `rewrite` group sets it (`true` and above)"
 }
 
 register_option solve_by_sat.eqTrans : Bool := {
   defValue := ({} : CompileOptions).eqTrans
   descr := "solve_by_sat: with solve_by_sat.rewrite, the equality core includes `Eq.trans` \
-    (M9_PLAN 3.1); also `(eqTrans := false)` in the tactic call"
+    (M9_PLAN 3.1); a setting only (M10_PLAN 7.6.2)"
 }
 
 register_option solve_by_sat.rewriteSymbols : String := {
   defValue := ""
   descr := "solve_by_sat: with solve_by_sat.rewrite, the source symbols (constants, separated by \
-    commas) in place of the automatic choice (M9_PLAN 3.1); empty: automatic; also \
-    `(rewriteSymbols := [c₁, …])` in the tactic call"
+    commas) in place of the automatic choice (M9_PLAN 3.1); empty: automatic; a setting only (M10_PLAN 7.6.2)"
 }
 
 register_option solve_by_sat.rewriteIneligibleMutant : Bool := {
@@ -125,8 +124,8 @@ register_option solve_by_sat.rewriteLiberal : Bool := {
   defValue := ({} : CompileOptions).rewriteLiberal
   descr := "solve_by_sat: with solve_by_sat.rewrite, the liberal variant of selection (M9_DESIGN 6.5, \
     M9_PLAN 6.3): every term position of every node of every atom gets a rule, so an equation whose \
-    matching side is a variable can be used; more rules, a larger CNF; also `(rewriteLiberal := true)` \
-    in the tactic call"
+    matching side is a variable can be used; more rules, a larger CNF; in a call, \
+    `(rewrite := liberal)`"
 }
 
 register_option solve_by_sat.rewriteMiddle : Bool := {
@@ -135,8 +134,8 @@ register_option solve_by_sat.rewriteMiddle : Bool := {
     M9_PLAN 6.7): strict selection plus the spines from each term of interest down to every node an \
     equation could rewrite there (a clause variable, or any node when an equation's side is a variable), \
     so an equation whose matching side is a variable can be used, with fewer rules than \
-    solve_by_sat.rewriteLiberal; with rewriteLiberal also on, the liberal variant is used; also \
-    `(rewriteMiddle := true)` in the tactic call"
+    solve_by_sat.rewriteLiberal; with rewriteLiberal also on, the liberal variant is used; in a \
+    call, `(rewrite := middle)`"
 }
 
 register_option solve_by_sat.rewriteMiddleVersion : String := {
@@ -161,8 +160,8 @@ register_option solve_by_sat.cases : Bool := {
   defValue := ({} : CompileOptions).cases
   descr := "solve_by_sat: milestone 9b (M9_PLAN 5.1), elimination clauses `Or.elim`, `Exists.elim` and \
     `False.elim` for every clause whose head, on a split path, is `A ∨ B` or `∃ x, A`: their case \
-    children resume the goal with the case hypotheses; on by default (M9_PLAN 6.14); also `(cases := b)` in the \
-    tactic call"
+    children resume the goal with the case hypotheses; on by default (M9_PLAN 6.14); in a call, \
+    the `cases` group sets it (`true` and above)"
 }
 
 register_option solve_by_sat.casesMutant : String := {
@@ -177,8 +176,8 @@ register_option solve_by_sat.induction : Bool := {
   descr := "solve_by_sat: milestone 9c (M9_PLAN 6.8, 6.9), for each data binder of a goal whose type is a \
     non-indexed inductive type with data fields, one rule: structural induction if the type is recursive, case \
     analysis otherwise; its case children re-enter the goal with the binder substituted and the binders after it \
-    introduced again; an instance binder (its type a class) never gets one (M9_PLAN 6.14); off by default; also \
-    `(induction := true)` in the tactic call"
+    introduced again; an instance binder (its type a class) never gets one (M9_PLAN 6.14); off by default; in a call, \
+    `(cases := induction)` or `(cases := [p₁, …])`"
 }
 
 register_option solve_by_sat.inductionRaw : Bool := {
@@ -198,7 +197,7 @@ register_option solve_by_sat.inductionUsing : String := {
   descr := "solve_by_sat: milestone 9c-2 (M9_PLAN 6.10), a comma list of induction principles (constants), meaningful \
     only with `induction`: each that passes the shape test `∀ params (motive : T params → Prop), minors → ∀ x, motive x` \
     gives one rule on every candidate binder whose type unifies with `T params`, unless a rule kept before it covers \
-    it; empty by default; also `(inductionUsing := [p₁, …])` in the tactic call"
+    it; empty by default; in a call, `(cases := [p₁, …])`"
 }
 
 register_option solve_by_sat.inductionProofFields : Bool := {
@@ -206,7 +205,7 @@ register_option solve_by_sat.inductionProofFields : Bool := {
   descr := "solve_by_sat: milestone 9c-2 (M9_PLAN 6.10), meaningful only with `induction`: the candidate test also \
     accepts types whose constructor fields are data or propositions (`Fin`, `Subtype`, `Vector`); a propositional \
     field becomes a case hypothesis of its case child. Unset (the default), it follows solve_by_sat.induction \
-    (M9_PLAN 6.14); set (by set_option, -D or `(inductionProofFields := b)` in the tactic call), it is its value"
+    (M9_PLAN 6.14); set (by set_option or -D), it is its value; in a call, the `cases` group sets it (M10_PLAN 7.6.2)"
 }
 
 register_option solve_by_sat.inductionUsingMutant : String := {
@@ -222,15 +221,15 @@ register_option solve_by_sat.byCases : Bool := {
   descr := "solve_by_sat: milestone 9b-2 (M9_PLAN 6.12, 6.13), case splits on a proposition: every candidate p (a \
     target or clause head with no clause variable) gets the clause `p ∨ ¬p`, proved by `Classical.em p`, and its \
     `Or.elim`, in the innermost scope whose variables it uses. Proofs that use it are classical (they depend on \
-    `Classical.choice`). Also `(byCases := true)` in the tactic call"
+    `Classical.choice`). In a call, `(classical := byCases)` or `(classical := true)`"
 }
 
 register_option solve_by_sat.byContra : Bool := {
   defValue := ({} : CompileOptions).byContra
   descr := "solve_by_sat: milestone 9b-2 (M9_PLAN 6.12, 6.13), proof by contradiction: every proposition goal T other \
     than `False` may be proved by `Classical.byContradiction` from `False` with the hypothesis `¬T`, whose use \
-    resumes T. Proofs that use it are classical (they depend on `Classical.choice`). Also `(byContra := true)` in \
-    the tactic call"
+    resumes T. Proofs that use it are classical (they depend on `Classical.choice`). In a call, `(classical := byContra)` or \
+    `(classical := true)`"
 }
 
 register_option solve_by_sat.byContraMutant : String := {
@@ -530,7 +529,8 @@ register_option solve_by_sat.feedback : Bool := {
 register_option solve_by_sat.classical : Bool := {
   defValue := false
   descr := "solve_by_sat: milestone 10 (M10_PLAN 2.7), turns on solve_by_sat.byCases and solve_by_sat.byContra (unless \
-    the call sets them); the proof may then depend on `Classical.choice`; also `(classical := true)` in the call"
+    the call gives the `classical` group); the proof may then depend on `Classical.choice`; in a call, \
+    `(classical := true)`"
 }
 
 register_option solve_by_sat.suggest : Bool := {
@@ -932,7 +932,7 @@ where
               | .error _ => least := least - 1
           logOutcome s!"proof least {least}"
         let minimal := search && steps.all fun s => match s.answer with
-          | .noProof | .earlyExit | .proof _ => true | .timeLimit => false
+          | .noProof | .earlyExit | .proof _ => true | .timeLimit | .error _ => false
         return ← finish steps (.proof t N minimal) sk
     -- every N answered: no proof
     finish steps (.noProof (Ns.back?.getD 0))
@@ -1487,27 +1487,30 @@ where
 as a separate program, can keep a processor core busy for its whole time limit (60 s by default) and use several
 gigabytes of memory, and has no memory limit of its own. It is not meant to stay in a file: every elaboration runs the
 search again, and an edit above the call restarts it, so once it has found a proof, replace the call with the `exact`
-term that "Try this" offers. Calls in different declarations run at the same time and share the processor. An edit
-stops everything a call started within about a second; but if Lean's server crashes or is killed, a solver can keep
-running in the background until its own time limit (the call's time left plus 2 s; none under `(timeout := 0)`): find
-it with `pgrep -a cadical` and stop it with `kill <pid>`.
+term that "Try this" offers. Calls in different declarations run at the same time and share the processor. A lemma
+tagged `@[solve_by_sat]` goes into every call where the tag is in scope, whether that call needs it or not, and the SAT
+problem grows quickly with the number of lemmas (roughly with its square, and more with rewriting): a few tags too many
+slow every call in a file and can push calls past the time limit, and a global tag reaches every file that imports the
+file; prefer `local` or `scoped` tags, remove tags no longer needed, and use `solve_by_sat only [...]` when a call needs
+only its own lemmas. An edit stops everything a call started within about a second; but if Lean's server crashes or is
+killed, a solver can keep running in the background until its own time limit (the call's time left plus 2 s; none
+under `(timeout := 0)`): find it with `pgrep -a cadical` and stop it with `kill <pid>`.
 
-`solve_by_sat [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (classical := b) (iffEq := b) (rewrite := b)
-(eqTrans := b) (rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)
-(inductionUsing := [p₁, …]) (inductionProofFields := b) (byCases := b) (byContra := b)` searches for a
-backward-chaining proof (SPEC §2) using the constants `hᵢ` and the local context, by reduction to SAT. Every argument
-is optional, the list included (left out, it is empty), and they come in this order. Each `(name := v)` other than `nodes` sets the option `solve_by_sat.name`
-for this call; the options can also be set with `set_option`.
+`solve_by_sat only [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (rewrite := v) (cases := v) (classical := v)`
+searches for a backward-chaining proof (SPEC §2) using the constants `hᵢ`, the constants tagged `@[solve_by_sat]` in
+scope (not with `only`) and the local context, by reduction to SAT. Every argument is optional: the list may be left out
+(it is then the empty list), and the options come in any order; giving one twice is an error.
 
 **N search.** Without `(nodes := N)`, the tactic compiles the goal once, then encodes and solves at N = s(root) (the
 least size the node bounds allow, or 1), s(root) + 1, …, up to `maxNodes`: the first N with a proof gives it, and the
 proof is minimal (every smaller N was answered "no proof"). With `(nodes := N)`, it solves once, for a proof of at most
 N nodes, not minimised. While it runs, it shows one line per N (in the editor; under `lake build`, on the standard
 error stream), and when it ends, a summary: each N tried, its CNF size, its time and its answer. On success it offers
-"Try this": the pinned call (the constants of H the proof uses, `(nodes := k)`, the options it needed) and the proof
-term as `exact …`. It stops at the time limit, stops everything it started (the encoding, the SAT solver, the checks after
-a proof) within about a second when the elaboration is cancelled (an edit of the file), and says how to raise the
-heartbeat limit when it runs out.
+"Try this": the pinned call (the constants the proof uses, with `only` when tags are in scope, `(nodes := k)`, the
+groups it needed) and the proof term as `exact …`. It stops at the time limit, stops everything it started within about
+a second when the elaboration is cancelled (an edit of the file), says how to raise the heartbeat limit when it runs out,
+and ends with the N and the stage when an error happens while solving (writing the problem, starting the solver,
+reading its answer).
 
 **The two limits** (M10_PLAN 7.2). `timeout` bounds the whole call. `maxHeartbeats` bounds the work done inside Lean:
 reading the goal, reading the solver's answer and building the proof term. With a time limit, building the SAT problems
@@ -1516,57 +1519,55 @@ does not count against `maxHeartbeats` (the time limit bounds it); with `(timeou
 **Run it compiled.** The tactic runs as native code in the editor, under `lake build` and with `lake lean FILE`; a bare
 `lake env lean FILE` runs it in Lean's interpreter, about 50 times slower. `README.md` is the user's guide.
 
-The options and their defaults (M9_PLAN 6.14, M10_PLAN 2):
+The options (M10_PLAN 7.6.2):
 
-| option | default | what it does |
-| --- | --- | --- |
-| `nodes` | absent: N search | the largest proof searched for, at one N (call argument only) |
-| `maxNodes` | 10 | without `nodes`, the largest N the search tries |
-| `timeout` | 60 | the time limit of the whole call, in seconds (0: none) |
-| `classical` | off | turns on `byCases` and `byContra`: the proof may depend on `Classical.choice` |
-| `iffEq` | on | `↔` heads also give the equations `L = R` and `R = L` (`propext`) (M9_PLAN 2.1) |
-| `rewrite` | on | equality rules made per use, strict selection (M9_PLAN 3.1) |
-| `eqTrans` | on | with `rewrite`, `Eq.trans` in the equality core |
-| `rewriteSymbols` | automatic | with `rewrite`, the symbols whose occurrences may be rewritten, in place of the symbols of the equations' sides |
-| `rewriteTrim` | on | with `rewrite`, rules another clause covers are left out (option only) (M9_PLAN 6.3) |
-| `rewriteLiberal` | off | with `rewrite`, the liberal selection (M9_DESIGN 6.5) |
-| `rewriteMiddle` | off | with `rewrite`, the middle selection (M9_PLAN 6.7) |
-| `cases` | on | `Or.elim`, `Exists.elim`, `False.elim` on `∨`, `∃`, `False` heads (M9_PLAN 5.1) |
-| `induction` | off | induction or case analysis on data binders, never on an instance binder (M9_PLAN 6.8, 6.14) |
-| `inductionUsing` | empty | with `induction`, listed induction principles (M9_PLAN 6.10) |
-| `inductionProofFields` | follows `induction` | with `induction`, types with proof fields (M9_PLAN 6.10, 6.14) |
-| `byCases` | off | case splits `p ∨ ¬p` by `Classical.em` (M9_PLAN 6.12) |
-| `byContra` | off | proof by contradiction, `Classical.byContradiction` (M9_PLAN 6.12, 6.13) |
-| `feedback` | on | the lines while it runs and the summary (option only) (M10_PLAN 2.3) |
-| `suggest` | on | the "Try this" suggestions on success (option only) (M10_PLAN 2.8) |
-| `nodeBounds`, `exclusivePairs` | on | milestone 8's refinements R1 and R2 (options only; `refinements := false` turns both off) |
-| `verbose` | off | report the forest, the CNF and the proof (option only) |
+| option | values | default | what each value turns on |
+| --- | --- | --- | --- |
+| `nodes` | a number | the search | one SAT problem for "at most N nodes" |
+| `maxNodes` | a number | 10 | the end of the search |
+| `timeout` | seconds | 60 | 0: no limit |
+| `rewrite` | `false`, `iff`, `true`, `middle`, `liberal` | `true` | `iff`: `↔` lemmas also as equations; `true`: also rewriting with equations, strict selection; `middle`: the middle selection; `liberal`: rewriting at every position |
+| `cases` | `false`, `true`, `induction`, `[p₁, …]` | `true` | `true`: `∨`, `∃` and `False` in hypotheses; `induction`: also case analysis and induction on data, with proof fields; `[p₁, …]`: also induction with those principles |
+| `classical` | `false`, `byCases`, `byContra`, `true` | `false` | `byCases`: case splits on a proposition; `byContra`: proof by contradiction; `true`: both |
 
-**Classical options:** `byCases` and `byContra` (and `classical`, which turns both on) make proofs classical: a proof
-that uses either depends on `Classical.choice`. Every other option is constructive; the defaults add at most the axiom
-`propext` (from `iffEq` and the rewriting rules). Options named `…Mutant`, `inductionRaw`, `rewriteMiddleVersion`,
-`checkBounds` and `outcomeLog` are for testing only. See also `solve_by_sat!`. -/
+The values of `rewrite` and `cases` go from least to most, each turning on what the ones before it do. A group given in
+the call sets its switches; one not given leaves them as the settings in scope have them.
+
+**Settings** (`set_option solve_by_sat.X v`, `README.md`, "Settings for advanced use"): `maxNodes`, `timeout`, and the
+single switches the groups set (`iffEq`, `rewrite`, `rewriteMiddle`, `rewriteLiberal`, `cases`, `induction`,
+`inductionUsing`, `inductionProofFields`, `byCases`, `byContra`), `classical` (turns on `byCases` and `byContra` unless the
+call gives the group), `eqTrans`, `rewriteSymbols`, `rewriteTrim`, `feedback`, `suggest`, `verbose`, `nodeBounds`,
+`exclusivePairs` (`refinements := false` turns both off).
+
+**Classical moves:** `byCases` and `byContra` make proofs classical: a proof that uses either depends on
+`Classical.choice`. Everything else is constructive; the defaults add at most the axiom `propext`. Settings named
+`…Mutant`, `inductionRaw`, `rewriteMiddleVersion`, `checkBounds` and `outcomeLog` are for testing only. See also
+`solve_by_sat!`, `solve_by_sat_export` and `solve_by_sat_import`. -/
 syntax (name := solveBySat) "solve_by_sat" solveBySatArgs : tactic
 
 /-- **Before you use it** (`README.md`, "Before you use it"): like `solve_by_sat`, the tactic is resource-intensive, and
-`solve_by_sat!` can take twice the time: each phase has the full time limit. A call runs a SAT solver as a separate
-program, can keep a processor core busy for its whole time limit (60 s by default per phase) and use several gigabytes
-of memory, and has no memory limit of its own. It is not meant to stay in a file: every elaboration runs the search
-again, and an edit above the call restarts it, so once it has found a proof, replace the call with the `exact` term
-that "Try this" offers. Calls in different declarations run at the same time and share the processor. An edit stops
-everything a call started within about a second; but if Lean's server crashes or is killed, a solver can keep running
-in the background until its own time limit (the call's time left plus 2 s; none under `(timeout := 0)`): find it with
-`pgrep -a cadical` and stop it with `kill <pid>`.
+`solve_by_sat!` can take twice the time: each phase has the full time limit. A call runs a SAT solver
+as a separate program, can keep a processor core busy for its whole time limit (60 s by default) and use several
+gigabytes of memory, and has no memory limit of its own. It is not meant to stay in a file: every elaboration runs the
+search again, and an edit above the call restarts it, so once it has found a proof, replace the call with the `exact`
+term that "Try this" offers. Calls in different declarations run at the same time and share the processor. A lemma
+tagged `@[solve_by_sat]` goes into every call where the tag is in scope, whether that call needs it or not, and the SAT
+problem grows quickly with the number of lemmas (roughly with its square, and more with rewriting): a few tags too many
+slow every call in a file and can push calls past the time limit, and a global tag reaches every file that imports the
+file; prefer `local` or `scoped` tags, remove tags no longer needed, and use `solve_by_sat only [...]` when a call needs
+only its own lemmas. An edit stops everything a call started within about a second; but if Lean's server crashes or is
+killed, a solver can keep running in the background until its own time limit (the call's time left plus 2 s; none
+under `(timeout := 0)`): find it with `pgrep -a cadical` and stop it with `kill <pid>`.
 
-`solve_by_sat! [h₁, …] …` takes the arguments of `solve_by_sat` and runs in two phases (M10_PLAN 2.6):
+`solve_by_sat! only [h₁, …] (options…)` takes the arguments of `solve_by_sat` and runs in two phases (M10_PLAN 2.6, 7.6.2):
 
 1. the call as given (the defaults, and N search unless `(nodes := N)` is given);
-2. if that finds no proof, the same call with `rewriteMiddle`, `induction` and its proof fields
-   (`inductionProofFields`) turned on, unless the call sets them.
+2. if that finds no proof, the same call with `rewrite` raised from `true` to `middle` and `cases` from `true` to
+   `induction`.
 
-Options given in the call apply to both phases. Each phase has the full time limit (`timeout`). The messages name the
-phase that found the proof, or say why each phase failed. Classical moves are not included: `(classical := true)` adds
-them to both phases. -/
+Any other value given in the call is kept in both phases; when neither group is `true`, phase 2 would repeat phase 1 and
+is not run. Each phase has the full time limit (`timeout`). The messages name the phase that found the proof, or say why
+each phase failed. Classical moves are not included: `(classical := …)` adds them to both phases. -/
 syntax (name := solveBySatBang) "solve_by_sat!" solveBySatArgs : tactic
 
 @[tactic solveBySat, incremental] def evalSolveBySat : Tactic := fun stx => do
@@ -1574,5 +1575,232 @@ syntax (name := solveBySatBang) "solve_by_sat!" solveBySatArgs : tactic
 
 @[tactic solveBySatBang, incremental] def evalSolveBySatBang : Tactic := fun stx => do
   evalCall true (← parseArgs stx[1]) stx
+
+/-! ### Exporting the SAT problem, and checking a solution (10d-fix-2, M10_PLAN 7.6.3) -/
+
+/-- The package's version, written in an exported problem (the `version` of `lakefile.toml`; `Test/M10Export.lean`
+checks that they agree). -/
+def packageVersion : String := "0.1.0"
+
+register_option solve_by_sat.importMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat: testing only (10d-fix-2): `check` removes `solve_by_sat_import`'s check of the assignment \
+    against every clause"
+}
+
+/-- A 64-bit FNV-1a hash of `s`'s bytes from byte `start` (the fingerprint of an exported problem's clause lines). -/
+def fnv1a64 (s : String) (start : Nat := 0) : UInt64 := Id.run do
+  let bs := s.toUTF8
+  let mut h : UInt64 := 0xcbf29ce484222325
+  for i in [start:bs.size] do
+    h := (h ^^^ bs[i]!.toUInt64) * 0x100000001b3
+  return h
+
+/-- A 64-bit number as 16 hexadecimal digits. -/
+def hex64 (x : UInt64) : String :=
+  let d := Nat.toDigits 16 x.toNat
+  String.ofList (List.replicate (16 - d.length) '0' ++ d)
+
+/-- The options that make the SAT problem, as `name=value` (an exported problem's header). -/
+def problemOptions (o : Options) : String :=
+  let bs := [solve_by_sat.iffEq, solve_by_sat.rewrite, solve_by_sat.eqTrans, solve_by_sat.rewriteTrim,
+    solve_by_sat.rewriteMiddle, solve_by_sat.rewriteLiberal, solve_by_sat.cases, solve_by_sat.induction,
+    solve_by_sat.byCases, solve_by_sat.byContra, solve_by_sat.nodeBounds, solve_by_sat.exclusivePairs,
+    solve_by_sat.refinements].map fun x => s!"{x.name.componentsRev.head!}={x.get o}"
+  let pf := s!"inductionProofFields={(compileOptionsOf o).proofFields}"
+  let ss := [solve_by_sat.rewriteSymbols, solve_by_sat.inductionUsing].map fun x =>
+    s!"{x.name.componentsRev.head!}={x.get o}"
+  " ".intercalate (bs ++ [pf] ++ ss)
+
+/-- The SAT problem of a call at `N` (the export and the import build it as the main tactic does): the compiled forest and
+the encoding with its DIMACS text, or `none` when the node bounds exclude every proof of at most N nodes. -/
+def buildProblem (who : String) (goal : Expr) (H tagged : Array Name) (N : Nat) :
+    MetaM (Compiled × Option (Encoding × String)) := do
+  let opts ← getOptions
+  let t0 ← IO.monoMsNow
+  let timeout := solve_by_sat.timeout.get opts
+  let deadline? := if timeout == 0 then none else some (t0 + 1000 * timeout)
+  let C ← compile goal H (compileOptionsOf opts) (tolerant := tagged)
+  let C := if solve_by_sat.forgetTypes.get opts then { C with forest := C.forest.forgetTypes } else C
+  for n in C.notes do
+    if (← n.toString).startsWith "solve_by_sat: the tagged constant" then logInfo n
+  if N == 0 then return (C, none)
+  match ← encodeTask C.forest N (encodeOptionsOf opts) deadline? (← readThe Core.Context).cancelTk? with
+  | .ok (E, d) => return (C, if E.info.earlyExit then none else some (E, d))
+  | .error true => throwCancelled
+  | .error false =>
+    throwError "{who}: the time limit of {timeout} s was reached while building the SAT problem at N = {N}; allow \
+      more time with `(timeout := s)` (0: no limit)"
+
+/-- The arguments of an export or an import: the goal (closed), the constants (listed, then tagged), N. -/
+def problemArgs (who : String) (a : Args) : TacticM (Expr × Array Name × Array Name × Nat) := do
+  let some N := a.nodes? | throwError "{who}: `(nodes := N)` is required"
+  -- the goal's type with the context reverted, read without changing the proof state (the export leaves the goal)
+  let goal ← withoutModifyingState do
+    let g ← (← getMainGoal).revertAll
+    g.withContext do instantiateMVars (← g.getType)
+  let inScope ← taggedConstants
+  let tagged := if a.only then #[] else inScope.filter (!a.H.contains ·)
+  return (goal, a.H ++ tagged, tagged, N)
+
+/-- **Before you use it** (`README.md`, "Before you use it"): the tactic is resource-intensive. A call runs a SAT solver
+as a separate program, can keep a processor core busy for its whole time limit (60 s by default) and use several
+gigabytes of memory, and has no memory limit of its own. It is not meant to stay in a file: every elaboration runs the
+search again, and an edit above the call restarts it, so once it has found a proof, replace the call with the `exact`
+term that "Try this" offers. Calls in different declarations run at the same time and share the processor. A lemma
+tagged `@[solve_by_sat]` goes into every call where the tag is in scope, whether that call needs it or not, and the SAT
+problem grows quickly with the number of lemmas (roughly with its square, and more with rewriting): a few tags too many
+slow every call in a file and can push calls past the time limit, and a global tag reaches every file that imports the
+file; prefer `local` or `scoped` tags, remove tags no longer needed, and use `solve_by_sat only [...]` when a call needs
+only its own lemmas. An edit stops everything a call started within about a second; but if Lean's server crashes or is
+killed, a solver can keep running in the background until its own time limit (the call's time left plus 2 s; none
+under `(timeout := 0)`): find it with `pgrep -a cadical` and stop it with `kill <pid>`.
+
+`solve_by_sat_export "path" only […] (nodes := N) (options…)` (M10_PLAN 7.6.3) takes the arguments of `solve_by_sat`,
+with `(nodes := N)` required. It writes the call's SAT problem at N to the file in DIMACS format, with comment lines
+first (the package's version, N, the options, the lemmas, the counts and a fingerprint of the clause lines: a 64-bit
+FNV-1a hash), reports the counts and the file's size, and **leaves the goal as it was**: go on with other tactics, or
+`sorry`. When the node bounds exclude every proof of at most N nodes, it writes nothing and says so. The path is relative
+to the directory Lean runs in (the project's root under `lake build`, `lake lean` and the editor); an existing file is
+overwritten; the file takes about 25 MB per million clauses. Solve it with any SAT solver (`cadical goal.cnf >
+goal.sol`), then use `solve_by_sat_import`. -/
+syntax (name := solveBySatExport) "solve_by_sat_export " str solveBySatArgs : tactic
+
+/-- **Before you use it** (`README.md`, "Before you use it"): the tactic is resource-intensive. A call runs a SAT solver
+as a separate program, can keep a processor core busy for its whole time limit (60 s by default) and use several
+gigabytes of memory, and has no memory limit of its own. It is not meant to stay in a file: every elaboration runs the
+search again, and an edit above the call restarts it, so once it has found a proof, replace the call with the `exact`
+term that "Try this" offers. Calls in different declarations run at the same time and share the processor. A lemma
+tagged `@[solve_by_sat]` goes into every call where the tag is in scope, whether that call needs it or not, and the SAT
+problem grows quickly with the number of lemmas (roughly with its square, and more with rewriting): a few tags too many
+slow every call in a file and can push calls past the time limit, and a global tag reaches every file that imports the
+file; prefer `local` or `scoped` tags, remove tags no longer needed, and use `solve_by_sat only [...]` when a call needs
+only its own lemmas. An edit stops everything a call started within about a second; but if Lean's server crashes or is
+killed, a solver can keep running in the background until its own time limit (the call's time left plus 2 s; none
+under `(timeout := 0)`): find it with `pgrep -a cadical` and stop it with `kill <pid>`.
+
+`solve_by_sat_import "path" only […] (nodes := N) (options…)` (M10_PLAN 7.6.3), with the arguments of the export, builds
+the same SAT problem again (the encoding is deterministic) and reads a SAT solver's output from the file, in the format
+of the SAT competitions (`s SATISFIABLE`, then `v` lines) or as a bare list of literals. It checks the assignment
+against every clause: if a clause is not satisfied, or a variable is missing, it stops with a message that the
+assignment does not satisfy the SAT problem built from this call, and lists what could differ (the lemmas, the tags in
+scope, N, the options, the package's version). Otherwise it builds the proof as `solve_by_sat` does, the kernel checks
+it, and "Try this" offers the `exact` term and the pinned `solve_by_sat` call. `s UNSATISFIABLE` gives "the solver
+reports that no proof with at most N nodes exists in the class", an answer the tactic cannot check. -/
+syntax (name := solveBySatImport) "solve_by_sat_import " str solveBySatArgs : tactic
+
+@[tactic solveBySatExport] def evalSolveBySatExport : Tactic := fun stx => do
+  let who := "solve_by_sat_export"
+  let some path := stx[1].isStrLit? | throwUnsupportedSyntax
+  let a ← parseArgs stx[2]
+  let (goal, H, tagged, N) ← problemArgs who a
+  let opts := a.apply (← getOptions)
+  let (C, p?) ← withOptions (fun _ => opts) <| buildProblem who goal H tagged N
+  let some (E, d) := p? |
+    logInfo m!"{who}: no proof with at most {N} nodes exists in the class (the node bounds exclude every proof); \
+      nothing was written"
+  let body := (d.splitOn "\n").drop 1  -- the clause lines, after `p cnf`
+  let clauseText := "\n".intercalate body
+  let fp := hex64 (fnv1a64 clauseText)
+  let Hs := H.filter (!C.taggedLeftOut.contains ·)
+  let header := String.join [
+    "c solve_by_sat_export: the SAT problem of one call (M10_PLAN 7.6.3)\n",
+    s!"c version {packageVersion}\n",
+    s!"c N {N}\n",
+    s!"c options {problemOptions opts}\n",
+    s!"c lemmas {", ".intercalate (Hs.toList.map toString)}\n",
+    s!"c tagged {", ".intercalate ((tagged.filter Hs.contains).toList.map toString)}\n",
+    s!"c variables {E.cnf.nVars} clauses {E.cnf.clauses.size}\n",
+    s!"c fingerprint {fp} (FNV-1a, 64 bits, of the clause lines)\n"]
+  let text := header ++ d
+  IO.FS.writeFile path text
+  let mb := text.utf8ByteSize
+  logInfo m!"{who}: wrote {path}: N = {N}, {fmtCount E.cnf.nVars} variables, {fmtCount E.cnf.clauses.size} clauses, \
+    {mb / 1000000}.{(mb % 1000000) / 100000} MB; fingerprint {fp}. The goal is unchanged."
+
+/-- Read a SAT solver's output: `some (literals)`, or `none` for `s UNSATISFIABLE`. -/
+def readAssignment (text : String) : Except String (Option (Array Int)) := do
+  let mut lits : Array Int := #[]
+  let mut sawS := false
+  for line in text.splitOn "\n" do
+    let l := line.trimAscii.toString
+    if l.isEmpty || l.startsWith "c" then continue
+    if l.startsWith "s " then
+      if l == "s UNSATISFIABLE" then return none
+      if l != "s SATISFIABLE" then throw s!"unexpected status line: {l}"
+      sawS := true
+      continue
+    let body := if l.startsWith "v" then (l.drop 1).toString else l
+    for tok in (body.replace "\t" " ").splitOn " " do
+      if tok.isEmpty then continue
+      let some x := tok.toInt? | throw s!"not a literal: {tok}"
+      if x != 0 then lits := lits.push x
+  if !sawS && lits.isEmpty then throw "no assignment found"
+  return some lits
+
+@[tactic solveBySatImport] def evalSolveBySatImport : Tactic := fun stx => do
+  let who := "solve_by_sat_import"
+  let some path := stx[1].isStrLit? | throwUnsupportedSyntax
+  let s0 ← saveState
+  let a ← parseArgs stx[2]
+  let g0 ← getMainGoal
+  let (goal, H, tagged, N) ← problemArgs who a
+  let g ← g0.revertAll
+  let scope ← getOptions
+  let opts := a.apply scope
+  let differ := s!"What could differ from the export: the lemmas, the tags in scope, N, the options, the package's \
+    version (this one is {packageVersion})."
+  let text ← try IO.FS.readFile path catch e => throwError "{who}: cannot read {path}: {e.toMessageData}"
+  let lits ← match readAssignment text with
+    | .ok (some l) => pure l
+    | .ok none => throwError "{who}: the solver reports that no proof with at most {N} nodes exists in the class \
+        (s UNSATISFIABLE in {path}). The tactic cannot check that answer."
+    | .error e => throwError "{who}: {path}: {e}"
+  let (C, p?) ← withOptions (fun _ => opts) <| buildProblem who goal H tagged N
+  let some (E, _) := p? | throwError "{who}: no proof with at most {N} nodes exists in the class (the node bounds \
+    exclude every proof), so no assignment can be used"
+  -- the assignment: every variable once, none beyond the problem's
+  let n := E.cnf.nVars
+  let mut model := Array.replicate (n + 1) false
+  let mut seen := Array.replicate (n + 1) false
+  for x in lits do
+    let v := x.natAbs
+    if v > n then
+      throwError "{who}: the assignment in {path} does not satisfy the SAT problem built from this call: it gives \
+        variable {v}, and the problem has {n} variables. {differ}"
+    model := model.set! v (x > 0)
+    seen := seen.set! v true
+  if let some v := (List.range n).find? (fun i => !seen[i + 1]!) then
+    throwError "{who}: the assignment in {path} does not satisfy the SAT problem built from this call: variable \
+      {v + 1} of {n} is missing. {differ}"
+  unless solve_by_sat.importMutant.get scope == "check" do
+    if let some i := (List.range E.cnf.clauses.size).find? (fun i => !E.cnf.clauses[i]!.any fun l =>
+        if l > 0 then model[l.natAbs]! else !model[l.natAbs]!) then
+      throwError "{who}: the assignment in {path} does not satisfy the SAT problem built from this call: clause \
+        {i + 1} of {E.cnf.clauses.size} is not satisfied. {differ}"
+  let t ← withOptions (fun _ => opts) <| g.withContext do
+    let t ← decode C E model
+    unless ← isDefEq (← inferType t) goal do
+      throwError "solve_by_sat: internal: the decoded term does not have the goal type"
+    pure t
+  g.assign t
+  replaceMainGoal []
+  -- "Try this": the `exact` term, then the pinned main call (with the groups that differ, unfiltered)
+  let sk := match readSkeleton C.forest E.vars model with | .ok sk => sk | .error _ => #[]
+  let R : Run := { C, bound := none, search := false, compileMs := 0, ended := .proof t N false, totalMs := 0,
+                   skel := sk, tagged }
+  let used := t.getUsedConstants
+  let inScope ← taggedConstants
+  let os := pinnedOptions R t opts (({} : Args).apply scope) (filter := false)
+  let call := pinnedCall (!inScope.isEmpty) (H.filter used.contains) N os
+  let e ← instantiateMVars (mkMVar g0)
+  let ex ← g0.withContext <| exactSuggestion e s0
+  let mut sugg : Array Lean.Meta.Tactic.TryThis.Suggestion := #[]
+  if let .ok ex := ex then sugg := sugg.push { suggestion := .string ex }
+  sugg := sugg.push { suggestion := .string call }
+  lastSuggestions.set (sugg.map fun s => match s.suggestion with | .string x => x | _ => "")
+  let footer := m!"\n{who}: the assignment satisfies every clause of the SAT problem (N = {N}, {fmtCount n} \
+    variables, {fmtCount E.cnf.clauses.size} clauses); proof with {sk.size} nodes"
+  Lean.Meta.Tactic.TryThis.addSuggestions stx sugg (origSpan? := stx) (footer := footer)
 
 end SolveBySat

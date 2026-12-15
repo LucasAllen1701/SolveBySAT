@@ -1946,8 +1946,8 @@ def compile (goal : Expr) (H : Array Name) (opts : CompileOptions := {}) (tolera
        try one
        catch ex =>
          if ex.isInterrupt || ex.isRuntime then throw ex
-         set { saved with notes := saved.notes.push
-           m!"solve_by_sat: the tagged constant {c} is left out:\n{ex.toMessageData}" }
+         let note := m!"solve_by_sat: the tagged constant {c} is left out:\n{ex.toMessageData}"
+         set { saved with notes := saved.notes.push note }
          leftOut.modify fun l => if l.contains c then l else l.push c
      else one
     -- 9b (M9_PLAN 5.1): `False.elim`, one global elimination clause with the premise `False`

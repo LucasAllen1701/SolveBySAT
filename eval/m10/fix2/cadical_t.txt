@@ -1,0 +1,6 @@
+10d-fix-2 step 3.2: the bundled CaDiCaL at its -t limit, run as the tactic runs it (-q, -t 1)
+solver: ~/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical 2.1.2
+problem: PHP(10) (11 pigeons, 10 holes): p cnf 110 561 md5 97244c92719d8b292c192779e340cd82
+command: cadical -q -t 1 php10.cnf; wall time 1.00 s; exit status 0
+stdout: 'c UNKNOWN\n'
+stderr: ''

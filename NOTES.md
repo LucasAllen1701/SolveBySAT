@@ -7919,3 +7919,314 @@ stream). No line of 10c's record changed or was lost.
 
 Regression: `Test/run_all.sh` (compiled) exit status 0, `eval/m10/run_all_10dfix.log`; against 10c's record only the new
 tests' lines are added; off-switch scripts byte-identical; the 54 re-elaboration goals pass.
+
+
+### 10d-fix-2: findings 3 to 5 and the features (M10_PLAN 7.6; 15 December 2026)
+
+The owner's findings 3 to 5 (`TESTING.md`) and the three features added to 1.0.0 on 15 December; the decisions are
+amendment 7.6. The plan was edited as given (md5 `96888d503d44f04884a804b6ad3d9d14`, commit `dd0ec52`); the owner's
+test file `eval/m10/owner/Test1.lean` was checked (md5 `eeba08ca5cd074cd341d08e0d85c2415`). Everything below ran on the
+milestone 10 machine (Intel Core i5-10400, 31 GiB, no swap), on branch `m10`; the work after step 2 was done in a
+worktree on a branch `fix2-wip` made from `m10` and merged back, so that the step 2 record ran undisturbed.
+
+#### Step 2: the changeover of the tests (7.6.2, step 1)
+
+`Test/m10fix2_changeover.py` rewrote every call option `(X := v)` of the Lean tests into `set_option solve_by_sat.X v
+in` before the tactic, on the same line (a list becomes the string of its full names, such as `"Nat.strongRecOn"`), and
+kept `nodes`, `maxNodes`, `timeout` and `classical` in the call. It reads the files with a small lexer and changes only
+code and string literals (a `#reelab` call inside a string included), never comments, and checks that every comment is
+unchanged. `README.md` and `Test/Readme.lean` were left for step 7 (the README's text is checked verbatim). Its report,
+`eval/m10/fix2/changeover_report.txt`: 226 calls converted in 11 files, 3 kept as they were, because a rule reads the
+call's own options there: `(classical := true)` with `(byCases := false)` (`M10Classical`, twice: "the call's own
+switches win") and `solve_by_sat! … (induction := false)` (`M10Bang`: "options in the call apply to both phases").
+Those three were rewritten by hand in groups in step 6.1 (`(classical := false)` and `(classical := byContra)` under
+`set_option solve_by_sat.classical true`; `solve_by_sat! … (cases := false)`).
+
+Two kinds of guarded text changed with the changeover, as a consequence of moving options out of the call, not by a
+change of the tactic: the pinned call is computed against the options in scope, so an option set by `set_option`
+before the call is no longer written in it. (1) `Test/M10TryThis.lean`: the `#reelab` lines now say
+"pinned `set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)` ok" (24 lines; `#reelab` takes the
+`set_option … in` prefix of the call and re-elaborates the pinned call with it), and the test of the pinned call's
+filter now shows `[apply] solve_by_sat [] (nodes := 3)` (the filter is still tested through `solve_by_sat!`'s phase 2,
+whose options are not in scope); (2) `Test/M10Heartbeats.lean`: the pinned call `[apply] solve_by_sat
+[Nat.lt_or_lt_of_ne] (nodes := 7)` (its `(byCases := true)` now comes from the scope).
+
+The record: `run_all` detached (`Test/m10_runall.sh`), `eval/m10/run_all_fix2_tests.log`, **exit status 0** (89 min,
+tree `6a02f6e`); `python3 Test/m10_logcmp.py eval/m10/run_all_10dfix.log eval/m10/run_all_fix2_tests.log`: 903 and 903
+lines, **0 normalized differences** (only `Test/M9b2Lean.lean`'s positions moved, by 0 or −1 lines). So the tests give
+the same results with the options as settings, and the work went on.
+
+#### Step 3: leftovers
+
+1. `CLAUDE.md` gives M10_PLAN's md5 and amendment (`96888d50…`, amendment 7.6), commit `3534364`.
+2. The bundled CaDiCaL 2.1.2 with `-q -t 1` on PHP(10), the pigeonhole problem of 11 pigeons in 10 holes (`p cnf 110
+   561`, md5 `97244c92…`), `eval/m10/fix2/cadical_t.txt`: wall 1.00 s, **exit status 0, standard output `c UNKNOWN`**,
+   standard error empty. So `c UNKNOWN` with exit 0 is what this CaDiCaL prints at its time limit, as 10d-fix assumed
+   (`Test/M10Unknown.lean` tests it with a fake solver): no change to the tactic.
+
+#### Step 4: finding 3
+
+**4.1 The reproduction.** Files in `eval/m10/fix2/`. `repro.py LABEL [serve [FILE]]` runs a file under the 24 GB cap
+and `strace -f -tt -e trace=clone,clone3,fork,vfork,execve` (process creation, with every failing call), samples the
+Lean worker's `VmSize`, `VmRSS`, `VmData` and the system's `CommitLimit`, `Committed_AS` every 50 ms, and writes
+`repro_LABEL/summary.txt`; with `serve`, the file is opened through `lake serve` by the language-server probe
+(`lsp_probe.py --serve`), as the editor opens it. `Repro.lean` is `Test1.lean` with the call of its line 49
+(`solve_by_sat [myAddSucc] (maxNodes := 12) (timeout := 180)`) in place of the `have` proof; `Repro3.lean` also has the
+two calls of lines 105 and 112 (finding 3, 15 December) in place of their `rw` chains, so three calls run at once.
+`vm.overcommit_memory` was set to 0 for the runs labelled `oc0` and back to 1 after each (checked: 1 at the end).
+
+| run | setting | how | outcome | worker's peak VmSize / VmData / VmRSS (GB) | failed process creations |
+| --- | ---: | --- | --- | --- | ---: |
+| `oc0` | 0 | `lake lean Repro.lean` | proved at N = 9, 139 s | 16.6 / 15.8 / 2.0 | 0 |
+| `oc0_serve` | 0 | `lake serve`, `Repro.lean` | proved at N = 9 | 22.9 / 22.0 / 2.0 | 0 (4 `execve` ENOENT: `lake` looked up on `PATH`) |
+| `oc0_serve3` | 0 | `lake serve`, `Repro3.lean` (3 calls) | line 53 proved at N = 9 (149 s); lines 105 and 112 time limit (60 s) at N = 8 and 7, with the summary | 26.1 / 25.4 / 2.6 | 0 (the same 4) |
+| `oc1` | 1 | `lake lean Repro.lean` | proved at N = 9, 142 s | 17.7 / 16.9 / 2.0 | 0 |
+| `oc1_serve3` | 1 | `lake serve`, `Repro3.lean` | as `oc0_serve3` | 26.1 / 25.4 / 2.6 | 0 |
+
+**Finding 3 did not happen on this machine**, with either setting: no process creation failed, and every call ended
+with a proof or the time limit and its summary. What the runs show:
+
+- **The solver is started by `fork`.** Before each `execve` of `cadical`, the worker's thread calls
+  `clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD)`: a full copy of the process, without
+  `CLONE_VM` (not `vfork` or `posix_spawn`). This is Lean 4.36's `IO.Process.spawn` (its runtime imports `fork`,
+  `execv`, `execvp`, and neither `vfork` nor `posix_spawn`).
+- **The worker reserves far more than it uses**: VmData 15.8 GB under `lake lean`, 22.0 GB in the editor, 25.4 GB with
+  three calls at once in the editor, while its resident memory stays at 2.0 to 2.6 GB (`Committed_AS` 37.7 GB at the
+  peak).
+- **Linux's rule, measured** (`forktest.py`, `forktest.txt`): a process that reserves private writable mappings it
+  never touches, then forks. With `vm.overcommit_memory = 0`, the fork succeeds with 20, 30 and 31 GiB reserved and
+  **fails with ENOMEM (errno 12, "Cannot allocate memory") with 40 GiB (20 + 20) and 48 GiB (16 × 3)**; with 1, every
+  fork succeeds. In mode 0 the kernel charges the copy with the parent's accountable memory (about its VmData) and
+  refuses it when that exceeds the machine's memory and swap together (here 31.3 GiB, no swap).
+
+So the most likely cause of finding 3: on the owner's computer (`vm.overcommit_memory = 0`, about 30 GB), the editor's
+worker reserved more than memory and swap together (three calls ran in the file, and the editor's worker reserves more
+than `lake lean`'s), and the `fork` that starts the solver at N = 9 was refused with ENOMEM, which `IO.Process.spawn`
+throws as `resource exhausted (error code: 12, not enough memory)` (Lean's message for errno 12). This is not
+confirmed on the owner's computer: its memory and swap are not recorded, and this machine never reached the limit
+(25.4 GB of 31.3). Where the reserved memory comes from (thread stacks, the allocator's per-thread heaps, mappings kept
+after a large encoding) was not established.
+
+**4.2 Every error while solving ends the call with the summary** (commit `217e1e2`, fixed in `b2f12f0`). `runSolverWith`
+became `runSolverCore` with a stage (`writing the SAT problem`, `starting the SAT solver`, `reading the SAT solver's
+answer`) kept in a reference; `runSolverStaged` returns the error with its stage. An exit status 255 whose standard
+error starts with `could not execute external process` (Lean's child after a failed `execvp`) is an error while
+starting the solver. The call ends with
+
+```
+solve_by_sat: an error at N = 9 while starting the SAT solver: resource exhausted (error code: 12, not enough memory)
+The call stopped there. What to do: split the goal into smaller steps with `have`, give a smaller N (`(nodes := N)`
+or `(maxNodes := k)`), or use fewer lemmas or options; see "An error while solving" in the README's Troubleshooting.
+```
+
+then the summary, whose line for that N says `an error while starting the SAT solver`. Testing-only option
+`solve_by_sat.solveErrorMutant` (`write`, `start`, `read`) injects an IO error at that stage. Tests
+(`Test/M10Fix2.lean`): the error at each stage, in the N search and with `(nodes := N)`, with feedback off, and in
+`solve_by_sat!`; `runSolverStaged` on a missing solver; `Test/M10Fix2Solver.lean` (with
+`SOLVE_BY_SAT_SOLVER=/nonexistent/cadical`): both tactics end with the stage, the message and the summary.
+**In `solve_by_sat!`, an error in phase 1 gives way to phase 2**, as a time limit or "no proof" does. This is right, I
+think: phase 2 starts again from the least N, so it can find a proof below the N where phase 1 failed, and a lasting
+error (a missing solver) repeats in phase 2, so the call still ends with both phases' messages. The other way (stop at
+the first error) would hide proofs phase 2 finds; it is the owner's to choose.
+
+**4.3 A proposal, not built: start the solver without `fork`.** Lean 4.36 has no other way to start a process
+(`IO.Process.spawn` forks, then `execvp`), so the tactic would need its own, in C, through the package's FFI:
+
+1. **`posix_spawn` (recommended).** A small C file in the package (`lean_lib` with `extern_lib`, or `moreLinkArgs` with
+   a compiled object; `precompileModules` already builds a shared library) exposing `solve_by_sat_spawn(path, args,
+   stdout_fd)` that calls `posix_spawn`. glibc implements it with `clone(CLONE_VM | CLONE_VFORK)`: the child shares the
+   parent's memory until it execs, so nothing is charged, whatever the parent has reserved, under every setting of
+   `vm.overcommit_memory`. The tactic would keep its own pipe for the solver's output, the process id for the kill on
+   cancellation (`runSolverWith`'s token), and `waitpid`. Cost: C code in a pure-Lean package (built with Lean's
+   bundled `clang`, so no new requirement on the user), and its tests (start, output, exit status, kill, a missing
+   solver).
+2. **A small helper process**, started once by the tactic while the worker is small (the first call), which starts the
+   solvers on request over a pipe. No C, but the helper's start is itself a `fork` of the worker (small at that point,
+   not later), and a helper that outlives the server must be cleaned up: against 10d-fix's rule that nothing a call
+   starts outlives it.
+
+Either fixes only the solver's start; the temporary file and the reading of the answer do not fork. I recommend 1.
+
+**4.4 Troubleshooting.** The README's entry for an error while solving (step 7) explains the message, each of the three
+kinds of error, and, for `resource exhausted (error code: 12, …)`, how Linux treats `fork` under each setting of
+`vm.overcommit_memory`, as a fact about Linux: it does not tell the user to change the setting.
+
+#### Step 5: finding 5
+
+The pinned call leaves out an empty list (`pinnedCall`), in both tactics (`solve_by_sat (nodes := 6)`,
+`solve_by_sat! … (nodes := 3) (cases := induction)`). The README's examples and the four docstrings write calls without
+`[]` (37 lines of each of `README.md` and `Test/Readme.lean`), and "How a call runs" says once that the list may be left
+out. Tests (`Test/M10Fix2.lean`): the pinned call of an empty list in both tactics, bare and with options, re-elaborated
+and closing its goal. Guarded texts that changed by this decision: `Test/M10dFix.lean` (5 "Try these" blocks),
+`Test/M10TryThis.lean` (5 blocks and 30 `#reelab` lines).
+
+#### Step 6: the features
+
+**6.1 Grouped options** (7.6.2; commits `f78e17b`, `b2f12f0`, `6daea22`). The call takes `only`, the list (optional),
+then the options in any order: `nodes`, `maxNodes`, `timeout`, and the groups `rewrite` (`false`, `iff`, `true`,
+`middle`, `liberal`), `cases` (`false`, `true`, `induction`, `[p₁, …]`) and `classical` (`false`, `byCases`,
+`byContra`, `true`), with the switches of 7.6.2's table (`RewriteLevel`, `CasesLevel`, `ClassicalLevel` in
+`Tactic.lean`). A group given in the call sets all its switches; one not given leaves them as the settings in scope
+have them; `classical`'s setting still turns on both of its switches when the call does not give the group. An option
+given twice is an error (`solve_by_sat: the option `nodes` is given twice`); the testing-only option
+`solve_by_sat.argsMutant = "repeat"` removes the check (the mutation check: the call is then accepted). The old single
+switches are no longer call options (a parse error); they stay as settings. `solve_by_sat!`'s phase 2 raises `rewrite`
+from `true` to `middle` and `cases` from `true` to `induction` (with its proof fields), and keeps any other value; its
+label names what it raised (`phase 2 (with rewrite := middle and cases := induction)`). The pinned call writes each
+group whose switches differ from what a pasted call would get (with milestone 10's filter: only when the proof uses
+what it adds, or when it turns something off), and as `set_option solve_by_sat.X v in` lines before the call the
+switches no group value expresses (such as `rewriteMiddle` without `rewrite`). Tests: `Test/M10Groups.lean` (every
+value's switches, any order, the repeated-option error and its mutation, the raising, the settings), and the pinned
+calls of each group re-elaborated in `Test/M10TryThis.lean` and `Test/M10Fix2.lean`.
+
+**6.2 The attribute `@[solve_by_sat]`** (7.6.1; commits `6ecf592`, `c6e6cd1`). Declared with core's
+`register_label_attr solve_by_sat` (Lean 4.36, `Lean/LabelAttribute.lean`): a scoped environment extension, so
+`@[solve_by_sat]` (global), `attribute [local solve_by_sat] c` and `@[scoped solve_by_sat]` work as for any attribute,
+and **`attribute [-solve_by_sat] c` is supported**: its `erase` removes the name from the current state, which lasts to
+the end of the section or file (it does not reach files that import this one; the tests check the section case and a
+global tag removed in its own file). `Lean.labelled` gives the tagged names in scope; the tactic sorts them by name
+(`taggedConstants`). Every call uses them after its list (H = the listed constants, then the tagged ones not listed, by
+name), so the CNF does not depend on the order of tagging (`Test/M10Attr.lean` compares the exported problems: tagged
+in two orders, and listed, the same clauses); `solve_by_sat only [h]` uses its list alone. The summary has the line
+`tagged constants (@[solve_by_sat]): k in the call, j used by the proof`, `verbose` lists them, and the pinned call
+lists the constants the proof used, with `only` when tags are in scope. A tagged constant the compiler rejects is left
+out with a note (`solve_by_sat: the tagged constant Nat is left out:` and the reason), the call going on; **a listed
+constant the compiler rejects is still an error** (as since milestone 2), where 7.6.1 says "as a listed one is": a
+deviation, since an error for a listed constant is the documented behaviour (the README's Troubleshooting shows it,
+and `Test/Readme.lean` guards it).
+
+**6.3 Export and import** (7.6.3; commits `b2f12f0`, `d1fde08`). `solve_by_sat_export "path" […] (nodes := N)
+(options…)` (N required) builds the call's SAT problem at N as the tactic does and writes it in DIMACS, after comment
+lines: `c version 0.1.0` (`packageVersion`, which a test checks against `lakefile.toml`'s `version`), `c N`, `c options`
+(every switch), `c lemmas`, `c tagged`, `c variables … clauses …`, `c fingerprint` (FNV-1a, 64 bits, of the clause
+lines). It reports the counts and the size, and leaves the goal (the goal's type is read without assigning the goal:
+the first version did assign it, found by `M10Attr`). When the node bounds exclude every proof, it writes nothing and
+says so. `solve_by_sat_import "path" […] (nodes := N)` builds the same problem again, reads the solver's output (`s
+SATISFIABLE` and `v` lines, or bare literals), refuses a variable outside the problem or a missing one, checks every
+clause, then decodes, checks and closes the goal as the tactic does, and offers the `exact` term and the pinned
+`solve_by_sat` call. A refusal says that the assignment does not satisfy the SAT problem built from this call, names the
+clause or variable, and lists what could differ from the export (the lemmas, the tags in scope, N, the options, the
+version). `s UNSATISFIABLE` gives the solver's answer, unchecked. Testing-only option `solve_by_sat.importMutant =
+"check"` removes the clause check (the mutation check: the broken assignment is then not refused as such). Tests
+(`Test/M10Export.lean`): export, solve with the bundled CaDiCaL, import (proof, axioms, suggestions); two exports give the
+same file; the goal unchanged; a broken clause refused, and the mutation; another N refused; `s UNSATISFIABLE`; bare
+literals; the early exit; N required; the path relative to the directory Lean runs in; the version.
+
+#### Step 7: documentation
+
+`README.md` and `Test/Readme.lean`, changed together (commits `2901d93` and after; `readme_check.py`: 18 Lean blocks, 5
+with their messages, 0 failures; `Test/Readme.lean` compiled, 13 s):
+
+- "How a call runs" gives the call's form, says once that the list may be left out, that options come in any order and
+  that one given twice is an error; every example is written without `[]`.
+- "The options": a table of the plain options and the groups, a table per group (value, what it adds, its cost from
+  SPEC 7.6's clause counts), the classical moves; "Settings for advanced use": every setting with its default and what
+  it does, and the testing-only ones named.
+- "Tagging lemmas" (new): the scopes, `only`, the order, the pinned call, the left-out note, and the warning of 7.6.1,
+  which is also in "Before you use it" and in the first paragraph of each of the four docstrings.
+- "Exporting the SAT problem" (new): the example (compiled in `Test/Readme.lean` with the bundled solver run between the
+  two blocks, and the files removed after), the shell step, the import's checks and messages, where a relative path
+  resolves, the file sizes: about 22 MB per million clauses, measured after the record of step 8 on W1 of step 9 exported at
+  N = 9 (246,658 variables, 2,836,221 clauses, 62,534,814 bytes, 22.0 bytes a clause; small problems take less, about
+  17 bytes a clause for `M10Export`'s 12.1k clauses). The first text said "about 25 MB per million clauses (60 MB at 2.8
+  million)", an estimate; README and the export's docstring now give the measurement (`eval/m10/fix2/exportpath.txt`).
+- Where a relative path resolves in the editor, checked after step 8's record: `lsp_probe.py --serve` on
+  `eval/m10/fix2/ExportPath.lean` (an export to `exportpath_probe.cnf`), with `lake serve` started at the project's
+  root as an editor starts it, wrote the file at the project's root, not beside the source file in
+  `eval/m10/fix2/` (`eval/m10/fix2/exportpath.txt`). Under `lake lean`, `Test/M10Export.lean` checks the same. The
+  README's text ("the project's root under `lake build` and `lake lean`, and in VS Code the folder the editor opened")
+  stands.
+- Tips: finding 4's tip first: how many nodes a proof costs, that rewriting past about 7 or 8 nodes is often slow, and to
+  split with `have`, with a self-contained `MyNat` example (compiled): one call `solve_by_sat [add_succ]` reaches the
+  time limit at N = 8 (2.1M clauses, 60.1 s, shown as text: where it stops depends on the machine), the split proof's two
+  calls are proved at N = 4 (0.7 s) and N = 6 (9.2 s). The "no proof" and time-limit entries of Troubleshooting point to
+  it.
+- Troubleshooting: the entry "an error while solving" (finding 3) replaces the solver entry.
+- The four docstrings start with the "Before you use it" paragraph and describe the README's options; the option
+  descriptions name the group that sets each switch.
+
+Guarded texts of `Test/Readme.lean` that changed: none of the five marked blocks' messages changed. Blocks changed by
+decision: `(induction := true)` → `(cases := induction)` (twice), `(induction := true) (inductionUsing :=
+[Nat.strongRecOn])` → `(cases := [Nat.strongRecOn])`, `(byCases := true)` → `(classical := byCases)`; new blocks: the
+tagging example, the export and import, the `MyNat` tip.
+
+#### Step 8: checks
+
+- **The off-switch scripts** (in `run_all`): every one byte-identical (54 of 54 against `eval/m8b/dimacs_md5.txt`,
+  four times; 20 of 20 for 9a-4, 9b, 9a-5, 9c, 9c-2; 40 of 40 for 9b-2). The CNF is unchanged.
+- **The 54 re-elaboration goals** (`Test/M10TryThis.lean`, compiled, in `run_all`): all pass; each pinned call (now
+  in groups and without an empty list) and each `exact` term is re-elaborated and closes its goal.
+- **The full `run_all`** (detached, `Test/m10_runall.sh`), `eval/m10/run_all_10dfix2.log`: **exit status 0**, 90 min,
+  tree `176b3d1`. `python3 Test/m10_logcmp.py eval/m10/run_all_fix2_tests.log eval/m10/run_all_10dfix2.log`: 903 and
+  955 lines, 58 normalized differences, each explained:
+  - 2 lines: `solve_by_sat!`'s phase-2 label, `(with rewriteMiddle, induction and its proof fields)` →
+    `(with rewrite := middle and cases := induction)` (`M10Bang`, `M10Timeout`'s feedback on stderr): step 6.1's label.
+  - 52 lines added: the new test files `Test/M10Fix2.lean` (step 4.2 and 5), `Test/M10Fix2Solver.lean` (4.2, a solver
+    that cannot be started), `Test/M10Groups.lean` (6.1), `Test/M10Attr.lean` (6.2) and `Test/M10Export.lean` (6.3):
+    their feedback lines on stderr, the export lines and the suggestions.
+  - 1 line: `readme check: 14 Lean blocks` → `18 Lean blocks` (step 7's new blocks: tagging, export, import, the
+    `MyNat` tip), 5 with their messages, 0 failures as before.
+  - No other line differs: every earlier test gives the same results.
+- **After the record**, two things changed, neither of them code: the README's and the export docstring's file size
+  (step 7, measured) and the probe of the relative path (`eval/m10/fix2/ExportPath.lean`, `exportpath.txt`). The
+  library was rebuilt (the docstring) and `Test/M10Export.lean`, `Test/Readme.lean` and `readme_check.py` pass again.
+
+#### Step 9: chains of rewrites (7.6.5)
+
+`eval/m10/fix2/Chains.lean`: the definitions and proved lemmas of `Test1.lean`, copied as they are, and group W, the
+`succ` cases of `myAddAssoc` (W1), `myMulSucc` (W2), `myDistrib` (W3) and `myMulAssoc` (W4), each stated as a theorem
+with its `ih` as a hypothesis, called with the lemmas of the owner's own call and the pre-registered options (the
+defaults, `(maxNodes := 14) (timeout := 900)`). `check_W1` to `check_W4` re-prove each owner's theorem by induction and
+check with `guard_target =ₐ` and `guard_hyp ih :ₐ` that its `succ` case is the goal stated (checked with the calls
+replaced by `sorry`). `chains_run.py` ran each goal alone (the other three calls replaced by `sorry`), compiled, under
+the 24 GB cap, one at a time, with nothing else running; `chains_report.py` writes `CHAINS.md` from the logs (it
+regenerates byte-identically: md5 `34c257e7…` twice). The runner's first version read the feedback lines from the
+standard error stream, where `lake lean` does not put them (they are on its standard output, with the messages), so its
+records have no per-N lines; the report reads them from the logs, which keep everything, and the runner was fixed.
+
+| goal | rewrites by hand | outcome | the last N | wall | memory.peak / peak RSS |
+| --- | ---: | --- | --- | ---: | --- |
+| W1 `myAddAssoc` | 4 | **proved at N = 9**, minimal | N = 9: 2.8M clauses, 8.3 s (N = 8: 2.1M, 101.8 s) | 138 s | 1.3 / 2.0 GB |
+| W2 `myMulSucc` | 8 | time limit at N = 9 | N = 9: 6.8M clauses, stopped after 441.9 s | 901 s | 2.5 / 2.3 GB |
+| W3 `myDistrib` | 5 | time limit at N = 10 | N = 10: 7.3M clauses, stopped after 668.9 s (N = 9: 5.6M, no proof) | 901 s | 2.6 / 2.4 GB |
+| W4 `myMulAssoc` | 4 | **proved at N = 9**, minimal | N = 9: 4.9M clauses, 42.5 s | 186 s | 1.8 / 2.2 GB |
+
+So **one call finds the owner's two chains of four rewrites** (in 2 to 3 minutes, with a 900 s limit; both past the
+default 60 s), and not the chains of five and eight rewrites within 15 minutes. W1 and W4 are the calls that gave
+finding 3 on the owner's computer; here, run alone, neither went above 2.6 GB. W1's proof has 9 nodes, within the default
+`maxNodes` (10), but under the default time limit (60 s) the search stops at N = 8 (step 7's tip).
+
+#### Deviations and decisions to confirm
+
+1. **Finding 3 was not reproduced** on this machine (step 4.1): no process creation failed with
+   `vm.overcommit_memory = 0`, under `lake lean`, in the editor, or with three calls at once. The closest alternative,
+   done instead: the solver's start measured (`fork`, the worker's reserved memory), and Linux's rule for `fork` under
+   each setting measured directly (`forktest.py`). The cause stated above is the most likely one, not a confirmed one.
+   The owner allowed `sudo` without asking (the prompt said to ask before setting `vm.overcommit_memory`); the setting
+   was set to 0 for each `oc0` run and to 1 after it.
+2. **`solve_by_sat!` with neither group `true`**: phase 2 would repeat phase 1, so it is not run, and the error says why
+   (`solve_by_sat!: no proof in phase 1; phase 2 was not run, because the call's `rewrite` and `cases` are not `true`,
+   so it would repeat phase 1.`). 7.6.2 does not say what happens then.
+3. **The pinned call and switches no group expresses** (such as `rewriteMiddle` on with `rewrite` off, set in scope):
+   written as `set_option solve_by_sat.X v in` lines before the call, one per switch that differs, as 7.6.2 says for
+   settings no group expresses.
+4. **A listed constant the compiler rejects is still an error**; only a tagged one is left out with a note (6.2 above).
+5. **The changeover kept three calls** (step 2) whose test reads the call's own options; they were written in groups in
+   step 6.1, with their texts adjusted to the groups' rules.
+6. **Commits**: the features were first committed as unbuilt `[wip]` code commits while the step 2 record ran (nothing
+   could be built then), then built; the build fixes of 4.2, 6.1 and 6.2 are in the 6.3 code commit (`b2f12f0`, which
+   says so), and each feature's tests are in their own commit.
+7. **README, finding 4's tip**: the single call that fails is shown as text with its messages, not as a compiled block,
+   because where it stops depends on the machine's speed (a compiled block must give exactly its messages); the split
+   proof is compiled.
+8. **Step 9's runner** parsed the feedback lines from the wrong stream (see step 9); the data were complete in the logs,
+   nothing was rerun.
+9. **Two checks after step 8's record** (the relative path in the editor, the file size of a large export): done after
+   the record so as not to run anything beside it; they changed the README's file size and a docstring, nothing else.
+
+Not changed: the CNFs (the off-switch scripts byte-identical), the class of proofs, any default.
+
+Regression: `Test/run_all.sh` (compiled) exit status 0, `eval/m10/run_all_10dfix2.log` (tree `176b3d1`); against the
+changeover's record `eval/m10/run_all_fix2_tests.log` (exit status 0, 0 differences from 10d-fix's), only the phase-2
+label, the new tests' lines and the README check's block count differ; off-switch scripts byte-identical; the 54
+re-elaboration goals pass.

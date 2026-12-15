@@ -1662,7 +1662,7 @@ first (the package's version, N, the options, the lemmas, the counts and a finge
 FNV-1a hash), reports the counts and the file's size, and **leaves the goal as it was**: go on with other tactics, or
 `sorry`. When the node bounds exclude every proof of at most N nodes, it writes nothing and says so. The path is relative
 to the directory Lean runs in (the project's root under `lake build`, `lake lean` and the editor); an existing file is
-overwritten; the file takes about 25 MB per million clauses. Solve it with any SAT solver (`cadical goal.cnf >
+overwritten; the file takes about 22 MB per million clauses. Solve it with any SAT solver (`cadical goal.cnf >
 goal.sol`), then use `solve_by_sat_import`. -/
 syntax (name := solveBySatExport) "solve_by_sat_export " str solveBySatArgs : tactic
 

@@ -428,7 +428,7 @@ exists in the class": the tactic cannot check that answer.
 
 **Paths** are relative to the directory Lean runs in: the project's root under `lake build` and `lake lean`, and in
 VS Code the folder the editor opened (the project's root); an absolute path always works. An existing file is
-overwritten. **The files are large:** about 25 MB per million clauses (60 MB at 2.8 million clauses); the solver's
+overwritten. **The files are large:** about 22 MB per million clauses (62.5 MB for the 2.8 million clauses of a chain of 4 rewrites at N = 9); the solver's
 answer is about 7 bytes per variable.
 
 ## Tips

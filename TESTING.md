@@ -268,6 +268,11 @@ Decision (owner, 14 December 2026, as Claude recommended), for the next fix roun
 3. if it is the solver's start, find a way to start it that a large process can use under the default setting, and
    propose it before building it; a new Troubleshooting entry explains the message and the setting.
 
+Fixed in 10d-fix-2 (commits `217e1e2`, `b2f12f0`, `2901d93`, `a8a50e4`): every error while solving now ends the call
+with the N, the stage, what to do and the summary, and the README's Troubleshooting explains it; the cause (the solver
+started by `fork`) was measured but not fixed, and its fix (starting the solver with `posix_spawn`) waits for the owner.
+See NOTES.md.
+
 ## 4. The README does not say what a long rewriting proof costs
 
 The same goal as finding 3. `solve_by_sat [myAddSucc]` could not prove the `succ` case, although `rw [myAddSucc,
@@ -316,6 +321,8 @@ myAdd y_1 y) (myAddComm n (myMul n y)))`: one node fewer than Claude's estimate.
 minimal, in 8.36 s, from the hypotheses alone. Its pinned call is `solve_by_sat [] (nodes := 6)`. This is a good
 example for the tip: each step names only the lemmas it needs, and the steps without lemmas use the hypotheses above.
 
+Fixed in 10d-fix-2 (commit `2901d93`); see NOTES.md.
+
 ## 5. The pinned call writes an empty list
 
 The last call of finding 4's second example, a bare `solve_by_sat`, was proved, and "Try this" offered:
@@ -337,6 +344,8 @@ Decision (owner, 14 December 2026), for the next fix round, in 1.0.0: leave the 
    list may be left out. Change `README.md` and `Test/Readme.lean` together; guarded texts that change, change by
    decision.
 3. Tests: the pinned call of an empty list re-elaborates and closes its goal, in both tactics, bare and with options.
+
+Fixed in 10d-fix-2 (commits `217e1e2`, `6daea22`, `2901d93`); see NOTES.md.
 
 ## The end of the first round (15 December 2026)
 

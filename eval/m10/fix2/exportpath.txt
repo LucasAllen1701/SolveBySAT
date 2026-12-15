@@ -1,0 +1,11 @@
+10d-fix-2, step 6.3: where a relative export path resolves in the editor.
+Probe: python3 eval/m10/probe/lsp_probe.py eval/m10/fix2/ExportPath.lean --serve --wait 60, started at the project's
+root (as an editor starts `lake serve` in the opened folder). The file is in eval/m10/fix2/; it exports to
+"exportpath_probe.cnf".
+Message: solve_by_sat_export: wrote exportpath_probe.cnf: N = 2, 68 variables, 205 clauses, 0.0 MB; fingerprint c68772c01d53936c. The goal is unchanged.
+Result: the file appeared at the project's root (3273 bytes), not in eval/m10/fix2/. Removed after the check.
+Under `lake lean` the same holds (Test/M10Export.lean writes .lake/m10fix2/le2.cnf under the root).
+
+File size (README, docstring): W1 of Chains.lean exported at N = 9 with [myAddSucc]:
+  246658 variables, 2836221 clauses, 62534814 bytes (22.0 bytes per clause), reported as 62.5 MB.
+  Small exports: M10Export's le2.cnf, 12.1k clauses, 0.2 MB (about 17 bytes per clause). Removed after the check.

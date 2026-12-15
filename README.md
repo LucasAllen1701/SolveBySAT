@@ -251,7 +251,8 @@ end
 ```
 
 `@[solve_by_sat] theorem …` tags a lemma everywhere the file is imported, `@[scoped solve_by_sat]` where its namespace is
-open, and `attribute [-solve_by_sat] c` removes a tag. The tagged lemmas come after the listed ones, by name, so the
+open, and `attribute [-solve_by_sat] c` removes a tag, from there to the end of the section or file (not in the files
+that import it). The tagged lemmas come after the listed ones, by name, so the
 order of tagging does not matter. When tags are in scope, the pinned call writes `only` and the lemmas the proof used;
 the summary counts the tagged lemmas, and `verbose` lists them. A tagged constant the tactic cannot use (one that would
 be an error in the list) is left out with a note.

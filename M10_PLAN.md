@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way: 10d-fix is accepted (7.5), and 10d-fix-2 adds three features (7.6); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way: 10d-fix and 10d-fix-2 are accepted (7.5, 7.6), and 10d-fix-3 starts the solver without a fork (7.7); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -536,3 +536,37 @@ The owner wants to know. A measurement, with no change to the tactic for it:
 - **No stop rule** but a decoder failure or an internal error. The report states the facts, and the owner decides what follows (for example `LATER.md` section 4).
 
 **10d-fix-2 is accepted when** every test passes, the CNFs are byte-identical, the changeover's `run_all` equals 10d-fix's record, and the full `run_all` (compiled) exits with status 0. Then the owner tests again, on the new syntax.
+
+### 7.7 After 10d-fix-2: the solver started without a fork, and 10d-fix-3 (15 December 2026)
+
+**10d-fix-2 record.** NOTES.md ("10d-fix-2: findings 3 to 5 and the features") has the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given, and `eval/m10/owner/Test1.lean` has its md5;
+- the changeover (`6a02f6e`) changed nothing in `SolveBySat/`, and its `run_all` (`eval/m10/run_all_fix2_tests.log`) has 0 normalised differences from 10d-fix's record;
+- the final `run_all` (`eval/m10/run_all_10dfix2.log`) exited with status 0; its 58 differences from the changeover's come from the new tests, the phase-2 label and the README check's count; after it, only a docstring and a README line changed (22 MB per million clauses, measured);
+- the compiler's change is confined to tagged constants, and the off-switches are byte-identical;
+- the import checks every clause, with a mutation check;
+- `eval/m10/fix2/CHAINS.md` regenerates byte-identically;
+- CaDiCaL 2.1.2 started with `-q -t 1` prints `c UNKNOWN` and exits with status 0, as 10d-fix assumed.
+
+What it found:
+
+- **Finding 3 did not reproduce** on the milestone 10 machine, at either setting of `vm.overcommit_memory`, in `lake lean` or the editor, even with three calls at once (the worker reserved up to 25.4 GB, with 2.6 GB resident). **The mechanism is shown** (`eval/m10/fix2/forktest.txt`): with the setting at 0, a fork fails with ENOMEM once the process has reserved more than memory and swap together (it succeeded at 30 and 31 GiB, and failed at 40 and 48 GiB, on 31 GiB with no swap); with 1, it always succeeds. Lean 4.36's `IO.Process.spawn` forks. Every error while solving now ends with N, the stage, what to do and the summary.
+- **Chains of rewrites (7.6.5):** W1 (4 rewrites) proved at N = 9 in 138 s and W4 (4) at N = 9 in 186 s; W2 (8) and W3 (5) reached the 900 s limit at N = 9 and 10 (6.8 and 7.3 million clauses). Peak memory 2.0 to 2.6 GB. So one call finds four rewrites given about 3 minutes, not within the default 60 s, and not five.
+- **Deviations, accepted** (the owner, 15 December 2026, as Claude recommended):
+  - `solve_by_sat!` runs phase 2 after an error in phase 1, since phase 2 starts again from the smallest N;
+  - phase 2 is skipped when neither `rewrite` nor `cases` is `true`, since it would change nothing;
+  - a listed constant the compiler rejects is still an error; only a tagged one is left out with a note (7.6.1 assumed both).
+
+**Decision** (the owner, 15 December 2026, as Claude recommended): **the solver is started without a fork,** before the owner tests again.
+
+- **How.** A small C file in the package starts the solver with `posix_spawn`. Its child shares the parent's memory until it runs the solver, so the system charges nothing for the worker's reserved memory, whatever `vm.overcommit_memory` is. Lean calls it through `@[extern]`. Everything else stays as it is: the arguments (`-q`, `-t`), the input file, reading the answer, the exit status, cancellation (SIGTERM, then SIGKILL after 1 s), and reaping the child.
+- **Where `posix_spawn` is missing** (Windows), the tactic keeps `IO.Process.spawn`. The README says which platforms use which.
+- **The build is the risk.** The C file must be compiled by Lake with the toolchain's own compiler, and linked into the library and into the shared library that the editor loads (`precompileModules`, `--plugin`), with no compiler for the user to install. A fresh project that requires the package from git must build, and prove the quick-start goals, with the solver started the new way. **If the C file cannot be linked into the shared library, or the fresh project cannot build it, the work stops for the owner's decision.**
+- **Tests:**
+  - every test that runs the solver passes unchanged, including cancellation, the time limit, `-t` and `c UNKNOWN`;
+  - a test shows that the solver is started by `posix_spawn` (for example a stage record), and a testing-only switch that restores `IO.Process.spawn` is the mutation check;
+  - **a recorded check of finding 3,** with `vm.overcommit_memory = 0` set by the owner: a process that has reserved more than memory and swap (as `forktest.py` does) starts the solver with the new path, and fails with ENOMEM with the old one.
+- **The documentation:** the Troubleshooting entry of 10d-fix-2 says that the solver no longer needs a fork, and keeps the message for other errors while solving.
+
+**10d-fix-3 is accepted when** every test passes, the CNFs are byte-identical, the recorded check shows the new path succeeding where the old one fails, the fresh project builds and proves the quick-start goals, and the full `run_all` (compiled) exits with status 0. Then the owner tests again.

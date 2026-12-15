@@ -135,9 +135,9 @@ solve_by_sat! phase 1 (the call as given): summary (N search up to maxNodes = 10
   N < 5: no proof (node bounds: every proof has at least 5 nodes)
   N = 5: 661 variables, 4.2k clauses, _ s, stopped by the time limit
   total _ s
-phase 2 (with rewriteMiddle, induction and its proof fields): solve_by_sat: no proof with at most 4 nodes; stopped at N = 5 after _ s
+phase 2 (with rewrite := middle and cases := induction): solve_by_sat: no proof with at most 4 nodes; stopped at N = 5 after _ s
 The time limit of 1 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
-solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 1 s):
+solve_by_sat! phase 2 (with rewrite := middle and cases := induction): summary (N search up to maxNodes = 10, time limit 1 s):
   compiled in _ s: 6 goal positions, 6 clauses
   N < 5: no proof (node bounds: every proof has at least 5 nodes)
   N = 5: 661 variables, 4.2k clauses, _ s, stopped by the time limit

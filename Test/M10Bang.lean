@@ -46,20 +46,20 @@ example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
 
 /-! ### Phase 1 finds no proof (no induction); phase 2 does -/
 
-/-- info: solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields) -/
+/-- info: solve_by_sat!: the proof was found in phase 2 (with rewrite := middle and cases := induction) -/
 #guard_msgs in
 example (P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b := by
   solve_by_sat! [] (maxNodes := 4)
 
-/-- info: solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields) -/
+/-- info: solve_by_sat!: the proof was found in phase 2 (with rewrite := middle and cases := induction) -/
 #guard_msgs in
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
   solve_by_sat! [] (maxNodes := 4)
 
 -- with the summary, which names the phase
 /--
-info: solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
-solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 4, time limit 60 s):
+info: solve_by_sat!: the proof was found in phase 2 (with rewrite := middle and cases := induction)
+solve_by_sat! phase 2 (with rewrite := middle and cases := induction): summary (N search up to maxNodes = 4, time limit 60 s):
   compiled in _ s: 2 goal positions, 4 clauses
   N = 1: 32 variables, 101 clauses, _ s, no proof
   N = 2: 76 variables, 333 clauses, _ s, no proof
@@ -73,23 +73,24 @@ set_option solve_by_sat.feedback true in
 example (P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b := by
   solve_by_sat! [] (maxNodes := 4)
 
-/-! ### Options in the call apply to both phases: with `(induction := false)`, phase 2 cannot prove it -/
+/-! ### Options in the call apply to both phases: with `(cases := false)`, phase 2 keeps it and cannot prove it
+(10d-fix-2, M10_PLAN 7.6.2: phase 2 raises only a group given as `true` or not given) -/
 
 /--
 error: solve_by_sat!: no proof in either phase.
 phase 1 (the call as given): solve_by_sat: no proof with at most 4 nodes exists in the class
-phase 2 (with rewriteMiddle, induction and its proof fields): solve_by_sat: no proof with at most 4 nodes exists in the class
+phase 2 (with rewrite := middle): solve_by_sat: no proof with at most 4 nodes exists in the class
 -/
 #guard_msgs in
 example (P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b := by
-  solve_by_sat! [] (maxNodes := 4) (induction := false)
+  solve_by_sat! [] (maxNodes := 4) (cases := false)
 
 /-! ### Neither phase: each one's reason -/
 
 /--
 error: solve_by_sat!: no proof in either phase.
 phase 1 (the call as given): solve_by_sat: no proof with at most 3 nodes exists in the class
-phase 2 (with rewriteMiddle, induction and its proof fields): solve_by_sat: no proof with at most 3 nodes exists in the class
+phase 2 (with rewrite := middle and cases := induction): solve_by_sat: no proof with at most 3 nodes exists in the class
 -/
 #guard_msgs in
 example (P Q : Prop) (h : P → Q) : Q := by
@@ -100,7 +101,7 @@ example (P Q : Prop) (h : P → Q) : Q := by
 /--
 error: solve_by_sat!: no proof in either phase.
 phase 1 (the call as given): solve_by_sat: no proof with at most 2 nodes exists in the class
-phase 2 (with rewriteMiddle, induction and its proof fields): solve_by_sat: no proof with at most 2 nodes exists in the class
+phase 2 (with rewrite := middle and cases := induction): solve_by_sat: no proof with at most 2 nodes exists in the class
 -/
 #guard_msgs in
 example (P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b := by

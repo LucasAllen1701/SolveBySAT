@@ -48,9 +48,9 @@ solve_by_sat! phase 1 (the call as given): summary (N search up to maxNodes = 10
   compiled in _ s: 4 goal positions, 4 clauses
   N = 1: 34 variables, 56 clauses, _ s, an error while starting the SAT solver
   total _ s
-phase 2 (with rewriteMiddle, induction and its proof fields): solve_by_sat: an error at N = 1 while starting the SAT solver: could not execute external process '/nonexistent/cadical'
+phase 2 (with rewrite := middle and cases := induction): solve_by_sat: an error at N = 1 while starting the SAT solver: could not execute external process '/nonexistent/cadical'
 The call stopped there. What to do: split the goal into smaller steps with `have`, give a smaller N (`(nodes := N)` or `(maxNodes := k)`), or use fewer lemmas or options; see "An error while solving" in the README's Troubleshooting.
-solve_by_sat! phase 2 (with rewriteMiddle, induction and its proof fields): summary (N search up to maxNodes = 10, time limit 30 s):
+solve_by_sat! phase 2 (with rewrite := middle and cases := induction): summary (N search up to maxNodes = 10, time limit 30 s):
   compiled in _ s: 4 goal positions, 4 clauses
   N = 1: 34 variables, 56 clauses, _ s, an error while starting the SAT solver
   total _ s

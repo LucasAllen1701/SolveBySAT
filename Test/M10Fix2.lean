@@ -101,7 +101,7 @@ example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
 error: solve_by_sat!: no proof in either phase.
 phase 1 (the call as given): solve_by_sat: an error at N = 1 while starting the SAT solver: injected error (testing only: solve_by_sat.solveErrorMutant)
 The call stopped there. What to do: split the goal into smaller steps with `have`, give a smaller N (`(nodes := N)` or `(maxNodes := k)`), or use fewer lemmas or options; see "An error while solving" in the README's Troubleshooting.
-phase 2 (with rewriteMiddle, induction and its proof fields): solve_by_sat: an error at N = 1 while starting the SAT solver: injected error (testing only: solve_by_sat.solveErrorMutant)
+phase 2 (with rewrite := middle and cases := induction): solve_by_sat: an error at N = 1 while starting the SAT solver: injected error (testing only: solve_by_sat.solveErrorMutant)
 The call stopped there. What to do: split the goal into smaller steps with `have`, give a smaller N (`(nodes := N)` or `(maxNodes := k)`), or use fewer lemmas or options; see "An error while solving" in the README's Troubleshooting.
 -/
 #guard_msgs in

@@ -60,16 +60,19 @@ set_option solve_by_sat.classical true in
 theorem m10_dne' (A : Prop) (h : ¬¬A) : A := by
   solve_by_sat [] (maxNodes := 5)
 
-/-! ### The call's own `byCases`/`byContra` win: without `byContra` and `byCases`, no proof -/
+/-! ### The call's own `classical` group wins over the setting (10d-fix-2, M10_PLAN 7.6.2): without `byContra` and
+`byCases`, no proof -/
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
+set_option solve_by_sat.classical true in
 example (A : Prop) (h : ¬¬A) : A := by
-  solve_by_sat [] (maxNodes := 5) (classical := true) (byCases := false) (byContra := false)
+  solve_by_sat [] (maxNodes := 5) (classical := false)
 
 -- `byContra` alone (byCases off) proves it
+set_option solve_by_sat.classical true in
 example (A : Prop) (h : ¬¬A) : A := by
-  solve_by_sat [] (maxNodes := 5) (classical := true) (byCases := false)
+  solve_by_sat [] (maxNodes := 5) (classical := byContra)
 
 /-! ### The summary says the proof may use `Classical.choice` -/
 

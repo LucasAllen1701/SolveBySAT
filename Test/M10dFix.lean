@@ -44,7 +44,7 @@ open Lean Meta Elab Tactic SolveBySat SolveBySat.M10
 
 /--
 info: Try these:
-  [apply] solve_by_sat [] (nodes := 3)
+  [apply] solve_by_sat (nodes := 3)
   [apply] exact h₂ (h₁ p)
 -/
 #guard_msgs in
@@ -53,7 +53,7 @@ example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
 
 /--
 info: Try these:
-  [apply] solve_by_sat [] (nodes := 3)
+  [apply] solve_by_sat (nodes := 3)
   [apply] exact h₂ (h₁ p)
 -/
 #guard_msgs in
@@ -62,7 +62,7 @@ example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
 
 /--
 info: Try these:
-  [apply] solve_by_sat [] (nodes := 3)
+  [apply] solve_by_sat (nodes := 3)
   [apply] exact h₂ (h₁ p)
 solve_by_sat!: the proof was found in phase 1 (the call as given)
 -/
@@ -72,9 +72,9 @@ example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
 
 /--
 info: Try these:
-  [apply] solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)
+  [apply] solve_by_sat (nodes := 3) (cases := induction)
   [apply] exact fun b => Bool.casesOn b hf ht
-solve_by_sat!: the proof was found in phase 2 (with rewriteMiddle, induction and its proof fields)
+solve_by_sat!: the proof was found in phase 2 (with rewrite := middle and cases := induction)
 -/
 #guard_msgs in
 example (P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b := by
@@ -83,7 +83,7 @@ example (P : Bool → Prop) (hf : P false) (ht : P true) : ∀ b : Bool, P b := 
 -- the empty list written out is the same call
 /--
 info: Try these:
-  [apply] solve_by_sat [] (nodes := 3)
+  [apply] solve_by_sat (nodes := 3)
   [apply] exact h₂ (h₁ p)
 -/
 #guard_msgs in

@@ -1,0 +1,81 @@
+2502575 12:25:52.485268 execve("/usr/bin/python3", ["python3", "eval/m10/probe/lsp_probe.py", "eval/m10/fix2/Repro3.lean", "--serve", "--watch-solvers", "--wait", "240"], 0x7ffec93d1070 /* 49 vars */) = 0
+2502576 12:25:52.536140 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7ffdd893bb28 /* 49 vars */) = -1 ENOENT (No such file or directory)
+2502576 12:25:52.536211 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7ffdd893bb28 /* 49 vars */) = -1 ENOENT (No such file or directory)
+2502576 12:25:52.536233 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7ffdd893bb28 /* 49 vars */) = -1 ENOENT (No such file or directory)
+2502576 12:25:52.536251 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7ffdd893bb28 /* 49 vars */) = -1 ENOENT (No such file or directory)
+2502576 12:25:52.536270 execve("/home/tom/.elan/bin/lake", ["lake", "serve"], 0x7ffdd893bb28 /* 49 vars */ <unfinished ...>
+2502576 12:25:52.539530 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lake", ["/home/tom/.elan/toolchains/leanp"..., "serve"], 0x7fde5f3cfbb0 /* 52 vars */) = 0
+2502581 12:25:52.575982 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f261ffff990) = 2502582
+2502582 12:25:52.576456 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean", ["/home/tom/.elan/toolchains/leanp"..., "--server"], 0x7f25d8002ef0 /* 68 vars */) = 0
+2502585 12:25:53.538120 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f2e2bfff990) = 2502588
+2502588 12:25:53.538613 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean", ["/home/tom/.elan/toolchains/leanp"..., "--worker", "file:///home/tom/SolveBySAT/eval"...], 0x7ffe19aa8230 /* 68 vars */) = 0
+2502594 12:25:53.573629 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7ff073fff990) = 2502599
+2502599 12:25:53.574140 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lake", ["/home/tom/.elan/toolchains/leanp"..., "setup-file", "/home/tom/SolveBySAT/eval/m10/fi"..., "-"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502596 12:25:54.900101 <... clone3 resumed> => {parent_tid=[2502710]}, 88) = 2502710
+2502596 12:25:54.900300 <... clone3 resumed> => {parent_tid=[2502711]}, 88) = 2502711
+2502596 12:25:54.911537 <... clone3 resumed> => {parent_tid=[2502747]}, 88) = 2502747
+2502596 12:25:54.916200 <... clone3 resumed> => {parent_tid=[2502759]}, 88) = 2502759
+2502728 12:25:54.923203 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2502780
+2502780 12:25:54.928539 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XXbTuZ2d"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502596 12:25:54.936132 <... clone3 resumed> => {parent_tid=[2502800]}, 88) = 2502800
+2502763 12:25:54.959247 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2502855
+2502855 12:25:54.964965 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "62", "/tmp/tmp.XXDNa9PA"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502619 12:25:54.966300 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD <unfinished ...>
+2502596 12:25:54.966321 <... clone3 resumed> => {parent_tid=[2502859]}, 88) = 2502859
+2502619 12:25:54.971543 <... clone resumed>, child_tidptr=0x7fef13fff990) = 2502860
+2502860 12:25:54.971883 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "62", "/tmp/tmp.XXW784Bq"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502619 12:25:54.971917 <... clone3 resumed> => {parent_tid=[2502861]}, 88) = 2502861
+2502728 12:25:55.014186 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD <unfinished ...>
+2502728 12:25:55.019730 <... clone resumed>, child_tidptr=0x7feed3ffe990) = 2502875
+2502728 12:25:55.020020 <... clone3 resumed> => {parent_tid=[2502876]}, 88) = 2502876
+2502875 12:25:55.020086 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XXm8XcOZ"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502728 12:25:55.020118 <... clone3 resumed> => {parent_tid=[2502877]}, 88) = 2502877
+2502619 12:25:55.052533 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD <unfinished ...>
+2502619 12:25:55.059915 <... clone resumed>, child_tidptr=0x7fef13fff990) = 2502880
+2502880 12:25:55.060215 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "62", "/tmp/tmp.XXaIz9IE"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502619 12:25:55.063843 <... clone3 resumed> => {parent_tid=[2502881]}, 88) = 2502881
+2502619 12:25:55.063959 <... clone3 resumed> => {parent_tid=[2502882]}, 88) = 2502882
+2502763 12:25:55.102665 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2502887
+2502887 12:25:55.108567 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "62", "/tmp/tmp.XXl9MXN2"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:25:55.108602 <... clone3 resumed> => {parent_tid=[2502888]}, 88) = 2502888
+2502728 12:25:55.200344 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2502894
+2502894 12:25:55.206452 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XXY7GHui"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:25:55.394610 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2502900
+2502900 12:25:55.400901 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "62", "/tmp/tmp.XXj89qwe"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:25:55.400927 <... clone3 resumed> => {parent_tid=[2502902]}, 88) = 2502902
+2502619 12:25:55.402275 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD <unfinished ...>
+2502619 12:25:55.407597 <... clone resumed>, child_tidptr=0x7fef13fff990) = 2502905
+2502905 12:25:55.407897 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "62", "/tmp/tmp.XXTMJiTY"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502728 12:25:55.644821 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2502914
+2502914 12:25:55.651549 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XXNTX6tp"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:25:56.055573 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2502921
+2502921 12:25:56.062512 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "61", "/tmp/tmp.XXyXG0Q2"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502619 12:25:56.104249 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fef13fff990) = 2502927
+2502927 12:25:56.111107 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "61", "/tmp/tmp.XXYjQBsf"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502728 12:25:56.450011 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2502932
+2502932 12:25:56.459784 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "181", "/tmp/tmp.XX3uUMpe"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502728 12:25:56.459818 <... clone3 resumed> => {parent_tid=[2502934]}, 88) = 2502934
+2502619 12:25:57.326494 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fef13fff990) = 2502941
+2502941 12:25:57.334281 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "60", "/tmp/tmp.XXrfxs4c"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:25:57.527832 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2502946
+2502946 12:25:57.535811 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "60", "/tmp/tmp.XXwlPKLD"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:25:57.535852 <... clone3 resumed> => {parent_tid=[2502948]}, 88) = 2502948
+2502728 12:25:59.135142 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2502956
+2502956 12:25:59.144464 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "178", "/tmp/tmp.XX9MV8G1"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502619 12:26:02.433062 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fef13fff990) = 2502965
+2502965 12:26:02.441394 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "55", "/tmp/tmp.XXYHbgGM"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:26:03.190844 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2502970
+2502970 12:26:03.202044 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "54", "/tmp/tmp.XXpZaIAa"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502728 12:26:07.188516 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2502981
+2502981 12:26:07.198955 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "170", "/tmp/tmp.XXSuNqjW"], 0x7ffe36dd7698 /* 68 vars */ <unfinished ...>
+2502763 12:26:11.912066 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2502990
+2502990 12:26:11.921029 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "46", "/tmp/tmp.XXlQVKid"], 0x7ffe36dd7698 /* 68 vars */) = 0
+2502619 12:26:16.073656 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fef13fff990) = 2502997
+2502997 12:26:16.086487 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "41", "/tmp/tmp.XXl0Guw9"], 0x7ffe36dd7698 /* 68 vars */) = 0
+2502763 12:26:29.469792 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fecfbffb990) = 2503006
+2503006 12:26:29.479777 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "28", "/tmp/tmp.XXxXjj1e"], 0x7ffe36dd7698 /* 68 vars */) = 0
+2502728 12:26:30.078492 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2503011
+2503011 12:26:30.088599 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "147", "/tmp/tmp.XXR5xJNW"], 0x7ffe36dd7698 /* 68 vars */) = 0
+2502596 12:26:55.080952 <... clone3 resumed> => {parent_tid=[2503019]}, 88) = 2503019
+2502728 12:28:17.478088 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7feed3ffe990) = 2503041
+2503041 12:28:17.486926 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "40", "/tmp/tmp.XX2mqNXi"], 0x7ffe36dd7698 /* 68 vars */) = 0

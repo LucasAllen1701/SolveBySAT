@@ -1,0 +1,37 @@
+10d-fix-2 step 4.1: finding 3's reproduction, run oc1
+vm.overcommit_memory = 1; MemTotal 32790420 kB, SwapTotal 0 kB, CommitLimit 16395208 kB at the start
+command: Test/capped.sh strace -f -tt -e trace=clone,clone3,fork,vfork,execve -o eval/m10/fix2/repro_oc1/strace_raw.txt lake lean eval/m10/fix2/Repro.lean (CAP_MB=24000); wall 141.5 s; exit status 0
+samples: 2544; peaks of the worker: VmSize 17682292 kB, VmRSS 2022460 kB, VmData 16860548 kB
+process-creation calls that failed: 0
+solver starts (execve of cadical): 9
+  2503133 12:29:54.922897 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:29:54.892407: VmSize 11112264 kB, VmRSS 1603124 kB, VmData 10472444 kB
+  2503137 12:29:54.976226 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:29:54.947844: VmSize 16617456 kB, VmRSS 1622524 kB, VmData 15716052 kB
+  2503141 12:29:55.130604 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:29:55.114251: VmSize 16617456 kB, VmRSS 1641040 kB, VmData 15720948 kB
+  2503145 12:29:55.523759 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:29:55.502787: VmSize 16617456 kB, VmRSS 1680460 kB, VmData 15727104 kB
+  2503150 12:29:56.184410 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "181", 
+    worker at 12:29:56.169000: VmSize 17682292 kB, VmRSS 1709792 kB, VmData 16791940 kB
+  2503154 12:29:58.521753 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "179", 
+    worker at 12:29:58.502576: VmSize 16633712 kB, VmRSS 1766500 kB, VmData 15758720 kB
+  2503160 12:30:05.146598 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "172", 
+    worker at 12:30:05.110100: VmSize 16633712 kB, VmRSS 1869420 kB, VmData 15787392 kB
+  2503167 12:30:24.174248 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "153", 
+    worker at 12:30:24.120262: VmSize 16633712 kB, VmRSS 1891920 kB, VmData 15811968 kB
+  2503183 12:32:07.938345 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "49", "
+    worker at 12:32:07.883004: VmSize 16633776 kB, VmRSS 2022460 kB, VmData 15812032 kB
+Lean's messages:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving…
+  solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving…
+  solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving…
+  solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving…
+  solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving…
+  solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving…
+  solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving…
+  solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving…
+  solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving…
+  [memrun] peak 2010 MB, wall 141.5 s, status 0

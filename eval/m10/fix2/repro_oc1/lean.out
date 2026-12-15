@@ -1,0 +1,34 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/fix2/Repro.lean:20:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/fix2/Repro.lean:29:0: warning: declaration uses `sorry`
+Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.02 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.07 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.55 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.13 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 6.32 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 18.72 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 103.39 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.64 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 140.17 s
+solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving…
+solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving…
+solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving…
+solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving…
+solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving…
+solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving…
+solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving…
+solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving…
+solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving…
+[memrun] peak 2010 MB, wall 141.5 s, status 0

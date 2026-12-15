@@ -1,0 +1,90 @@
+10d-fix-2 step 4.1: finding 3's reproduction, run oc0_serve
+vm.overcommit_memory = 0; MemTotal 32790420 kB, SwapTotal 0 kB, CommitLimit 16395208 kB at the start
+command: Test/capped.sh strace -f -tt -e trace=clone,clone3,fork,vfork,execve -o eval/m10/fix2/repro_oc0_serve/strace_raw.txt python3 eval/m10/probe/lsp_probe.py eval/m10/fix2/Repro.lean --serve --watch-solvers --wait 240 (CAP_MB=24000); wall 241.2 s; exit status 0
+samples: 4140; peaks of the worker: VmSize 22908860 kB, VmRSS 2005672 kB, VmData 22020436 kB
+process-creation calls that failed: 4
+  2501458 12:16:34.373801 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7fff00308ad8 /* 49 vars */) = -1 ENOENT (No such file or directory)
+  2501458 12:16:34.373870 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7fff00308ad8 /* 49 vars */) = -1 ENOENT (No such file or directory)
+  2501458 12:16:34.373893 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7fff00308ad8 /* 49 vars */) = -1 ENOENT (No such file or directory)
+  2501458 12:16:34.373912 execve("/home/tom/.local/bin/lake", ["lake", "serve"], 0x7fff00308ad8 /* 49 vars */) = -1 ENOENT (No such file or directory)
+solver starts (execve of cadical): 9
+  2501664 12:16:36.736503 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:16:36.723903: VmSize 21860272 kB, VmRSS 1620184 kB, VmData 20958868 kB
+  2501753 12:16:36.789926 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:16:36.781728: VmSize 21860280 kB, VmRSS 1636424 kB, VmData 20959792 kB
+  2501760 12:16:36.943627 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:16:36.901254: VmSize 21860280 kB, VmRSS 1644620 kB, VmData 20959792 kB
+  2501766 12:16:37.387501 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", 
+    worker at 12:16:37.362069: VmSize 20811700 kB, VmRSS 1686816 kB, VmData 19923276 kB
+  2501776 12:16:38.142104 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "181", 
+    worker at 12:16:38.095328: VmSize 20811700 kB, VmRSS 1719564 kB, VmData 19938628 kB
+  2501788 12:16:40.661774 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "179", 
+    worker at 12:16:40.631414: VmSize 20811700 kB, VmRSS 1763304 kB, VmData 19938628 kB
+  2501801 12:16:47.607555 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "172", 
+    worker at 12:16:47.580236: VmSize 20811700 kB, VmRSS 1850848 kB, VmData 19955028 kB
+  2501815 12:17:06.495246 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "153", 
+    worker at 12:17:06.468137: VmSize 20844472 kB, VmRSS 1891140 kB, VmData 19987804 kB
+  2501837 12:18:50.644830 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "49", "
+    worker at 12:18:50.623035: VmSize 19795892 kB, VmRSS 2005672 kB, VmData 18939228 kB
+Lean's messages:
+     0.00s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving…
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving…
+     1.44s solvers under the server: [2501753]
+     1.56s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving…
+     1.69s solvers under the server: [2501760]
+     1.81s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving…
+     2.06s solvers under the server: [2501766]
+     2.44s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving…
+     2.81s solvers under the server: [2501776]
+     4.75s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving…
+     5.36s solvers under the server: [2501788]
+    11.33s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving…
+    12.31s solvers under the server: [2501801]
+    29.98s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving…
+    31.17s solvers under the server: [2501815]
+   133.74s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving…
+   135.41s solvers under the server: [2501837]
+   142.49s solvers under the server: []
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  Note: This linter can be disabled with `set_option linter.unusedVariables false` | L29 declaration uses `sorry` | L51 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L51 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L51 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L51 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L51 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L51 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L51 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L51 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L51 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L51 Try these:
+    [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+   240.00s at exit, solvers under the server: []
+  [memrun] peak 18 MB, wall 241.1 s, status 0

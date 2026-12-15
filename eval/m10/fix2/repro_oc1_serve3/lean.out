@@ -1,0 +1,893 @@
+   0.00s solvers under the server: []
+   0.00s progress: L1-113
+   0.18s diagnostics v1: 
+   0.24s progress: L1-113
+   0.24s diagnostics v1: 
+   1.29s progress: L7-9, L11-113
+   1.29s progress: L7-7, L11-113
+   1.29s progress: L7-7, L11-113
+   1.29s progress: L7-7, L11-113
+   1.29s progress: L7-7, L11-11, L13-113
+   1.30s progress: L11-11, L13-113
+   1.34s progress: L11-11, L13-113
+   1.34s progress: L11-11, L13-113
+   1.34s progress: L11-11, L13-13, L15-113
+   1.34s progress: L11-11, L13-13, L15-113
+   1.34s progress: L11-11, L13-13, L15-113
+   1.34s diagnostics v1: L15 Nat.add : Nat → Nat → Nat
+   1.34s progress: L17-17, L18-19, L21-113
+   1.34s progress: L17-17, L21-113
+   1.34s progress: L17-17, L21-113
+   1.34s progress: L17-17, L21-113
+   1.34s progress: L17-17, L21-113
+   1.34s progress: L17-17, L21-23, L25-113
+   1.34s progress: L17-17, L21-23, L25-113
+   1.34s progress: L17-17, L21-21, L22-23, L25-113
+   1.34s progress: L17-17, L21-21, L22-23, L25-113
+   1.34s progress: L17-17, L21-21, L22-23, L25-113
+   1.35s progress: L21-21, L22-23, L25-113
+   1.35s progress: L21-21, L25-113
+   1.35s progress: L21-21, L25-113
+   1.35s progress: L21-21, L25-113
+   1.35s progress: L21-21, L25-25, L26-113
+   1.35s progress: L21-21, L25-25, L26-113
+   1.35s progress: L21-21, L25-25, L26-113
+   1.35s progress: L21-21, L25-25, L25-25, L26-113
+   1.35s progress: L21-21, L25-25, L25-25, L26-113
+   1.35s progress: L21-21, L25-25, L25-25, L26-113
+   1.35s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+   1.35s progress: L21-21, L25-25, L26-113
+   1.36s progress: L25-25, L26-113
+   1.36s progress: L25-25, L26-26, L28-113
+   1.36s progress: L25-25, L26-26, L28-113
+   1.36s progress: L25-25, L26-26, L28-113
+   1.36s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+   1.36s progress: L25-25, L26-26, L28-113
+   1.36s progress: L26-26, L28-113
+   1.36s progress: L26-26, L26-26, L28-113
+   1.36s progress: L26-26, L28-113
+   1.36s progress: L26-26, L28-113
+   1.36s progress: L26-26, L28-113
+   1.36s progress: L26-26, L28-113
+   1.36s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+   1.36s progress: L26-26, L28-29, L31-113
+   1.36s progress: L26-26, L28-29, L31-113
+   1.36s progress: L26-26, L28-29, L31-113
+   1.36s progress: L28-29, L31-113
+   1.36s progress: L28-28, L29-29, L31-113
+   1.36s progress: L28-28, L29-29, L31-113
+   1.36s progress: L28-28, L31-113
+   1.36s progress: L28-28, L31-113
+   1.36s progress: L28-28, L31-113
+   1.36s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+   1.36s progress: L28-28, L31-31, L34-113
+   1.36s progress: L28-28, L31-31, L34-113
+   1.36s progress: L31-31, L34-113
+   1.36s progress: L31-31, L31-31, L34-113
+   1.36s progress: L31-31, L31-31, L34-113
+   1.36s progress: L31-31, L31-31, L34-113
+   1.36s progress: L31-31, L34-113
+   1.36s progress: L31-31, L34-113
+   1.36s progress: L31-31, L34-113
+   1.36s progress: L31-31, L34-113
+   1.36s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry`
+   1.36s progress: L31-31, L34-113
+   1.36s progress: L34-113
+   1.36s progress: L34-37, L39-113
+   1.36s progress: L34-37, L39-113
+   1.36s progress: L34-34, L35-37, L39-113
+   1.36s progress: L34-34, L35-37, L39-113
+   1.36s progress: L34-34, L35-37, L39-113
+   1.36s progress: L34-34, L36-36, L37-37, L39-113
+   1.36s progress: L34-34, L36-36, L37-37, L39-113
+   1.36s progress: L34-34, L36-36, L37-37, L39-42, L44-113
+   1.36s progress: L34-34, L36-36, L37-37, L39-42, L44-113
+   1.36s progress: L34-34, L37-37, L39-42, L44-113
+   1.36s progress: L34-34, L37-37, L39-42, L44-113
+   1.37s progress: L34-34, L37-37, L39-39, L40-42, L44-113
+   1.37s progress: L34-34, L37-37, L39-39, L40-42, L44-113
+   1.37s progress: L34-34, L37-37, L39-39, L40-42, L44-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-47, L49-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-44, L45-47, L49-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-44, L45-47, L49-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-44, L46-46, L47-47, L49-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-44, L46-46, L47-47, L49-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-44, L46-46, L47-47, L49-53, L56-113
+   1.37s progress: L34-34, L37-37, L39-39, L41-41, L42-42, L44-44, L47-47, L49-49, L50-53, L56-113
+   1.37s progress: L34-34, L37-37, L39-39, L42-42, L44-44, L47-47, L49-49, L51-51, L52-53, L56-113
+   1.37s progress: L34-34, L37-37, L39-39, L42-42, L44-44, L47-47, L49-49, L51-51, L52-53, L56-56, L57-113
+   1.37s progress: L34-34, L37-37, L39-39, L42-42, L44-44, L47-47, L49-49, L51-51, L52-53, L56-56, L56-56, L57-113
+   1.37s progress: L34-34, L39-39, L42-42, L44-44, L47-47, L49-49, L51-51, L52-53, L56-56, L56-56, L57-113
+   1.37s progress: L34-34, L39-39, L42-42, L44-44, L47-47, L49-49, L51-51, L52-53, L56-56, L57-57, L58-113
+   1.37s progress: L34-34, L39-39, L42-42, L44-44, L47-47, L49-49, L51-51, L52-53, L56-56, L57-57, L58-113
+   1.37s progress: L34-34, L39-39, L42-42, L44-44, L47-47, L49-49, L52-53, L56-56, L57-57, L58-113
+   1.37s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry`
+   1.38s progress: L34-34, L39-39, L42-42, L44-44, L47-47, L49-49, L52-53, L56-56, L57-57, L58-113
+   1.38s progress: L34-34, L39-39, L42-42, L44-44, L47-47, L49-49, L52-53, L56-56, L57-57, L58-113
+   1.38s progress: L34-34, L39-39, L42-42, L44-44, L47-47, L49-49, L56-56, L57-57, L58-113
+   1.38s progress: L39-39, L42-42, L44-44, L47-47, L49-49, L56-56, L57-57, L57-57, L58-113
+   1.38s progress: L39-39, L42-42, L44-44, L47-47, L49-49, L56-56, L57-57, L58-113
+   1.38s progress: L39-39, L42-42, L44-44, L47-47, L49-49, L56-56, L57-57, L58-113
+   1.38s progress: L39-39, L42-42, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-113
+   1.38s progress: L39-39, L42-42, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-113
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-64, L66-113
+   1.38s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry`
+   1.38s progress: L39-39, L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-64, L66-113
+   1.38s progress: L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-60, L62-62, L63-64, L66-113
+   1.38s progress: L44-44, L47-47, L49-49, L56-56, L57-57, L58-58, L60-60, L63-64, L66-70, L73-113
+   1.39s progress: L44-44, L49-49, L56-56, L57-57, L58-58, L60-60, L64-64, L66-66, L68-68, L69-70, L73-113
+   1.39s progress: L44-44, L49-49, L56-56, L57-57, L58-58, L60-60, L64-64, L66-66, L68-68, L69-70, L73-113
+   1.39s progress: L44-44, L49-49, L56-56, L57-57, L58-58, L60-60, L64-64, L66-66, L68-68, L69-70, L73-113
+   1.39s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry`
+   1.39s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving…
+   1.39s progress: L44-44, L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L69-70, L73-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-91, L94-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L74-91, L94-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L74-91, L94-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L75-76, L77-91, L94-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L76-76, L77-91, L94-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L76-76, L77-91, L94-98, L101-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L76-76, L77-91, L94-98, L101-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L76-76, L77-91, L94-94, L95-98, L101-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L76-76, L77-91, L94-94, L95-98, L101-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L70-70, L73-73, L76-76, L77-91, L94-94, L95-98, L101-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L76-76, L77-91, L94-94, L96-96, L98-98, L101-105, L108-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L76-76, L77-91, L94-94, L96-96, L98-98, L101-105, L108-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L77-91, L94-94, L96-96, L98-98, L101-105, L108-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L77-91, L94-94, L98-98, L101-101, L102-105, L108-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L77-91, L94-94, L98-98, L101-101, L102-105, L108-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L79-80, L82-91, L94-94, L98-98, L101-101, L102-105, L108-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L79-80, L82-91, L94-94, L98-98, L101-101, L103-103, L105-105, L108-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L79-80, L82-91, L94-94, L98-98, L101-101, L103-103, L105-105, L108-112, L113-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L79-80, L82-91, L94-94, L98-98, L101-101, L103-103, L105-105, L108-112, L113-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L80-80, L82-91, L94-94, L98-98, L101-101, L103-103, L105-105, L108-112, L113-113
+   1.40s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L80-80, L82-91, L94-94, L98-98, L101-101, L103-103, L105-105, L108-108, L109-112, L113-113
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L82-83, L85-91, L94-94, L98-98, L101-101, L103-103, L105-105, L108-108, L110-110, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L82-83, L85-91, L94-94, L101-101, L103-103, L105-105, L108-108, L110-110, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L82-83, L85-91, L94-94, L101-101, L103-103, L105-105, L108-108, L110-110, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L82-83, L85-91, L94-94, L101-101, L103-103, L105-105, L108-108, L110-110, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L82-83, L85-91, L94-94, L101-101, L103-103, L105-105, L108-108, L110-110, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L83-83, L85-91, L94-94, L101-101, L103-103, L105-105, L108-108, L110-110, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L83-83, L85-91, L94-94, L101-101, L105-105, L108-108, L110-110, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L83-83, L85-91, L94-94, L101-101, L105-105, L108-108, L112-112
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L85-86, L88-91, L94-94, L101-101, L108-108
+   1.41s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L86-86, L88-91, L94-94, L101-101, L108-108
+   1.42s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L88-89, L91-91, L94-94, L101-101, L108-108
+   1.42s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L89-89, L91-91, L94-94, L101-101, L108-108
+   1.42s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L91-91, L94-94, L101-101, L108-108
+   1.42s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving…
+   1.43s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L91-91, L94-94, L101-101, L108-108
+   1.43s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving…
+   1.44s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L91-91, L94-94, L101-101, L108-108
+   1.44s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.44s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.44s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.45s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.45s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.48s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving…
+   1.48s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.52s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving…
+   1.52s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.56s solvers under the server: [2502880]
+   1.57s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving…
+   1.57s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.66s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving…
+   1.66s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.69s solvers under the server: []
+   1.82s solvers under the server: [2502894]
+   1.86s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving…
+   1.86s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.86s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving…
+   1.86s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   1.94s solvers under the server: [2502900, 2502905]
+   2.07s solvers under the server: [2502905]
+   2.11s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving…
+   2.11s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   2.20s solvers under the server: [2502914]
+   2.52s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving…
+   2.52s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   2.56s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving…
+   2.57s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   2.57s solvers under the server: [2502921]
+   2.69s solvers under the server: [2502921, 2502927]
+   2.91s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving…
+   2.91s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   3.07s solvers under the server: [2502921, 2502927, 2502932]
+   3.19s solvers under the server: [2502921, 2502932]
+   3.32s solvers under the server: [2502932]
+   3.79s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving…
+   3.79s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   3.93s solvers under the server: [2502932, 2502941]
+   3.99s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving…
+   3.99s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   4.06s solvers under the server: [2502932, 2502941, 2502946]
+   5.05s solvers under the server: [2502941, 2502946]
+   5.59s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving…
+   5.59s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   5.68s solvers under the server: [2502941, 2502946, 2502956]
+   7.80s solvers under the server: [2502946, 2502956]
+   8.54s solvers under the server: [2502956]
+   8.89s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving…
+   8.89s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   9.04s solvers under the server: [2502956, 2502965]
+   9.64s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving…
+   9.64s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+   9.79s solvers under the server: [2502956, 2502965, 2502970]
+  12.77s solvers under the server: [2502965, 2502970]
+  13.64s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving…
+  13.64s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  13.76s solvers under the server: [2502965, 2502970, 2502981]
+  16.50s solvers under the server: [2502965, 2502981]
+  18.36s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving…
+  18.36s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  18.50s solvers under the server: [2502965, 2502981, 2502990]
+  21.04s solvers under the server: [2502981, 2502990]
+  22.52s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving…
+  22.52s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  22.60s solvers under the server: [2502981, 2502990, 2502997]
+  33.54s solvers under the server: [2502981, 2502997]
+  35.26s solvers under the server: [2502997]
+  35.91s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving…
+  35.91s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  36.00s solvers under the server: [2502997, 2503006]
+  36.53s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving…
+  36.53s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  36.60s solvers under the server: [2502997, 2503006, 2503011]
+  61.45s solvers under the server: [2503011]
+  61.54s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  61.54s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s
+  61.54s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  61.61s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  61.61s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+  61.61s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s
+  61.61s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 142.38s solvers under the server: []
+ 143.93s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving…
+ 143.93s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 144.06s solvers under the server: [2503041]
+ 150.89s solvers under the server: []
+ 151.19s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 151.19s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s progress: L49-49, L56-56, L57-57, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s progress: L49-49, L58-58, L60-60, L66-66, L73-73, L94-94, L101-101, L108-108
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s diagnostics v1: L15 Nat.add : Nat → Nat → Nat | L22 Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false` | L31 declaration uses `sorry` | L53 solve_by_sat: N = 1: 869 variables, 4.2k clauses, solving… | L105 solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving… | L112 solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving… | L53 solve_by_sat: N = 2: 5.7k variables, 43.8k clauses, solving… | L112 solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving… | L105 solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving… | L53 solve_by_sat: N = 3: 17.2k variables, 160k clauses, solving… | L105 solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving… | L112 solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving… | L53 solve_by_sat: N = 4: 33.9k variables, 341k clauses, solving… | L105 solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving… | L112 solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving… | L53 solve_by_sat: N = 5: 57.1k variables, 602k clauses, solving… | L112 solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving… | L105 solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving… | L53 solve_by_sat: N = 6: 91.4k variables, 996k clauses, solving… | L112 solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving… | L105 solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving… | L53 solve_by_sat: N = 7: 136k variables, 1.5M clauses, solving… | L105 solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving… | L112 solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving… | L105 solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving… | L53 solve_by_sat: N = 8: 186k variables, 2.1M clauses, solving… | L112 solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.13 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.03 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.14 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.50 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 1.07 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 4.65 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 13.25 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 40.47 s, stopped by the time limit
+  total 60.13 s | L105 solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.19 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.03 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.19 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.41 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 1.22 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 5.20 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 8.10 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 17.00 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 28.02 s, stopped by the time limit
+  total 60.19 s | L53 solve_by_sat: N = 9: 246k variables, 2.8M clauses, solving… | L53 Try these:
+  [apply] solve_by_sat [myAddSucc] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myAdd x y) (myAddSucc n y)) (Eq.trans (myAddSucc (myAdd y n) x) (Eq.mpr (congrArg (fun y_1 => (myAdd x (myAdd y n)).succ = y_1) (myAddSucc n (myAdd x y))) (congrArg (fun y => y.succ) ih)))
+solve_by_sat: summary (N search up to maxNodes = 12, time limit 180 s):
+  compiled in 0.00 s: 10 goal positions, 10 clauses
+  N = 1: 869 variables, 4.2k clauses, 0.03 s, no proof
+  N = 2: 5.7k variables, 43.8k clauses, 0.14 s, no proof
+  N = 3: 17.2k variables, 160k clauses, 0.29 s, no proof
+  N = 4: 33.9k variables, 341k clauses, 0.65 s, no proof
+  N = 5: 57.1k variables, 602k clauses, 2.52 s, no proof
+  N = 6: 91.4k variables, 996k clauses, 7.71 s, no proof
+  N = 7: 136k variables, 1.5M clauses, 22.59 s, no proof
+  N = 8: 186k variables, 2.1M clauses, 107.08 s, no proof
+  N = 9: 246k variables, 2.8M clauses, 8.77 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 149.80 s
+ 151.19s progress: L73-73, L94-94, L101-101, L108-108
+ 151.19s progress: L73-73, L94-94, L101-101, L108-108
+ 151.19s progress: L73-73
+ 151.20s progress: 
+ 151.20s progress: 
+ 240.00s at exit, solvers under the server: []
+[memrun] peak 18 MB, wall 241.1 s, status 0

@@ -1,0 +1,23 @@
+2501325 12:13:41.105155 execve("/home/tom/.elan/bin/lake", ["lake", "lean", "eval/m10/fix2/Repro.lean"], 0x7fff67f69820 /* 49 vars */) = 0
+2501325 12:13:41.108259 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lake", ["/home/tom/.elan/toolchains/leanp"..., "lean", "eval/m10/fix2/Repro.lean"], 0x7fd33c119810 /* 52 vars */) = 0
+2501328 12:13:41.246210 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fc84bfff990) = 2501337
+2501337 12:13:41.248929 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean", ["/home/tom/.elan/toolchains/leanp"..., "/home/tom/SolveBySAT/eval/m10/fi"..., "--setup", "/tmp/tmp.XXsEGx3S"], 0x7fc804004860 /* 68 vars */) = 0
+2501346 12:13:42.340135 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501348
+2501348 12:13:42.345278 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XX2zOpAD"], 0x7ffd86c26c30 /* 68 vars */ <unfinished ...>
+2501346 12:13:42.345315 <... clone3 resumed> => {parent_tid=[2501349]}, 88) = 2501349
+2501346 12:13:42.392895 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501354
+2501354 12:13:42.398346 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XXdHBOgt"], 0x7ffd86c26c30 /* 68 vars */ <unfinished ...>
+2501346 12:13:42.547219 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501358
+2501358 12:13:42.553087 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XXKfM4jb"], 0x7ffd86c26c30 /* 68 vars */) = 0
+2501346 12:13:42.941013 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501362
+2501362 12:13:42.946955 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "182", "/tmp/tmp.XX2amKAs"], 0x7ffd86c26c30 /* 68 vars */) = 0
+2501346 12:13:43.601146 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501366
+2501366 12:13:43.607163 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "181", "/tmp/tmp.XXz1dD5Y"], 0x7ffd86c26c30 /* 68 vars */) = 0
+2501346 12:13:45.880002 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501371
+2501371 12:13:45.886075 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "179", "/tmp/tmp.XX4wldQD"], 0x7ffd86c26c30 /* 68 vars */) = 0
+2501346 12:13:52.507071 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501375
+2501375 12:13:52.513676 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "172", "/tmp/tmp.XXPe6Azz"], 0x7ffd86c26c30 /* 68 vars */) = 0
+2501346 12:14:11.179297 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501383
+2501383 12:14:11.185664 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "154", "/tmp/tmp.XXsfdPkZ"], 0x7ffd86c26c30 /* 68 vars */) = 0
+2501346 12:15:52.898275 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7e9fffe990) = 2501405
+2501405 12:15:52.905188 execve("/home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical", ["/home/tom/.elan/toolchains/leanp"..., "-q", "-t", "52", "/tmp/tmp.XXRcPVEa"], 0x7ffd86c26c30 /* 68 vars */) = 0

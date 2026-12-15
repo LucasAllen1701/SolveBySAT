@@ -8230,3 +8230,59 @@ Regression: `Test/run_all.sh` (compiled) exit status 0, `eval/m10/run_all_10dfix
 changeover's record `eval/m10/run_all_fix2_tests.log` (exit status 0, 0 differences from 10d-fix's), only the phase-2
 label, the new tests' lines and the README check's block count differ; off-switch scripts byte-identical; the 54
 re-elaboration goals pass.
+
+### 10d-fix-3: the solver without a fork (M10_PLAN 7.7; 15 December 2026)
+
+Finding 3's cause, fixed: the SAT solver is started with `posix_spawn`, through a small C file in the package, so that a
+Lean process that has reserved more memory than memory and swap together can still start it under
+`vm.overcommit_memory = 0`. On the milestone 10 machine, branch `m10`, from `7e47c1c`; plan edited as given (md5
+`c4f9c93d78ff1fde821eb7582f283e49`, commit `93da1c1`).
+
+#### Step 2: what was found first
+
+Checked on a scratch package (a `precompileModules` library with one `@[extern]` function in C), then on this one.
+
+- **Lake 5.0.0 and a C file.** `lakefile.toml` cannot express it: a C object must be built by a custom `target`, whose
+  body is Lean code (`FetchM (Job FilePath)`), and TOML has no build code. So the package has a **`lakefile.lean`** now
+  (the TOML file removed): every library and executable of the TOML file as it was (same names, roots,
+  `precompileModules`, `supportInterpreter`, `version` 0.1.0, `SolveBySat` the default target), plus
+  `target spawn.o` (`buildLeanO`) and `moreLinkObjs := #[spawn.o]` on `SolveBySat`. All 24 targets build (`lake build`
+  of the 5 libraries, `SolveBySat:shared` and the 19 executables, 167 jobs); the executables contain the C functions.
+  Of the three ways Lake offers:
+  - `extern_lib` (deprecated in Lake 5.0.0's README): its library was **not** linked into the library's shared library
+    (`libFfi_Ffi.so: undefined symbol`, in `lake lean` and with `--plugin`);
+  - `moreLinkLibs` with a shared-library target: not linked either (Lake links such libraries only on Windows,
+    `linkDeps := Platform.isWindows`, and expects them loaded beforehand);
+  - **`moreLinkObjs`: linked into the library's static library (`recBuildStatic`) and its shared library
+    (`recBuildShared`)**, so the executables, `lake lean`, `--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so`,
+    and the editor all have the symbols. Lake loads a library's whole shared library for every import from **another**
+    library or package (`fetchImportLibs`: "modules from other libraries are loaded as part of the whole library"):
+    the test files, `Test/Readme.lean`, a user's project. Only inside the `SolveBySat` library itself does Lake load
+    each module's own shared library (`Module.recBuildDynlib`), and those leave out `moreLinkObjs` (Lake's comment: to
+    avoid duplicate symbols on Windows). So a module of `SolveBySat` that ran the solver while it was elaborated would
+    stop with `undefined symbol: solve_by_sat_spawn` (seen on the scratch package); none does (`SolveBySat` runs no
+    tactic call), and none may.
+- **The compiler.** `buildLeanO` compiles with the toolchain's own `clang` and its flags (`-I <toolchain>/include`
+  for `lean/lean.h`, `-fPIC`, `-fvisibility=hidden`, and the internal flags that point it at the toolchain's own
+  sysroot). That `clang` sees `lean/lean.h` and the compiler's built-in headers (`stddef.h`, `stdint.h`, …) but **no
+  system C headers**: `#include <unistd.h>` fails (`'unistd.h' file not found`), on this machine too, although glibc's
+  headers are installed. (`buildO` with the plain flags fails earlier: `'stddef.h' file not found`.) So
+  `SolveBySat/c/spawn.c` includes only `lean/lean.h` and declares the eight functions it uses itself
+  (`posix_spawnp`, `posix_spawn_file_actions_init`/`_destroy`/`_addopen`, `waitpid`, `kill`, `malloc`, `free`), with
+  each platform's constants (`O_CREAT`, `O_TRUNC`, `ELOOP`, `ENAMETOOLONG`, `environ`, `errno`) for Linux and macOS,
+  and an opaque 512-byte buffer for `posix_spawn_file_actions_t` (80 bytes in glibc and musl, a pointer on macOS).
+  Linked against the toolchain's glibc stubs, `posix_spawnp` binds to `posix_spawnp@GLIBC_2.15`, the version that
+  reports a failed `exec` as its return value. Nothing beyond elan is needed.
+- **How `runSolverWith` used the child** (`runSolverCore`, `SolveBySat/Solver.lean`): the arguments `-q`, `-t S` (with a
+  deadline) and the DIMACS file (a temporary file, removed at the end); `IO.Process.spawn` with standard input null and
+  standard output and standard error piped, each read to its end on a dedicated thread; `tryWait` polled every 1 to 50
+  ms against the cancellation token, `IO.checkCanceled` and the deadline; on a stop, `child.kill` (SIGTERM), `tryWait`
+  for up to 1 s, then `kill -KILL` (itself a process started by `IO.Process.output`, so a second fork) and
+  `child.wait`; after the exit, `c UNKNOWN` with status 0 is the time limit, status 255 with `could not execute external
+  process` on standard error is a solver that could not be started, 10 or 20 is an answer, anything else an error.
+  **Chosen: the simple form.** `posix_spawnp` with standard input from `/dev/null` and standard output and standard
+  error opened on two temporary files (`posix_spawn_file_actions_addopen`), read when the child has exited; the pid for
+  `waitpid(WNOHANG)` (the same polling) and `kill` (SIGTERM, then SIGKILL after 1 s, sent directly: no second process).
+  It needs no pipes and no reader threads, so the C side is three short functions and the Lean side keeps its loop; a
+  model is a few megabytes at most (7 bytes a variable), so a file costs nothing. The exit status is decoded as
+  `IO.Process.Child.wait` does (128 + the signal for a signal: checked against it in `Test/M10Spawn.lean`).

@@ -1,0 +1,90 @@
+10d-fix-3 step 6 (M10_PLAN 7.7): a fresh project requiring the package from git, 2026-12-15 16:23.
+Made outside the repository (a temporary directory) with: lake +leanprover/lean4:v4.36.0 new mytests lib
+lean-toolchain: leanprover/lean4:v4.36.0
+Requirement added to lakefile.toml (TESTING.md's Setting up, rev set to the pushed commit of this stage):
+  [[require]]
+  name = "SolveBySat"
+  git = "https://github.com/LucasAllen1701/SolveBySAT.git"
+  rev = "7f4ca911ecaa5276d00bf727ce71378ca987565f"
+Every lake command ran with env -i HOME=$HOME PATH=$HOME/.elan/bin:/usr/bin:/bin (no CC, no other variable).
+
+lake update SolveBySat: 0m4.864s (wall)
+lake build (first build of the package, and Mytests/Basic.lean): 1m16.288s (wall), Build completed successfully (48 jobs)
+  the C file, compiled by the toolchain's clang (from lake build -v):
+    /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/clang -c -o <tmp>/mytests/.lake/packages/SolveBySat/.lake/build/c/spawn.o <tmp>/mytests/.lake/packages/SolveBySat/SolveBySat/c/spawn.c
+  info at build: Basic.lean:13:0: ["posix_spawn"]
+package size: 120M (.lake/packages/SolveBySat; of which its build 98M); libSolveBySat_SolveBySat.so 8222944 bytes
+
+Mytests/Basic.lean (the README's three quick-start blocks, then the start record):
+  import SolveBySat
+  
+  example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by
+    solve_by_sat [Nat.le_trans]
+  
+  example (A B C : Prop) : (A → B) → (B → C) → A → C := by
+    solve_by_sat
+  
+  example (A B : Prop) : A ∨ B → B ∨ A := by
+    solve_by_sat
+  
+  -- 10d-fix-3: how each solver of the calls above was started
+  #eval do return (← SolveBySat.solverStarts.get).toList.eraseDups
+
+lake lean Mytests/Basic.lean:
+  Try these:
+    [apply] solve_by_sat [Nat.le_trans] (nodes := 5)
+    [apply] exact Nat.le_trans (Nat.le_trans h1 h2) h3
+  solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+    compiled in 0.00 s: 4 goal positions, 5 clauses
+    N = 1: 83 variables, 274 clauses, 0.00 s, no proof
+    N = 2: 216 variables, 984 clauses, 0.00 s, no proof
+    N = 3: 477 variables, 3.3k clauses, 0.00 s, no proof
+    N = 4: 780 variables, 6.9k clauses, 0.01 s, no proof
+    N = 5: 1.1k variables, 12.1k clauses, 0.01 s, proof with 5 nodes
+    the proof is minimal: no proof with fewer than 5 nodes exists in the class
+    total 0.04 s
+  solve_by_sat: N = 1: 83 variables, 274 clauses, solving…
+  solve_by_sat: N = 2: 216 variables, 984 clauses, solving…
+  solve_by_sat: N = 3: 477 variables, 3.3k clauses, solving…
+  solve_by_sat: N = 4: 780 variables, 6.9k clauses, solving…
+  solve_by_sat: N = 5: 1.1k variables, 12.1k clauses, solving…
+  Try these:
+    [apply] solve_by_sat (nodes := 3)
+    [apply] exact fun a a_1 a_2 => a_1 (a a_2)
+  solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+    compiled in 0.00 s: 4 goal positions, 4 clauses
+    N = 1: 34 variables, 56 clauses, 0.00 s, no proof
+    N = 2: 93 variables, 301 clauses, 0.00 s, no proof
+    N = 3: 183 variables, 883 clauses, 0.00 s, proof with 3 nodes
+    the proof is minimal: no proof with fewer than 3 nodes exists in the class
+    total 0.00 s
+  solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+  solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+  solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+  Try these:
+    [apply] solve_by_sat (nodes := 5)
+    [apply] exact fun a => Or.elim a (fun x => Or.inr x) fun x => Or.inl x
+  solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+    compiled in 0.00 s: 4 goal positions, 7 clauses
+    N = 1: 35 variables, 69 clauses, 0.00 s, no proof
+    N = 2: 92 variables, 537 clauses, 0.00 s, no proof
+    N = 3: 158 variables, 1.4k clauses, 0.00 s, no proof
+    N = 4: 263 variables, 3.3k clauses, 0.00 s, no proof
+    N = 5: 372 variables, 5.7k clauses, 0.01 s, proof with 5 nodes
+    the proof is minimal: no proof with fewer than 5 nodes exists in the class
+    total 0.03 s
+  solve_by_sat: N = 1: 35 variables, 69 clauses, solving…
+  solve_by_sat: N = 2: 92 variables, 537 clauses, solving…
+  solve_by_sat: N = 3: 158 variables, 1.4k clauses, solving…
+  solve_by_sat: N = 4: 263 variables, 3.3k clauses, solving…
+  solve_by_sat: N = 5: 372 variables, 5.7k clauses, solving…
+  ["posix_spawn"]
+lake lean's exit status: 0
+
+The editor (eval/m10/probe/lsp_probe.py Mytests/Basic.lean --serve --wait 40 --watch-solvers --diag-out): the last diagnostics:
+  line 4 severity 3 : Try these: ... (proof found)
+  line 7 severity 3 : Try these: ... (proof found)
+  line 10 severity 3 : Try these: ... (proof found)
+  line 13 severity 3 : ["posix_spawn"]  
+     0.00s solvers under the server: []
+    40.00s at exit, solvers under the server: []

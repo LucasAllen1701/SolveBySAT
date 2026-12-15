@@ -158,6 +158,8 @@ lake lean Test/M10Groups.lean; lake lean Test/M10Attr.lean; lake lean Test/M10Ex
 python3 Test/m10fix2_changeover.py        # 10d-fix-2: the changeover of call options to set_option (done; report eval/m10/fix2/changeover_report.txt)
 python3 eval/m10/fix2/repro.py LABEL [serve [FILE]]; python3 eval/m10/fix2/forktest.py   # 10d-fix-2: finding 3's reproduction under strace, fork's rule
 python3 eval/m10/fix2/chains_run.py; python3 eval/m10/fix2/chains_report.py   # 10d-fix-2: chains of rewrites (W1 to W4, about 35 min) → eval/m10/fix2/CHAINS.md
+lake lean Test/M10Spawn.lean             # 10d-fix-3: posix_spawn, the start record, spawnMutant, kill and reaping, both ways (in run_all.sh)
+lake build m10_spawncheck && python3 eval/m10/fix3/spawncheck.py   # 10d-fix-3: finding 3's check (run under vm.overcommit_memory 0 and 1)
 ```
 
 Since 10b (M10_PLAN 7.2, decision 2) `run_all.sh` and the Lean suites' scripts run every Lean test file compiled, as
@@ -241,7 +243,7 @@ laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine")
 Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
 NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (15 December 2026, 10d-fix-2)
+## Status (15 December 2026, 10d-fix-3)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -396,7 +398,7 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     the new options (`maxNodes` 10, `timeout` 0, `classical`, `feedback`, `suggest` false). End record
     `eval/m10/run_all_10a.log` (exit status 0).
   - **10a-2, precompiling, is done** (NOTES.md, "10a-2: precompiling"; M10_PLAN 7.1), waiting for the owner.
-    `precompileModules = true` for `SolveBySat` (`lakefile.toml`); CNFs unchanged (off-switch scripts byte-identical,
+    `precompileModules = true` for `SolveBySat` (`lakefile.toml`, `lakefile.lean` since 10d-fix-3); CNFs unchanged (off-switch scripts byte-identical,
     96 DIMACS texts the same both ways). **The tactic runs compiled** in the editor (`lake serve`, `lean --server`),
     `lake build` and `lake lean`, also downstream (`require` by path and by git); **`lake env lean` stays interpreted**
     unless given `--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so`, so `run_all`'s Lean tests run interpreted.
@@ -450,6 +452,16 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     `importMutant`; paths relative to the project's root). README: option tables, "Settings for advanced use", tagging,
     export, finding 4's tip (`MyNat`). Measurement `eval/m10/fix2/CHAINS.md`. CNFs unchanged. End record
     `eval/m10/run_all_10dfix2.log`.
+  - **10d-fix-3, the solver without a fork, is done** (NOTES.md, "10d-fix-3: the solver without a fork"; M10_PLAN 7.7),
+    waiting for the owner. **`lakefile.lean` replaces `lakefile.toml`** (TOML cannot build C). `SolveBySat/c/spawn.c`
+    (built by `buildLeanO` with the toolchain's `clang`, which has no system headers: the file declares its own POSIX
+    prototypes; linked by `moreLinkObjs` into the library's static and shared libraries, not the per-module ones, so no
+    module of `SolveBySat` may run the solver at elaboration) starts the solver with `posix_spawnp`, output in two
+    temporary files; `IO.Process.spawn` where `posix_spawn` is missing (chosen when the C file is compiled). Interpreted
+    `lake env lean` (no `--plugin`) cannot run the solver. Start record `solverStarts`; testing-only
+    `solve_by_sat.spawnMutant` (`"fork"`). Finding 3 checked under `vm.overcommit_memory = 0` and 1
+    (`eval/m10/fix3/spawncheck_oc*.txt`). Fresh project from git: `eval/m10/fix3/fresh_project.txt`. CNFs unchanged.
+    End record `eval/m10/run_all_10dfix3.log`.
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 
@@ -501,6 +513,7 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
 - `/tmp` may be a tmpfs (RAM). Solver inputs go to `OUTDIR/tmp` on disk.
 - Bash reads a script while it runs: never edit `Test/run_all.sh` (or rebuild what it runs) while it is running. Do not
   rebuild `eval_run` while a detached run uses it.
+- The toolchain's `clang` (Lake's `buildLeanO`) has no system C headers: C files in the package declare what they use.
 - In Lean 4.36 `try … catch` in `MetaM` does not catch heartbeat or recursion-depth
   exceptions; use `tryCatchRuntimeEx`.
 - CaDiCaL 2.1.2 at its `-t` limit prints `c UNKNOWN` (a comment line) and exits 0.

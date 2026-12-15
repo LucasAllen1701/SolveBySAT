@@ -272,6 +272,7 @@ Fixed in 10d-fix-2 (commits `217e1e2`, `b2f12f0`, `2901d93`, `a8a50e4`): every e
 with the N, the stage, what to do and the summary, and the README's Troubleshooting explains it; the cause (the solver
 started by `fork`) was measured but not fixed, and its fix (starting the solver with `posix_spawn`) waits for the owner.
 See NOTES.md.
+The cause is fixed in 10d-fix-3 (commits `0dd23e4`, `fb518ba`): the solver is started with `posix_spawn`; see NOTES.md.
 
 ## 4. The README does not say what a long rewriting proof costs
 

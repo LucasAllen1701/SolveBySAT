@@ -8286,3 +8286,137 @@ Checked on a scratch package (a `precompileModules` library with one `@[extern]`
   It needs no pipes and no reader threads, so the C side is three short functions and the Lean side keeps its loop; a
   model is a few megabytes at most (7 bytes a variable), so a file costs nothing. The exit status is decoded as
   `IO.Process.Child.wait` does (128 + the signal for a signal: checked against it in `Test/M10Spawn.lean`).
+
+#### Step 3: the code (commit `0dd23e4`)
+
+- **`SolveBySat/c/spawn.c`** (192 lines, only `lean/lean.h` included): `solve_by_sat_spawn_available` (true where it
+  was compiled for Linux or macOS), `solve_by_sat_spawn(cmd, args, out, err)` (`posix_spawnp`, so the solver is looked
+  up on `PATH` as `execvp` does; standard input `/dev/null`, standard output and standard error opened on the two
+  files by `posix_spawn_file_actions_addopen`; the environment inherited; returns the pid),
+  `solve_by_sat_try_wait(pid)` (`waitpid(WNOHANG)`, retried on EINTR; the exit status decoded as Lean's
+  `IO.Process.Child.wait` does: the status, or 128 + the signal), `solve_by_sat_kill(pid, sig)`. Errors come back as
+  Lean IO errors with the system's message (`lean_decode_io_error`), except an `exec` that cannot run the program
+  (ENOENT, EACCES, ENOEXEC, ENOTDIR, ETXTBSY, E2BIG, ELOOP, ENAMETOOLONG), which gives Lean's own message for that case,
+  `could not execute external process 'cmd'` (so 10d-fix-2's message and its tests are unchanged; see the deviations).
+  Elsewhere (Windows, any other system) the file builds stubs and `solve_by_sat_spawn_available` is false: the choice
+  is made when the C file is compiled, as the plan asks.
+- **`SolveBySat/Solver.lean`**: the four `@[extern]` declarations; `SolverChild` (pid, `tryWait`, `term`, `kill`,
+  `output`, `cleanup`) built by `startSpawn` (`posix_spawn`, output in two temporary files read after the exit and
+  removed) or `startFork` (`IO.Process.spawn` with pipes and the two reader threads, exactly as before);
+  `SolverChild.killAndReap` (SIGTERM, `tryWait` for up to 1 s, then SIGKILL, then `tryWait` until reaped). The old
+  `killAndReap` sent SIGKILL by starting `kill -KILL` (a second fork); the new path sends it directly; the fork path
+  keeps the old way. `runSolverCore` takes `fork : Bool := false` (also `runSolverWith`, `runSolverStaged`) and starts
+  the solver with `startSpawn` when `spawnAvailable ()` and not `fork`, else `startFork`; the rest of it (arguments,
+  input file, polling, deadline, token, `c UNKNOWN`, exit status 255, 10/20, the model check) is unchanged.
+  `solverStarts` records how each solver was started (`posix_spawn` or `IO.Process.spawn`). The old `runSolver` (used
+  only by test executables: `test_m0`, `test_m1`, `test_m4`, the differentials) is unchanged: it is not the tactic's
+  path.
+- **`SolveBySat/Tactic.lean`**: the testing-only option `solve_by_sat.spawnMutant` (`"fork"`), passed as `fork` at
+  the four places the tactic starts a solver (the N search, the fixed-N path and the two `outcomeLog` minimality
+  loops), through `forkOf opts`.
+- **`lakefile.lean`** (step 2), and `Test/M10Export.lean` reads the version from it (`version := v!"0.1.0"`; the file
+  it read, `lakefile.toml`, no longer exists). `Test/M10Fix2.lean`'s comment on a path that cannot be started updated.
+
+#### Step 4: the tests (commit `fb518ba`)
+
+**Every test that runs the solver passes unchanged**, compiled: `M10Timeout`, `M10Cancel` (both with the test solver),
+`M10dFix`, `M10Stop`, `M10Unknown` (the fake solver's `c UNKNOWN`), `M10Fix2`, `M10Fix2Solver` (with
+`SOLVE_BY_SAT_SOLVER=/nonexistent/cadical`: 10d-fix-2's message, unchanged), `M10Export`, `Test/Readme.lean`, and the
+whole `run_all` (step 8). New, `Test/M10Spawn.lean` (in `run_all.sh`, after `M10Fix2Solver`):
+
+1. `spawnAvailable ()` is true here; `runSolverWith` records `posix_spawn`, with `fork := true` `IO.Process.spawn`;
+   tactic calls (`check_starts`, a tactic that runs one and logs the record): the N search (3 starts), a fixed N (1),
+   `solve_by_sat!` (3), all `posix_spawn`. **The mutation check:** under `set_option solve_by_sat.spawnMutant "fork"`
+   the record says `IO.Process.spawn` and the check ("every start by posix_spawn") is false.
+2. Both ways give the same exit status, standard output and standard error (`sh -c`: exit 3 with output on both streams;
+   `kill -9 $$`, status 137 = 128 + 9; `wc -c` reads an empty standard input), and the same answers (PHP(4) UNSAT; a
+   satisfiable CNF with one model, the same model).
+3. Cancellation (the token after 0.5 s) and the deadline (0.5 s) on PHP(11), both ways: the outcome `cancelled` /
+   `timeout`, the solver's `/proc/<pid>` gone (a zombie keeps it, so it was reaped), and no `cadical` process whose
+   parent is this one (`/proc/*/stat`; checked by hand to see the running solver: one child while it runs, none after).
+4. A solver that cannot be started, missing (`/nonexistent/cadical`) or not executable (a `.lean` file), both ways:
+   `starting the SAT solver: could not execute external process '…'`.
+
+#### Step 5: the recorded check of finding 3 (commits `8d4b902`, `5d4723c`)
+
+`m10_spawncheck SIZES MODE` (`Test/M10SpawnCheck.lean`, with the testing-only `eval/m10/fix3/reserve.c`, linked into
+this executable alone): reserve private writable mappings of SIZES GiB, never touched (as `forktest.py`), then start
+CaDiCaL through `runSolverStaged` (the tactic's code) on PHP(3) and on a satisfiable CNF, with `posix_spawn` (`spawn`)
+or `IO.Process.spawn` (`fork`, as `spawnMutant`). The solver's path is found before the reservation. Driver
+`eval/m10/fix3/spawncheck.py`, output `spawncheck_oc0.txt` and `spawncheck_oc1.txt`. The machine: 31.3 GiB
+(MemTotal 32790420 kB), no swap.
+
+| reserved | VmData (kB) | setting 0, `posix_spawn` | setting 0, `IO.Process.spawn` | setting 1, both |
+| --- | ---: | --- | --- | --- |
+| nothing | 4,198,044 | UNSAT, SAT (the model) | UNSAT, SAT | UNSAT, SAT |
+| 20 + 20 GiB | 46,141,084 | **UNSAT, SAT** | **`resource exhausted (error code: 12, not enough memory)`** while starting the SAT solver, both CNFs | UNSAT, SAT |
+| 16 + 16 + 16 GiB | 54,529,692 | **UNSAT, SAT** | **the same error** | UNSAT, SAT |
+
+Resident memory stayed at about 70 MB throughout. So the old path fails exactly as finding 3 did (the same message),
+and the new one starts the solver and gets its answers, whatever the process has reserved. The setting was 0 only for
+the `oc0` run (set by the owner; put back to 1 right after by Claude with `sudo`, the owner having allowed it: the plan
+said to ask him for both), and is 1 now.
+
+#### Step 6: the fresh project (`eval/m10/fix3/fresh_project.txt`, commit `dd2d975`)
+
+Outside the repository, `lake +leanprover/lean4:v4.36.0 new mytests lib`, the requirement of `TESTING.md` with `rev`
+the pushed commit `7f4ca91`, every `lake` command with `env -i HOME=… PATH=~/.elan/bin:/usr/bin:/bin`:
+
+- `lake update SolveBySat` 4.9 s; `lake build` (the package's first build and `Mytests/Basic.lean`) **1 min 16 s**, 48
+  jobs; `spawn.c` compiled by `~/.elan/toolchains/leanprover--lean4---v4.36.0/bin/clang` (from `lake build -v`);
+  the package takes **120 MB** (its build 98 MB; `libSolveBySat_SolveBySat.so` 8.2 MB).
+- `Mytests/Basic.lean`, the README's three quick-start goals, then `#eval` of the start record: **all three proved**
+  by `lake lean` (exit status 0) and **in the editor** (the probe with `lake serve`: the three "Try these" and
+  summaries); the record is `["posix_spawn"]` in both; no solver under the server at its exit.
+- The README's Installation said "about a minute" and "about 89 MB" (10b's measure, before 10d-fix-2's features): now
+  "a minute or two" and "about 120 MB". `TESTING.md`'s Setting up keeps its numbers (19 s, 50 s, 89 MB; only one line
+  may be added there).
+
+#### Step 7: documentation (commits `7f4ca91`, `dd2d975`)
+
+README, Installation: a paragraph "A small C file" (it starts the solver without copying Lean's process; Lake compiles
+it with the toolchain's C compiler; nothing to install). Troubleshooting, "an error while solving": the bullet for
+`resource exhausted (error code: 12, …)` now says that on Linux and macOS the solver is started without copying Lean's
+process (`posix_spawn`), so reserved memory does not count; what happened before (the `fork` and Linux's rule, as a
+fact); and that on other systems, such as Windows, `IO.Process.spawn` is used (which does not fork there). The message
+and the other bullets are kept. No Lean block changed; `readme_check.py`: 18 blocks, 5 with their messages, 0 failures.
+
+#### Step 8: the check
+
+- **Off-switch scripts:** all byte-identical (in `run_all`: 54 of 54 against `eval/m8b/dimacs_md5.txt`, and the 20 and
+  40 of each milestone 9 script). The CNF is not touched by this change: only how the solver is started.
+- **`run_all`**, compiled, detached (`Test/m10_runall.sh`): **exit status 0**, 90 min (16:37:58 to 18:08:21), tree
+  `5d4723c`; end record `eval/m10/run_all_10dfix3.log`.
+- **Against 10d-fix-2's record** (`python3 Test/m10_logcmp.py eval/m10/run_all_10dfix2.log
+  eval/m10/run_all_10dfix3.log`): **one difference**, the new section `== Test/M10Spawn.lean` (which prints nothing
+  when it passes). Every other line, the messages of the solver tests included (`M10Fix2Solver`'s
+  `could not execute external process`), is the same.
+
+#### Deviations
+
+1. **`lakefile.toml` became `lakefile.lean`** (the plan allowed it if TOML could not express the C file: it cannot).
+   Every target, option and executable is carried over as it was; `lake build` of all 24 targets succeeds.
+   `Test/M10Export.lean` now reads the version from `lakefile.lean`.
+2. **A failed `exec` keeps Lean's message**, `could not execute external process 'cmd'`, rather than the system's
+   (`no such file or directory`): the plan asks for the system's message for errors and for every test to pass
+   unchanged, and 10d-fix-2's test and the README name Lean's. Every other error (ENOMEM, EAGAIN, …) gives the system's
+   message through `lean_decode_io_error`.
+3. **The C file declares its own POSIX prototypes and constants** (the toolchain's `clang` has no system headers), for
+   Linux and macOS only; any other system gets stubs and `IO.Process.spawn`.
+4. **Where the C code is linked:** the library's static and shared libraries (`moreLinkObjs`), which is what the
+   editor, `lake lean`, `lake build` and a user's project load; not the per-module shared libraries Lake uses inside
+   the `SolveBySat` library itself, so no module of `SolveBySat` may run the solver while it is elaborated (none does).
+   `lake env lean` without `--plugin` (interpreted) cannot run the solver at all now; every test script already gives
+   the plugin (10b), and the README already advises against `lake env lean` (it is about 50 times slower).
+5. **The old `runSolver`** (used only by test executables, not by the tactic) still uses `IO.Process.output`.
+6. **Testing-only additions to `lakefile.lean`:** `m10_spawncheck` and its C helper `eval/m10/fix3/reserve.c`
+   (step 5), not part of the library.
+7. **`vm.overcommit_memory` put back to 1 by Claude** with `sudo`, with the owner's leave, rather than by the owner.
+8. **The order of step 2:** the findings were written after a scratch package (outside the repository) had tried the
+   three ways of linking; they were committed (`f9da56b`) before any of the package's code.
+9. **README numbers:** the first build's time and size re-measured (step 6); `TESTING.md`'s own numbers left as they
+   are (the plan allows one line there).
+
+Regression: `Test/run_all.sh` (compiled) exit status 0, `eval/m10/run_all_10dfix3.log` (tree `5d4723c`); against
+10d-fix-2's record only the new `Test/M10Spawn.lean` section differs; off-switch scripts byte-identical; every test that
+runs the solver passes unchanged.

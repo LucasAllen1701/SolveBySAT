@@ -10,7 +10,7 @@ Milestone 10, 10d-fix-2 (M10_PLAN 7.6.3): exporting the SAT problem, and checkin
    literals is read.
 5. **The early exit** writes nothing and says so; **`(nodes := N)` is required**.
 6. **Paths** are relative to the directory Lean runs in (here the repository's root); the package's version agrees with
-   `lakefile.toml`'s.
+   `lakefile.lean`'s (`lakefile.toml`'s until 10d-fix-3).
 
 The files go to `.lake/m10fix2/` (small: a few kilobytes).
 
@@ -207,10 +207,10 @@ example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w :
   let cwd ← IO.currentDir
   IO.println s!"relative to the directory Lean runs in: {← (cwd / ".lake/m10fix2/le.cnf").pathExists}"
 
-/-- info: lakefile.toml's version agrees: true -/
+/-- info: lakefile.lean's version agrees: true -/
 #guard_msgs in
 #eval show IO Unit from do
-  let t ← IO.FS.readFile "lakefile.toml"
-  IO.println s!"lakefile.toml's version agrees: {(t.splitOn "\n").contains s!"version = \"{packageVersion}\""}"
+  let t ← IO.FS.readFile "lakefile.lean"
+  IO.println s!"lakefile.lean's version agrees: {(t.splitOn "\n").contains s!"  version := v!\"{packageVersion}\""}"
 
 end M10Export

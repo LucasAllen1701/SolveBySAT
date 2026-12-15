@@ -109,7 +109,8 @@ set_option solve_by_sat.solveErrorMutant "start" in
 example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (p : P) : R := by
   solve_by_sat!
 
--- a path that cannot be started: Lean's `fork` succeeds and the child's `execvp` fails (exit status 255)
+-- a path that cannot be started: `posix_spawn` fails (since 10d-fix-3; before, Lean's `fork` succeeded and the child's
+-- `execvp` failed with exit status 255), with Lean's message for that case
 /-- info: error at stage: starting the SAT solver: could not execute external process '/nonexistent/cadical' -/
 #guard_msgs in
 #eval show IO Unit from do

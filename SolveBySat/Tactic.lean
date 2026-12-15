@@ -258,6 +258,12 @@ register_option solve_by_sat.solveErrorMutant : String := {
     stage `write` (the SAT problem's file), `start` (the solver's process) or `read` (its answer)"
 }
 
+register_option solve_by_sat.spawnMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat: testing only (10d-fix-3, M10_PLAN 7.7): `fork` starts the SAT solver with Lean's \
+    `IO.Process.spawn` (a fork) everywhere, as before 10d-fix-3, in place of `posix_spawn`"
+}
+
 register_option solve_by_sat.outcomeLog : String := {
   defValue := ""
   descr := "solve_by_sat (testing only, 9a-4): append one line per call to this file: the call's position \
@@ -336,6 +342,9 @@ def Compiled.ruleLine (C : Compiled) (R : RuleInfo) : String :=
 def throwCancelled : MetaM α := do
   Core.checkInterrupted
   throwInterruptException
+
+/-- 10d-fix-3 (testing only): whether `solve_by_sat.spawnMutant` asks for `IO.Process.spawn` in place of `posix_spawn`. -/
+def forkOf (opts : Options) : Bool := solve_by_sat.spawnMutant.get opts == "fork"
 
 /-- 10d-fix (M10_PLAN 7.5, decision 3.6): the number of encodings running, in every call (for the tests). -/
 initialize encodingsRunning : IO.Ref Nat ← IO.mkRef 0
@@ -449,7 +458,7 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
         | some k => s!"every proof has at least {k} nodes, more than N = {N}"
         | none => "no proof tree exists at any N"}"
     throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
-  match ← runSolverWith E.cnf none (← readThe Core.Context).cancelTk? with
+  match ← runSolverWith E.cnf none (← readThe Core.Context).cancelTk? (fork := forkOf opts) with
   | .cancelled | .timeout => throwCancelled
   | .unsat => throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
   | .sat model =>
@@ -481,7 +490,7 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
       while least > 1 do
         let E' ← encodeInline C.forest (least - 1) enc
         if E'.info.earlyExit then break
-        match ← runSolverWith E'.cnf none (← readThe Core.Context).cancelTk? with
+        match ← runSolverWith E'.cnf none (← readThe Core.Context).cancelTk? (fork := forkOf opts) with
         | .cancelled | .timeout => throwCancelled
         | .unsat => break
         | .sat m' =>
@@ -892,7 +901,7 @@ where
       setStage "solving"
       -- 10d-fix-2 (M10_PLAN 7.6.4, decision 1.2): an error while solving ends the run, with its stage
       let r ← runSolverStaged E.cnf deadline? cancelTk? (dimacs? := dimacs?) (timeLimit := mutant != "solverLimit")
-        (inject := solve_by_sat.solveErrorMutant.get opts)
+        (inject := solve_by_sat.solveErrorMutant.get opts) (fork := forkOf opts)
       let r ← match r with
         | .ok r => pure r
         | .error (stage, msg) =>
@@ -923,7 +932,7 @@ where
           while least > 1 do
             let E' ← encodeInline C.forest (least - 1) enc mutant
             if E'.info.earlyExit then break
-            match ← runSolverWith E'.cnf none cancelTk? with
+            match ← runSolverWith E'.cnf none cancelTk? (fork := forkOf opts) with
             | .cancelled | .timeout => throwCancelled
             | .unsat => break
             | .sat m' =>
@@ -1578,7 +1587,7 @@ syntax (name := solveBySatBang) "solve_by_sat!" solveBySatArgs : tactic
 
 /-! ### Exporting the SAT problem, and checking a solution (10d-fix-2, M10_PLAN 7.6.3) -/
 
-/-- The package's version, written in an exported problem (the `version` of `lakefile.toml`; `Test/M10Export.lean`
+/-- The package's version, written in an exported problem (the `version` of `lakefile.lean`; `Test/M10Export.lean`
 checks that they agree). -/
 def packageVersion : String := "0.1.0"
 

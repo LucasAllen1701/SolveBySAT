@@ -68,6 +68,10 @@ the tactic to native code) and about 89 MB of disk. In your files:
 import SolveBySat
 ```
 
+**A small C file.** The package contains one C file (`SolveBySat/c/spawn.c`, which starts the SAT solver without copying
+Lean's process; see [Troubleshooting](#troubleshooting)). Lake compiles it with the C compiler that ships with Lean's
+toolchain, as it compiles the tactic itself: there is nothing to install.
+
 **Run it compiled.** The tactic runs as native code in the editor, under `lake build`, and with `lake lean FILE`. A bare
 `lake env lean FILE` loads no native code and runs it in Lean's interpreter, **about 50 times slower**: use
 `lake lean FILE` instead. All times in this guide are compiled, measured on a 6-core desktop (Intel Core i5-10400).
@@ -580,13 +584,15 @@ system's or the solver's:
 - `could not execute external process '…'`: the solver could not be found or run. Check that Lean's toolchain has
   `bin/cadical` (it ships with Lean 4.36.0), or set `SOLVE_BY_SAT_SOLVER` to a solver's path.
 - `SAT solver 'cadical' exited with code …`: the solver failed; the message gives its output.
-- `resource exhausted (error code: 12, not enough memory)`, while starting the SAT solver: Linux refused to start a
-  process. Lean starts the solver by copying its own process (`fork`), and Linux charges that copy the memory the Lean
-  process has *reserved*, which is often several times what it *uses*: on the project's machine, with three calls
-  running in one file in the editor, Lean's process had reserved 25 GB while using under 3 GB. Under Linux's default
-  setting, `vm.overcommit_memory = 0`, a `fork` is refused when that charge is larger than the computer's memory and
-  swap together; with `vm.overcommit_memory = 1` it is not checked. `cat /proc/sys/vm/overcommit_memory` shows the
-  setting.
+- `resource exhausted (error code: 12, not enough memory)`, while starting the SAT solver: the operating system refused
+  to start a process for lack of memory. **On Linux and macOS the solver is started without copying Lean's process**
+  (with `posix_spawn`), so the memory the Lean process has *reserved* does not count, only what is really free. (Before,
+  the solver was started with Lean's `IO.Process.spawn`, which on Linux copies the process with `fork`; Linux charges
+  that copy the memory the Lean process has reserved, often several times what it uses: 25 GB reserved for under 3 GB
+  used, with three calls running in one file in the editor. Under Linux's default setting, `vm.overcommit_memory = 0`,
+  such a `fork` is refused when the charge is larger than the computer's memory and swap together. This no longer
+  applies to the solver.) On other systems, such as Windows, the solver is started with `IO.Process.spawn`, which does
+  not fork there.
 
 In each case a smaller SAT problem, or fewer calls running at the same time, may avoid it: split the goal into smaller
 steps with `have` ([Tips](#tips)), give a smaller N (`(nodes := N)` or `(maxNodes := k)`), or use fewer lemmas or

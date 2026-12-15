@@ -1,0 +1,39 @@
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W4.lean:29:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W4.lean:101:8: warning: declaration uses `sorry`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W4.lean:106:8: warning: declaration uses `sorry`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W4.lean:111:8: warning: declaration uses `sorry`
+Try these:
+  [apply] solve_by_sat [myMulSucc, myDistrib] (nodes := 9)
+  [apply] exact Eq.trans (congrArg (fun y => myMul x y) (myMulSucc y n)) (Eq.trans (myDistrib x (myMul y n) y) (Eq.mpr (congrArg (fun y_1 => myAdd (myMul x (myMul y n)) (myMul x y) = y_1) (myMulSucc (myMul x y) n)) (congrArg (fun y_1 => myAdd y_1 (myMul x y)) ih)))
+solve_by_sat: summary (N search up to maxNodes = 14, time limit 900 s):
+  compiled in 0.00 s: 11 goal positions, 12 clauses
+  N = 1: 1.2k variables, 7.1k clauses, 0.02 s, no proof
+  N = 2: 8.3k variables, 75.7k clauses, 0.10 s, no proof
+  N = 3: 25.3k variables, 271k clauses, 0.34 s, no proof
+  N = 4: 50.2k variables, 575k clauses, 0.81 s, no proof
+  N = 5: 88.7k variables, 1.0M clauses, 3.73 s, no proof
+  N = 6: 141k variables, 1.7M clauses, 10.67 s, no proof
+  N = 7: 203k variables, 2.5M clauses, 38.46 s, no proof
+  N = 8: 278k variables, 3.5M clauses, 88.61 s, no proof
+  N = 9: 381k variables, 4.9M clauses, 42.48 s, proof with 9 nodes
+  the proof is minimal: no proof with fewer than 9 nodes exists in the class
+  total 185.26 s
+solve_by_sat: N = 1: 1.2k variables, 7.1k clauses, solving…
+solve_by_sat: N = 2: 8.3k variables, 75.7k clauses, solving…
+solve_by_sat: N = 3: 25.3k variables, 271k clauses, solving…
+solve_by_sat: N = 4: 50.2k variables, 575k clauses, solving…
+solve_by_sat: N = 5: 88.7k variables, 1.0M clauses, solving…
+solve_by_sat: N = 6: 141k variables, 1.7M clauses, solving…
+solve_by_sat: N = 7: 203k variables, 2.5M clauses, solving…
+solve_by_sat: N = 8: 278k variables, 3.5M clauses, solving…
+solve_by_sat: N = 9: 381k variables, 4.9M clauses, solving…
+exit 0
+memory.peak 1834545152
+
+--- stderr
+[memrun] peak 2152 MB, wall 186.1 s, status 0

@@ -1,0 +1,37 @@
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W2.lean:29:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W2.lean:101:8: warning: declaration uses `sorry`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W2.lean:108:2: error: solve_by_sat: no proof with at most 8 nodes; stopped at N = 9 after 900.29 s
+The time limit of 900 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 14, time limit 900 s):
+  compiled in 0.00 s: 12 goal positions, 15 clauses
+  N = 1: 1.4k variables, 10.1k clauses, 0.02 s, no proof
+  N = 2: 11.1k variables, 115k clauses, 0.13 s, no proof
+  N = 3: 32.4k variables, 383k clauses, 0.39 s, no proof
+  N = 4: 67.4k variables, 850k clauses, 1.02 s, no proof
+  N = 5: 114k variables, 1.4M clauses, 4.10 s, no proof
+  N = 6: 182k variables, 2.4M clauses, 15.82 s, no proof
+  N = 7: 262k variables, 3.5M clauses, 66.69 s, no proof
+  N = 8: 372k variables, 5.1M clauses, 370.12 s, no proof
+  N = 9: 492k variables, 6.8M clauses, 441.94 s, stopped by the time limit
+  total 900.29 s
+solve_by_sat: N = 1: 1.4k variables, 10.1k clauses, solving…
+solve_by_sat: N = 2: 11.1k variables, 115k clauses, solving…
+solve_by_sat: N = 3: 32.4k variables, 383k clauses, solving…
+solve_by_sat: N = 4: 67.4k variables, 850k clauses, solving…
+solve_by_sat: N = 5: 114k variables, 1.4M clauses, solving…
+solve_by_sat: N = 6: 182k variables, 2.4M clauses, solving…
+solve_by_sat: N = 7: 262k variables, 3.5M clauses, solving…
+solve_by_sat: N = 8: 372k variables, 5.1M clauses, solving…
+solve_by_sat: N = 9: 492k variables, 6.8M clauses, solving…
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W2.lean:111:8: warning: declaration uses `sorry`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W2.lean:116:8: warning: declaration uses `sorry`
+exit 1
+memory.peak 2452500480
+
+--- stderr
+[memrun] peak 2333 MB, wall 901.0 s, status 0

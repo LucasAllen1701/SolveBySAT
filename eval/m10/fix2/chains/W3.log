@@ -1,0 +1,39 @@
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W3.lean:29:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W3.lean:101:8: warning: declaration uses `sorry`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W3.lean:106:8: warning: declaration uses `sorry`
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W3.lean:113:2: error: solve_by_sat: no proof with at most 9 nodes; stopped at N = 10 after 900.29 s
+The time limit of 900 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 14, time limit 900 s):
+  compiled in 0.00 s: 11 goal positions, 13 clauses
+  N = 1: 1.4k variables, 9.0k clauses, 0.02 s, no proof
+  N = 2: 9.9k variables, 96.4k clauses, 0.13 s, no proof
+  N = 3: 28.1k variables, 317k clauses, 0.29 s, no proof
+  N = 4: 58.0k variables, 701k clauses, 0.96 s, no proof
+  N = 5: 97.6k variables, 1.2M clauses, 4.35 s, no proof
+  N = 6: 155k variables, 2.0M clauses, 6.53 s, no proof
+  N = 7: 222k variables, 2.9M clauses, 13.55 s, no proof
+  N = 8: 315k variables, 4.2M clauses, 43.49 s, no proof
+  N = 9: 415k variables, 5.6M clauses, 161.98 s, no proof
+  N = 10: 532k variables, 7.3M clauses, 668.94 s, stopped by the time limit
+  total 900.29 s
+solve_by_sat: N = 1: 1.4k variables, 9.0k clauses, solving…
+solve_by_sat: N = 2: 9.9k variables, 96.4k clauses, solving…
+solve_by_sat: N = 3: 28.1k variables, 317k clauses, solving…
+solve_by_sat: N = 4: 58.0k variables, 701k clauses, solving…
+solve_by_sat: N = 5: 97.6k variables, 1.2M clauses, solving…
+solve_by_sat: N = 6: 155k variables, 2.0M clauses, solving…
+solve_by_sat: N = 7: 222k variables, 2.9M clauses, solving…
+solve_by_sat: N = 8: 315k variables, 4.2M clauses, solving…
+solve_by_sat: N = 9: 415k variables, 5.6M clauses, solving…
+solve_by_sat: N = 10: 532k variables, 7.3M clauses, solving…
+/home/tom/sbs-fix2/eval/m10/fix2/Chains_W3.lean:116:8: warning: declaration uses `sorry`
+exit 1
+memory.peak 2596433920
+
+--- stderr
+[memrun] peak 2418 MB, wall 901.1 s, status 0

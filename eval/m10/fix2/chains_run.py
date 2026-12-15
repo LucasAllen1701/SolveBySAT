@@ -27,7 +27,7 @@ for g in goals:
     def keep(m):
         return m.group(0) if m.group(2) == g else m.group(1) + "  sorry\n"
     text = CALL.sub(keep, src)
-    assert text.count("solve_by_sat [") == 1, g
+    assert len(re.findall(r"^  solve_by_sat \[", text, re.M)) == 1, g
     copy = f"eval/m10/fix2/Chains_{g}.lean"
     open(copy, "w").write(text)
     peakcmd = 'cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak"'
@@ -40,7 +40,9 @@ for g in goals:
     open(f"eval/m10/fix2/chains/{g}.log", "w").write(log)
     peak = re.search(r"memory\.peak (\d+)", r.stdout)
     rss = re.search(r"\[memrun\] peak (\d+) MB", r.stderr)
-    lines = re.findall(r"solve_by_sat: N = (\d+): (\S+) variables, (\S+) clauses, solving…", r.stderr)
+    # under `lake lean` the feedback lines are on the standard output, with the messages (fixed after the run: the
+    # first version read the standard error only, so its records have no feedback; chains_report.py reads the logs)
+    lines = re.findall(r"solve_by_sat: N = (\d+): (\S+) variables, (\S+) clauses, solving…", r.stdout + r.stderr)
     rec = {"goal": g, "wall_s": round(wall, 1), "lean_exit": int(re.search(r"exit (\d+)", r.stdout).group(1)),
            "memory_peak_bytes": int(peak.group(1)) if peak else None, "memrun_peak_rss_mb": int(rss.group(1)) if rss else None,
            "feedback": [{"N": int(n), "variables": v, "clauses": c} for n, v, c in lines]}

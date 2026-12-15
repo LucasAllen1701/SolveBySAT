@@ -1,0 +1,4 @@
+{"goal": "W1", "wall_s": 138.3, "lean_exit": 0, "memory_peak_bytes": 1298874368, "memrun_peak_rss_mb": 2004, "feedback": []}
+{"goal": "W2", "wall_s": 901.1, "lean_exit": 1, "memory_peak_bytes": 2452500480, "memrun_peak_rss_mb": 2333, "feedback": []}
+{"goal": "W3", "wall_s": 901.1, "lean_exit": 1, "memory_peak_bytes": 2596433920, "memrun_peak_rss_mb": 2418, "feedback": []}
+{"goal": "W4", "wall_s": 186.1, "lean_exit": 0, "memory_peak_bytes": 1834545152, "memrun_peak_rss_mb": 2152, "feedback": []}

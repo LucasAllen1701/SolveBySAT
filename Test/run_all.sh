@@ -169,6 +169,13 @@ SOLVE_BY_SAT_SOLVER=/nonexistent/cadical timeout 600 lake env lean $SBS_PLUGIN T
 # Milestone 10, stage 10b (M10_PLAN 3, 7.2): the user guide. Every ```lean block of README.md appears in
 # Test/Readme.lean, verbatim and in order, and a block marked "readme: output" or "readme: fails" is guarded there by
 # the message the README shows; Test/Readme.lean compiles (the blocks marked "fails" are checked to fail).
+# 10d-fix-2 (M10_PLAN 7.6): the grouped options, with the repeated-option error's mutation check (M10Groups); the
+# attribute @[solve_by_sat] (M10Attr); exporting the SAT problem and importing a solution, with the clause check's
+# mutation check (M10Export)
+for f in M10Groups M10Attr M10Export; do
+  echo "== Test/$f.lean"
+  timeout 1800 lake env lean $SBS_PLUGIN "Test/$f.lean" || status=1
+done
 echo "== README.md (Test/readme_check.py, Test/Readme.lean)"
 python3 Test/readme_check.py || status=1
 # The guide's examples run under the defaults (feedback and suggestions on): their output is shown only on a failure.

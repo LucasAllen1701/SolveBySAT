@@ -14,9 +14,10 @@ hard part.
 The design, the proof class and every measurement are in [`SPEC.md`](SPEC.md).
 
 **Contents:** [Before you use it](#before-you-use-it) · [Installation](#installation) · [Quick start](#quick-start) ·
-[How a call runs](#how-a-call-runs) · [The options](#the-options) ·
+[How a call runs](#how-a-call-runs) · [The options](#the-options) · [Tagging lemmas](#tagging-lemmas) ·
 [`solve_by_sat!` and classical proofs](#solve_by_sat-and-classical-proofs) · [What it can prove](#what-it-can-prove) ·
-[What it cannot prove](#what-it-cannot-prove) · [Tips](#tips) · [Troubleshooting](#troubleshooting)
+[What it cannot prove](#what-it-cannot-prove) · [Exporting the SAT problem](#exporting-the-sat-problem) ·
+[Tips](#tips) · [Troubleshooting](#troubleshooting)
 
 ## Before you use it
 
@@ -28,6 +29,11 @@ The design, the proof class and every measurement are in [`SPEC.md`](SPEC.md).
   offers (or with the pinned call, when no `exact` term is offered).
 - **Calls in different declarations run at the same time** and share the processor, so a call can reach its time limit
   beside others where it would succeed alone.
+- **Tagged lemmas go into every call.** A lemma tagged `@[solve_by_sat]` goes into every call where the tag is in scope,
+  whether that call needs it or not, and the SAT problem grows quickly with the number of lemmas (roughly with its
+  square, and more with rewriting). A few tags too many slow every call in a file and can push calls past the time
+  limit, and a global tag reaches every file that imports the file. Prefer `local` or `scoped` tags, remove tags no
+  longer needed, and use `solve_by_sat only [...]` when a call needs only its own lemmas.
 - **When something goes wrong:** the time limit stops a call and says how far it got; Lean's heartbeat limit stops the
   work inside Lean and says how to raise it; memory is not limited, so watch it with a long time limit. When you edit
   the file, everything a call started stops within about a second. But **if Lean's server crashes or is killed, a
@@ -113,13 +119,11 @@ example (A B : Prop) : A ∨ B → B ∨ A := by
 ## How a call runs
 
 ```
-solve_by_sat [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (classical := b) (iffEq := b) (rewrite := b)
-  (eqTrans := b) (rewriteSymbols := [c₁, …]) (rewriteLiberal := b) (rewriteMiddle := b) (cases := b) (induction := b)
-  (inductionUsing := [p₁, …]) (inductionProofFields := b) (byCases := b) (byContra := b)
+solve_by_sat only [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (rewrite := v) (cases := v) (classical := v)
 ```
 
-Every argument is optional, the list included (left out, it is the empty list), but those given must come in this
-order.
+Every argument is optional. The list may be left out (it is then the empty list); `only` leaves out the tagged lemmas
+([Tagging lemmas](#tagging-lemmas)); the options come in any order after the list, and giving one twice is an error.
 
 - **N search.** Without `(nodes := N)`, the tactic reads the goal once, then builds and solves one SAT problem per N,
   from the least size a proof could have up to `maxNodes` (10). The first N with a proof gives it, and that proof is
@@ -147,69 +151,139 @@ solve.
 
 ## The options
 
-Set an option for one call with `(name := value)`, or for a file or a declaration with `set_option solve_by_sat.name
-value`. The costs are clause counts at N = 5, against the same goals without the option (SPEC.md 7.6); a larger SAT
-problem takes longer to build and to solve.
+A call has three plain options and three groups. Each group turns on several features at once; the values of `rewrite`
+and `cases` go from least to most, and each turns on what the ones before it do. The costs are clause counts at N = 5,
+against the same goals without the feature (SPEC.md 7.6); a larger SAT problem takes longer to build and to solve.
 
-| Option | Default | What it does | Cost |
+| Option | Values | Default | What it does |
 | --- | --- | --- | --- |
-| `nodes` | (search) | look for a proof of at most N nodes, once, instead of searching (call only) | — |
-| `maxNodes` | 10 | the largest N the search tries | — |
-| `timeout` | 60 | the time limit of the whole call, in seconds; 0: none | — |
-| `classical` | false | turns on `byCases` and `byContra` | see those |
-| `iffEq` | **true** | a lemma `A ↔ B` can also be used as the equations `A = B` and `B = A` | small |
-| `rewrite` | **true** | rewriting with equations at the positions of the goal that need it (`rw`, `congrArg`, `Eq.trans`) | about 4.5 times on goals with equations |
-| `eqTrans` | true | with `rewrite`, chains of equations (`Eq.trans`) | — |
-| `rewriteSymbols` | automatic | with `rewrite`, the symbols whose occurrences may be rewritten, in place of the symbols of the equations' sides | — |
-| `rewriteMiddle` | false | with `rewrite`, also rewriting with equations whose side is a variable (a case hypothesis `a = b`, for example) | about 3.9 times |
-| `rewriteLiberal` | false | with `rewrite`, rewriting at every position | about 6.6 times |
-| `cases` | **true** | case analysis on hypotheses `A ∨ B`, `∃ x, P x` and `False` (`cases`, `obtain`) | 1.07 times; 1.6 times on goals with such hypotheses |
-| `induction` | false | induction or case analysis on a variable of a simple inductive type (`Nat`, `List α`, `Bool`, structures) | about 1.9 times |
-| `inductionUsing` | `[]` | with `induction`, other induction principles, such as `Nat.strongRecOn` | about 1.02 times |
-| `inductionProofFields` | follows `induction` | with `induction`, also types with proof fields, such as `Fin n` and subtypes | about 1.01 times |
-| `byCases` | false | case splits `p ∨ ¬p` on the propositions of the problem: the goal, the hypotheses and the lemmas (`Classical.em`); **classical** | see below |
-| `byContra` | false | proof by contradiction (`Classical.byContradiction`); **classical** | see below |
+| `nodes` | a number | (search) | look for a proof of at most N nodes, once, instead of searching |
+| `maxNodes` | a number | 10 | the largest N the search tries |
+| `timeout` | seconds | 60 | the time limit of the whole call; 0: none |
+| `rewrite` | `false`, `iff`, `true`, `middle`, `liberal` | `true` | rewriting with equations, see below |
+| `cases` | `false`, `true`, `induction`, `[p₁, …]` | `true` | case analysis and induction, see below |
+| `classical` | `false`, `byCases`, `byContra`, `true` | `false` | classical moves, see below |
 
-`byCases` and `byContra` together cost about 3.5 times, and they compound: on `(A ∨ B) ∨ C → C ∨ B ∨ A` they take the
+`rewrite`:
+
+| Value | What it adds | Cost |
+| --- | --- | --- |
+| `false` | nothing: no rewriting | — |
+| `iff` | a lemma `A ↔ B` can also be used as the equations `A = B` and `B = A` | small |
+| `true` | also rewriting with equations at the positions of the goal that need it (`rw`, `congrArg`, `Eq.trans`) | about 4.5 times on goals with equations |
+| `middle` | also rewriting with equations whose side is a variable (a case hypothesis `a = b`, for example) | about 3.9 times more |
+| `liberal` | rewriting at every position | about 6.6 times more |
+
+`cases`:
+
+| Value | What it adds | Cost |
+| --- | --- | --- |
+| `false` | nothing: no case analysis | — |
+| `true` | case analysis on hypotheses `A ∨ B`, `∃ x, P x` and `False` (`cases`, `obtain`) | 1.07 times; 1.6 times on goals with such hypotheses |
+| `induction` | also induction or case analysis on a variable of a simple inductive type (`Nat`, `List α`, `Bool`, structures), types with proof fields (`Fin n`, subtypes) included | about 1.9 times |
+| `[p₁, …]` | also induction with the principles listed, such as `Nat.strongRecOn` | about 1.02 times more |
+
+`classical` (each value makes proofs **classical**: they may depend on `Classical.choice`):
+
+| Value | What it adds |
+| --- | --- |
+| `false` | nothing |
+| `byCases` | case splits `p ∨ ¬p` on the propositions of the problem: the goal, the hypotheses and the lemmas (`Classical.em`) |
+| `byContra` | proof by contradiction (`Classical.byContradiction`) |
+| `true` | both |
+
+Both classical moves together cost about 3.5 times, and they compound: on `(A ∨ B) ∨ C → C ∨ B ∨ A` they take the
 problem from 148 thousand to 4.4 million clauses. Turn them on only for goals that need them.
 
-The defaults (`iffEq`, `rewrite` and `cases` on) are constructive: their proofs use at most the axiom `propext`. On
-the project's test suite they lost no proof and gained four against every option off, but raise the work on some goals
-that do not need them, by up to 12.6 times.
-
-Other options, set with `set_option` only: `feedback` and `suggest` (above), `verbose` (reports what the tactic read from
-the goal and the lemmas, what each option added, and the proof found), `rewriteTrim` (true: leaves out rewriting rules
-that another clause already gives), and `nodeBounds`, `exclusivePairs` (true: two reductions of the SAT problem that
-keep every proof). Options named `…Mutant`, `inductionRaw`, `rewriteMiddleVersion`, `checkBounds` and `outcomeLog` are
-for testing the tactic.
+The defaults (`(rewrite := true) (cases := true) (classical := false)`) are constructive: their proofs use at most the
+axiom `propext`. On the project's test suite they lost no proof and gained four against every feature off, but raise
+the work on some goals that do not need them, by up to 12.6 times.
 
 For example, induction is off by default, so turn it on for a goal that needs it:
 
 ```lean
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat (induction := true)
+  solve_by_sat (cases := induction)
 ```
+
+### Settings for advanced use
+
+Every option and each feature of the groups is also a setting, `set_option solve_by_sat.name value`, for a file, a
+section or one declaration (`set_option … in`). A group given in the call overrides the settings it covers.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `maxNodes`, `timeout` | 10, 60 | as the options |
+| `iffEq` | true | `rewrite`'s `iff` |
+| `rewrite` | true | rewriting with strict selection (`rewrite`'s `true`, with `iffEq`) |
+| `rewriteMiddle`, `rewriteLiberal` | false | the middle and liberal selections (`rewrite`'s `middle` and `liberal`) |
+| `eqTrans` | true | with rewriting, chains of equations (`Eq.trans`) |
+| `rewriteSymbols` | `""` (automatic) | with rewriting, the symbols whose occurrences may be rewritten (full names, separated by commas), in place of the symbols of the equations' sides |
+| `rewriteTrim` | true | leaves out rewriting rules that another clause already gives |
+| `cases` | true | case analysis on `∨`, `∃` and `False` hypotheses |
+| `induction` | false | induction and case analysis on data (`cases`'s `induction`, with `inductionProofFields`) |
+| `inductionUsing` | `""` | with `induction`, the principles listed (full names, separated by commas) |
+| `inductionProofFields` | follows `induction` | with `induction`, also types with proof fields |
+| `byCases`, `byContra` | false | the classical moves |
+| `classical` | false | turns on `byCases` and `byContra`, unless the call gives `classical` |
+| `feedback`, `suggest` | true | the lines while a call runs and its summary; the "Try this" suggestions |
+| `verbose` | false | reports what the tactic read from the goal and the lemmas, what each feature added, and the proof found |
+| `nodeBounds`, `exclusivePairs` | true | two reductions of the SAT problem that keep every proof (`refinements := false` turns both off) |
+
+Settings named `…Mutant`, `inductionRaw`, `rewriteMiddleVersion`, `checkBounds` and `outcomeLog` are for testing the
+tactic.
+
+## Tagging lemmas
+
+`@[solve_by_sat]` on a lemma adds it to every call where the tag is in scope, after the lemmas listed:
+`solve_by_sat` uses the tagged lemmas, `solve_by_sat [h]` the tagged ones and `h`, and `solve_by_sat only [h]` only `h`.
+The tag's scope is that of Lean's own attributes:
+
+```lean
+theorem my_le_trans {a b c : Nat} (h₁ : a ≤ b) (h₂ : b ≤ c) : a ≤ c := Nat.le_trans h₁ h₂
+
+section
+attribute [local solve_by_sat] my_le_trans   -- to the end of the section (or of the file)
+
+example (x y z : Nat) (h1 : x ≤ y) (h2 : y ≤ z) : x ≤ z := by
+  solve_by_sat
+end
+```
+
+`@[solve_by_sat] theorem …` tags a lemma everywhere the file is imported, `@[scoped solve_by_sat]` where its namespace is
+open, and `attribute [-solve_by_sat] c` removes a tag. The tagged lemmas come after the listed ones, by name, so the
+order of tagging does not matter. When tags are in scope, the pinned call writes `only` and the lemmas the proof used;
+the summary counts the tagged lemmas, and `verbose` lists them. A tagged constant the tactic cannot use (one that would
+be an error in the list) is left out with a note.
+
+**Tags cost every call.** Every tagged lemma goes into every call where the tag is in scope, whether that call needs it
+or not, and the SAT problem grows quickly with the number of lemmas (roughly with its square, and more with rewriting).
+A few tags too many slow every call in a file and can push calls past the time limit; a global tag reaches every file
+that imports the file. Prefer `local` or `scoped` tags, remove tags no longer needed, and use `solve_by_sat only [...]`
+when a call needs only its own lemmas.
 
 ## `solve_by_sat!` and classical proofs
 
 `solve_by_sat!` takes the same arguments and runs in two phases: the call as given, then, if that finds no proof, the
-same call with `rewriteMiddle`, `induction` and `inductionProofFields` turned on. Each phase has the full time limit,
-and the message says which phase found the proof.
+same call with `rewrite` raised from `true` to `middle` and `cases` from `true` to `induction`. Any other value given in
+the call is kept in both phases (when neither group is `true`, phase 2 would repeat phase 1 and is not run). Each phase
+has the full time limit, and the message says which phase found the proof.
 
 ```lean
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
   solve_by_sat!
 ```
 
-Neither tactic uses classical reasoning unless you ask. `(classical := true)` turns on `byCases` and `byContra`, and the
-proof may then depend on `Classical.choice`. `#print axioms` shows what a proof uses:
+Neither tactic uses classical reasoning unless you ask. `(classical := true)` turns on both classical moves
+(`(classical := byCases)` or `(classical := byContra)` one of them), and the proof may then depend on
+`Classical.choice`. `#print axioms` shows what a proof uses:
 
 ```lean
 theorem not_not_elim (A : Prop) : ¬¬A → A := by
   solve_by_sat (classical := true)
 ```
 
-It offers the pinned call `solve_by_sat (nodes := 4) (byContra := true)` (only the option the proof used) and the
+It offers the pinned call `solve_by_sat (nodes := 4) (classical := byContra)` (only the move the proof used) and the
 term `exact fun a => Classical.byContradiction fun x => a fun a => x a`; the summary ends with "classical: byCases or
 byContra is on, so the proof may depend on `Classical.choice`".
 
@@ -282,17 +356,17 @@ example (P Q : Nat → Prop) : (∃ x, P x ∧ Q x) → ∃ x, P x := by
 example (A B : Prop) : A → ¬A → B := by
   solve_by_sat
 
--- strong induction, a listed principle (induction, inductionUsing)
+-- strong induction, a listed principle (cases := [Nat.strongRecOn])
 example (P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n := by
-  solve_by_sat (induction := true) (inductionUsing := [Nat.strongRecOn])
+  solve_by_sat (cases := [Nat.strongRecOn])
 
--- a proof field: `i : Fin n` is `⟨v, h⟩` with `h : v < n` (induction, with its proof fields)
+-- a proof field: `i : Fin n` is `⟨v, h⟩` with `h : v < n` (cases := induction)
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat (induction := true)
+  solve_by_sat (cases := induction)
 
--- a case split on a proposition (byCases: classical)
+-- a case split on a proposition (classical := byCases)
 example (A B : Prop) : (A → B) → (¬A → B) → B := by
-  solve_by_sat (byCases := true)
+  solve_by_sat (classical := byCases)
 ```
 
 ## What it cannot prove
@@ -312,10 +386,92 @@ example (A B : Prop) : (A → B) → (¬A → B) → B := by
 | Large problems | many lemmas, or large N | the SAT problem grows quadratically with the lemmas: 9 lemmas at N = 12 is 4.2 million clauses; in milestone 8's evaluation, without rewriting, an estimated 13% of real goals needed more than 2.5 GB of memory at N ≤ 10 |
 
 A constant that is not a lemma or a data constant (a type such as `Nat`, or `Or.elim`, `congrArg`, `Nat.rec`, whose
-conclusion is a bare variable or needs a motive) is rejected with the reason; `cases`, `rewrite` and `induction` make
-their uses for you.
+conclusion is a bare variable or needs a motive) is rejected with the reason; `rewrite` and `cases` make their uses for
+you.
+
+## Exporting the SAT problem
+
+A SAT problem too large for the time limit can be given to another SAT solver, outside Lean, and its answer checked:
+
+```lean
+example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by
+  solve_by_sat_export "goal.cnf" [Nat.le_trans] (nodes := 5)
+  sorry
+```
+
+`solve_by_sat_export "path" […] (nodes := N) (options…)` takes the arguments of `solve_by_sat`, with `(nodes := N)`
+required. It writes the call's SAT problem at N to the file in DIMACS format, with comment lines first (the package's
+version, N, the options, the lemmas, the counts and a fingerprint of the clauses), reports the counts and the file's
+size, and **leaves the goal as it was**: go on with other tactics, or `sorry`. When no proof of at most N nodes can exist
+(the node bounds), it writes nothing and says so. Then, outside Lean, run any SAT solver that prints its answer in the
+format of the SAT competitions, for example CaDiCaL or Kissat:
+
+```sh
+cadical goal.cnf > goal.sol     # or: kissat goal.cnf > goal.sol
+```
+
+and import its answer with the same arguments:
+
+```lean
+example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by
+  solve_by_sat_import "goal.sol" [Nat.le_trans] (nodes := 5)
+```
+
+`solve_by_sat_import` builds the same SAT problem again (the encoding is deterministic), reads the solver's output
+(`s SATISFIABLE` and `v` lines, or a bare list of literals), and checks the assignment against every clause. If a clause
+is not satisfied, or a variable is missing, it says that the assignment does not satisfy the SAT problem built from this
+call, and lists what could differ from the export: the lemmas, the tags in scope, N, the options, the package's version.
+Otherwise it builds the proof as `solve_by_sat` does, the kernel checks it, and "Try this" offers the `exact` term and
+the pinned `solve_by_sat` call. An answer `s UNSATISFIABLE` gives "the solver reports that no proof with at most N nodes
+exists in the class": the tactic cannot check that answer.
+
+**Paths** are relative to the directory Lean runs in: the project's root under `lake build` and `lake lean`, and in
+VS Code the folder the editor opened (the project's root); an absolute path always works. An existing file is
+overwritten. **The files are large:** about 25 MB per million clauses (60 MB at 2.8 million clauses); the solver's
+answer is about 7 bytes per variable.
 
 ## Tips
+
+- **Count the nodes, and split long chains with `have`.** A proof costs a node for each lemma or hypothesis it uses,
+  and a rewrite at depth d (inside d function applications) costs about d + 1 nodes. So four rewrites, one of them
+  inside `f x (…)`, come to about 10 to 12 nodes: at or past `maxNodes` (10). With rewriting, a call past about 7 or 8
+  nodes is often slow, because the SAT problem grows fast with N (millions of clauses at N = 9 on such goals). Split
+  the chain with `have`, each step with only the lemmas it needs; a step without lemmas uses the hypotheses above it:
+
+  ```lean
+  inductive MyNat where
+    | zero : MyNat
+    | succ : MyNat → MyNat
+
+  namespace MyNat
+
+  def add : MyNat → MyNat → MyNat
+    | zero, y => y
+    | succ x, y => succ (add x y)
+
+  theorem add_succ (x y : MyNat) : add y (succ x) = succ (add y x) := by
+    induction y with
+    | zero => rfl
+    | succ n ih => exact congrArg succ ih
+
+  example (x y n : MyNat) (ih : add x (add y n) = add (add x y) n) :
+      add x (add y (succ n)) = add (add x y) (succ n) := by
+    have h : add x (add y (succ n)) = succ (add x (add y n)) := by
+      solve_by_sat [add_succ]
+    solve_by_sat [add_succ]
+
+  end MyNat
+  ```
+
+  The two calls are proved at N = 4 (0.7 s) and N = 6 (9 s). The same goal in one call, `solve_by_sat [add_succ]`
+  (`rw [add_succ, add_succ, add_succ, ih]` in four rewrites), reaches the time limit on the project's machine:
+
+  ```text
+  solve_by_sat: no proof with at most 7 nodes; stopped at N = 8 after 60.10 s
+  …
+    N = 7: 136k variables, 1.5M clauses, 18.15 s, no proof
+    N = 8: 186k variables, 2.1M clauses, 32.76 s, stopped by the time limit
+  ```
 
 - **Replace the call by its `exact` term** once it has found a proof (or by the pinned call that "Try this" offers, when
   no `exact` term is offered): every elaboration of the file runs the search again, and an edit above the call restarts
@@ -354,7 +510,8 @@ their uses for you.
 
 This is certain: every N up to `maxNodes` was answered "no proof". Either the proof is larger (raise `maxNodes`), or
 it needs a lemma you did not list, an option that is off (try `solve_by_sat!`, or `(classical := true)`), or something
-outside the class ([What it cannot prove](#what-it-cannot-prove)).
+outside the class ([What it cannot prove](#what-it-cannot-prove)). A long chain of rewrites may be past `maxNodes`:
+split it ([Tips](#tips)).
 
 <!-- readme: fails -->
 ```lean
@@ -384,7 +541,8 @@ With `(nodes := N)`, the same message means no proof of at most N nodes.
 **`solve_by_sat: no proof with at most 6 nodes; stopped at N = 7 after 60.01 s`**
 
 The time limit stopped the search; nothing is known about N = 7 and above. Allow more time with `(timeout := 300)`
-(or `0` for none), list fewer lemmas, or turn off options the goal does not need. A longer limit also lets the SAT
+(or `0` for none), list fewer lemmas, turn off options the goal does not need, or split the goal into smaller steps
+with `have` ([Tips](#tips)). A longer limit also lets the SAT
 problem grow: in the project's evaluation, some calls passed 20 GB of memory after two to three minutes, so watch
 memory with `(timeout := 300)` or `0`.
 
@@ -412,10 +570,26 @@ solve_by_sat: Nat is a type former (its result type is a Sort), neither a proof 
 
 **`solve_by_sat!: no proof in either phase.`** Each phase's reason follows, as above.
 
-**`SAT solver 'cadical' exited with code …`** or **`SAT solver '…': …`**
+**`solve_by_sat: an error at N = 9 while starting the SAT solver: …`** (an error while solving)
 
-The solver could not be run. Check that Lean's toolchain has `bin/cadical` (it ships with Lean 4.36.0), or set
-`SOLVE_BY_SAT_SOLVER` to a solver's path.
+An error happened while writing the SAT problem to a temporary file, starting the SAT solver, or reading its answer.
+The call stopped at that N, and its summary shows the N tried before it. The rest of the message is the operating
+system's or the solver's:
+
+- `could not execute external process '…'`: the solver could not be found or run. Check that Lean's toolchain has
+  `bin/cadical` (it ships with Lean 4.36.0), or set `SOLVE_BY_SAT_SOLVER` to a solver's path.
+- `SAT solver 'cadical' exited with code …`: the solver failed; the message gives its output.
+- `resource exhausted (error code: 12, not enough memory)`, while starting the SAT solver: Linux refused to start a
+  process. Lean starts the solver by copying its own process (`fork`), and Linux charges that copy the memory the Lean
+  process has *reserved*, which is often several times what it *uses*: on the project's machine, with three calls
+  running in one file in the editor, Lean's process had reserved 25 GB while using under 3 GB. Under Linux's default
+  setting, `vm.overcommit_memory = 0`, a `fork` is refused when that charge is larger than the computer's memory and
+  swap together; with `vm.overcommit_memory = 1` it is not checked. `cat /proc/sys/vm/overcommit_memory` shows the
+  setting.
+
+In each case a smaller SAT problem, or fewer calls running at the same time, may avoid it: split the goal into smaller
+steps with `have` ([Tips](#tips)), give a smaller N (`(nodes := N)` or `(maxNodes := k)`), or use fewer lemmas or
+options. In `solve_by_sat!`, an error in phase 1 gives way to phase 2, as other failures do.
 
 **`solve_by_sat: decoder failed on a satisfiable CNF (bug)`** or **`solve_by_sat: internal: …`**
 

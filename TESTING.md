@@ -33,11 +33,12 @@ not `"main"`.
    ```
 
 3. Run `lake update SolveBySat`, then `lake build`. On the milestone 10 machine (Intel Core i5-10400) the update took
-   19 s and the first build 50 s; the package took 89 MB of disk.
+   19 s and the first build 50 s; the package took 89 MB of disk. (Since 10d-fix-3, which added a C file, the first
+   build took 1 min 16 s and the package 120 MB.)
 
 4. Write your goals in files of the project that start with `import SolveBySat`, for example `Mytests/Basic.lean`.
-   Open them in the editor, or run `lake lean Mytests/Basic.lean`. Do not use a bare `lake env lean`: it runs the
-   tactic interpreted, about 50 times slower.
+   Open them in the editor, or run `lake lean Mytests/Basic.lean`. Do not use a bare `lake env lean`: it loads no
+   native code, so the tactic runs interpreted, and since 10d-fix-3 it cannot start the solver at all.
 
 To pick up a fix later, run `lake update SolveBySat` again, then `lake build`.
 
@@ -360,3 +361,218 @@ call gave finding 3.
 The owner wants to see, after the next fixes, whether one call can find proofs of four or five rewrites, and to test
 further. The next fix round also builds three features the owner added to 1.0.0 on 15 December (an attribute
 `@[solve_by_sat]`, grouped options, and exporting the SAT problem with a check of a solution): M10_PLAN amendment 7.6.
+
+## The third round (20 December 2026)
+
+The owner counts findings 1 and 2 as his first round and findings 3 to 5 as his second. The third round is on the new
+syntax (10d-fix-2) and the solver started without a fork (10d-fix-3). His test file is `eval/m10/owner/Test2.lean`
+(committed verbatim; md5 `90f259f7ea48dc61d8f41be9b6f91225`). It continues `Test1.lean`'s `myNat`, with
+`@[solve_by_sat]` tags on the basic lemmas, multiplication, cancellation, a `myLeq` defined by `∃`, and powers. Its
+comments record what `solve_by_sat` proved and what it did not. The owner's verdict: "It's a pretty good tactic."
+
+**What worked.** Each of these calls was proved, most "straight away" or nearly. Many used only the tagged lemmas:
+
+- `myMulOne` (`succ` case), `myMulComm` (both cases), the `zero` cases of `myDistrib` and `myMulAssoc`;
+- `my_add_right_cancel` (`zero` case), `my_add_left_cancel` (`[myAddComm]`, "a little while"),
+  `my_add_left_eq_self` (tags only), `my_add_right_eq_self` (`[my_add_left_cancel]`);
+- `my_add_right_eq_zero` (`zero` case with tags; `succ` case with `[myAddSucc]`) and `my_add_left_eq_zero`
+  (`[myAddComm]`);
+- `my_mul_le_mul_right`'s last line (`[myRightDistrib]`), `my_mul_left_ne_zero` (tags only);
+- `my_eq_succ_of_ne_zero` with `solve_by_sat!` ("took a little while"): case analysis on `a`, offered as a term
+  with `rec (motive := …)`;
+- the `zero` cases of `my_one_le_of_ne_zero`, `my_le_mul_right`, `my_mul_right_eq_one`, `my_mul_eq_zero` and
+  `my_one_pow`; `my_mul_eq_zero`'s `succ` case (`[myMulSucc, my_add_left_eq_zero]`);
+- `my_zero_pow_zero`, `my_zero_pow_succ`, the `zero` cases of `my_pow_add` (`[myAddZero, myPowZero, myMulOne]`) and
+  `my_pow_pow`.
+
+The findings follow. None is a bug in the tactic. Each is a limit of the class or of its cost, and two of the limits
+are not stated in the README.
+
+## 6. A goal stated with my own definition is not unfolded
+
+```lean
+def myLeq (a b : ℕ) := ∃ (c : ℕ), b = myAdd a c
+
+theorem my_one_le_of_ne_zero (a : ℕ) (ha : a ≠ zero) : myLeq (succ zero) a := by
+  match a with
+  | zero   => exact False.elim (ha (Eq.refl zero))
+  | succ n => solve_by_sat [mySuccAdd, myZeroAdd]   -- fails
+```
+
+After `apply Exists.intro n`, the same call proves the rest "straight away". So do the calls in `my_le_mul_right`
+(`[myAddComm, myMulComm, mySuccMul]`). In `my_mul_right_eq_one`, a hypothesis `s : myLeq x (myMul x y)` needed
+`rcases` first. The owner asked: "So it doesn't get the Exists.intro. Is this a bug?"
+
+Triage (Claude): **a limitation, stated, but the README gives no way round it.** The goal `myLeq (succ zero) (succ
+n)` is an atom whose head is the constant `myLeq`. The tactic compares terms syntactically and unfolds only `¬`, `≠`,
+`≥` and `>` (README, first paragraph and "What it cannot prove", row "Computation"). So it never sees the `∃`, and
+`Exists.intro` does not apply. Ways round it today:
+
+- `unfold myLeq` (or `show ∃ c, …`) before the call, and `unfold myLeq at s` for a hypothesis;
+- or state lemmas about `myLeq` and tag them.
+
+Listing `myLeq` today is an error: "a type former (its result type is a Sort), neither a proof nor a data
+constant".
+
+**A possible feature (a wish, for the owner's decision).** A definition listed in the call, or tagged, whose value is a
+proposition and that is not recursive (such as `myLeq`) is unfolded in the goal, the hypotheses and the lemmas'
+statements before compiling. It would act like `unfold myLeq` (by δ-reduction, so the proof term needs nothing
+extra). It changes no call that works today: such a constant is now an error. The pinned call would list it again.
+
+## 7. A goal that is true by `rfl` is not proved
+
+```lean
+theorem myPowZero a : myPow a zero = succ zero := by rfl                    -- solve_by_sat does not prove it
+theorem myPowSucc a b : myPow a (succ b) = myMul (myPow a b) a := by rfl    -- nor this
+theorem my_pow_one (a : ℕ) : myPow a (succ zero) = a := by
+  rw [myPowSucc, myPowZero, mySuccMul, myZeroMul, myZeroAdd]               -- solve_by_sat fails, also with
+                                                                            -- [mySuccMul, myZeroMul]
+theorem my_pow_two (a : ℕ) : myPow a (succ (succ zero)) = myMul a a := by rfl   -- solve_by_sat fails
+```
+
+The `zero` case of `my_mul_pow` (`rw [myPowZero, myPowZero, myPowZero]; rfl`) also failed with the tags in scope.
+The owner: "But the proof is just rfl?"
+
+Triage (Claude): **a limitation, stated** (README, "Computation": "it never computes or unfolds"). `rfl` proves these
+because Lean evaluates `myPow`, `myMul` and `myAdd` on constructors. `my_pow_one`, `my_pow_two` and `my_mul_pow`'s
+`zero` case are also closed by `rfl` alone: for example `myPow a (succ zero)` reduces to `myMul (succ zero) a`, then
+to `myAdd zero a`, then to `a`. The tactic's equality is syntactic, so for it each of those steps is a rewrite with a
+lemma, and five rewrites in one call are past the time limit (finding 4).
+
+Two things to try today:
+
+- Lean generates a definition's equations as lemmas. `solve_by_sat [myPow.eq_1, myPow.eq_2]` should accept them as
+  lemmas (they are `myPowZero` and `myPowSucc`), since listed names are resolved with
+  `realizeGlobalConstNoOverloadWithInfo`, which creates them on demand. Not yet checked in Lean.
+- `my_one_pow`'s `succ` case (`rw [myPowSucc, ih]; rfl`) is really five rewrites, not two: the final `rfl` is
+  `mySuccMul`, `myZeroMul` and `myZeroAdd`.
+
+**A possible feature (a wish, for the owner's decision).** Before building any SAT problem, the tactic tries `rfl` on
+the goal, with a small budget, and on success offers `rfl` ("Try this") and says so in the summary. It does not change
+the SAT problem. It would close five of this file's goals at once. It would not help where a rewrite must come before
+the computation, as in `my_one_pow`.
+
+## 8. Constructors: `succ x ≠ zero` and `succ x = succ y → x = y`
+
+```lean
+theorem mySuccNeqZero (x : ℕ) : succ x ≠ zero := by
+  cases x with
+  | zero   => intro h; cases h   -- can solve_by_sat! close these goals?
+  | succ n => intro h; cases h
+
+theorem mySuccInj (x y : ℕ) : succ x = succ y → x = y := by
+  match x, y with
+  | zero, zero => exact fun a => Eq.refl zero   -- solve_by_sat gets this straight away
+  | zero, succ n => intro h; cases h            -- can solve_by_sat! get this goal?
+  | succ m, zero => intro h; cases h
+  | succ m, succ n => intro h; cases h; rfl
+```
+
+The owner proved both by hand and tagged them, and later calls used them well (`my_add_right_eq_zero`,
+`my_mul_right_eq_one`).
+
+Triage (Claude): **a limitation, not stated in the README.** `cases h` on `h : succ m = zero` or `h : succ m = succ n`
+uses `myNat.noConfusion`: distinct constructors are different, and a constructor is injective. The tactic has neither:
+
+- `noConfusion` needs a motive, so it is rejected as a lemma;
+- `cases` on an equation is case analysis on an indexed family (README, "Induction on indexed families");
+- `solve_by_sat!`'s induction gives the case split on `x` but cannot close the cases.
+
+Ways round it, as the owner found: prove and tag `succ x ≠ zero` once. For injectivity, Lean generates
+`myNat.succ.inj : succ a = succ b → a = b`, which `solve_by_sat [myNat.succ.inj]` should accept as a lemma (not yet
+checked in Lean). The README should say both, in "What it cannot prove" and in Tips.
+
+**A possible feature (a wish).** The tactic adds these facts itself, for the constructors of the types in the
+problem: injectivity from `C.inj`, and `C x̄ ≠ D ȳ` for distinct constructors, with `noConfusion` as the proof. It adds
+clauses, so it is an encoding change, with an argument and tests. Claude recommends `LATER.md`, with the README note
+now.
+
+## 9. Chains of rewrites, again
+
+These calls failed:
+
+- the `succ` cases of `myAddAssoc` (as finding 3), `myDistrib` (`[myAddSucc, myMulSucc, myAddAssoc]`), `myMulAssoc`
+  (`[myMulSucc, myDistrib]`), `my_pow_add` (`[myAddSucc, myPowSucc, myMulAssoc]`), `my_pow_pow` (`[myPowSucc,
+  myMulSucc, my_pow_add]`) and `my_mul_pow` (`[myMulComm, myMulAssoc]`, after the `rw`; `grind` closed it);
+- `myRightDistrib` (`[myMulComm, myDistrib]`, 4 rewrites) and `my_add_sq` (`[myAddAssoc, myAddComm]`, after three
+  lines of `rw`; `grind` closed it);
+- the `succ` case of `my_add_right_cancel` (`[myAddSucc]`), whose proof is `intro g; apply ih; rw [myAddSucc,
+  myAddSucc] at g; exact mySuccInj … g`;
+- `my_mul_right_eq_one` after `rcases s with ⟨d, hd⟩` (`[mySuccAdd]`); after `rw [mySuccAdd, h] at hd`, a bare call
+  works.
+
+Triage (Claude): **a limitation, stated** (finding 4's tip; the measurement of 7.6.5: one call finds four rewrites in
+about 3 minutes, not within 60 s). Each of these proofs is 8 or more nodes. Two more costs apply:
+
+- **The tags in scope count too.** By the end of the file, 14 lemmas are tagged, and every call gets them,
+  and the SAT problem grows with roughly the square of the number of lemmas. `solve_by_sat only [...]` is worth trying
+  on each of these. For example, `my_add_right_cancel`'s `succ` case with `only [myAddSucc, mySuccInj]` is a proof of
+  about 8 nodes: `ih`, `mySuccInj`, `Eq.trans` twice, `Eq.symm`, `myAddSucc` twice, `g`.
+- **Rewriting inside a hypothesis** (`rw … at g`) costs the same as in the goal: the tactic rewrites `g`'s sides
+  through `Eq.trans` and `Eq.symm`.
+
+No change to the tactic. The rewrite-only search (`LATER.md` section 4) is the answer for long chains.
+
+## 10. `∃ a b : Int, a + b = 5`
+
+`solve_by_sat` fails, as expected.
+
+Triage (Claude): **a limitation, stated** ("Computation", and numerals). A witness pair such as `5, 0` needs
+`5 + 0 = 5`, which is arithmetic on `Int` literals.
+
+## 11. Three theorems for longer tests
+
+The owner could not prove these, and suggests them as longer tests:
+
+```lean
+theorem my_mul_ne_zero (a b : ℕ) (ha : a ≠ zero) (hb : b ≠ zero) : myMul a b ≠ zero := by sorry
+theorem my_mul_left_cancel (a b c : ℕ) (ha : a ≠ zero) (h : myMul a b = myMul a c) : b = c := by sorry
+theorem my_mul_right_eq_self (a b : ℕ) (ha : a ≠ zero) (h : myMul a b = a) : b = succ zero := by sorry
+```
+
+Claude's proofs follow, over the file's own lemmas. **They are not yet checked in Lean**; the next fix prompt checks
+them:
+
+```lean
+theorem my_mul_ne_zero (a b : ℕ) (ha : a ≠ zero) (hb : b ≠ zero) : myMul a b ≠ zero :=
+  fun h => Or.elim (my_mul_eq_zero a b h) ha hb
+
+theorem my_mul_left_cancel (a b c : ℕ) (ha : a ≠ zero) (h : myMul a b = myMul a c) : b = c := by
+  induction b generalizing c with
+  | zero =>
+    cases c with
+    | zero => rfl
+    | succ d =>
+      have h' : myMul a (succ d) = zero := Eq.trans (Eq.symm h) (myMulZero a)
+      cases my_mul_eq_zero a (succ d) h' with
+      | inl h1 => exact False.elim (ha h1)
+      | inr h2 => exact False.elim (mySuccNeqZero d h2)
+  | succ n ih =>
+    cases c with
+    | zero =>
+      have h' : myMul a (succ n) = zero := Eq.trans h (myMulZero a)
+      cases my_mul_eq_zero a (succ n) h' with
+      | inl h1 => exact False.elim (ha h1)
+      | inr h2 => exact False.elim (mySuccNeqZero n h2)
+    | succ d =>
+      have h' : myMul a n = myMul a d :=
+        my_add_right_cancel (myMul a n) (myMul a d) a
+          (Eq.trans (Eq.symm (myMulSucc a n)) (Eq.trans h (myMulSucc a d)))
+      exact congrArg succ (ih d h')
+
+theorem my_mul_right_eq_self (a b : ℕ) (ha : a ≠ zero) (h : myMul a b = a) : b = succ zero :=
+  my_mul_left_cancel a b (succ zero) ha (Eq.trans h (Eq.symm (myMulOne a)))
+```
+
+Sizes, by Claude's count:
+
+- `my_mul_ne_zero` is a case split on `my_mul_eq_zero a b h` (`Or.elim`, which `cases` gives) of about 7 nodes.
+  `solve_by_sat only [my_mul_eq_zero]` should find it.
+- `my_mul_right_eq_self` is about 6 nodes: `solve_by_sat only [my_mul_left_cancel, myMulOne]`.
+- `my_mul_left_cancel` is the long one. It needs induction on `b` with `c` and `h` generalized, a case split on `c`
+  inside each case, `Or.elim`, `False.elim`, cancellation and a rewrite: well over 10 nodes as one call. As separate
+  steps, each `have` and each `exact` above is a call of 2 to 8 nodes.
+
+**Proposed (for the owner's decision):** a measurement in the next fix round, as 7.6.5's chains. The three goals as
+single calls (with `solve_by_sat!` and long limits), and `my_mul_left_cancel`'s steps one call each. It would report
+where each search ends.

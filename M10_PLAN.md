@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way: 10d-fix and 10d-fix-2 are accepted (7.5, 7.6), and 10d-fix-3 starts the solver without a fork (7.7); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way: 10d-fix to 10d-fix-3 are accepted (7.5 to 7.7), and 10d-fix-4 makes the third round's fixes and runs long tests (7.8); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -570,3 +570,109 @@ What it found:
 - **The documentation:** the Troubleshooting entry of 10d-fix-2 says that the solver no longer needs a fork, and keeps the message for other errors while solving.
 
 **10d-fix-3 is accepted when** every test passes, the CNFs are byte-identical, the recorded check shows the new path succeeding where the old one fails, the fresh project builds and proves the quick-start goals, and the full `run_all` (compiled) exits with status 0. Then the owner tests again.
+
+### 7.8 After 10d-fix-3: the third round, and 10d-fix-4 with long runs (21 December 2026)
+
+**10d-fix-3 record.** NOTES.md ("10d-fix-3: the solver without a fork") has the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given;
+- `run_all` exited with status 0, compiled (`eval/m10/run_all_10dfix3.log`, tree `5d4723c`); against 10d-fix-2's record, the only difference is the new `Test/M10Spawn.lean` section;
+- the recorded check (`eval/m10/fix3/spawncheck_oc0.txt`, `spawncheck_oc1.txt`): at `vm.overcommit_memory = 0`, with 40 and 48 GiB reserved, `posix_spawn` starts the solver and gets both answers, and `IO.Process.spawn` fails with finding 3's message; at 1, both succeed;
+- a fresh project that requires the package from git builds with nothing beyond elan (1 min 16 s, 120 MB), and proves the README's quick-start goals in `lake lean` and in the editor, with the solver started by `posix_spawn`;
+- `SolveBySat/c/spawn.c` declares its POSIX functions and constants itself, because the toolchain's `clang` sees no system headers; its constants are right for x86-64 and arm64 Linux and for macOS.
+
+**Deviations, accepted** (the owner, 20 December 2026, as Claude recommended): the nine of NOTES.md, with these follow-ups.
+
+1. **A bare `lake env lean`.** The C code is linked only into the library's static and shared libraries (`moreLinkObjs`), so `lake env lean` without `--plugin` cannot start the solver at all. The README (Installation) said that it runs the tactic about 50 times slower. 10d-fix-4 finds what a user sees there, makes the message say what to do if it can, and corrects the README.
+2. **`eval/m10/fix3/reserve.c`,** which `lakefile.lean` names for the testing-only `m10_spawncheck`, moves under `Test/`. The merge keeps only reports under `eval/`, and must not leave the lakefile naming a missing file.
+3. **System settings** (such as `vm.overcommit_memory`) are changed only by the owner, or with his leave recorded in NOTES.md.
+4. **Other platforms.** The C file's macOS branch and its fallback for other systems have never been compiled, and Linux on arm64 has not been built. At 10e, before the tag, a GitHub Actions workflow started by hand builds a fresh project and proves the quick-start goals on macOS (arm64), Linux (arm64) and Windows. A failure is reported for the owner's decision before the release.
+
+**The third round** (20 and 21 December 2026). The owner tested with `eval/m10/owner/Test2.lean` (md5 `7ecd968cbbfca02c0acaf8aa7038e76a`, as of 21 December). `TESTING.md` has findings 6 to 11, with Claude's triage and the owner's decisions. None is a bug in the tactic.
+
+- **6. A goal stated with the owner's own definition** (`myLeq a b := ∃ c, b = myAdd a c`) is not unfolded (a stated limitation). `unfold myLeq` before the call works. Not in 1.0.0: the owner wants the solver to choose where to unfold (`LATER.md` section 6). The README gains a tip.
+- **7. Goals true by `rfl`** are not proved (stated: "Computation"). Not in 1.0.0, including a `rfl` first step. The owner notes that the solver could perform computation non-deterministically (`LATER.md` section 5).
+- **8. Constructor facts** (`succ x ≠ zero`, `succ x = succ y → x = y`) are not available (not stated). Generating them goes to `LATER.md` section 7. The README gains a row in "What it cannot prove" and a tip.
+- **9. Chains of rewrites** still fail at the default limit (stated). `only` helps: `solve_by_sat only [myAddSucc, mySuccInj]` proves `my_add_right_cancel`'s `succ` case. No change.
+- **10. `∃ a b : Int, a + b = 5`** needs arithmetic (stated). No change.
+- **11. Three theorems the owner could not prove.** With Claude's calls, `my_mul_ne_zero` (`only [my_mul_eq_zero]`) and `my_mul_right_eq_self` (`only [my_mul_left_cancel, myMulOne]`) are proved at once. `my_mul_left_cancel` goes into the long runs.
+
+**Decision** (the owner, 21 December 2026): **10d-fix-4** makes the follow-ups and the README changes (7.8.1), and runs the owner's failed goals with time limits of hours (7.8.2). The owner wants to see whether one call finds long proofs given time, although the answer will not change 1.0.0.
+
+#### 7.8.1 The fixes
+
+1. **Checks first,** in Lean, at the default limits, each recorded with its messages:
+   - **Q1:** Claude's proof of `my_mul_left_cancel` (`TESTING.md` finding 11) compiles in place of the `sorry` in `Test2.lean`;
+   - **Q2:** `solve_by_sat only [myNat.succ.inj]` is accepted and proves `succ m = succ n → m = n` over `Test2.lean`'s `myNat`;
+   - **Q3:** `myPow.eq_1` and `myPow.eq_2` are accepted when listed (Lean makes them on demand), and `solve_by_sat only [myPow.eq_1]` proves `myPow a zero = succ zero`;
+   - **Q4:** a listed lemma `myLeq a b ↔ ∃ c, b = myAdd a c`, proved by `Iff.rfl`, lets the owner's call prove `my_one_le_of_ne_zero`'s `succ` case without `unfold`; and likewise two lemmas proved by `id`, one in each direction.
+2. **The README.**
+   - "What it cannot prove" gains a row, "Constructor facts" (`succ x ≠ zero`, `succ x = succ y → x = y`: `cases` on an equation between constructors uses `noConfusion`, which needs a motive).
+   - Tips gain "Your own definitions" (`unfold D` before the call, or `unfold D at h`; with Q4's lemmas if Q4 holds), "Constructor facts" (prove and tag `succ x ≠ zero`; list `T.C.inj` if Q2 holds), and "A definition's equations" (list `f.eq_1`, … if Q3 holds). A tip whose check fails is left out, and the result recorded.
+   - Installation and Troubleshooting say what a bare `lake env lean` does now (follow-up 1).
+
+   Each new Lean block is compiled by `Test/Readme.lean`.
+3. **A bare `lake env lean`** (follow-up 1). Reproduce it on a file with a quick-start goal, and record the message. If the tactic can tell, before it starts the solver, that the C functions are missing, it says to run it in the editor, with `lake build` or with `lake lean`, with a test. Otherwise the Troubleshooting entry quotes the message. Nothing else changes.
+4. **`reserve.c`** moves under `Test/` (follow-up 2), and `lake build m10_spawncheck` still builds.
+
+#### 7.8.2 Long runs on the owner's goals (pre-registered)
+
+A measurement, with no change to the tactic for it.
+
+- **The goal files.** One Lean file per goal, made from `eval/m10/owner/Test2.lean` (md5 `7ecd968cbbfca02c0acaf8aa7038e76a`): every line before the goal's theorem as it is, then `set_option maxHeartbeats 0`, then the theorem as the owner wrote it with the call in place of the tactics the table names, and nothing after the theorem. For group C, the file has Q1's proof in place of the `sorry`. The tags in scope are the owner's. Each file must elaborate with `sorry` in place of the call, with no other error, before any run.
+- **Group L:** the owner's failed calls, with the lemmas a proof needs. The calls marked * give lemmas that the owner's calls lacked.
+
+  | id | theorem | the call replaces (lines of `Test2.lean`) | call |
+  | --- | --- | --- | --- |
+  | L1 | `myAddAssoc` | the `succ` case's tactics (56 to 60) | `solve_by_sat [myAddSucc]` |
+  | L2 | `myMulSucc` | the `succ` case's tactics (103 to 117) | `solve_by_sat [mySuccMul, myAddSucc, myAddAssoc, myAddComm]` |
+  | L3 | `myDistrib` | the `succ` case's tactics (130, 131) | `solve_by_sat [myAddSucc, myMulSucc, myAddAssoc]` |
+  | L4 | `myRightDistrib` | the theorem's tactics (134, 135) | `solve_by_sat [myMulComm, myDistrib]` |
+  | L5 | `myMulAssoc` | the `succ` case's tactics (141, 142) | `solve_by_sat [myMulSucc, myDistrib]` |
+  | L6 | `my_mul_right_eq_one` | the tactics after `rcases s with ⟨d, hd⟩` (231 to 234) | `solve_by_sat [mySuccAdd]` |
+  | L7 | `my_pow_one` | the theorem's tactics (275 to 277) | `solve_by_sat [mySuccMul, myZeroMul]` |
+  | L8 | `my_one_pow` | the `succ` case's tactics (284 to 288) | `solve_by_sat [mySuccMul, myZeroMul]` * |
+  | L9 | `my_pow_two` | the theorem's tactics (291, 292) | `solve_by_sat [mySuccMul, myZeroMul]` * |
+  | L10 | `my_pow_add` | the `succ` case's tactics (298, 299) | `solve_by_sat [myAddSucc, myPowSucc, myMulAssoc]` |
+  | L11 | `my_mul_pow` | the `zero` case's tactics (303, 304) | `solve_by_sat [mySuccMul, myZeroMul]` * |
+  | L12 | `my_mul_pow` | the `succ` case's tactics after its `rw` (306, 307) | `solve_by_sat [myMulComm, myMulAssoc]` |
+  | L13 | `my_pow_pow` | the `succ` case's tactics (313, 314) | `solve_by_sat [myPowSucc, myMulSucc, my_pow_add]` |
+  | L14 | `my_add_sq` | the tactics after the four `rw` lines (322, 323) | `solve_by_sat [myAddAssoc, myAddComm]` |
+
+  L1, L2, L3 and L5 are the goals of 7.6.5's W1, W2, W3 and W4, now with the owner's tags in scope.
+
+  **Excluded:** the owner's failed calls that need something outside the class, or a lemma that is neither listed nor tagged:
+  - `∃ a b : Int, a + b = 5` (arithmetic);
+  - the cases of `mySuccNeqZero` and `mySuccInj` (constructor facts, finding 8);
+  - `myPowZero` and `myPowSucc` (no lemma about `myPow` is in scope);
+  - `my_pow_one`, `my_pow_two`, `my_mul_pow`'s `zero` case and `my_one_pow` without lemmas, and `my_one_pow`'s `succ` case with `[myPowSucc]` or `[myPow.eq_1, myPow.eq_2]` (each needs `mySuccMul` and `myZeroMul`, which L7 to L9 and L11 give);
+  - the bare calls on `my_add_right_eq_self` (needs `myAddComm`), `my_add_right_eq_zero`'s `succ` case (`myAddSucc`), `my_mul_eq_zero` (case analysis on `b`, `myMulSucc` and `my_add_left_eq_zero`) and `my_mul_ne_zero` (`my_mul_eq_zero`). The owner proved each once the lemmas were given.
+- **Group C:** `my_mul_left_cancel`, over Q1's proof. Each call replaces one step, and the rest of the proof is as Claude wrote it.
+
+  | id | the call replaces | call |
+  | --- | --- | --- |
+  | C1 | `zero` case, `succ d`: the term of `have h'` | `by solve_by_sat` |
+  | C2 | `zero` case, `succ d`: the `cases …` block after `have h'` | `solve_by_sat [my_mul_eq_zero]` |
+  | C3 | `succ n` case, `zero`: the term of `have h'` | `by solve_by_sat` |
+  | C4 | `succ n` case, `zero`: the `cases …` block after `have h'` | `solve_by_sat [my_mul_eq_zero]` |
+  | C5 | `succ n` case, `succ d`: the term of `have h'` | `by solve_by_sat [myMulSucc]` |
+  | C6 | `succ n` case, `succ d`: the final `exact` | `solve_by_sat` |
+  | C7 | the `zero` case's tactics | `solve_by_sat! [my_mul_eq_zero]` |
+  | C8 | the `succ n ih` case's tactics | `solve_by_sat! [my_mul_eq_zero, myMulSucc]` |
+  | C9 | the theorem's tactics | `solve_by_sat! [my_mul_eq_zero, myMulSucc]` |
+  | C10 | the theorem's tactics, with the statement `(a : ℕ) (ha : a ≠ zero) : ∀ b c, myMul a b = myMul a c → b = c` | `solve_by_sat! [my_mul_eq_zero, myMulSucc]` |
+
+- **Settings.** On the milestone 10 machine, compiled (`lake lean` on each goal file), one run at a time, under the 24 GB cap with `MemorySwapMax=0`, and `vm.overcommit_memory = 1`.
+  - **Group L,** in two phases:
+    1. **the search:** the call with `(maxNodes := 16) (timeout := 3600)`;
+    2. **one shot,** only if the search stopped at its time limit at N = k: the call with `(nodes := k + 2) (timeout := 10800)`. One SAT problem holds every proof of at most k + 2 nodes, so the solver need not refute the smaller N first. It is not run after a proof, a certified "no proof ≤ 16", or a memory crash.
+  - **Group C:** C1 to C6 with `(maxNodes := 16) (timeout := 3600)`; C7 to C10 with `(maxNodes := 16) (timeout := 7200)`, since each of `solve_by_sat!`'s phases has the full limit.
+  - **The worst case is 78 hours:** group L 14 × 4 h, C1 to C6 6 × 1 h, C7 to C10 4 × 4 h. No pilot is needed. A status file is pushed after each goal.
+- **Recorded:**
+  - per goal, phase and N: the clauses, the encoding and solving times, and the answer;
+  - per goal and phase: where it ended (a proof, "no proof ≤ N", the time limit at N, memory, or an error), the total time, and the peak memory (the cgroup's);
+  - for a proof: its N, whether it is certified minimal, the pinned call and the `exact` term from "Try this", and whether the `exact` term, pasted in place of the call, compiles (`lake lean`).
+- **Stop rules:** a decoder failure, an internal error, or an error while solving other than memory. Nothing else stops the runs.
+- **The report** `eval/m10/long/LONG.md`, from the data files alone, regenerating byte-identically. It states the facts per goal, and sets L1, L2, L3 and L5 beside 7.6.5's W1 to W4.
+
+**10d-fix-4 is accepted when** Q1 to Q4 are recorded, every test passes, the README check passes, the full `run_all` (compiled) exits with status 0, and the long runs are complete with their report. Then the owner decides whether to test further or to go on to 10e.

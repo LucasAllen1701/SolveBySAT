@@ -7,7 +7,7 @@ deviation from the spec and every decision, milestone by milestone. Read its Mil
 and Milestone 8 sections before touching the evaluation; `EVAL_PLAN.md` and `M8_PLAN.md` are
 those milestones' plans (both closed). `M9_PLAN.md` is milestone 9's (closed by 6.15), and `M9_DESIGN.md` (at the
 root, identical to the claude.ai project's copy; never edit it here) is the design it followed. **`M10_PLAN.md` is
-milestone 10's (the last)**: at the root, identical to the claude.ai project's copy (md5 `c4f9c93d…`, amendment 7.7); never edit it here. **`TESTING.md`** (at the
+milestone 10's (the last)**: at the root, identical to the claude.ai project's copy (md5 `622ebf96…`, amendment 7.8); never edit it here. **`TESTING.md`** (at the
 root) is 10d's: the owner's findings, which Claude sorts and fixes in 10d-fix.
 
 ## Standing rules (from the project owner)

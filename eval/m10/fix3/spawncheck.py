@@ -2,9 +2,11 @@
 """10d-fix-3 step 5 (M10_PLAN 7.7): the recorded check of finding 3.
 
 usage: python3 eval/m10/fix3/spawncheck.py
-  (once with vm.overcommit_memory = 0, set by the owner: sudo sysctl vm.overcommit_memory=0, and once with 1)
+  (once with vm.overcommit_memory = 0, set by the owner: sudo sysctl vm.overcommit_memory=0, and once with 1; system
+  settings are changed only by the owner, or with his leave recorded in NOTES.md: M10_PLAN 7.8, follow-up 3)
 
-Runs `.lake/build/bin/m10_spawncheck SIZES MODE` (build it first: lake build m10_spawncheck) for each reservation
+Runs `.lake/build/bin/m10_spawncheck SIZES MODE` (build it first: lake build m10_spawncheck; its C part, which reserves
+the memory, is Test/c/m10_reserve.c, at eval/m10/fix3/reserve.c until 10d-fix-4) for each reservation
 (nothing; 20 + 20 GiB and 16 + 16 + 16 GiB, more than this machine's 31.3 GiB of memory and no swap, each mapping
 smaller than memory, as in eval/m10/fix2/forktest.py) and each way of starting the solver (`spawn`: posix_spawn, the
 tactic's path; `fork`: IO.Process.spawn, as before 10d-fix-3). The executable starts CaDiCaL through runSolverStaged.

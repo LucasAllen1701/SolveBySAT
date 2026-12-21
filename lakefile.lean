@@ -102,9 +102,10 @@ lean_exe test_m9c2diff where
 lean_exe test_m9b2diff where
   root := `Test.M9b2Diff
 
-/-- 10d-fix-3 step 5 (testing only): `eval/m10/fix3/reserve.c`, linked into `m10_spawncheck` alone. -/
+/-- 10d-fix-3 step 5 (testing only): `Test/c/m10_reserve.c` (`eval/m10/fix3/reserve.c` until 10d-fix-4, M10_PLAN 7.8
+follow-up 2), linked into `m10_spawncheck` alone. -/
 target m10_reserve.o pkg : FilePath := do
-  let srcJob ← inputTextFile <| pkg.dir / "eval" / "m10" / "fix3" / "reserve.c"
+  let srcJob ← inputTextFile <| pkg.dir / "Test" / "c" / "m10_reserve.c"
   buildLeanO (pkg.buildDir / "c" / "m10_reserve.o") srcJob
 
 /-- 10d-fix-3 step 5: the recorded check of finding 3 (`eval/m10/fix3/spawncheck.py`). -/

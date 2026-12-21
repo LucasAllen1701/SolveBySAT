@@ -2,7 +2,7 @@
 Milestone 10, 10d-fix-3 step 5 (M10_PLAN 7.7): the recorded check of finding 3.
 
 `m10_spawncheck SIZES MODE`: reserve private writable mappings of SIZES GiB (comma-separated, each smaller than the
-machine's memory, never touched: `eval/m10/fix3/reserve.c`), so that the process's accountable memory exceeds memory and
+machine's memory, never touched: `Test/c/m10_reserve.c`), so that the process's accountable memory exceeds memory and
 swap together, as the editor's worker did on the owner's computer; then start CaDiCaL through the tactic's own code
 (`runSolverStaged`, as `solve_by_sat` calls it) on two small CNFs, with MODE `spawn` (`posix_spawn`, the tactic's path
 since 10d-fix-3) or `fork` (`IO.Process.spawn`, `fork := true`: testing only, as `solve_by_sat.spawnMutant = "fork"`).

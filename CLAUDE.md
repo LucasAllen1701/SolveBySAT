@@ -31,6 +31,8 @@ root) is 10d's: the owner's findings, which Claude sorts and fixes in 10d-fix.
 - Record every deviation in `NOTES.md`; end each milestone's notes with a "Regression"
   line.
 - Commit or push only when asked.
+- **System settings** (such as `vm.overcommit_memory`) are changed only by the owner, or with his leave recorded in
+  `NOTES.md` (M10_PLAN 7.8, follow-up 3).
 
 ### Milestone 7 (evaluation) rules
 

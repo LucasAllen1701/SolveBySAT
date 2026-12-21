@@ -171,6 +171,13 @@ SOLVE_BY_SAT_SOLVER=/nonexistent/cadical timeout 600 lake env lean $SBS_PLUGIN T
 # that cannot be started
 echo "== Test/M10Spawn.lean"
 timeout 1800 lake env lean $SBS_PLUGIN Test/M10Spawn.lean || status=1
+# Milestone 10, 10d-fix-4 (M10_PLAN 7.8.1, item 3): without its native code (a bare `lake env lean`) the tactic ends the
+# call with an error that says how to run it compiled, before it starts the solver (M10Native compiled, with the
+# testing-only nativeMutant; Test/m10_native.sh: the real bare run, and its mutation check, where Lean aborts)
+echo "== Test/M10Native.lean"
+timeout 1800 lake env lean $SBS_PLUGIN Test/M10Native.lean || status=1
+echo "== Test/m10_native.sh (a bare lake env lean)"
+Test/m10_native.sh || status=1
 # Milestone 10, stage 10b (M10_PLAN 3, 7.2): the user guide. Every ```lean block of README.md appears in
 # Test/Readme.lean, verbatim and in order, and a block marked "readme: output" or "readme: fails" is guarded there by
 # the message the README shows; Test/Readme.lean compiles (the blocks marked "fails" are checked to fail).

@@ -264,6 +264,13 @@ register_option solve_by_sat.spawnMutant : String := {
     `IO.Process.spawn` (a fork) everywhere, as before 10d-fix-3, in place of `posix_spawn`"
 }
 
+register_option solve_by_sat.nativeMutant : String := {
+  defValue := ""
+  descr := "solve_by_sat: testing only (10d-fix-4, M10_PLAN 7.8.1): `missing` answers as if the library's native code \
+    were not loaded (a bare `lake env lean`), so that the call stops before it starts the SAT solver; `skip` leaves the \
+    check out (the mutation check: a bare `lake env lean` aborts again)"
+}
+
 register_option solve_by_sat.outcomeLog : String := {
   defValue := ""
   descr := "solve_by_sat (testing only, 9a-4): append one line per call to this file: the call's position \
@@ -345,6 +352,51 @@ def throwCancelled : MetaM α := do
 
 /-- 10d-fix-3 (testing only): whether `solve_by_sat.spawnMutant` asks for `IO.Process.spawn` in place of `posix_spawn`. -/
 def forkOf (opts : Options) : Bool := solve_by_sat.spawnMutant.get opts == "fork"
+
+/-- 10d-fix-4: `spawnAvailable ()`, evaluated by `evalConst`, which catches the C++ exception that Lean's interpreter
+throws when the C function is missing. The constant evaluated is added to a copy of the environment only, so that it
+has no compiled code and is evaluated when asked: a constant of the library would be initialized when its module is
+loaded, and the modules' own shared libraries (loaded while the library is built) do not have the C functions. -/
+unsafe def nativeProbeImpl : MetaM (Except String Bool) := withoutModifyingEnv do
+  let n := `_solve_by_sat_native_probe
+  addAndCompile <| .defnDecl {
+    name := n, levelParams := [], type := mkConst ``Bool,
+    value := mkApp (mkConst ``spawnAvailable) (mkConst ``Unit.unit),
+    hints := .opaque, safety := .safe }
+  return (← getEnv).evalConst Bool (← getOptions) n (checkMeta := false)
+
+@[implemented_by nativeProbeImpl] opaque nativeProbe : MetaM (Except String Bool)
+
+/-- 10d-fix-4: the answer of `nativeProbe`, once per process (`none` until asked). -/
+initialize nativeProbeResult : IO.Ref (Option (Except String Bool)) ← IO.mkRef none
+
+/-- 10d-fix-4 (M10_PLAN 7.8.1, item 3): whether the library's native code is loaded, so that the C functions that start
+the solver (`SolveBySat/c/spawn.c`) can be called. It is not loaded in a bare `lake env lean FILE`, which interprets the
+tactic: there the first call of a C function would abort Lean ("Could not find native implementation of external
+declaration"). Returns the interpreter's message when it is not loaded. Testing only: `solve_by_sat.nativeMutant =
+"missing"` answers as if it were not loaded, `"skip"` as if it were, without the check. -/
+def nativeCodeLoaded : MetaM (Except String Unit) := do
+  match solve_by_sat.nativeMutant.get (← getOptions) with
+  | "missing" => return .error "(testing only: solve_by_sat.nativeMutant)"
+  | "skip" => return .ok ()
+  | _ => pure ()
+  let r ← match ← nativeProbeResult.get with
+    | some r => pure r
+    | none =>
+      let r ← nativeProbe
+      nativeProbeResult.set (some r)
+      pure r
+  return match r with
+    | .ok _ => .ok ()
+    | .error e => .error e
+
+/-- 10d-fix-4: before the solver is started, an error that says how to run the tactic compiled, when its native code is
+not loaded (`nativeCodeLoaded`). -/
+def ensureNativeCode : MetaM Unit := do
+  if let .error e ← nativeCodeLoaded then
+    throwError "solve_by_sat: the tactic's native code is not loaded, so it cannot start the SAT solver. This happens \
+      with a bare `lake env lean FILE`, which runs the tactic in Lean's interpreter. Run the file in the editor, with \
+      `lake build`, or with `lake lean FILE`.\n(Lean's message: {((e.splitOn "\n").headD e).trimAscii})"
 
 /-- 10d-fix (M10_PLAN 7.5, decision 3.6): the number of encodings running, in every call (for the tests). -/
 initialize encodingsRunning : IO.Ref Nat ← IO.mkRef 0
@@ -458,6 +510,7 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
         | some k => s!"every proof has at least {k} nodes, more than N = {N}"
         | none => "no proof tree exists at any N"}"
     throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
+  ensureNativeCode
   match ← runSolverWith E.cnf none (← readThe Core.Context).cancelTk? (fork := forkOf opts) with
   | .cancelled | .timeout => throwCancelled
   | .unsat => throwError "solve_by_sat: no proof with at most {N} nodes exists in the class"
@@ -490,6 +543,7 @@ def solveCore (goal : Expr) (H : Array Name) (N : Nat) : MetaM Expr := do
       while least > 1 do
         let E' ← encodeInline C.forest (least - 1) enc
         if E'.info.earlyExit then break
+        ensureNativeCode
         match ← runSolverWith E'.cnf none (← readThe Core.Context).cancelTk? (fork := forkOf opts) with
         | .cancelled | .timeout => throwCancelled
         | .unsat => break
@@ -897,6 +951,7 @@ where
             | none => "no proof tree exists at any N"}"
         steps := steps.push { N, answer := .earlyExit }
         continue
+      ensureNativeCode
       P.line s!"solve_by_sat: N = {N}: {fmtCount v} variables, {fmtCount c} clauses, solving…"
       setStage "solving"
       -- 10d-fix-2 (M10_PLAN 7.6.4, decision 1.2): an error while solving ends the run, with its stage
@@ -932,6 +987,7 @@ where
           while least > 1 do
             let E' ← encodeInline C.forest (least - 1) enc mutant
             if E'.info.earlyExit then break
+            ensureNativeCode
             match ← runSolverWith E'.cnf none cancelTk? (fork := forkOf opts) with
             | .cancelled | .timeout => throwCancelled
             | .unsat => break

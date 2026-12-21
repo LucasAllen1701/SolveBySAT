@@ -1,0 +1,25 @@
+10d-fix-4, step 3: a bare `lake env lean` (M10_PLAN 7.8.1, item 3)
+
+1. Before the fix (22 December 2026, the milestone 10 machine). A fresh project made as TESTING.md's "Setting up" says:
+   `lake +leanprover/lean4:v4.36.0 new mytests lib`, the [[require]] of the README's Installation with rev = "m10"
+   (resolved to 9afb312, the library as at 10d-fix-3), `lake update SolveBySat`, `lake build` (1 min 19 s).
+   Mytests/Basic.lean:
+
+     import SolveBySat
+     
+     example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by
+       solve_by_sat [Nat.le_trans]
+
+   `lake env lean Mytests/Basic.lean` (no --plugin) printed, in full:
+
+     libc++abi: terminating due to uncaught exception of type lean::exception: Could not find native implementation of external declaration 'SolveBySat.spawnAvailable' (symbols 'lp_SolveBySat_SolveBySat_spawnAvailable___boxed' or 'lp_SolveBySat_SolveBySat_spawnAvailable').
+     For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
+     
+     real	0m13.828s
+     user	0m0.727s
+     sys	0m1.156s
+     exit 134
+
+   Lean's process does not survive: it aborts (SIGABRT, exit status 134) at the first call of the C function
+   `spawnAvailable`, an uncaught C++ exception of the interpreter, with no message at the call's position and nothing
+   after it. (`lake build` proves the goal: N = 5.)

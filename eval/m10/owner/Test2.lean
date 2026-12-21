@@ -149,8 +149,9 @@ theorem my_add_right_cancel (a b n : ℕ) : myAdd a n = myAdd b n → a = b := b
   induction n with
   | zero      => exact fun a_1 => Eq.trans (Eq.trans (Eq.symm (myAddZero a)) a_1) (myAddZero b)
               --solve_by_sat gets this straight away. (note myAddZero is tagged with @[solve_by_sat])
-  | succ x ih => intro g; apply ih; rw [myAddSucc, myAddSucc]  at g; exact mySuccInj (myAdd a x) (myAdd b x) g
-                 --solve_by_sat [myAddSucc] failed, can we do this one as well?
+  | succ x ih => --solve_by_sat [myAddSucc] failed, can we do this one as well? (Added later: yes we can.)
+                 exact fun a_1 => ih (mySuccInj (myAdd a x) (myAdd b x) (Eq.trans (Eq.symm (myAddSucc x a)) (Eq.trans a_1 (myAddSucc x b))))
+                 --solve_by_sat only [myAddSucc, mySuccInj] works!
 
 theorem my_add_left_cancel (a b n : ℕ) : myAdd n a = myAdd n b → a = b := by
   exact fun a_1 => my_add_right_cancel a b n (Eq.trans (Eq.trans (myAddComm a n) a_1) (myAddComm n b))
@@ -207,11 +208,9 @@ theorem my_eq_succ_of_ne_zero (a : ℕ) (ha : a ≠ zero) : ∃ n, a = succ n :=
 theorem my_one_le_of_ne_zero (a : ℕ) (ha : a ≠ zero) : myLeq (succ zero) a := by
   match a with
   | zero   => exact False.elim (ha (Eq.refl zero)) --solve_by_sat gets this straight away
-  | succ n => --solve_by_sat [mySuccAdd, myZeroAdd] failed
-              apply Exists.intro n
-              rw [mySuccAdd, myZeroAdd]
-              --solve_by_sat [mySuccAdd, myZeroAdd] works for the final rewrites straight away. So it doesn't get the Exists.intro
-              --is this a bug?
+  | succ n => unfold myLeq
+              exact Exists.intro n (Eq.mpr (congrArg (fun y => n.succ = y) (mySuccAdd zero n)) (congrArg (fun y => y.succ) (Eq.symm (myZeroAdd n))))
+              --solve_by_sat [mySuccAdd, myZeroAdd] works! After unfolding the definition.
 
 theorem my_le_mul_right (a b : ℕ) (h : myMul a b ≠ zero) : myLeq a (myMul a b) := by
   have s_1 : b ≠ zero := by exact fun a_1 => my_mul_left_ne_zero a b (fun a => h a) a_1  --Straight away
@@ -220,10 +219,9 @@ theorem my_le_mul_right (a b : ℕ) (h : myMul a b ≠ zero) : myLeq a (myMul a 
   | succ n =>
     match b with
     | zero   => exact False.elim (s_1 (Eq.refl zero)) --solve_by_sat works straight away
-    | succ m => --solve_by_sat [myAddComm, myMulComm, mySuccMul] fails, is this a bug? Can it get the Exists.intro?
-                apply Exists.intro (myMul m n.succ)
-                exact Eq.trans (Eq.trans (myMulComm n.succ m.succ) (mySuccMul m n.succ)) (myAddComm (myMul m n.succ) n.succ)
-                -- solve_by_sat [myAddComm, myMulComm, mySuccMul] works after the Exists.intro.
+    | succ m => unfold myLeq
+                exact Exists.intro (myMul m n.succ) (Eq.mpr (congrArg (fun y => myMul n.succ m.succ = y) (Eq.mpr (congrArg (fun y => myAdd n.succ (myMul m n.succ) = y) (mySuccMul m n.succ)) (myAddComm n.succ (myMul m n.succ)))) (myMulComm n.succ m.succ))
+                --solve_by_sat [myAddComm, myMulComm, mySuccMul] works! Need to unfold myLeq first
 
 theorem my_mul_right_eq_one (x y : ℕ) (h : myMul x y = succ zero) : x = succ zero := by
   have s : myLeq x (myMul x y) := by exact my_le_mul_right x y fun a => mySuccNeqZero zero (Eq.trans (Eq.symm h) a)
@@ -235,22 +233,24 @@ theorem my_mul_right_eq_one (x y : ℕ) (h : myMul x y = succ zero) : x = succ z
               --solve_by_sat works here
               exact congrArg (fun y => y.succ) (my_add_right_eq_zero m d (mySuccInj (myAdd m d) zero (Eq.symm hd)))
 
-theorem my_mul_ne_zero (a b : ℕ) (ha : a ≠ zero) (hb : b ≠ zero) : myMul a b ≠ zero := by
-  --solve_by_sat fails
-  sorry
-
 theorem my_mul_eq_zero (a b : ℕ) (h : myMul a b = zero) : a = zero ∨ b = zero := by
   --solve_by_sat fails
   match b with
   | zero   => exact Or.inr (Eq.refl zero) --solve_by_sat works straight away
   | succ n => exact Or.inl (my_add_left_eq_zero (myMul a n) a (Eq.trans (Eq.symm (myMulSucc a n)) h))
-              -- solve_by_sat [myMulSucc, my_add_left_eq_zero] works!              
+              -- solve_by_sat [myMulSucc, my_add_left_eq_zero] works!
+
+--Note that we move this theorem from just above my_mul_eq_zero to just below
+theorem my_mul_ne_zero (a b : ℕ) (ha : a ≠ zero) (hb : b ≠ zero) : myMul a b ≠ zero := by
+  --solve_by_sat fails
+  exact fun a_1 => Or.elim (my_mul_eq_zero a b a_1) (fun x => ha x) fun x => hb x
+  --solve_by_sat only [my_mul_eq_zero] solves this stright away
 
 theorem my_mul_left_cancel (a b c : ℕ) (ha : a ≠ zero) (h : myMul a b = myMul a c) : b = c := by sorry
-                  
 
-theorem my_mul_right_eq_self (a b : ℕ) (ha : a ≠ zero) (h : myMul a b = a) : b = succ zero := by sorry
-
+theorem my_mul_right_eq_self (a b : ℕ) (ha : a ≠ zero) (h : myMul a b = a) : b = succ zero := by
+  exact my_mul_left_cancel a b zero.succ (fun a => ha a) (Eq.mpr (congrArg (fun y => myMul a b = y) (myMulOne a)) h)
+  -- solve_by_sat only [my_mul_left_cancel, myMulOne] works straight away!
 
 --Powers
 
@@ -283,40 +283,41 @@ theorem my_one_pow (m : ℕ) : myPow (succ zero : ℕ) m = succ zero := by
   | succ n ih => --solve_by_sat failed
                 --solve_by_sat [myPowSucc] failed (even thought it's only two rewrites)
                  rw [myPowSucc, ih]
+                 --solve_by_sat [myPow.eq_1, myPow.eq_2] failed here
                  rfl
+                 --The proof is actually five rewrites, the final rfl hide three of them (mySuccMul, myZeroMul, myZeroAdd)
 
 theorem my_pow_two (a : ℕ) : myPow a (succ (succ zero)) = myMul a a := by
   --solve_by_sat fails, but the proof is just rfl.
   rfl
 
-theorem my_pow_add (a m n : ℕ) : myPow a (myAdd m n) = myMul (myPow a m) (myPow a n) := by 
+theorem my_pow_add (a m n : ℕ) : myPow a (myAdd m n) = myMul (myPow a m) (myPow a n) := by
   induction n with
   | zero      => exact Eq.mpr (congrArg (fun y => myPow a (myAdd m zero) = y) (Eq.trans (congrArg (fun y => myMul (myPow a m) y) (myPowZero a)) (myMulOne (myPow a m)))) (congrArg (fun y => myPow a y) (myAddZero m))
-                 --solve_by_sat [myAddZero, myPowZero, myMulOne] works! 
+                 --solve_by_sat [myAddZero, myPowZero, myMulOne] works!
   | succ n ih => rw [myAddSucc, myPowSucc, ih, myPowSucc, myMulAssoc]
                  --solve_by_sat [myAddSucc, myPowSucc, myMulAssoc] fails
 
-theorem my_mul_pow (a b n : ℕ) : myPow (myMul a b) n = myMul (myPow a n) (myPow b n) := by 
+theorem my_mul_pow (a b n : ℕ) : myPow (myMul a b) n = myMul (myPow a n) (myPow b n) := by
   induction n with
-  | zero      => rw [myPowZero, myPowZero, myPowZero]; rfl 
+  | zero      => rw [myPowZero, myPowZero, myPowZero]; rfl
                  --solve_by_sat fails (myPowZero is tagged.)
   | succ n ih => rw [myPowSucc, myPowSucc, myPowSucc, ih]
                  --solve_by_sat [myMulComm, myMulAssoc] fails here
-                 grind [myMulComm, myMulAssoc] 
+                 grind [myMulComm, myMulAssoc]
 
-theorem my_pow_pow (a m n : ℕ) : myPow (myPow a m) n = myPow a (myMul m n) := by 
+theorem my_pow_pow (a m n : ℕ) : myPow (myPow a m) n = myPow a (myMul m n) := by
   induction n with
   | zero      => exact Eq.mpr (congrArg (fun y => myPow (myPow a m) zero = y) (Eq.trans (congrArg (fun y => myPow a y) (myMulZero m)) (myPowZero a))) (myPowZero (myPow a m))
-                 --solve_by_sat works! 
+                 --solve_by_sat works!
   | succ n ih => rw [myPowSucc, ih, ←my_pow_add, myMulSucc]
                  --solve_by_sat [myPowSucc, myMulSucc, my_pow_add] fails
 
 theorem my_add_sq (a b : ℕ) : myPow (myAdd a b) (succ (succ zero)) =
-  myAdd (myPow a (succ (succ zero))) (myAdd (myPow b (succ (succ zero))) (myMul (succ (succ zero)) (myMul a b))) := by 
+  myAdd (myPow a (succ (succ zero))) (myAdd (myPow b (succ (succ zero))) (myMul (succ (succ zero)) (myMul a b))) := by
   rw [myPowSucc, myPowSucc, myPowZero, myOneMul, myDistrib, myRightDistrib, myRightDistrib]
   rw [myPowSucc, myPowSucc, myPowZero, myPowSucc, myPowSucc, myPowZero, myOneMul, myOneMul]
   rw [mySuccMul, mySuccMul, myZeroMul, myZeroAdd]
   rw [myMulComm b a]
   -- solve_by_sat [myAddAssoc, myAddComm] fails
   grind [myAddAssoc, myAddComm]
-

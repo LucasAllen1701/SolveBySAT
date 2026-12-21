@@ -423,6 +423,10 @@ Decision (owner, 21 December 2026): **not in 1.0.0.** The owner wants the solver
 before compiling (unfolding everywhere would stop tagged lemmas stated with `myLeq`, such as `my_one_le_of_ne_zero`,
 from matching). Recorded in `LATER.md` section 6 (in the claude.ai project).
 
+The owner confirmed (21 December 2026) that `unfold myLeq` first works: `solve_by_sat [mySuccAdd, myZeroAdd]` then
+proves `my_one_le_of_ne_zero`'s `succ` case, and `solve_by_sat [myAddComm, myMulComm, mySuccMul]` `my_le_mul_right`'s.
+The README gains a tip saying so (10d-fix-4).
+
 ## 7. A goal that is true by `rfl` is not proved
 
 ```lean
@@ -460,6 +464,10 @@ Decision (owner, 21 December 2026): **not in 1.0.0**, including the `rfl` first 
 could in principle perform computation non-deterministically, the solver choosing the reduction steps. Recorded in
 `LATER.md` section 5 (in the claude.ai project).
 
+The owner tried `solve_by_sat [myPow.eq_1, myPow.eq_2]` on `my_one_pow`'s `succ` case (`Test2.lean` as of 21
+December): it failed, as expected, since `mySuccMul` and `myZeroMul` are not given. Whether the names are accepted is
+checked in 10d-fix-4.
+
 ## 8. Constructors: `succ x ≠ zero` and `succ x = succ y → x = y`
 
 ```lean
@@ -495,6 +503,9 @@ problem: injectivity from `C.inj`, and `C x̄ ≠ D ȳ` for distinct constructor
 clauses, so it is an encoding change, with an argument and tests. Claude recommends `LATER.md`, with the README note
 now.
 
+Decision (owner, 21 December 2026, as Claude recommended): **not in 1.0.0** (`LATER.md` section 7). In 10d-fix-4 the
+README gains a row in "What it cannot prove" and a tip (tag your own `succ x ≠ zero`; list `T.C.inj`, once checked).
+
 ## 9. Chains of rewrites, again
 
 These calls failed:
@@ -520,6 +531,10 @@ about 3 minutes, not within 60 s). Each of these proofs is 8 or more nodes. Two 
   through `Eq.trans` and `Eq.symm`.
 
 No change to the tactic. The rewrite-only search (`LATER.md` section 4) is the answer for long chains.
+
+The owner (21 December 2026): `solve_by_sat only [myAddSucc, mySuccInj]` proves `my_add_right_cancel`'s `succ` case.
+Decision: no change to the tactic. The owner wants to see whether one call finds the long chains given hours: the
+long runs of 10d-fix-4 (M10_PLAN 7.8.2) run each of these calls with a time limit of up to 4 hours.
 
 ## 10. `∃ a b : Int, a + b = 5`
 
@@ -584,3 +599,13 @@ Sizes, by Claude's count:
 **Proposed (for the owner's decision):** a measurement in the next fix round, as 7.6.5's chains. The three goals as
 single calls (with `solve_by_sat!` and long limits), and `my_mul_left_cancel`'s steps one call each. It would report
 where each search ends.
+
+The owner (21 December 2026; `Test2.lean` as of that day, md5 `7ecd968cbbfca02c0acaf8aa7038e76a`):
+
+- `my_mul_ne_zero` is proved by `solve_by_sat only [my_mul_eq_zero]` "straight away", once moved below
+  `my_mul_eq_zero` (in the first file it came before it, so Claude's proof used a lemma not yet proved there);
+- `my_mul_right_eq_self` is proved by `solve_by_sat only [my_mul_left_cancel, myMulOne]` "straight away";
+- `my_mul_left_cancel` is still `sorry`.
+
+Decision: the long runs of 10d-fix-4 (M10_PLAN 7.8.2) check Claude's proof of `my_mul_left_cancel` and run its steps
+and its cases as calls.

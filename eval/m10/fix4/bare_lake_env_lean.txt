@@ -23,3 +23,33 @@
    Lean's process does not survive: it aborts (SIGABRT, exit status 134) at the first call of the C function
    `spawnAvailable`, an uncaught C++ exception of the interpreter, with no message at the call's position and nothing
    after it. (`lake build` proves the goal: N = 5.)
+
+2. What was done (commit cc7bc97): before it starts the solver (in the N search, with a fixed N, in solve_by_sat!'s
+   phases and in the minimality checks), the tactic asks whether its native code is loaded: it adds the constant
+   `_solve_by_sat_native_probe : Bool := SolveBySat.spawnAvailable ()` to a copy of the environment and evaluates it
+   with `Environment.evalConst`, whose C++ side catches the interpreter's exception and returns its message (once per
+   process). If the code is missing, the call ends with an error that says to run the file in the editor, with
+   `lake build` or with `lake lean`. Why this way: the interpreter's exception cannot be caught by Lean code (`try`
+   does not see it, and it aborts Lean when raised in the tactic), and a closed constant of the library (the first
+   attempt) is evaluated when its module is loaded, which fails while the library is built (the per-module shared
+   libraries lack spawn.o: "undefined symbol: solve_by_sat_spawn_available"); `evalConst` on `spawnAvailable` itself
+   returns a closure whose call aborts as before (the second attempt). The error, rather than a fall back to
+   IO.Process.spawn: a bare `lake env lean` interprets the whole tactic, about 50 times slower than compiled
+   (10a-2), and the README already sends users to `lake lean`; the error says so at once. Tests: Test/M10Native.lean
+   (compiled, with the testing-only solve_by_sat.nativeMutant = "missing": the error, no solver started, in the three
+   paths) and Test/m10_native.sh (a real bare run of Test/M10NativeBare.lean: the error, Lean survives; and its
+   mutation check, nativeMutant = "skip", where Lean aborts with exit status 134), both in run_all.sh.
+
+3. After the fix, in the same fresh project: `lake update SolveBySat` (now at e7b5598, the pushed m10), `lake build`
+   (12 s), then `lake env lean Mytests/Basic.lean` (no --plugin) printed, in full:
+
+     Mytests/Basic.lean:4:2: error: solve_by_sat: the tactic's native code is not loaded, so it cannot start the SAT solver. This happens with a bare `lake env lean FILE`, which runs the tactic in Lean's interpreter. Run the file in the editor, with `lake build`, or with `lake lean FILE`.
+     (Lean's message: Could not find native implementation of external declaration 'SolveBySat.spawnAvailable' (symbols 'lp_SolveBySat_SolveBySat_spawnAvailable___boxed' or 'lp_SolveBySat_SolveBySat_spawnAvailable').)
+     
+     real	0m0.840s
+     user	0m0.626s
+     sys	0m0.208s
+     exit 1
+
+   Lean's process survives and reports the error at the call (exit status 1, as for any error in a file).
+   `lake lean Mytests/Basic.lean` proves the goal (N = 5, exit status 0).

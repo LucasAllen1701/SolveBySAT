@@ -1,0 +1,39 @@
+eval/m10/fix4/Q3.lean:17:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+eval/m10/fix4/Q3.lean:21:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Try these:
+  [apply] solve_by_sat [myPow.eq_1] (nodes := 1)
+  [apply] exact myPow.eq_1 a
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 7 goal positions, 6 clauses
+  N = 1: 95 variables, 318 clauses, 0.00 s, proof with 1 nodes
+  total 0.00 s
+solve_by_sat: N = 1: 95 variables, 318 clauses, solving…
+Try these:
+  [apply] solve_by_sat [myPow.eq_2] (nodes := 1)
+  [apply] exact myPow.eq_2 a b
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 8 goal positions, 7 clauses
+  N = 1: 315 variables, 1.4k clauses, 0.00 s, proof with 1 nodes
+  total 0.00 s
+solve_by_sat: N = 1: 315 variables, 1.4k clauses, solving…
+Try these:
+  [apply] solve_by_sat [myPow.eq_1] (nodes := 1)
+  [apply] exact myPow.eq_1 a
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 1: 229 variables, 1.0k clauses, 0.00 s, proof with 1 nodes
+  total 0.00 s
+solve_by_sat: N = 1: 229 variables, 1.0k clauses, solving…
+myPow.eq_1 : ∀ (x : ℕ), myPow x zero = zero.succ
+myPow.eq_2 : ∀ (x x_2 : ℕ), myPow x x_2.succ = myMul (myPow x x_2) x
+exit 0

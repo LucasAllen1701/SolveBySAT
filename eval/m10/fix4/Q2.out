@@ -1,0 +1,13 @@
+@succ.inj : ∀ {a a_1 : ℕ}, a.succ = a_1.succ → a = a_1
+Try these:
+  [apply] solve_by_sat [myNat.succ.inj] (nodes := 2)
+  [apply] exact fun a => succ.inj a
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 8 goal positions, 7 clauses
+  N = 1: 107 variables, 319 clauses, 0.00 s, no proof
+  N = 2: 665 variables, 3.5k clauses, 0.00 s, proof with 2 nodes
+  the proof is minimal: no proof with fewer than 2 nodes exists in the class
+  total 0.01 s
+solve_by_sat: N = 1: 107 variables, 319 clauses, solving…
+solve_by_sat: N = 2: 665 variables, 3.5k clauses, solving…
+exit 0

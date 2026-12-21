@@ -1,0 +1,25 @@
+L1: exit 0, errors 0, sorry warnings 2: OK
+L2: exit 0, errors 0, sorry warnings 2: OK
+L3: exit 0, errors 0, sorry warnings 2: OK
+L4: exit 0, errors 0, sorry warnings 2: OK
+L5: exit 0, errors 0, sorry warnings 2: OK
+L6: exit 0, errors 0, sorry warnings 2: OK
+L7: exit 0, errors 0, sorry warnings 3: OK
+L8: exit 0, errors 0, sorry warnings 3: OK
+L9: exit 0, errors 0, sorry warnings 3: OK
+L10: exit 0, errors 0, sorry warnings 3: OK
+L11: exit 0, errors 0, sorry warnings 3: OK
+L12: exit 0, errors 0, sorry warnings 3: OK
+L13: exit 0, errors 0, sorry warnings 3: OK
+L14: exit 0, errors 0, sorry warnings 3: OK
+C1: exit 0, errors 0, sorry warnings 2: OK
+C2: exit 0, errors 0, sorry warnings 2: OK
+C3: exit 0, errors 0, sorry warnings 2: OK
+C4: exit 0, errors 0, sorry warnings 2: OK
+C5: exit 0, errors 0, sorry warnings 2: OK
+C6: exit 0, errors 0, sorry warnings 2: OK
+C7: exit 0, errors 0, sorry warnings 2: OK
+C8: exit 0, errors 0, sorry warnings 2: OK
+C9: exit 0, errors 0, sorry warnings 2: OK
+C10: exit 0, errors 0, sorry warnings 2: OK
+check: 24 of 24 goal files elaborate with sorry, with no error

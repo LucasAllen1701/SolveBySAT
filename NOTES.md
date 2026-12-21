@@ -8420,3 +8420,108 @@ and the other bullets are kept. No Lean block changed; `readme_check.py`: 18 blo
 Regression: `Test/run_all.sh` (compiled) exit status 0, `eval/m10/run_all_10dfix3.log` (tree `5d4723c`); against
 10d-fix-2's record only the new `Test/M10Spawn.lean` section differs; off-switch scripts byte-identical; every test that
 runs the solver passes unchanged.
+
+### 10d-fix-4: the third round's fixes, and long runs (M10_PLAN 7.8; 22 December 2026)
+
+The follow-ups of 10d-fix-3, the README changes of the owner's third round (`TESTING.md`, findings 6 to 11), and long
+runs on the owner's failed goals. On the milestone 10 machine, branch `m10`, from `9afb312` (`M10_PLAN.md` md5
+`c4f9c93d…`, `eval/m10/owner/Test2.lean` md5 `7ecd968c…`, both checked).
+
+#### Step 1: the plan (commit `435f921`)
+
+`M10_PLAN.md`: the status line and section 7.8 as given; md5 `622ebf96af463019a2abdd656a84d69a`, ending with one
+newline. CLAUDE.md's md5 line updated.
+
+#### Step 2: the checks Q1 to Q4 (`eval/m10/fix4/checks.txt`, commit `47f1664`)
+
+Compiled (`lake lean`), at the default limits, before any change. All four hold.
+
+- **Q1:** Claude's proof of `my_mul_left_cancel` (finding 11), in place of the `sorry` of a copy of `Test2.lean`
+  (`Q1.lean`), **compiles unchanged**; group C uses it as written.
+- **Q2:** `solve_by_sat only [myNat.succ.inj]` is accepted and proves `succ m = succ n → m = n` (N = 2, minimal).
+- **Q3:** `myPow.eq_1` and `myPow.eq_2` are accepted when listed (Lean makes them on demand); `only [myPow.eq_1]` proves
+  `myPow a zero = succ zero` (N = 1), `only [myPow.eq_2]` its own statement.
+- **Q4:** over `Test2.lean`'s lines 1 to 206 (the owner's tags in scope), the owner's call
+  `solve_by_sat [mySuccAdd, myZeroAdd]` on `my_one_le_of_ne_zero`'s `succ` case, without `unfold`, proves it (N = 7,
+  minimal, 16.7 to 23.2 s) with `myLeq_iff : myLeq a b ↔ ∃ c, b = myAdd a c := Iff.rfl` listed, with two lemmas proved
+  by `id` (one in each direction) listed, and with either form tagged (`attribute [local solve_by_sat]`). The call
+  without them (a baseline, as finding 6) still fails: no proof with at most 8 nodes, the time limit at N = 9.
+
+Q2 and Q3 are separate files that repeat `Test2.lean`'s definitions; Q4 repeats its first 206 lines. Lean elaborates a
+file's theorems in parallel, so Q4's five calls ran side by side.
+
+#### Step 3: a bare `lake env lean` (`eval/m10/fix4/bare_lake_env_lean.txt`, commits `cc7bc97`, `3613711`)
+
+**Before:** in a fresh project as `TESTING.md`'s Setting up says (`rev = "m10"`, then `9afb312`), `lake env lean
+Mytests/Basic.lean` (the README's quick-start goal, no `--plugin`) printed only
+
+```text
+libc++abi: terminating due to uncaught exception of type lean::exception: Could not find native implementation of external declaration 'SolveBySat.spawnAvailable' (symbols 'lp_SolveBySat_SolveBySat_spawnAvailable___boxed' or 'lp_SolveBySat_SolveBySat_spawnAvailable').
+For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
+```
+
+and **Lean's process aborted** (SIGABRT, exit status 134) at the first call of the C function, with no message at the
+call. The interpreter's exception is a C++ exception: Lean's `try … catch` does not see it.
+
+**The tactic can tell, before it starts the solver:** `nativeCodeLoaded` (`Tactic.lean`) adds the constant
+`_solve_by_sat_native_probe : Bool := SolveBySat.spawnAvailable ()` to a copy of the environment
+(`withoutModifyingEnv`, `addAndCompile`) and evaluates it with `Environment.evalConst`, whose C++ side catches the
+interpreter's exception and returns its message; the answer is kept for the process. `ensureNativeCode`, called just
+before each start of the solver (the N search, a fixed N, `solve_by_sat!`'s phases, the minimality checks), ends the
+call with
+
+```text
+solve_by_sat: the tactic's native code is not loaded, so it cannot start the SAT solver. This happens with a bare `lake env lean FILE`, which runs the tactic in Lean's interpreter. Run the file in the editor, with `lake build`, or with `lake lean FILE`.
+(Lean's message: Could not find native implementation of external declaration 'SolveBySat.spawnAvailable' (symbols 'lp_SolveBySat_SolveBySat_spawnAvailable___boxed' or 'lp_SolveBySat_SolveBySat_spawnAvailable').)
+```
+
+(only the first line of Lean's message is kept: its second line, about `supportInterpreter`, points users the wrong
+way). Two simpler forms failed first: a closed constant `spawnProbe : Bool := spawnAvailable ()` in `Solver.lean` is
+evaluated when its module is loaded, and the library's own build loads the per-module shared libraries, which lack
+`spawn.o` ("undefined symbol: solve_by_sat_spawn_available", the build of `SolveBySat.Tactic` failed); `evalConst` on
+`spawnAvailable` itself returns a closure, whose call aborts as before. **The error, not a fall back to
+`IO.Process.spawn`:** a bare `lake env lean` interprets the whole tactic, about 50 times slower than compiled (10a-2),
+and the README sends users to `lake lean`; the error says so at once, and the fork that finding 3 removed does not
+come back. **After** (the pushed `m10`, `e7b5598`, in the same fresh project): the message above at the call, exit
+status 1, Lean survives; `lake lean` proves the goal (N = 5).
+
+Tests (in `run_all.sh`): `Test/M10Native.lean`, compiled (the code is loaded; with the testing-only
+`solve_by_sat.nativeMutant = "missing"` the error comes before any solver is started, in the N search, with a fixed N,
+and in `solve_by_sat!`, where, as for other errors while solving, phase 1's error gives way to phase 2, which ends the
+same way); `Test/m10_native.sh`, a real bare `lake env lean` of `Test/M10NativeBare.lean` (the error for a search and a
+fixed N, then a later command still runs: exit status 0 with the guards) and its mutation check,
+`Test/M10NativeBareSkip.lean` with `nativeMutant = "skip"` (the check left out): Lean aborts with the interpreter's
+message, exit status 134. `Test/M10Spawn.lean` passes unchanged. No default, no CNF and no compiled behaviour changes:
+compiled, the check passes once per process.
+
+#### Step 4: the README (commit `b7363ed`)
+
+- "What it cannot prove": the row **Constructor facts** (`succ x ≠ zero`, `succ x = succ y → x = y`; `cases` on an
+  equation between constructors uses `noConfusion`, which needs a motive).
+- Tips, after "Turn on `induction` …": **Your own definitions** (`unfold D`, or `unfold D at h`, or a lemma proved by
+  `Iff.rfl`, listed or tagged: Q4), **Constructor facts** (prove and tag `succ x ≠ zero`; list `T.C.inj`: Q2), **A
+  definition's equations** (`f.eq_1`, …: Q3). Each with a block over the README's `MyNat`, proved at N = 3, 2 and 1.
+- Installation, "Run it compiled": a bare `lake env lean` does not load the native code and the call stops with an error
+  before it starts the SAT solver (the sentence "about 50 times slower" is gone). Troubleshooting: an entry for the
+  new message.
+- `Test/Readme.lean`: the three blocks; `readme_check.py`: 21 blocks, 5 with their messages, 0 failures. Its
+  `-- README.md:N` comments were stale (they named lines of an older README); each now names its block's opening
+  fence.
+
+#### Step 5: `reserve.c` and the rule (commit `ad5490c`)
+
+`eval/m10/fix3/reserve.c` moved to `Test/c/m10_reserve.c` (`git mv`); `lakefile.lean`, `Test/M10SpawnCheck.lean` and
+`eval/m10/fix3/spawncheck.py`'s docstring name the new path; `lake build m10_spawncheck` builds (the recorded check not
+rerun). CLAUDE.md, standing rules: system settings are changed only by the owner, or with his leave recorded in
+NOTES.md. (`vm.overcommit_memory` was 1 throughout this stage and was not touched.)
+
+#### Step 6: the check (commit `e7b5598`)
+
+- **Off-switch scripts:** all byte-identical (54 of 54 against `eval/m8b/dimacs_md5.txt`, and the 20 or 40 of each
+  milestone 9 script).
+- **`run_all`**, compiled, detached: **exit status 0**, 90 min (07:58:34 to 09:29:17), tree `ad5490c`; end record
+  `eval/m10/run_all_10dfix4.log`.
+- **Against 10d-fix-3's record** (`Test/m10_logcmp.py`): the new sections `Test/M10Native.lean` (silent when it
+  passes) and `Test/m10_native.sh` (its two OK lines, after the empty output of the bare run), and the README check's
+  count, 18 → 21 blocks (the three new tips). Nothing else.
+- `m10` pushed.

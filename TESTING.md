@@ -419,6 +419,10 @@ proposition and that is not recursive (such as `myLeq`) is unfolded in the goal,
 statements before compiling. It would act like `unfold myLeq` (by δ-reduction, so the proof term needs nothing
 extra). It changes no call that works today: such a constant is now an error. The pinned call would list it again.
 
+Decision (owner, 21 December 2026): **not in 1.0.0.** The owner wants the solver to choose where to unfold, not a step
+before compiling (unfolding everywhere would stop tagged lemmas stated with `myLeq`, such as `my_one_le_of_ne_zero`,
+from matching). Recorded in `LATER.md` section 6 (in the claude.ai project).
+
 ## 7. A goal that is true by `rfl` is not proved
 
 ```lean
@@ -451,6 +455,10 @@ Two things to try today:
 the goal, with a small budget, and on success offers `rfl` ("Try this") and says so in the summary. It does not change
 the SAT problem. It would close five of this file's goals at once. It would not help where a rewrite must come before
 the computation, as in `my_one_pow`.
+
+Decision (owner, 21 December 2026): **not in 1.0.0**, including the `rfl` first step. The owner notes that the tactic
+could in principle perform computation non-deterministically, the solver choosing the reduction steps. Recorded in
+`LATER.md` section 5 (in the claude.ai project).
 
 ## 8. Constructors: `succ x ≠ zero` and `succ x = succ y → x = y`
 

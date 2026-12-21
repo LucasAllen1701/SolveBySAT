@@ -73,8 +73,9 @@ Lean's process; see [Troubleshooting](#troubleshooting)). Lake compiles it with 
 toolchain, as it compiles the tactic itself: there is nothing to install.
 
 **Run it compiled.** The tactic runs as native code in the editor, under `lake build`, and with `lake lean FILE`. A bare
-`lake env lean FILE` loads no native code and runs it in Lean's interpreter, **about 50 times slower**: use
-`lake lean FILE` instead. All times in this guide are compiled, measured on a 6-core desktop (Intel Core i5-10400).
+`lake env lean FILE` does not load that code, and the call stops with an error before it starts the SAT solver
+([Troubleshooting](#troubleshooting)): use `lake lean FILE` instead. All times in this guide are compiled, measured on a
+6-core desktop (Intel Core i5-10400).
 
 **Another SAT solver.** The tactic uses `cadical` from Lean's toolchain. To use another solver that reads DIMACS and
 prints a model in the SAT competition format, set the environment variable `SOLVE_BY_SAT_SOLVER` to its path.
@@ -380,6 +381,7 @@ example (A B : Prop) : (A → B) → (¬A → B) → B := by
 | --- | --- | --- |
 | Computation | `2 + 2 = 4`, `n + 1 = Nat.succ n`, anything `decide` or `omega` proves | it never computes or unfolds; only `¬`, `≠`, `≥` and `>` are unfolded |
 | Numerals against constructors | `∃ n, Nat.succ n = 1` | `1` is a numeral, not `Nat.succ 0` |
+| Constructor facts | `succ x ≠ zero`, `succ x = succ y → x = y` | `cases` on an equation between constructors uses `noConfusion`, which needs a motive |
 | Rewriting under binders | inside `fun`, `∀` or `∃` (what `simp` does) | that is higher-order |
 | Rewriting a `Decidable` position | `p` inside `if p then … else …` or `decide p` | the instance depends on `p` |
 | Higher-order unification | `congrArg` as a lemma, a function witness that is then applied | the unification is first-order |
@@ -486,6 +488,34 @@ answer is about 7 bytes per variable.
 - **Turn on `induction` only when the goal needs it** (a `∀ n : Nat, …` or `∀ l : List α, …` goal that no hypothesis
   gives directly). It makes every goal with such a variable larger. `solve_by_sat!` tries it for you after the defaults
   fail.
+- **Your own definitions** are not unfolded: a goal `myLe a b` is an atom, even if `myLe` is defined by `∃`. Run
+  `unfold myLe` (or `unfold myLe at h`) before the call, or state the definition as a lemma and list or tag it:
+
+  ```lean
+  def MyNat.le (a b : MyNat) : Prop := ∃ c, b = MyNat.add a c
+
+  theorem MyNat.le_iff (a b : MyNat) : a.le b ↔ ∃ c, b = MyNat.add a c := Iff.rfl
+
+  example (n : MyNat) : n.le (MyNat.add n (MyNat.succ MyNat.zero)) := by
+    solve_by_sat [MyNat.le_iff]
+  ```
+
+- **Constructor facts** ([What it cannot prove](#what-it-cannot-prove)): prove `succ x ≠ zero` once (`by intro h; cases
+  h`) and tag it with `@[solve_by_sat]`. For injectivity, list the lemma Lean generates for each constructor:
+
+  ```lean
+  example (m n : MyNat) (h : MyNat.succ m = MyNat.succ n) : m = n := by
+    solve_by_sat [MyNat.succ.inj]
+  ```
+
+- **A definition's equations.** Lean generates `f.eq_1`, `f.eq_2`, … for a definition `f` by pattern matching, one per
+  case. List them where a step is only true by computation:
+
+  ```lean
+  example (x y : MyNat) : MyNat.add (MyNat.succ x) y = MyNat.succ (MyNat.add x y) := by
+    solve_by_sat [MyNat.add.eq_2]
+  ```
+
 - **To split on any proposition,** do the split yourself with `Classical.em` and `cases`, then call the tactic in each
   case. This is often much cheaper than `byCases`:
 
@@ -574,6 +604,11 @@ solve_by_sat: Nat is a type former (its result type is a Sort), neither a proof 
 ```
 
 **`solve_by_sat!: no proof in either phase.`** Each phase's reason follows, as above.
+
+**`solve_by_sat: the tactic's native code is not loaded, so it cannot start the SAT solver.`**
+
+The file was run with a bare `lake env lean FILE`, which runs the tactic in Lean's interpreter without its native code,
+where the SAT solver is started. Run the file in the editor, with `lake build`, or with `lake lean FILE`.
 
 **`solve_by_sat: an error at N = 9 while starting the SAT solver: …`** (an error while solving)
 

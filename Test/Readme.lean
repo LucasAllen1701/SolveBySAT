@@ -35,7 +35,7 @@ pin_option solve_by_sat.classical false
 pin_option solve_by_sat.feedback true
 pin_option solve_by_sat.suggest true
 
--- README.md:83
+-- README.md:88
 /--
 info: Try these:
   [apply] solve_by_sat [Nat.le_trans] (nodes := 5)
@@ -55,18 +55,18 @@ solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
 example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by
   solve_by_sat [Nat.le_trans]
 
--- README.md:111
+-- README.md:116
 example (A B C : Prop) : (A → B) → (B → C) → A → C := by
   solve_by_sat
 
 example (A B : Prop) : A ∨ B → B ∨ A := by
   solve_by_sat
 
--- README.md:204
+-- README.md:209
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
   solve_by_sat (cases := induction)
 
--- README.md:242
+-- README.md:247
 theorem my_le_trans {a b c : Nat} (h₁ : a ≤ b) (h₂ : b ≤ c) : a ≤ c := Nat.le_trans h₁ h₂
 
 section
@@ -76,15 +76,15 @@ example (x y z : Nat) (h1 : x ≤ y) (h2 : y ≤ z) : x ≤ z := by
   solve_by_sat
 end
 
--- README.md:272
+-- README.md:278
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
   solve_by_sat!
 
--- README.md:281
+-- README.md:287
 theorem not_not_elim (A : Prop) : ¬¬A → A := by
   solve_by_sat (classical := true)
 
--- README.md:291
+-- README.md:297
 /--
 info: 'not_not_elim' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
@@ -92,11 +92,11 @@ info: 'not_not_elim' depends on axioms: [propext, Classical.choice, Quot.sound]
 #norm_msgs in
 #print axioms not_not_elim
 
--- README.md:301
+-- README.md:307
 theorem or_swap (A B : Prop) : A ∨ B → B ∨ A := by
   solve_by_sat (nodes := 5)
 
--- README.md:307
+-- README.md:313
 /--
 info: 'or_swap' does not depend on any axioms
 -/
@@ -104,7 +104,7 @@ info: 'or_swap' does not depend on any axioms
 #norm_msgs in
 #print axioms or_swap
 
--- README.md:323
+-- README.md:329
 -- a quantified hypothesis
 example (P Q : Nat → Prop) (h : ∀ y, P y → Q y) (a : Nat) (ha : P a) : Q a := by
   solve_by_sat
@@ -152,7 +152,7 @@ example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, 
 example (A B : Prop) : (A → B) → (¬A → B) → B := by
   solve_by_sat (classical := byCases)
 
--- README.md:396 and 415, exporting the SAT problem (the files are written in the directory Lean runs in, and removed after)
+-- README.md:403 and 422, exporting the SAT problem (the files are written in the directory Lean runs in, and removed after)
 example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by
   solve_by_sat_export "goal.cnf" [Nat.le_trans] (nodes := 5)
   sorry
@@ -169,7 +169,7 @@ example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w :
   IO.FS.removeFile "goal.cnf"
   IO.FS.removeFile "goal.sol"
 
--- README.md:441, Tips: splitting a chain of rewrites
+-- README.md:448, Tips: splitting a chain of rewrites
 inductive MyNat where
   | zero : MyNat
   | succ : MyNat → MyNat
@@ -193,20 +193,36 @@ example (x y n : MyNat) (ih : add x (add y n) = add (add x y) n) :
 
 end MyNat
 
--- README.md:487
+-- README.md:494, Tips: your own definitions (10d-fix-4, check Q4)
+def MyNat.le (a b : MyNat) : Prop := ∃ c, b = MyNat.add a c
+
+theorem MyNat.le_iff (a b : MyNat) : a.le b ↔ ∃ c, b = MyNat.add a c := Iff.rfl
+
+example (n : MyNat) : n.le (MyNat.add n (MyNat.succ MyNat.zero)) := by
+  solve_by_sat [MyNat.le_iff]
+
+-- README.md:506, Tips: constructor facts (10d-fix-4, check Q2)
+example (m n : MyNat) (h : MyNat.succ m = MyNat.succ n) : m = n := by
+  solve_by_sat [MyNat.succ.inj]
+
+-- README.md:514, Tips: a definition's equations (10d-fix-4, check Q3)
+example (x y : MyNat) : MyNat.add (MyNat.succ x) y = MyNat.succ (MyNat.add x y) := by
+  solve_by_sat [MyNat.add.eq_2]
+
+-- README.md:522
 example (p q : Prop) (h1 : p → q) (h2 : ¬p → q) : q := by
   have h := Classical.em p
   cases h with
   | inl hp => solve_by_sat
   | inr hnp => solve_by_sat
 
--- README.md:497
+-- README.md:532
 example (A B : Prop) (h : ¬B → ¬A) (a : A) : B := by
   apply Classical.byContradiction
   intro hnb
   solve_by_sat
 
--- README.md:517
+-- README.md:552
 /--
 error: solve_by_sat: no proof with at most 10 nodes exists in the class
 solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
@@ -228,7 +244,7 @@ solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
 example : 2 + 2 = 4 := by
   solve_by_sat
 
--- README.md:562
+-- README.md:597
 /--
 error: solve_by_sat: Nat is a type former (its result type is a Sort), neither a proof nor a data constant
 -/

@@ -1,0 +1,25 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/L10_oneshot.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L10_oneshot.lean:33:0: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L10_oneshot.lean:249:8: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L10_oneshot.lean:258:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L10_oneshot.lean:300:17: error: solve_by_sat: stopped at N = 10 after 10800.73 s, before the solver answered
+The time limit of 10800 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N = 10 given, time limit 10800 s):
+  compiled in 0.00 s: 21 goal positions, 31 clauses
+  N = 10: 1.1M variables, 21.1M clauses, 10800.72 s, stopped by the time limit
+  tagged constants (@[solve_by_sat]): 13 in the call
+  total 10800.73 s
+solve_by_sat: N = 10: 1.1M variables, 21.1M clauses, solving…
+
+-- exit status 1; 10802.2 s; peak 6791 MB

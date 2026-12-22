@@ -1,6 +1,6 @@
 # Long runs (10d-fix-4, M10_PLAN 7.8.2): status
 
-Updated 2026-12-22 18:55:30. Goals done: 6 of 24. Time so far: 9.26 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
+Updated 2026-12-22 21:04:18. Goals done: 7 of 24. Time so far: 11.40 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
 
 | goal | phase | call | end | N | time | peak memory | proof |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -12,3 +12,5 @@ Updated 2026-12-22 18:55:30. Goals done: 6 of 24. Time so far: 9.26 h (the runs 
 | L4 | search | `solve_by_sat [myMulComm, myDistrib] (maxNodes := 16) (timeout := 3600)` | proof | 9 | 8.2 min | 2.4 GiB | N = 9, minimal; exact term compiles |
 | L5 | search | `solve_by_sat [myMulSucc, myDistrib] (maxNodes := 16) (timeout := 3600)` | proof | 9 | 16.1 min | 2.8 GiB | N = 9, minimal; exact term compiles |
 | L6 | search | `solve_by_sat [mySuccAdd] (maxNodes := 16) (timeout := 3600)` | proof | 9 | 41.8 min | 2.2 GiB | N = 9, minimal; exact term compiles |
+| L7 | search | `solve_by_sat [mySuccMul, myZeroMul] (maxNodes := 16) (timeout := 3600)` | time limit | 9 | 1.00 h | 3.1 GiB |  |
+| L7 | oneshot | `solve_by_sat [mySuccMul, myZeroMul] (nodes := 11) (timeout := 10800)` | proof | 11 | 1.15 h | 4.9 GiB | N = 11; exact term compiles |

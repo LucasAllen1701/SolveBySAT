@@ -1,0 +1,27 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/L7_oneshot.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L7_oneshot.lean:33:0: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L7_oneshot.lean:249:8: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L7_oneshot.lean:258:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Try these:
+  [apply] solve_by_sat only [mySuccMul, myZeroMul, myPowSucc, myPowZero, myZeroAdd] (nodes := 11)
+  [apply] exact Eq.trans (Eq.trans (Eq.trans (Eq.trans (myPowSucc a zero) (congrArg (fun y => myMul y a) (myPowZero a))) (mySuccMul zero a)) (congrArg (fun y => myAdd y a) (myZeroMul a))) (myZeroAdd a)
+solve_by_sat: summary (N = 11 given, time limit 10800 s):
+  compiled in 0.00 s: 21 goal positions, 30 clauses
+  N = 11: 858k variables, 16.9M clauses, 4094.92 s, proof with 11 nodes
+  N = 11 was given: the proof is not minimised
+  tagged constants (@[solve_by_sat]): 14 in the call, 3 used by the proof
+  total 4094.93 s
+solve_by_sat: N = 11: 858k variables, 16.9M clauses, solving…
+
+-- exit status 0; 4122.5 s; peak 5029 MB

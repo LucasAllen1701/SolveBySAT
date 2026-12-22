@@ -1,0 +1,41 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/L7.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L7.lean:33:0: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L7.lean:249:8: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L7.lean:258:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L7.lean:277:2: error: solve_by_sat: no proof with at most 8 nodes; stopped at N = 9 after 3600.36 s
+The time limit of 3600 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 16, time limit 3600 s):
+  compiled in 0.00 s: 21 goal positions, 30 clauses
+  N = 1: 999 variables, 8.7k clauses, 0.01 s, no proof
+  N = 2: 9.9k variables, 138k clauses, 0.18 s, no proof
+  N = 3: 31.6k variables, 501k clauses, 0.54 s, no proof
+  N = 4: 67.9k variables, 1.1M clauses, 1.47 s, no proof
+  N = 5: 122k variables, 2.1M clauses, 7.79 s, no proof
+  N = 6: 189k variables, 3.4M clauses, 36.17 s, no proof
+  N = 7: 283k variables, 5.2M clauses, 225.03 s, no proof
+  N = 8: 389k variables, 7.3M clauses, 2163.00 s, no proof
+  N = 9: 516k variables, 9.9M clauses, 1166.12 s, stopped by the time limit
+  tagged constants (@[solve_by_sat]): 14 in the call
+  total 3600.36 s
+solve_by_sat: N = 1: 999 variables, 8.7k clauses, solving…
+solve_by_sat: N = 2: 9.9k variables, 138k clauses, solving…
+solve_by_sat: N = 3: 31.6k variables, 501k clauses, solving…
+solve_by_sat: N = 4: 67.9k variables, 1.1M clauses, solving…
+solve_by_sat: N = 5: 122k variables, 2.1M clauses, solving…
+solve_by_sat: N = 6: 189k variables, 3.4M clauses, solving…
+solve_by_sat: N = 7: 283k variables, 5.2M clauses, solving…
+solve_by_sat: N = 8: 389k variables, 7.3M clauses, solving…
+solve_by_sat: N = 9: 516k variables, 9.9M clauses, solving…
+
+-- exit status 1; 3601.4 s; peak 3177 MB

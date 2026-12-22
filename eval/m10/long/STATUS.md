@@ -1,6 +1,6 @@
 # Long runs (10d-fix-4, M10_PLAN 7.8.2): status
 
-Updated 2026-12-22 21:04:18. Goals done: 7 of 24. Time so far: 11.40 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
+Updated 2026-12-22 22:38:53. Goals done: 8 of 24. Time so far: 12.98 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
 
 | goal | phase | call | end | N | time | peak memory | proof |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -14,3 +14,5 @@ Updated 2026-12-22 21:04:18. Goals done: 7 of 24. Time so far: 11.40 h (the runs
 | L6 | search | `solve_by_sat [mySuccAdd] (maxNodes := 16) (timeout := 3600)` | proof | 9 | 41.8 min | 2.2 GiB | N = 9, minimal; exact term compiles |
 | L7 | search | `solve_by_sat [mySuccMul, myZeroMul] (maxNodes := 16) (timeout := 3600)` | time limit | 9 | 1.00 h | 3.1 GiB |  |
 | L7 | oneshot | `solve_by_sat [mySuccMul, myZeroMul] (nodes := 11) (timeout := 10800)` | proof | 11 | 1.15 h | 4.9 GiB | N = 11; exact term compiles |
+| L8 | search | `solve_by_sat [mySuccMul, myZeroMul] (maxNodes := 16) (timeout := 3600)` | time limit | 9 | 1.00 h | 3.5 GiB |  |
+| L8 | oneshot | `solve_by_sat [mySuccMul, myZeroMul] (nodes := 11) (timeout := 10800)` | proof | 11 | 34.5 min | 5.2 GiB | N = 11; exact term compiles |

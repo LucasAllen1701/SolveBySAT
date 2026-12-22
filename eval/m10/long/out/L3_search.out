@@ -1,0 +1,34 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/L3.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L3.lean:33:0: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L3.lean:132:17: error: solve_by_sat: no proof with at most 8 nodes; stopped at N = 9 after 3600.37 s
+The time limit of 3600 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 16, time limit 3600 s):
+  compiled in 0.00 s: 13 goal positions, 19 clauses
+  N = 1: 2.1k variables, 17.5k clauses, 0.02 s, no proof
+  N = 2: 15.1k variables, 165k clauses, 0.18 s, no proof
+  N = 3: 46.1k variables, 562k clauses, 0.75 s, no proof
+  N = 4: 92.0k variables, 1.1M clauses, 1.47 s, no proof
+  N = 5: 156k variables, 2.0M clauses, 6.88 s, no proof
+  N = 6: 259k variables, 3.4M clauses, 20.71 s, no proof
+  N = 7: 372k variables, 5.0M clauses, 92.13 s, no proof
+  N = 8: 509k variables, 7.0M clauses, 471.32 s, no proof
+  N = 9: 673k variables, 9.3M clauses, 3006.87 s, stopped by the time limit
+  tagged constants (@[solve_by_sat]): 6 in the call
+  total 3600.37 s
+solve_by_sat: N = 1: 2.1k variables, 17.5k clauses, solving…
+solve_by_sat: N = 2: 15.1k variables, 165k clauses, solving…
+solve_by_sat: N = 3: 46.1k variables, 562k clauses, solving…
+solve_by_sat: N = 4: 92.0k variables, 1.1M clauses, solving…
+solve_by_sat: N = 5: 156k variables, 2.0M clauses, solving…
+solve_by_sat: N = 6: 259k variables, 3.4M clauses, solving…
+solve_by_sat: N = 7: 372k variables, 5.0M clauses, solving…
+solve_by_sat: N = 8: 509k variables, 7.0M clauses, solving…
+solve_by_sat: N = 9: 673k variables, 9.3M clauses, solving…
+
+-- exit status 1; 3601.4 s; peak 2971 MB

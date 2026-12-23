@@ -1,0 +1,61 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/C7.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/C7.lean:33:0: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/C7.lean:254:4: error: solve_by_sat!: no proof in either phase.
+phase 1 (the call as given): solve_by_sat: no proof with at most 8 nodes; stopped at N = 9 after 7200.18 s
+The time limit of 7200 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat! phase 1 (the call as given): summary (N search up to maxNodes = 16, time limit 7200 s):
+  compiled in 0.00 s: 21 goal positions, 27 clauses
+  N = 1: 463 variables, 2.5k clauses, 0.00 s, no proof
+  N = 2: 4.6k variables, 51.4k clauses, 0.06 s, no proof
+  N = 3: 15.9k variables, 216k clauses, 0.23 s, no proof
+  N = 4: 33.1k variables, 493k clauses, 0.74 s, no proof
+  N = 5: 60.0k variables, 953k clauses, 3.97 s, no proof
+  N = 6: 96.8k variables, 1.6M clauses, 15.11 s, no proof
+  N = 7: 140k variables, 2.4M clauses, 128.55 s, no proof
+  N = 8: 193k variables, 3.3M clauses, 1528.59 s, no proof
+  N = 9: 257k variables, 4.5M clauses, 5522.88 s, stopped by the time limit
+  tagged constants (@[solve_by_sat]): 10 in the call
+  total 7200.18 s
+phase 2 (with rewrite := middle and cases := induction): solve_by_sat: no proof with at most 8 nodes; stopped at N = 9 after 7200.29 s
+The time limit of 7200 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat! phase 2 (with rewrite := middle and cases := induction): summary (N search up to maxNodes = 16, time limit 7200 s):
+  compiled in 0.00 s: 25 goal positions, 33 clauses
+  N = 1: 479 variables, 2.5k clauses, 0.00 s, no proof
+  N = 2: 5.9k variables, 67.9k clauses, 0.09 s, no proof
+  N = 3: 21.2k variables, 294k clauses, 0.29 s, no proof
+  N = 4: 46.6k variables, 692k clauses, 1.25 s, no proof
+  N = 5: 90.6k variables, 1.4M clauses, 6.84 s, no proof
+  N = 6: 144k variables, 2.3M clauses, 22.56 s, no proof
+  N = 7: 212k variables, 3.5M clauses, 177.45 s, no proof
+  N = 8: 306k variables, 5.2M clauses, 1893.91 s, no proof
+  N = 9: 422k variables, 7.3M clauses, 5097.85 s, stopped by the time limit
+  tagged constants (@[solve_by_sat]): 10 in the call
+  total 7200.29 s
+solve_by_sat!: phase 1 (the call as given)
+solve_by_sat: N = 1: 463 variables, 2.5k clauses, solving…
+solve_by_sat: N = 2: 4.6k variables, 51.4k clauses, solving…
+solve_by_sat: N = 3: 15.9k variables, 216k clauses, solving…
+solve_by_sat: N = 4: 33.1k variables, 493k clauses, solving…
+solve_by_sat: N = 5: 60.0k variables, 953k clauses, solving…
+solve_by_sat: N = 6: 96.8k variables, 1.6M clauses, solving…
+solve_by_sat: N = 7: 140k variables, 2.4M clauses, solving…
+solve_by_sat: N = 8: 193k variables, 3.3M clauses, solving…
+solve_by_sat: N = 9: 257k variables, 4.5M clauses, solving…
+solve_by_sat!: phase 2 (with rewrite := middle and cases := induction)
+solve_by_sat: N = 1: 479 variables, 2.5k clauses, solving…
+solve_by_sat: N = 2: 5.9k variables, 67.9k clauses, solving…
+solve_by_sat: N = 3: 21.2k variables, 294k clauses, solving…
+solve_by_sat: N = 4: 46.6k variables, 692k clauses, solving…
+solve_by_sat: N = 5: 90.6k variables, 1.4M clauses, solving…
+solve_by_sat: N = 6: 144k variables, 2.3M clauses, solving…
+solve_by_sat: N = 7: 212k variables, 3.5M clauses, solving…
+solve_by_sat: N = 8: 306k variables, 5.2M clauses, solving…
+solve_by_sat: N = 9: 422k variables, 7.3M clauses, solving…
+
+-- exit status 1; 14401.7 s; peak 2678 MB

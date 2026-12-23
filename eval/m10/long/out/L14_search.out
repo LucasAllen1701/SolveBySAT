@@ -1,0 +1,39 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/L14.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L14.lean:33:0: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L14.lean:249:8: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L14.lean:258:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Try these:
+  [apply] solve_by_sat only [myAddAssoc, myAddComm] (nodes := 7)
+  [apply] exact Eq.trans (Eq.symm (myAddAssoc (myMul a a) (myMul a b) (myAdd (myMul a b) (myMul b b)))) (congrArg (fun y => myAdd (myMul a a) y) (Eq.mpr (congrArg (fun y => myAdd (myMul a b) (myAdd (myMul a b) (myMul b b)) = y) (myAddComm (myMul b b) (myAdd (myMul a b) (myMul a b)))) (myAddAssoc (myMul a b) (myMul a b) (myMul b b))))
+solve_by_sat: summary (N search up to maxNodes = 16, time limit 3600 s):
+  compiled in 0.00 s: 21 goal positions, 30 clauses
+  N = 1: 3.0k variables, 24.6k clauses, 0.03 s, no proof
+  N = 2: 23.3k variables, 282k clauses, 0.34 s, no proof
+  N = 3: 68.7k variables, 940k clauses, 1.61 s, no proof
+  N = 4: 143k variables, 2.0M clauses, 8.92 s, no proof
+  N = 5: 253k variables, 3.8M clauses, 34.14 s, no proof
+  N = 6: 389k variables, 6.0M clauses, 274.20 s, no proof
+  N = 7: 578k variables, 9.1M clauses, 183.87 s, proof with 7 nodes
+  the proof is minimal: no proof with fewer than 7 nodes exists in the class
+  tagged constants (@[solve_by_sat]): 14 in the call, 0 used by the proof
+  total 503.15 s
+solve_by_sat: N = 1: 3.0k variables, 24.6k clauses, solving…
+solve_by_sat: N = 2: 23.3k variables, 282k clauses, solving…
+solve_by_sat: N = 3: 68.7k variables, 940k clauses, solving…
+solve_by_sat: N = 4: 143k variables, 2.0M clauses, solving…
+solve_by_sat: N = 5: 253k variables, 3.8M clauses, solving…
+solve_by_sat: N = 6: 389k variables, 6.0M clauses, solving…
+solve_by_sat: N = 7: 578k variables, 9.1M clauses, solving…
+
+-- exit status 0; 517.1 s; peak 3090 MB

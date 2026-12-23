@@ -8525,3 +8525,66 @@ NOTES.md. (`vm.overcommit_memory` was 1 throughout this stage and was not touche
   passes) and `Test/m10_native.sh` (its two OK lines, after the empty output of the bare run), and the README check's
   count, 18 → 21 blocks (the three new tips). Nothing else.
 - `m10` pushed.
+
+#### Step 7: the long runs (7.8.2; commits `89e6ba4` to `0b304a2`)
+
+`eval/m10/long/make_goals.py` wrote the 24 goal files (`goals/`) and `manifest.jsonl`; with `sorry` in place of each
+call, all 24 compile (`sorry_check.txt`). `eval/m10/long/run.py run`, detached, ran them in the order L1 to L14, C1 to
+C10, each phase one `lake lean` (compiled) under the 24 GB cap, from 09:39:54 on 22 December to 08:12:55 on
+24 December: **46.5 h, no stop** (no decoder failure, internal error or error while solving; no memory kill; the
+watchdog and the disk check never fired; disk free 37 to 40 GB). It committed and pushed `STATUS.md` after each goal
+(25 commits). Every `exact` term offered compiles when pasted in place of the call.
+
+- **Group L: 8 of 14 proved.** By the search, certified minimal: L1 (N = 9, 9.1 min), L4 (9, 8.2 min), L5 (9,
+  16.1 min), L6 (9, 41.8 min), L14 (7, 8.6 min). By the one shot after the search's time limit (no proof with at most
+  8 nodes, or 7 for L13; not certified minimal): L7 (N = 11, 1.15 h), L8 (11, 34.5 min), L13 (10, 21.5 min). No proof:
+  L2, L3, L9, L11 (no proof with at most 8 nodes, then the time limit at N = 9 and at N = 11 in the one shot), L10, L12
+  (at most 7; N = 8, and N = 10 in the one shot).
+- **Group C: 6 of 10 proved**, C1 to C6, all minimal and fast (N = 3 to 7, 2 s to 1.8 min). C7 to C10
+  (`solve_by_sat!`): no proof; in both phases no proof with at most 8 nodes (N = 8 took 22 to 44 min), then the time limit
+  at N = 9.
+- **Time, not memory, is the limit:** the largest SAT problem was 23.4 million clauses (L12's one shot, N = 10), the
+  largest peak 7.3 GiB of the 24 GB. At N = 8 or 9 one more node multiplies the solving time by about 5 to 10.
+- **Beside 7.6.5's W1 to W4:** the same outcomes for W1/L1, W2/L2 and W4/L5, but slower (L1 544 s against 138 s, L5
+  968 s against 186 s), and L3 reached only N = 9 in an hour where W3 reached N = 10 in 900 s. The difference is the
+  owner's tags in scope (3 to 14 constants each call): larger CNFs at each N.
+- **The pinned calls of L8 and L13** list the call's own constants (the listed ones and every tagged one in scope, with
+  `only`), not those the proof uses: the shorter call's check at N found no proof, and the tactic falls back as 7.6.1
+  says. Why that check failed was not looked into.
+
+#### Step 8: the report (`eval/m10/long/LONG.md`)
+
+`eval/m10/long/report.py` writes `LONG.md` from `manifest.jsonl` and `results.jsonl` alone (without them, or with a
+record missing a field, it prints why and exits 1, writing nothing): the goals, L1, L2, L3 and L5 beside W1 to W4, and
+per goal each phase's end, N, time, peak memory, the step table per N (variables, clauses, encoding, solving) and the
+proof (N, minimal or not, the pinned call, the `exact` term and its check). Run twice, byte-identical (md5
+`505a2935…`).
+
+#### Deviations
+
+- **Step 3: an error, not a fall back to `IO.Process.spawn`** (the reasons are above). The check is `evalConst` on a
+  constant added to a copy of the environment, kept per process; testing-only option `solve_by_sat.nativeMutant`
+  (`missing`, `skip`). In `solve_by_sat!` the error ends phase 1 and phase 2 reports it again (the rule for errors
+  while solving).
+- **Step 4:** `Test/Readme.lean`'s `-- README.md:N` comments were all recomputed (they were stale), not only the new
+  ones.
+- **Step 2:** Q2 to Q4 are separate files (Q4 repeats `Test2.lean`'s lines 1 to 206); Q4's baseline call fails as
+  finding 6 says, so `Q4.lean` ends with exit status 1 by design.
+- **Step 5:** `spawncheck.py`'s recorded check was not rerun (only `lake build m10_spawncheck`): it needs the
+  `vm.overcommit_memory` changes that the new rule reserves to the owner.
+- **Step 7, the times per N:** under `lake lean` the feedback lines are messages printed when the file ends, with no
+  times, so the driver takes each N's solving time from the life of its CaDiCaL process (polled every 0.1 s, matched to
+  the step by its input's clause count; a solve under 0.1 s shows 0.0); this also gives exact counts. For
+  `solve_by_sat!` the phases' ends are inferred from the summaries. The wall time is `lake lean`'s (Lean's start and the
+  file's other declarations included).
+- **Step 7, the goal files:** comment lines inside a replaced range are dropped with it; a case arm on the call's line
+  is kept. The driver adds a watchdog (twice the limits plus 30 min), the disk check (15 GB) and the 96 h check, none of
+  which fired; `LONG_DIR` and `--no-commit` exist only for its test in a scratch directory.
+- **Step 7, small faults in the driver's records, left as they are** (no limit or result changed): a record's
+  `started` field is the time the record was written, at the run's end; the last commit's message names no goal
+  ("long runs,  done"), because it records only the final `STATUS.md`. My watcher of the driver matched its own command
+  line with `pgrep -f` and never ended; it was stopped by its PID.
+
+Regression: `run_all` (compiled) exit status 0, end record `eval/m10/run_all_10dfix4.log` (tree `ad5490c`), the same as
+10d-fix-3's apart from the new tests and the README's 21 blocks; every off-switch script byte-identical; CNFs, the class
+of proofs and every default unchanged.

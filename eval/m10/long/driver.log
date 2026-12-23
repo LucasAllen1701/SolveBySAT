@@ -1,0 +1,67 @@
+09:39:54 L1 search: solve_by_sat [myAddSucc] (maxNodes := 16) (timeout := 3600)
+  -> proof N 9 544.1 s peak 1685 MB
+09:49:01 L2 search: solve_by_sat [mySuccMul, myAddSucc, myAddAssoc, myAddComm] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 9 3602.4 s peak 3554 MB
+10:49:03 L2 oneshot: solve_by_sat [mySuccMul, myAddSucc, myAddAssoc, myAddComm] (nodes := 11) (timeout := 10800)
+  -> time limit N 11 10802.3 s peak 5507 MB
+13:49:07 L3 search: solve_by_sat [myAddSucc, myMulSucc, myAddAssoc] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 9 3601.4 s peak 2971 MB
+14:49:09 L3 oneshot: solve_by_sat [myAddSucc, myMulSucc, myAddAssoc] (nodes := 11) (timeout := 10800)
+  -> time limit N 11 10802.2 s peak 4895 MB
+17:49:13 L4 search: solve_by_sat [myMulComm, myDistrib] (maxNodes := 16) (timeout := 3600)
+  -> proof N 9 492.1 s peak 2469 MB
+17:57:28 L5 search: solve_by_sat [myMulSucc, myDistrib] (maxNodes := 16) (timeout := 3600)
+  -> proof N 9 968.1 s peak 2821 MB
+18:13:39 L6 search: solve_by_sat [mySuccAdd] (maxNodes := 16) (timeout := 3600)
+  -> proof N 9 2509.3 s peak 2291 MB
+18:55:32 L7 search: solve_by_sat [mySuccMul, myZeroMul] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 9 3601.4 s peak 3177 MB
+19:55:34 L7 oneshot: solve_by_sat [mySuccMul, myZeroMul] (nodes := 11) (timeout := 10800)
+  -> proof N 11 4122.5 s peak 5029 MB
+21:04:20 L8 search: solve_by_sat [mySuccMul, myZeroMul] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 9 3601.4 s peak 3630 MB
+22:04:22 L8 oneshot: solve_by_sat [mySuccMul, myZeroMul] (nodes := 11) (timeout := 10800)
+  -> proof N 11 2069.3 s peak 5322 MB
+22:38:55 L9 search: solve_by_sat [mySuccMul, myZeroMul] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 9 3601.4 s peak 3356 MB
+23:38:56 L9 oneshot: solve_by_sat [mySuccMul, myZeroMul] (nodes := 11) (timeout := 10800)
+  -> time limit N 11 10802.3 s peak 5222 MB
+02:39:02 L10 search: solve_by_sat [myAddSucc, myPowSucc, myMulAssoc] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 8 3602.4 s peak 3667 MB
+03:39:04 L10 oneshot: solve_by_sat [myAddSucc, myPowSucc, myMulAssoc] (nodes := 10) (timeout := 10800)
+  -> time limit N 10 10802.2 s peak 6791 MB
+06:39:09 L11 search: solve_by_sat [mySuccMul, myZeroMul] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 9 3602.4 s peak 3629 MB
+07:39:11 L11 oneshot: solve_by_sat [mySuccMul, myZeroMul] (nodes := 11) (timeout := 10800)
+  -> time limit N 11 10802.3 s peak 5712 MB
+10:39:15 L12 search: solve_by_sat [myMulComm, myMulAssoc] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 8 3602.4 s peak 3961 MB
+11:39:18 L12 oneshot: solve_by_sat [myMulComm, myMulAssoc] (nodes := 10) (timeout := 10800)
+  -> time limit N 10 10802.2 s peak 7470 MB
+14:39:22 L13 search: solve_by_sat [myPowSucc, myMulSucc, my_pow_add] (maxNodes := 16) (timeout := 3600)
+  -> time limit N 8 3602.4 s peak 3740 MB
+15:39:24 L13 oneshot: solve_by_sat [myPowSucc, myMulSucc, my_pow_add] (nodes := 10) (timeout := 10800)
+  -> proof N 10 1288.2 s peak 6179 MB
+16:00:56 L14 search: solve_by_sat [myAddAssoc, myAddComm] (maxNodes := 16) (timeout := 3600)
+  -> proof N 7 517.1 s peak 3090 MB
+16:09:38 C1 search: by solve_by_sat (maxNodes := 16) (timeout := 3600)
+  -> proof N 4 3.0 s peak 408 MB
+16:09:45 C2 search: solve_by_sat [my_mul_eq_zero] (maxNodes := 16) (timeout := 3600)
+  -> proof N 7 32.0 s peak 1029 MB
+16:10:20 C3 search: by solve_by_sat (maxNodes := 16) (timeout := 3600)
+  -> proof N 3 2.0 s peak 345 MB
+16:10:26 C4 search: solve_by_sat [my_mul_eq_zero] (maxNodes := 16) (timeout := 3600)
+  -> proof N 6 13.0 s peak 877 MB
+16:10:43 C5 search: by solve_by_sat [myMulSucc] (maxNodes := 16) (timeout := 3600)
+  -> proof N 7 105.0 s peak 1503 MB
+16:12:32 C6 search: solve_by_sat (maxNodes := 16) (timeout := 3600)
+  -> proof N 3 2.0 s peak 356 MB
+16:12:38 C7 search: solve_by_sat! [my_mul_eq_zero] (maxNodes := 16) (timeout := 7200)
+  -> time limit N 9 14401.7 s peak 2678 MB
+20:12:41 C8 search: solve_by_sat! [my_mul_eq_zero, myMulSucc] (maxNodes := 16) (timeout := 7200)
+  -> time limit N 9 14402.6 s peak 5298 MB
+00:12:46 C9 search: solve_by_sat! [my_mul_eq_zero, myMulSucc] (maxNodes := 16) (timeout := 7200)
+  -> time limit N 9 14402.6 s peak 3451 MB
+04:12:51 C10 search: solve_by_sat! [my_mul_eq_zero, myMulSucc] (maxNodes := 16) (timeout := 7200)
+  -> time limit N 9 14402.6 s peak 3554 MB
+done

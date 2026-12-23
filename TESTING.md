@@ -506,6 +506,8 @@ now.
 Decision (owner, 21 December 2026, as Claude recommended): **not in 1.0.0** (`LATER.md` section 7). In 10d-fix-4 the
 README gains a row in "What it cannot prove" and a tip (tag your own `succ x ≠ zero`; list `T.C.inj`, once checked).
 
+README row and tip added in 10d-fix-4 (commits `b7363ed`, `47f1664`).
+
 ## 9. Chains of rewrites, again
 
 These calls failed:
@@ -609,3 +611,5 @@ The owner (21 December 2026; `Test2.lean` as of that day, md5 `7ecd968cbbfca02c0
 
 Decision: the long runs of 10d-fix-4 (M10_PLAN 7.8.2) check Claude's proof of `my_mul_left_cancel` and run its steps
 and its cases as calls.
+
+Long runs: see `eval/m10/long/LONG.md`.

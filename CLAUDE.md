@@ -161,7 +161,11 @@ python3 Test/m10fix2_changeover.py        # 10d-fix-2: the changeover of call op
 python3 eval/m10/fix2/repro.py LABEL [serve [FILE]]; python3 eval/m10/fix2/forktest.py   # 10d-fix-2: finding 3's reproduction under strace, fork's rule
 python3 eval/m10/fix2/chains_run.py; python3 eval/m10/fix2/chains_report.py   # 10d-fix-2: chains of rewrites (W1 to W4, about 35 min) → eval/m10/fix2/CHAINS.md
 lake lean Test/M10Spawn.lean             # 10d-fix-3: posix_spawn, the start record, spawnMutant, kill and reaping, both ways (in run_all.sh)
-lake build m10_spawncheck && python3 eval/m10/fix3/spawncheck.py   # 10d-fix-3: finding 3's check (run under vm.overcommit_memory 0 and 1)
+lake build m10_spawncheck && python3 eval/m10/fix3/spawncheck.py   # 10d-fix-3: finding 3's check (run under vm.overcommit_memory 0 and 1; C helper Test/c/m10_reserve.c)
+lake lean Test/M10Native.lean; Test/m10_native.sh   # 10d-fix-4: the native-code check, a bare lake env lean and its mutation (in run_all.sh)
+python3 eval/m10/long/make_goals.py [--sorry]   # 10d-fix-4: the long runs' goal files and manifest.jsonl
+setsid nohup python3 eval/m10/long/run.py run > eval/m10/long/driver.log 2>&1 &   # 10d-fix-4: the long runs (about 47 h; run.py status)
+python3 eval/m10/long/report.py          # 10d-fix-4: eval/m10/long/LONG.md
 ```
 
 Since 10b (M10_PLAN 7.2, decision 2) `run_all.sh` and the Lean suites' scripts run every Lean test file compiled, as
@@ -245,7 +249,7 @@ laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine")
 Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
 NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (15 December 2026, 10d-fix-3)
+## Status (24 December 2026, 10d-fix-4)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -464,6 +468,14 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     `solve_by_sat.spawnMutant` (`"fork"`). Finding 3 checked under `vm.overcommit_memory = 0` and 1
     (`eval/m10/fix3/spawncheck_oc*.txt`). Fresh project from git: `eval/m10/fix3/fresh_project.txt`. CNFs unchanged.
     End record `eval/m10/run_all_10dfix3.log`.
+  - **10d-fix-4, the third round's fixes and long runs, is done** (NOTES.md, "10d-fix-4: the third round's fixes, and
+    long runs"; M10_PLAN 7.8), waiting for the owner. Checks Q1 to Q4 (`eval/m10/fix4/checks.txt`: Claude's proof of
+    `my_mul_left_cancel` compiles; `T.C.inj` and `f.eq_k` are accepted; a lemma by `Iff.rfl` replaces `unfold`). **A bare
+    `lake env lean` now ends the call with an error** before the solver starts (`nativeCodeLoaded`, `ensureNativeCode`;
+    testing-only `solve_by_sat.nativeMutant`), where Lean used to abort. README: the row "Constructor facts", three tips,
+    the troubleshooting entry. `reserve.c` is `Test/c/m10_reserve.c`; the system-settings rule. CNFs unchanged. End record
+    `eval/m10/run_all_10dfix4.log`. Long runs (`eval/m10/long/LONG.md`, 46.5 h, no stop): group L 8 of 14 proved, group C
+    6 of 10 (C7 to C10, `solve_by_sat!`, no proof at N ≤ 8, time limit at N = 9).
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 

@@ -1,0 +1,27 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/L13_oneshot.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/L13_oneshot.lean:33:0: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L13_oneshot.lean:249:8: warning: declaration uses `sorry`
+/home/tom/SolveBySAT/eval/m10/long/goals/L13_oneshot.lean:258:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Try these:
+  [apply] solve_by_sat only [myPowSucc, myMulSucc, my_pow_add, myAddZero, myMulZero, myPowZero, mySuccAdd, mySuccInj, mySuccNeqZero, myZeroAdd, my_add_right_cancel, my_add_right_eq_zero, my_mul_left_ne_zero, my_one_le_of_ne_zero, my_zero_pow_succ, my_zero_pow_zero] (nodes := 10)
+  [apply] exact Eq.mpr (congrArg (fun y => myPow (myPow a m) n.succ = y) (Eq.symm (Eq.mpr (congrArg (fun y => myMul (myPow (myPow a m) n) (myPow a m) = y) (Eq.trans (congrArg (fun y => myPow a y) (myMulSucc m n)) (my_pow_add a (myMul m n) m))) (congrArg (fun y => myMul y (myPow a m)) ih)))) (myPowSucc (myPow a m) n)
+solve_by_sat: summary (N = 10 given, time limit 10800 s):
+  compiled in 0.00 s: 21 goal positions, 31 clauses
+  N = 10: 1.1M variables, 20.8M clauses, 1226.58 s, proof with 10 nodes
+  N = 10 was given: the proof is not minimised
+  tagged constants (@[solve_by_sat]): 13 in the call, 0 used by the proof
+  total 1226.59 s
+solve_by_sat: N = 10: 1.1M variables, 20.8M clauses, solving…
+
+-- exit status 0; 1288.2 s; peak 6179 MB

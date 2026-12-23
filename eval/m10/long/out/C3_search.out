@@ -1,0 +1,24 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/C3.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/C3.lean:33:0: warning: declaration uses `sorry`
+Try these:
+  [apply] solve_by_sat only [myMulZero] (nodes := 3)
+  [apply] exact Eq.trans h (myMulZero a)
+solve_by_sat: summary (N search up to maxNodes = 16, time limit 3600 s):
+  compiled in 0.00 s: 20 goal positions, 24 clauses
+  N = 1: 571 variables, 3.2k clauses, 0.00 s, no proof
+  N = 2: 5.6k variables, 61.1k clauses, 0.09 s, no proof
+  N = 3: 19.3k variables, 256k clauses, 0.30 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  tagged constants (@[solve_by_sat]): 10 in the call, 1 used by the proof
+  total 0.42 s
+solve_by_sat: N = 1: 571 variables, 3.2k clauses, solving…
+solve_by_sat: N = 2: 5.6k variables, 61.1k clauses, solving…
+solve_by_sat: N = 3: 19.3k variables, 256k clauses, solving…
+
+-- exit status 0; 2.0 s; peak 345 MB

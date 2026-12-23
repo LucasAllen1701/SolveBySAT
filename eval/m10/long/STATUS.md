@@ -1,6 +1,8 @@
 # Long runs (10d-fix-4, M10_PLAN 7.8.2): status
 
-Updated 2026-12-24 08:12:53. Goals done: 24 of 24. Time so far: 46.54 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
+Updated 2026-12-24 08:12:55. Goals done: 24 of 24. Time so far: 46.54 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
+
+**The runs are complete.**
 
 | goal | phase | call | end | N | time | peak memory | proof |
 | --- | --- | --- | --- | --- | --- | --- | --- |

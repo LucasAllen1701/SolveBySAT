@@ -1,6 +1,6 @@
 # Long runs (10d-fix-4, M10_PLAN 7.8.2): status
 
-Updated 2026-12-23 20:12:39. Goals done: 21 of 24. Time so far: 34.53 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
+Updated 2026-12-24 00:12:44. Goals done: 22 of 24. Time so far: 38.54 h (the runs and the checks of the `exact` terms). Disk free: 40 GB.
 
 | goal | phase | call | end | N | time | peak memory | proof |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -34,3 +34,4 @@ Updated 2026-12-23 20:12:39. Goals done: 21 of 24. Time so far: 34.53 h (the run
 | C5 | search | `by solve_by_sat [myMulSucc] (maxNodes := 16) (timeout := 3600)` | proof | 7 | 1.8 min | 1.5 GiB | N = 7, minimal; exact term compiles |
 | C6 | search | `solve_by_sat (maxNodes := 16) (timeout := 3600)` | proof | 3 | 2 s | 0.3 GiB | N = 3, minimal; exact term compiles |
 | C7 | search | `solve_by_sat! [my_mul_eq_zero] (maxNodes := 16) (timeout := 7200)` | time limit | 9 | 4.00 h | 2.6 GiB |  |
+| C8 | search | `solve_by_sat! [my_mul_eq_zero, myMulSucc] (maxNodes := 16) (timeout := 7200)` | time limit | 9 | 4.00 h | 5.2 GiB |  |

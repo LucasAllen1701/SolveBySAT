@@ -1,0 +1,32 @@
+Nat.add : Nat → Nat → Nat
+/home/tom/SolveBySAT/eval/m10/long/goals/C5.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/tom/SolveBySAT/eval/m10/long/goals/C5.lean:33:0: warning: declaration uses `sorry`
+Try these:
+  [apply] solve_by_sat only [myMulSucc, my_add_right_cancel] (nodes := 7)
+  [apply] exact my_add_right_cancel (myMul a n) (myMul a d) a (Eq.trans (Eq.symm (myMulSucc a n)) (Eq.trans h (myMulSucc a d)))
+solve_by_sat: summary (N search up to maxNodes = 16, time limit 3600 s):
+  compiled in 0.00 s: 20 goal positions, 25 clauses
+  N = 1: 891 variables, 6.1k clauses, 0.01 s, no proof
+  N = 2: 7.9k variables, 89.1k clauses, 0.13 s, no proof
+  N = 3: 26.5k variables, 351k clauses, 0.54 s, no proof
+  N = 4: 57.0k variables, 811k clauses, 2.86 s, no proof
+  N = 5: 102k variables, 1.5M clauses, 8.75 s, no proof
+  N = 6: 160k variables, 2.4M clauses, 37.61 s, no proof
+  N = 7: 232k variables, 3.6M clauses, 43.10 s, proof with 7 nodes
+  the proof is minimal: no proof with fewer than 7 nodes exists in the class
+  tagged constants (@[solve_by_sat]): 10 in the call, 1 used by the proof
+  total 93.03 s
+solve_by_sat: N = 1: 891 variables, 6.1k clauses, solving…
+solve_by_sat: N = 2: 7.9k variables, 89.1k clauses, solving…
+solve_by_sat: N = 3: 26.5k variables, 351k clauses, solving…
+solve_by_sat: N = 4: 57.0k variables, 811k clauses, solving…
+solve_by_sat: N = 5: 102k variables, 1.5M clauses, solving…
+solve_by_sat: N = 6: 160k variables, 2.4M clauses, solving…
+solve_by_sat: N = 7: 232k variables, 3.6M clauses, solving…
+
+-- exit status 0; 105.0 s; peak 1503 MB

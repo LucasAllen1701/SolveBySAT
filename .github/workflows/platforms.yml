@@ -2,7 +2,7 @@
 #   gh workflow run platforms.yml --ref m10 -f rev=COMMIT
 # On each platform, a fresh project on Lean 4.36.0 that requires the package from git at `rev` is built with nothing but
 # elan, and the README's quick-start goals (the blocks of "Quick start", taken verbatim from the README at `rev`) are
-# proved with `lake lean`. Each step's output and time are in the job's artifact. ubuntu-latest is the control.
+# proved with `lake lean`. macos-15 is arm64 (GitHub no longer runs macos-14). Each step's output and time are in the job's artifact. ubuntu-latest is the control.
 name: platforms
 run-name: platforms ${{ inputs.rev }}
 
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-14, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, windows-latest]
     defaults:
       run:
         shell: bash
@@ -63,7 +63,7 @@ jobs:
         run: |
           source "$RUNNER_TEMP/check/step.sh"
           curl -sSfL https://elan.lean-lang.org/elan-init.ps1 -o "$RUNNER_TEMP/check/elan-init.ps1"
-          step 1-elan powershell -ExecutionPolicy Bypass -File "$(cygpath -w "$RUNNER_TEMP/check/elan-init.ps1")" -NoPrompt 1 -DefaultToolchain none
+          step 1-elan powershell -ExecutionPolicy Bypass -Command "& '$(cygpath -w "$RUNNER_TEMP/check/elan-init.ps1")' -NoPrompt 1 -DefaultToolchain none; exit \$LASTEXITCODE"
           cygpath -w "$USERPROFILE/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Make a fresh project

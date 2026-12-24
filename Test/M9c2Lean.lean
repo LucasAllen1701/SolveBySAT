@@ -30,6 +30,13 @@ pin_option solve_by_sat.inductionProofFields false
 pin_option solve_by_sat.inductionUsing ""
 pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
+-- The milestone 10 options (M10_PLAN 2; `Test/Pin.lean`): no time limit, no feedback and no suggestions, as the file
+-- was written.
+pin_option solve_by_sat.maxNodes 10
+pin_option solve_by_sat.timeout 0
+pin_option solve_by_sat.classical false
+pin_option solve_by_sat.feedback false
+pin_option solve_by_sat.suggest false
 
 #guard (SolveBySat.CompileOptions.inductionUsing {}).isEmpty
 -- M9_PLAN 6.14: unset by default, following `induction` (off by default)
@@ -72,30 +79,30 @@ set_option maxHeartbeats 0
 
 -- `∀ n, P n` from the strong step, with `Nat.strongRecOn` listed
 theorem m9c2_strong (P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 4) (induction := true) (inductionUsing := [Nat.strongRecOn])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Nat.strongRecOn" in solve_by_sat [] (nodes := 4)
 
 -- the strong hypothesis at a value other than `n - 1` (at `f n`, below `n` when `0 < n`)
 theorem m9c2_strong_fun (P : Nat → Prop) (f : Nat → Nat) (hf : ∀ n, 0 < n → f n < n)
     (hs : ∀ n, (0 < n → P (f n)) → P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 5) (induction := true) (inductionUsing := [Nat.strongRecOn])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Nat.strongRecOn" in solve_by_sat [] (nodes := 5)
 
 -- an `inductionOn`-shaped principle on a structure of this file: its case term is `Box.of n`, not the constructor
 theorem m9c2_box (P : Box → Prop) (h : ∀ n, P (Box.of n)) : ∀ b, P b := by
-  solve_by_sat [] (nodes := 2) (induction := true) (inductionUsing := [Box.inductionOn])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "M9c2Lean.Box.inductionOn" in solve_by_sat [] (nodes := 2)
 
 -- `Fin`: the case hypothesis `isLt` proves `hq`'s premise
 theorem m9c2_fin (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)
 
 -- `Subtype`: the case hypothesis `property`
 theorem m9c2_subtype (p : Nat → Prop) (Q : Subtype p → Prop) (hq : ∀ (x : Nat) (h : p x), Q ⟨x, h⟩) :
     ∀ s, Q s := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)
 
 -- `Vector`: rewriting `P n` to `P toArray.size` with the case hypothesis `size_toArray`
 theorem m9c2_vector (α : Type) (n : Nat) (P : Nat → Prop) (hp : ∀ a : Array α, P a.size) :
     ∀ _ : Vector α n, P n := by
-  solve_by_sat [] (nodes := 5) (rewrite := true) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 5)
 
 -- the terms
 /--
@@ -117,33 +124,33 @@ fun n Q hq i => Fin.casesOn i fun val isLt => hq val isLt
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionUsing := [Nat.strongRecOn])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Nat.strongRecOn" in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (f : Nat → Nat) (hf : ∀ n, 0 < n → f n < n) (hs : ∀ n, (0 < n → P (f n)) → P n) :
     ∀ n, P n := by
-  solve_by_sat [] (nodes := 4) (induction := true) (inductionUsing := [Nat.strongRecOn])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Nat.strongRecOn" in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 1 nodes exists in the class -/
 #guard_msgs in
 example (P : Box → Prop) (h : ∀ n, P (Box.of n)) : ∀ b, P b := by
-  solve_by_sat [] (nodes := 1) (induction := true) (inductionUsing := [Box.inductionOn])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "M9c2Lean.Box.inductionOn" in solve_by_sat [] (nodes := 1)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 2) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 2)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (p : Nat → Prop) (Q : Subtype p → Prop) (hq : ∀ (x : Nat) (h : p x), Q ⟨x, h⟩) : ∀ s, Q s := by
-  solve_by_sat [] (nodes := 2) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 2)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (α : Type) (n : Nat) (P : Nat → Prop) (hp : ∀ a : Array α, P a.size) : ∀ _ : Vector α n, P n := by
-  solve_by_sat [] (nodes := 4) (rewrite := true) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 4)
 
 /-! ### Without the option each needs: no proof at the same N -/
 
@@ -152,34 +159,34 @@ example (α : Type) (n : Nat) (P : Nat → Prop) (hp : ∀ a : Array α, P a.siz
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 4) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (f : Nat → Nat) (hf : ∀ n, 0 < n → f n < n) (hs : ∀ n, (0 < n → P (f n)) → P n) :
     ∀ n, P n := by
-  solve_by_sat [] (nodes := 5) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 5)
 
 -- 9c's case analysis on `Box` gives `Box.mk n`, which `h` (about `Box.of n`) does not match
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (P : Box → Prop) (h : ∀ n, P (Box.of n)) : ∀ b, P b := by
-  solve_by_sat [] (nodes := 2) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 2)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := false)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields false in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (p : Nat → Prop) (Q : Subtype p → Prop) (hq : ∀ (x : Nat) (h : p x), Q ⟨x, h⟩) : ∀ s, Q s := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := false)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields false in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (α : Type) (n : Nat) (P : Nat → Prop) (hp : ∀ a : Array α, P a.size) : ∀ _ : Vector α n, P n := by
-  solve_by_sat [] (nodes := 5) (rewrite := true) (induction := true) (inductionProofFields := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields false in solve_by_sat [] (nodes := 5)
 
 /-! ### Rejection: a principle whose motive takes two arguments, and `verbose`'s reason -/
 
@@ -197,7 +204,7 @@ error: solve_by_sat: no proof with at most 3 nodes exists in the class
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 example (P : Nat → Prop) (h0 : P 0) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionUsing := [Nat.mod.inductionOn, le_ind])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Nat.mod.inductionOn,M9c2Lean.le_ind" in solve_by_sat [] (nodes := 3)
 
 /-! ### Mutation checks (6.10) at the level of the tactic: a decoder rejection, or the proof lost -/
 
@@ -210,37 +217,37 @@ error: node 1: the head ?m < n✝ → P✝ ?m of ih.n.1.1 does not unify with th
 #guard_msgs in
 set_option solve_by_sat.inductionUsingMutant "ihPrem" in
 example (P : Nat → Prop) (hs : ∀ n, (∀ m, m < n → P m) → P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 4) (induction := true) (inductionUsing := [Nat.strongRecOn])
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Nat.strongRecOn" in solve_by_sat [] (nodes := 4)
 
 -- `dropField`: without `isLt` the proof is lost
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.inductionUsingMutant "dropField" in
 example (n : Nat) (Q : Fin n → Prop) (hq : ∀ (v : Nat) (h : v < n), Q ⟨v, h⟩) : ∀ i, Q i := by
-  solve_by_sat [] (nodes := 6) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 6)
 
 -- `wrongField`: `Pair`'s case hypothesis `a ≤ b` compiled as `b ≤ a`; the proof at 3 is lost
 theorem m9c2_pair (Q : Pair → Prop) (hq : ∀ (x y : Nat) (h : y ≤ x), Q ⟨y, x, h⟩) : ∀ p, Q p := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.inductionUsingMutant "wrongField" in
 example (Q : Pair → Prop) (hq : ∀ (x y : Nat) (h : y ≤ x), Q ⟨y, x, h⟩) : ∀ p, Q p := by
-  solve_by_sat [] (nodes := 4) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 4)
 
 -- `params`: `Fin.induction` on `j : Fin (b + 1)` with its parameter unified with `i`'s type `Fin (a + 1)`; the proof
 -- at 4 is lost
 theorem m9c2_fin_two (a b : Nat) (P : Fin (a + 1) → Fin (b + 1) → Prop) (h0 : ∀ i, P i 0)
     (hs : ∀ i (j : Fin b), P i j.castSucc → P i j.succ) : ∀ i j, P i j := by
-  solve_by_sat [] (nodes := 4) (induction := true) (inductionUsing := [Fin.induction]) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Fin.induction" in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.inductionUsingMutant "params" in
 example (a b : Nat) (P : Fin (a + 1) → Fin (b + 1) → Prop) (h0 : ∀ i, P i 0)
     (hs : ∀ i (j : Fin b), P i j.castSucc → P i j.succ) : ∀ i j, P i j := by
-  solve_by_sat [] (nodes := 4) (induction := true) (inductionUsing := [Fin.induction]) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "Fin.induction" in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 4)
 
 end induction9c2
 

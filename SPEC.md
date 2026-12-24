@@ -1,18 +1,22 @@
 # Solve By SAT: revised specification
 
-Lucas Allen · 18 November 2026; revised 24 November 2026, 27 November 2026 and 7 December 2026
+Lucas Allen · 18 November 2026; revised 24 November 2026, 27 November 2026, 7 December 2026 and 24 December 2026
 
-**Status: implemented and evaluated.** Milestones 0 to 6 are complete on Lean 4.36.0, and milestone 7 evaluated the tactic on 6,300 real Lean goals. Milestone 8 added two exact reductions of the CNF, node–clause bounds with an early exit and exclusive pairs, now on by default (6.10.1 and 6.10.2). Milestone 9 brought rewriting, case analysis, induction and classical reasoning into the tactic, each as an option. Their motives are fixed at compile time, so the encoding stays one shot (sections 2.2, 4.7 and 6.12 to 6.14). This revision describes the system as built. It folds in every amendment and deviation from the implementation's NOTES.md:
+**Status: released as version 1.0.0.** Milestones 0 to 6 are complete on Lean 4.36.0, and milestone 7 evaluated the tactic on 6,300 real Lean goals. Milestone 8 added two exact reductions of the CNF, node–clause bounds with an early exit and exclusive pairs, now on by default (6.10.1 and 6.10.2). Milestone 9 brought rewriting, case analysis, induction and classical reasoning into the tactic, each as an option. Their motives are fixed at compile time, so the encoding stays one shot (sections 2.2, 4.7 and 6.12 to 6.14). Milestone 10, the last, made the tactic usable by others and measured it as they run it: a search over N, a time limit, feedback, cancellation, `solve_by_sat!`, "Try this", tagged constants, grouped options, export and import of the SAT problem, a user guide (`README.md`), a final evaluation, and the owner's own testing (sections 3.1 and 9.8). It changed no CNF. This revision describes the system as built. It folds in every amendment and deviation from the implementation's NOTES.md:
 
 - milestone 7's three fixes (sections 4.5 and 8) and its encoder addition `countOnly` (section 3);
 - milestone 8's reductions, options and measurements (sections 3, 5.3, 6.10, 7.5);
-- milestone 9's options, generated clauses, new literals and clause families, defaults, tests and evaluations (sections 2, 3, 4.7, 5.4, 6.10.1, 6.12 to 6.14, 7.6, 8, 9.7).
+- milestone 9's options, generated clauses, new literals and clause families, defaults, tests and evaluations (sections 2, 3, 4.7, 5.4, 6.10.1, 6.12 to 6.14, 7.6, 8, 9.7);
+- milestone 10's tactic, its start of the solver, its tests and its evaluations (sections 2.4, 3, 3.1, 8, 9).
 
-It summarises every evaluation (sections 7.4 to 7.6, and 9.5 to 9.7). Section 11 lists the changes. The evaluations are in the repository:
+It summarises every evaluation (sections 7.4 to 7.6, and 9.5 to 9.8). Section 11 lists the changes. The evaluations are in the repository:
 
 - `EVAL.md` and `EVAL_PLAN.md` for milestone 7;
 - `M8_PLAN.md`, with the reports under `eval/m8a/` to `eval/m8d/`, for milestone 8;
-- `M9_DESIGN.md` and `M9_PLAN.md`, with the reports under `eval/m9a1/` to `eval/m9b2/`, for milestone 9.
+- `M9_DESIGN.md` and `M9_PLAN.md`, with the reports under `eval/m9a1/` to `eval/m9b2/`, for milestone 9;
+- `M10_PLAN.md`, with the reports under `eval/m10/` and the owner's testing in `eval/m10/TESTING.md`, for milestone 10.
+
+`README.md` is the user guide, and `ENCODER.md` explains the encoder for a reader who has not seen it.
 
 Work set aside is recorded in `LATER.md` in the claude.ai project.
 
@@ -44,8 +48,10 @@ example (a : Nat) : Nat.succ (a + 0) = Nat.succ a := by
 
 -- induction with Lean's own `Nat` eliminator (cases `0` and `k + 1`): Test/M9cLean.lean
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 4) (induction := true)
+  solve_by_sat (nodes := 4) (cases := induction)
 ```
+
+**Milestone 10** puts a search around this contract (3.1.1). Without `(nodes := N)`, the tactic builds and solves one CNF per N, from the least size of 6.10.1 up to `maxNodes`, so the first satisfiable N gives a minimal proof. Each CNF is still built once, before its solver runs.
 
 ## 2. Scope
 
@@ -124,6 +130,8 @@ The size of a proof is its number of nodes.
 | `byCases` (off) | `p ∨ ¬p`, by `Classical.em`, for each candidate proposition `p` of the problem; `cases`' elimination clause splits on it | as for `cases` |
 | `byContra` (off) | for each goal position `g` whose target is not `False`: head `tgt(g)`, with one premise, the goal `False` under the hypothesis `¬tgt(g)` | proves `tgt(g)` by `Classical.byContradiction` |
 
+Since milestone 10, the call sets these options through three groups: `rewrite` (`false`, `iff`, `true`, `middle`, `liberal`), `cases` (`false`, `true`, `induction`, or a list of principles) and `classical` (`false`, `byCases`, `byContra`, `true`). Each switch is also a setting (section 3).
+
 Three further conditions apply to the new nodes.
 
 - **Locality.** A case hypothesis, an induction hypothesis, a hypothesis `¬tgt(g)`, and an excluded-middle clause over a case's variables can be used only at or below the case child that introduced it. Eigenvariables introduced by a case child obey the scope condition, like any other.
@@ -153,7 +161,7 @@ A proof that uses `byCases` or `byContra` is classical: its axioms include `Clas
 | A congruence step (`rewrite`) | `Nat.succ (a + 0) = Nat.succ a` from `Nat.add_zero` | 2 |
 | Case analysis on a hypothesis (`cases`) | `A ∨ B → B ∨ A`; `(∃ x, P x ∧ Q x) → ∃ x, P x`; `A → ¬A → B` | test file `Test/M9Lean.lean` |
 | Induction on data (`induction`) | `∀ n, P n` from `P 0` and `∀ k, P k → P (k + 1)`; a generalised hypothesis `∀ n m, P n m` | 4; 4 |
-| Strong induction (`inductionUsing := [Nat.strongRecOn]`) | the third benchmark's `strong_*` goals | 4 to 8 |
+| Strong induction (`(cases := [Nat.strongRecOn])`) | the third benchmark's `strong_*` goals | 4 to 8 |
 | A proof field (`induction`, with its proof fields) | a goal about `i : Fin n` that needs `i.val < n` | the third benchmark's `fin_*` goals, 3 to 7 |
 | Proof by contradiction (`byContra`) | `¬¬A → A`; `(¬B → ¬A) → A → B` | 4; 5 |
 | A case split on a proposition (`byCases`) | `(A → B) → (¬A → B) → B`; a split on `x ≤ y` | 6; 7 to 9 |
@@ -169,7 +177,8 @@ A proof that uses `byCases` or `byContra` is classical: its axioms include `Clas
 | Principles with richer motives | `Nat.le_induction`, matchers (`…match_1`), `brecOn`: a motive of several arguments, or hypotheses not of the form `motive t` | rejected by the shape test (4.7.4) |
 | Case splits on propositions with clause variables | `by_cases` on `P ?n`, where `?n` must be chosen | candidates are the problem's propositions without clause variables (4.7.5) |
 | Computation inside proofs | proofs by `decide` or `omega`; `of_decide_eq_true` | the reduction searches a fixed proof shape and never computes |
-| Unfolding and computation | `2 + 2 = 4`; `n + 1` against `Nat.succ n`; `a ⊆ b` | only `Not`, `Ne`, `GE.ge` and `GT.gt` are unfolded |
+| Unfolding and computation | `2 + 2 = 4`; `n + 1` against `Nat.succ n`; `a ⊆ b`; a goal stated with a definition of one's own, or true by `rfl` | only `Not`, `Ne`, `GE.ge` and `GT.gt` are unfolded; `unfold D` before the call, a listed `↔` lemma proved by `Iff.rfl`, or a definition's equations `f.eq_1`, … work around it |
+| Constructor facts | `succ x ≠ zero`; `succ x = succ y → x = y` | `cases` on an equation between constructors uses `noConfusion`, which needs a motive; Lean's `T.C.inj` can be listed, and a lemma `C x ≠ D y`, proved once, tagged |
 | Numerals against constructors | `∃ n, Nat.succ n = 1`, though `⟨0, rfl⟩` proves it | `1` is `OfNat.ofNat Nat 1 _`, and there is no literal arithmetic |
 | Higher-order unification | `congrArg`, function witnesses that are then applied | needs β-reduction inside unification |
 | Building some witnesses | a witness whose type is a Sort, a function type, or a clause variable | no data position is created for such variables |
@@ -196,48 +205,57 @@ The implementation is a four-stage pipeline in which only the first and last sta
 | `SolveBySat/Compile.lean` | preprocessing, `Expr` to forest in two passes, rejection messages | yes |
 | `SolveBySat/CNF.lean` | variables, clause builder with constant folding, bit-vector `eq` and `lt`, pairwise and ladder at-most-one, DIMACS | no |
 | `SolveBySat/Encode.lean` | the clause families of section 6, `EncodeOptions`, and `readSkeleton`/`renderSkeleton` | no |
-| `SolveBySat/Solver.lean` | finding and running the solver, parsing and checking the model | no |
+| `SolveBySat/Solver.lean` | finding and running the solver (through `spawn.c`, or `IO.Process.spawn` where `posix_spawn` is missing), parsing and checking the model | no |
 | `SolveBySat/Decode.lean` | replay, grounding from the model, kernel check | yes |
-| `SolveBySat/Tactic.lean` | `solve_by_sat [h₁, …] (nodes := N)` and its options | yes |
+| `SolveBySat/Tactic.lean` | the tactics `solve_by_sat`, `solve_by_sat!`, `solve_by_sat_export` and `solve_by_sat_import`, the attribute `@[solve_by_sat]`, the options, and the driver of section 3.1 | yes |
+| `SolveBySat/c/spawn.c` | starts the solver with `posix_spawnp`, waits for it and signals it (3.1.10) | no (C) |
 | `SolveBySat/Reference.lean` | brute-force prover over forests with binders, data and groundness; the test oracle | no |
 | `Test/` | fixed tests, differential tests, Lean examples, scripts | mixed |
 | `Test/Eval*.lean`, `Test/eval_*.py`, `eval/` | the milestone 7 evaluation: corpus extraction, coverage harness and driver, scaling runs, and `eval/report.py`, which writes `EVAL.md` | mixed |
 | `Test/M8Diag.lean`, `Test/m8*_run.py`, `eval/m8a/` to `eval/m8d/` | milestone 8: the rewriting probe, the CNF diagnostics (an exact recount of every family in a counting CNF), and the stage reports | mixed |
 | `Test/M9*.lean`, `Test/MathBench*.lean`, `Test/m9*_*.sh`, `eval/m9a1/` to `eval/m9b2/` | milestone 9: the Lean tests and differentials of each stage, the four benchmarks of mathematical proofs, and the stage reports | mixed |
+| `Test/M10*.lean`, `Test/Readme.lean`, `Test/Encoder.lean`, `eval/m10/` | milestone 10: a test file per feature (9.1), the README's and `ENCODER.md`'s examples, the final evaluation, the measurements and the platform check | mixed |
 
-**Solver.** Lean 4.36.0 ships CaDiCaL 2.1.2 in the toolchain's `bin/`. `Solver.findSolver` tries, in order: the environment variable `SOLVE_BY_SAT_SOLVER`, `IO.appPath.parent/cadical`, `Lean.findSysroot/bin/cadical`, and `cadical` on `PATH`. Every model returned is checked against the CNF, so a faulty solver cannot produce a false proof.
+**Solver.** Lean 4.36.0 ships CaDiCaL 2.1.2 in the toolchain's `bin/`. `Solver.findSolver` tries, in order: the environment variable `SOLVE_BY_SAT_SOLVER`, `IO.appPath.parent/cadical`, `Lean.findSysroot/bin/cadical`, and `cadical` on `PATH`. Every model returned is checked against the CNF, so a faulty solver cannot produce a false proof. Since milestone 10 the solver is started with `posix_spawnp` (3.1.10), with `-q` and, under a time limit, `-t` (3.1.2).
 
-**Options.**
+**Options.** Since milestone 10 the call is
+
+```
+solve_by_sat only [h₁, …] (nodes := N) (maxNodes := k) (timeout := s) (rewrite := v) (cases := v) (classical := v)
+```
+
+Every part is optional. The list may be left out (it is then empty), and `only` leaves out the tagged constants (3.1.8). The options come in any order, and giving one twice is an error. `solve_by_sat!`, `solve_by_sat_export` and `solve_by_sat_import` take the same arguments (3.1.6, 3.1.9).
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `(nodes := N)` | 8 | node bound; `nodes := 0` fails at once with the no-proof message |
-| `solve_by_sat.verbose` | false | reports CNF size, the skeleton found, and context hypotheses that were ignored |
-| `solve_by_sat.refinements` | true | `false` switches off all seven refinements of 6.10 |
-| `solve_by_sat.nodeBounds` | true | node–clause bounds and the early exit (6.10.1) |
-| `solve_by_sat.exclusivePairs` | true | no decomposition between objects that are never active together (6.10.2) |
-| `solve_by_sat.staticTyping`, `typingClause`, `forgetTypes` | true, true, false | testing only: switch off the static typing filter or the typing clause, or treat every type as unknown |
-| `solve_by_sat.checkTemplates` | false | testing only: fail with an internal error if a type template is changed by preprocessing (section 4.5) |
-| `solve_by_sat.checkBounds` | false | testing only: check every node of a decoded proof against the bounds of 6.10.1 |
-| `(iffEq := b)` | **true** | `↔` heads also give `L = R` and `R = L` (4.7.1) |
-| `(rewrite := b)` | **true** | equality rules made per use, with strict selection (4.7.2) |
-| `solve_by_sat.eqTrans` | true | with `rewrite`, includes `Eq.trans` |
-| `solve_by_sat.rewriteTrim` | true | with `rewrite`, leaves out duplicate and covered rules; keeps every proof at the same N (4.7.2) |
-| `(rewriteSymbols := [f, …])` | automatic | replaces the automatic choice of source symbols |
-| `(rewriteMiddle := b)` | false | the middle selection, version `typed` (4.7.2) |
-| `(rewriteLiberal := b)` | false | the liberal selection: every term position of every node of every atom; overrides `rewriteMiddle` |
-| `(cases := b)` | **true** | elimination clauses for `∨`, `∃` and `False` (4.7.3) |
-| `(induction := b)` | false | case analysis and induction on data (4.7.4) |
-| `(inductionUsing := [p, …])` | empty | listed induction principles (4.7.4) |
-| `(inductionProofFields := b)` | follows `induction` | types with proof fields, each such field a case hypothesis (4.7.4) |
-| `(byCases := b)` | false | excluded-middle splits; **the proofs are classical** (4.7.5) |
-| `(byContra := b)` | false | proof by contradiction; **the proofs are classical** (4.7.5) |
+| `nodes` | the search | one CNF for "at most N nodes", not minimised; `nodes := 0` fails at once with the no-proof message (3.1.1) |
+| `maxNodes` | 10 | the largest N the search tries |
+| `timeout` | 60 | seconds for the whole call; 0 for none (3.1.2) |
+| `rewrite` | `true` | `false`: no rewriting; `iff`: `iffEq` (4.7.1); `true`: `iffEq` and `rewrite` with strict selection (4.7.2); `middle`: also `rewriteMiddle`; `liberal`: also `rewriteLiberal` |
+| `cases` | `true` | `false`: no case analysis; `true`: `cases` (4.7.3); `induction`: also `induction`, with its proof fields (4.7.4); `[p₁, …]`: also `inductionUsing` with those principles |
+| `classical` | `false` | `byCases`, `byContra`, or `true` for both (4.7.5); **the proofs are classical** |
 
-The tactic's arguments are written after `(nodes := N)`, in this order: `iffEq`, `rewrite`, `eqTrans`, `rewriteSymbols`, `rewriteLiberal`, `rewriteMiddle`, `cases`, `induction`, `inductionUsing`, `inductionProofFields`, `byCases`, `byContra`. Each is also a `set_option solve_by_sat.…`.
+Each group sets the switches its value names, and nothing else. The values of `rewrite` and `cases` are ordered from least to most, and each turns on what the ones before it do. Every switch is also a setting, `set_option solve_by_sat.X v`, and a group given in the call overrides the settings it covers.
 
-**The defaults** (M9_PLAN 6.14) are 9a-5's measured setting: node bounds, exclusive pairs, `iffEq`, `rewrite` with strict selection, `eqTrans`, `rewriteTrim` and `cases`. They are constructive, and add at most the axiom `propext`. Every test sets its milestone 9 options explicitly, so no test depends on a default. With every milestone 9 option off, the encoder gives milestone 8's CNF byte for byte (9.2).
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `iffEq`, `rewrite`, `rewriteMiddle`, `rewriteLiberal` | true, true, false, false | the switches of the group `rewrite`; the middle selection's version is `typed`, and the liberal selection overrides the middle one |
+| `eqTrans` | true | with `rewrite`, includes `Eq.trans` |
+| `rewriteSymbols` | automatic | replaces the automatic choice of source symbols (full names, separated by commas) |
+| `rewriteTrim` | true | with `rewrite`, leaves out duplicate and covered rules; keeps every proof at the same N (4.7.2) |
+| `cases`, `induction`, `inductionUsing`, `inductionProofFields` | true, false, empty, follows `induction` | the switches of the group `cases` |
+| `byCases`, `byContra`, `classical` | false | the classical switches; `classical` turns on both, unless the call gives the group |
+| `maxNodes`, `timeout` | 10, 60 | as the options |
+| `feedback`, `suggest` | true | the lines while a call runs, and its summary (3.1.3); "Try this" (3.1.7) |
+| `verbose` | false | reports the CNF size, the skeleton found, context hypotheses that were ignored, and what each option added |
+| `refinements` | true | `false` switches off all seven refinements of 6.10 |
+| `nodeBounds`, `exclusivePairs` | true | node–clause bounds and the early exit (6.10.1); no decomposition between objects that are never active together (6.10.2) |
+| `staticTyping`, `typingClause`, `forgetTypes` | true, true, false | testing only: switch off the static typing filter or the typing clause, or treat every type as unknown |
+| `checkTemplates`, `checkBounds` | false | testing only: the template invariant of 4.5; the bounds of 6.10.1 on every decoded proof |
 
-Testing and mutation options added in milestone 9, such as `outcomeLog` and the `…Mutant` flags, are listed in NOTES.md with the checks that use them.
+**The defaults** (M9_PLAN 6.14) are 9a-5's measured setting: node bounds, exclusive pairs, `iffEq`, `rewrite` with strict selection, `eqTrans`, `rewriteTrim` and `cases`. They are constructive, and add at most the axiom `propext`. Every test sets its milestone 9 options explicitly, so no test depends on a default. With every milestone 9 option off, the encoder gives milestone 8's CNF byte for byte (9.2). In the call, the defaults are `(rewrite := true) (cases := true) (classical := false)`, with the search up to `maxNodes` 10 and a time limit of 60 s.
+
+Testing and mutation settings, such as `outcomeLog`, `inductionRaw`, `rewriteMiddleVersion` and the `…Mutant` settings, are listed in NOTES.md with the checks that use them.
 
 `EncodeOptions` has one flag per refinement (`symmetry`, `pairPruning`, `candidatePruning`, `framePruning`, `ladderAmo`, `nodeBounds`, `exclusivePairs`), plus `protoRank` (the prototype's rank width). For mutation tests only, it also has `openBit`, `dataFilter`, `boundsScope` (on), `boundsTight` and `exclusiveMutant` (off).
 
@@ -247,7 +265,68 @@ Testing and mutation options added in milestone 9, such as `outcomeLog` and the 
 
 **Reference prototype.** The Python prototype (`enc.py`, `tests.py`, `diff.py`, `cdcl.c`) is now historical. The Lean implementation is authoritative. With all refinements off and `protoRank` on, the encoder still reproduces the prototype's CNF sizes exactly on tests T1 to T9.
 
-**Environment.** The development machine has about 3.8 GB of memory and no swap. Lake builds occasionally fail with "not enough memory" when spawning `lean`. The cause is the kernel's heuristic overcommit refusing `lake`'s fork, and `vm.overcommit_memory = 1` fixes it. The differential tests use 4 worker threads, because 8 exhausted memory. The evaluation ran on a second machine (Intel i7-10510U, 7.6 GB), one process at a time under a 2.5 GB cgroup cap.
+**Environment.** The development machine has about 3.8 GB of memory and no swap. Lake builds occasionally fail with "not enough memory" when spawning `lean`. The cause is the kernel's heuristic overcommit refusing `lake`'s fork, and `vm.overcommit_memory = 1` fixes it. The differential tests use 4 worker threads, because 8 exhausted memory. The evaluation ran on a second machine (Intel i7-10510U, 7.6 GB), one process at a time under a 2.5 GB cgroup cap; milestone 9's later stages on a third (9.7), and milestone 10 on a fourth (Intel Core i5-10400, 31 GiB, no swap) under a 24 GB cap. The owner tested on his own computer, which keeps Linux's default `vm.overcommit_memory = 0`; that is how the fork failure of 3.1.10 was found.
+
+### 3.1 The tactic around the encoder (milestone 10)
+
+Milestone 10 added everything below around the four stages. None of it changes a CNF: for a given goal, H, N and options, every CNF is byte for byte milestone 9's, which the off-switch scripts check at every stage (M10_PLAN 1). The user guide is `README.md`, every Lean block of which is compiled by `Test/Readme.lean`; `ENCODER.md` explains the encoder for a reader new to it.
+
+#### 3.1.1 N search
+
+Without `(nodes := N)`, the tactic compiles once, then encodes and solves at each N in turn, from R1's least size s(root) (6.10.1), or 1, up to `maxNodes` (10). The first satisfiable N gives the proof. It is **minimal**, because every smaller N was answered UNSAT by the solver or excluded by the bounds. An early exit with s(root) = ∞ ends the search at once. With `(nodes := N)`, one CNF is built for "at most N nodes", and the proof is not minimised. When every N is UNSAT, the message is "no proof with at most k nodes exists in the class".
+
+#### 3.1.2 The time limit
+
+`timeout` bounds the whole call in real time: 60 s by default (M10_PLAN 7.4), 0 for none. Under a limit, CaDiCaL is started with `-t` set to the whole seconds left, rounded up, plus 2, so that it stops by itself if Lean's process dies; the call kills it at the deadline. CaDiCaL 2.1.2 at its own limit prints `c UNKNOWN` and exits with status 0, which counts as the time limit. When the limit stops the search, the error gives the last N answered and the N reached. The limits study (9.8) set the default.
+
+#### 3.1.3 Feedback
+
+In Lean 4.36 an incremental tactic can resolve its snapshot one line at a time, and the language server shows each line as it comes: one per N ("N = 4: 780 variables, 6.9k clauses, solving…"). Without a snapshot (on the command line, or under a combinator that is not incremental), the lines go to the standard error stream. When the call ends, a summary lists each N with its size, time and answer, in the "Try this" message on success and in the error otherwise. The setting `feedback` turns both off.
+
+#### 3.1.4 Cancellation
+
+When Lean cancels the elaboration, as it does after an edit at or above the call, everything the call started stops within about a second:
+
+- **the solver:** `CancelToken.onSet` sends SIGTERM, then SIGKILL after 1 s, and the child is reaped;
+- **the encoding:** the encoder checks a stop flag as it works. Before 10d-fix, the call only stopped waiting for it, and it ran to its end (the owner's finding 2). The stoppable encoder is within 5% of the plain one's speed, pooled, with byte-identical CNFs;
+- **compiling, decoding, and the checks after a proof.**
+
+The same holds at the deadline, and phase 2 of `solve_by_sat!` starts only after phase 1's encoding has stopped. Measured through the language server: after an edit, the worker's processor time stops growing within 0.1 to 0.6 s (1.1 to 3.1 s before the fix), and no `cadical` is left. The compiler and the decoder read a constant's type with `getConstVal`, so a call does not wait for the proof of a lemma that is still being elaborated.
+
+What the tactic cannot control is documented, not fixed: Lean restarts every call after an edit point; calls in different declarations run at the same time and share the processor under a real-time limit; a solver outlives a crashed server until its own `-t` limit; memory is not always returned to the system at once.
+
+#### 3.1.5 Heartbeats
+
+When a call runs out of heartbeats, the error says so, at which N and stage (compiling, encoding or decoding), with the CNF size so far, and how to raise the limit. Under a time limit, the encoding runs as a task whose heartbeats are not added to the call's: the encoder is pure and terminates, and the time limit and cancellation bound it. With `(timeout := 0)`, they count.
+
+#### 3.1.6 `solve_by_sat!`
+
+It takes the same arguments and runs in two phases, each with the full time limit: the call as given, then, if that finds no proof, the same call with `rewrite` raised from `true` to `middle` and `cases` from `true` to `induction`. Other values given in the call are kept in both phases. When neither group is `true`, phase 2 would repeat phase 1 and is skipped. Phase 2 also runs after an error in phase 1, since it starts again from the smallest N. The messages name the phase that found the proof. Classical moves are never added by `!`; `(classical := …)` applies to both phases.
+
+#### 3.1.7 "Try this"
+
+On success the tactic offers, through core's `TryThis`:
+
+1. **the pinned call:** the constants of H the proof used (with `only` when tagged constants are in scope; no list when it is empty), `(nodes := k)` at the N found, and the groups whose values differ from what a pasted call would get. A setting that no group expresses is written as `set_option … in`. A pinned call with fewer constants or options than the call is run before it is offered; if it finds no proof within the default limits, the call's own constants and options are offered;
+2. **the proof term,** as `exact …`, when its printed text elaborates again: printed with inaccessible names exposed (`(expose_names; exact …)`, the owner's finding 1) and with applied functions β-reduced, else in its unreduced form, with the default pretty-printer settings, then `pp.analyze`, then `pp.explicit`. When no form elaborates, the term is left out and the summary says so.
+
+On 54 goals from the Lean tests and the benchmarks, every pinned call and every `exact` term elaborates again (`Test/M10TryThis.lean`).
+
+#### 3.1.8 Tagged constants
+
+`@[solve_by_sat]` adds a constant to every call where the tag is in scope, with Lean's scopes: global, `attribute [local solve_by_sat] c`, `@[scoped solve_by_sat]`, and removal by `attribute [-solve_by_sat] c`. H is the listed constants, then the tagged ones by name, so the CNF does not depend on the order of tagging. `solve_by_sat only [...]` leaves the tags out. A tagged constant the compiler rejects is left out with a note; a listed one is still an error. Every tagged constant goes into every call in scope, and the CNF grows roughly with the square of H, so the README warns against tags that are not needed.
+
+#### 3.1.9 Export and import
+
+`solve_by_sat_export "path" [...] (nodes := N) (options…)` writes the call's CNF at N in DIMACS, with comment lines first: the package's version, N, the options, the constants of H in order, the counts, and a 64-bit fingerprint of the clause lines. It reports the counts and the file's size, and leaves the goal unchanged. When the early exit applies, it writes nothing and says so. The files take about 22 MB per million clauses.
+
+`solve_by_sat_import "path" [...] (nodes := N) (options…)`, with the export's arguments, builds the same CNF again (the encoding is deterministic) and reads a solver's answer: `s SATISFIABLE` and `v` lines, or a bare list of literals. It checks the assignment against every clause. If a clause is not satisfied, or a variable is missing, it refuses the answer and lists what could differ from the export (the constants, the tags in scope, N, the options, the version). Otherwise it decodes as the main tactic does, and the kernel checks the term. `s UNSATISFIABLE` is reported as the solver's answer, which the tactic cannot check.
+
+#### 3.1.10 Native code, starting the solver, and platforms
+
+- **Precompiled.** The library is built with `precompileModules`, so the tactic runs as native code in the editor, under `lake build` and under `lake lean`. Compared with Lean's interpreter, encoding is about 49 times faster (43 to 123) and uses about 37 times fewer heartbeats (10a-2). A bare `lake env lean` loads no native code. Before the first solver start, the tactic checks that the C functions below are present (`nativeProbe`: `evalConst` of a throwaway constant, which turns the interpreter's failure into a result) and stops with an error that says to run it compiled. Before that check, Lean aborted at the call (exit status 134).
+- **No fork.** Lean 4.36's `IO.Process.spawn` forks. Under Linux's default `vm.overcommit_memory = 0`, a fork fails with ENOMEM once the process has reserved more than memory and swap together (the owner's finding 3; `eval/m10/fix2/forktest.txt`). So `SolveBySat/c/spawn.c` starts the solver with `posix_spawnp`, with its standard output and error on two temporary files. It waits by polling `waitpid` with `WNOHANG` and signals with `kill`; the arguments, the answer and cancellation are as before. The toolchain's `clang` sees no system headers, so the file declares its eight POSIX functions and their constants itself, for x86-64 and arm64 Linux and for macOS. It is compiled by Lake with the toolchain and linked into the library's static and shared libraries (`moreLinkObjs`, which needs a `lakefile.lean`). Where `posix_spawn` is missing, the tactic uses `IO.Process.spawn`. A recorded check at `vm.overcommit_memory = 0`, with 40 and 48 GiB reserved: the new path starts the solver and gets the answers, and the old one fails with finding 3's message (`eval/m10/fix3/`).
+- **Platforms** (10e-1; `eval/m10/platforms/PLATFORMS.md`). A fresh project that requires the package from git builds with nothing but elan, and proves the README's quick-start goals, on Linux x86-64, Linux arm64 and macOS arm64. **On Windows the package does not build in 1.0.0:** with `precompileModules`, Lake links one DLL per module, and the one for `SolveBySat.Solver` lacks `spawn.c`'s four functions, which a Windows DLL may not leave undefined. A fix is planned for 1.0.1.
 
 ## 4. Compilation: from Lean to a clause forest
 
@@ -488,7 +567,7 @@ The arguments of `tgt(g)` at node α are built over α's goal slots, and the arg
 
 Every object carries a **label**, a fixed-width bit vector. Two objects have the same value exactly when their labels are equal, so a label names an equivalence class of terms. Each object's label is allocated once and reused. Twice during implementation, a missed cache gave each use fresh bits, which silently disabled matching, so a unit test now checks this for every object kind.
 
-| Field | Width in bits | Meaning | Rigid or value object | Ground object | Eigenvariable slot |
+| Field | Width in bits | Meaning | Rigid or value object | Ground object | Eigenvariable code |
 | --- | --- | --- | --- | --- | --- |
 | `sym` | log₂(symbols + 1) | head symbol of the class | constant: its symbol | constant | constant: eigenvariable symbol |
 | `idx` | log₂(objects built + 1) | separates classes with the same symbol | free | constant: unique id | constant: unique id of (α, b) |
@@ -498,7 +577,7 @@ Every object carries a **label**, a fixed-width bit vector. Two objects have the
 
 Here "objects built" counts rigid, type-template, value and ground objects plus N·E eigenvariable codes. With node bounds (6.10.1), only the objects that are built count, so `idx` can be narrower. This keeps every answer, because only objects that can be active need distinct codes, but it is not a literal restriction of the old models. `rt` and `rh` are the most rigid positions in any target and any head, counting the type templates attached to them, and `gh` is the greatest ground height. This bound is sound: a strictly increasing chain of non-ground classes above the ground terms has at most N·(rt + rh) members.
 
-All fields of an ordinary slot are free, except `open`, which is 0, so a clause variable can never take an open value. The total width is written `W`.
+An eigenvariable's goal slot is allocated free bits, like any slot. Family 6.7 equates it with the code of the last column at a node that enters its goal position, so two eigenvariables, or one eigenvariable at two nodes, never share a label. All fields of an ordinary slot are free, except `open`, which is 0, so a clause variable can never take an open value. The total width is written `W`.
 
 The remaining variables are auxiliaries introduced by the clause families: `sm` (two objects are in the same class), `d` (a bit differs), the less-than chain, `sv` (a grounding witness), and the ladder auxiliaries of at-most-one.
 
@@ -910,6 +989,8 @@ A rule's head is matched syntactically (`synMatch`), and a new check confirms th
 
 **Unifier settings.** The whole decode runs with `foApprox` and `ctxApprox` on, the settings the elaborator gives tactics, whoever calls it. A caller with every approximation off, such as a bare `MetaM`, could otherwise fail on a valid model, because a value's metavariable sometimes has to be restricted to a smaller local context. The restriction is sound, because the scope clauses (6.7) guarantee that every grounding is in scope.
 
+**Milestone 10.** The compiler and the decoder read constants' types with `getConstVal`, not `getConstInfo`, which in Lean 4.36 waits for a theorem's proof and cannot be cancelled (3.1.4). The term is printed for "Try this" as 3.1.7 says.
+
 Messages:
 
 - **CNF unsatisfiable:** "no proof with at most N nodes exists in the class".
@@ -920,7 +1001,7 @@ Lean's `isDefEq` is stronger than the encoder's matching; for example, it solves
 
 ## 9. Status and tests
 
-Milestones 0 to 9 are complete, and the full suite (`Test/run_all.sh`) passes with all refinements on.
+Milestones 0 to 10 are complete, and the full suite (`Test/run_all.sh`, its Lean tests compiled) passes with all refinements on.
 
 | # | Milestone | Key acceptance result |
 | --- | --- | --- |
@@ -934,6 +1015,7 @@ Milestones 0 to 9 are complete, and the full suite (`Test/run_all.sh`) passes wi
 | 7 | Evaluation on real goals | 6,300 goals from Lean core and `Std` (9.5); three bugs found and fixed with regression tests M7-R1 to M7-R3; `countOnly` equal to a full encode on every check; `EVAL.md` regenerates byte-identically from the data files |
 | 8 | Scale | node bounds and exclusive pairs (6.10.1, 6.10.2), exact and on by default: 0 mismatches in every differential with each on, the mutation checks fire, the off-switch gives milestone 7's DIMACS on 54 encodings, and no disagreement with earlier per-N answers on 500 real-goal runs (9.6) |
 | 9 | Rewriting, cases, induction, classical rules | each stage (9a-1 to 9b-2) with its argument before its code, 0 mismatches in its differentials, its mutation checks, the off-switches byte-identical, and a pre-registered evaluation with no stop; four benchmarks of mathematical proofs written before the code; the defaults of section 3 (9.7) |
+| 10 | Usable and measured | the features of 3.1, each with a test file; every CNF byte-identical to milestone 9's; the README's Lean blocks and `ENCODER.md`'s example compiled verbatim; a pre-registered final evaluation with no stop, and the limits study (9.8); the owner's testing, 11 findings in three rounds; the platform check |
 
 ### 9.1 Named tests
 
@@ -989,6 +1071,25 @@ The tests of milestone 7 are in `Test/M7Lean.lean`, named R1 to R3 there; here t
 | `Test/MathBench.lean` to `Test/MathBench4.lean` | the four benchmarks of 9.7, whose ordinary Lean proofs compile in the suite |
 | `Test/M9*Diff.lean` | the differentials of 9.2 |
 
+**Milestone 10's tests,** each with explicit options and time limits, and a test solver where the answer must not depend on the machine:
+
+| File | Covers |
+| --- | --- |
+| `Test/M10Search.lean` | the search: the least N, each smaller N answered UNSAT, the start at s(root) |
+| `Test/M10Timeout.lean`, `Test/M10Unknown.lean` | the time limit, with a slow test solver; `c UNKNOWN` at the solver's own limit counts as the time limit (a fake solver) |
+| `Test/M10Feedback.lean` | the lines in a snapshot and on the standard error stream; the summary |
+| `Test/M10Cancel.lean`, `Test/M10Stop.lean` | cancellation of the solver and of a long encoding; the time limit during an encoding; phase 2 only after phase 1's encoding has stopped; nothing left running |
+| `Test/M10Heartbeats.lean` | the heartbeat message at every stage, in compiled counts |
+| `Test/M10Bang.lean`, `Test/M10Classical.lean` | `solve_by_sat!`'s phases; `classical`, and the axioms of its proofs |
+| `Test/M10TryThis.lean` | the suggestions, inaccessible names included; every pinned call and `exact` term of 54 goals elaborates again |
+| `Test/M10dFix.lean` | the optional list; `-t` for CaDiCaL, with a mutation check; a lemma whose proof is still being elaborated |
+| `Test/M10Fix2.lean`, `Test/M10Fix2Solver.lean` | an error while solving names N and the stage, with the summary; a solver that cannot be started |
+| `Test/M10Attr.lean`, `Test/M10Groups.lean` | tags (scopes, removal, `only`, the order of tagging, a rejected tag); the groups (every value, any order, a repeated option, `solve_by_sat!`'s raising, the pinned call) |
+| `Test/M10Export.lean` | export, solve and import; the same file twice; the goal unchanged; a broken assignment, another N, an UNSAT answer, the early exit; the version |
+| `Test/M10Spawn.lean`, `Test/M10SpawnCheck.lean` | the solver started by `posix_spawnp`, and the mutation back to `IO.Process.spawn`; the recorded check of finding 3 |
+| `Test/M10Native.lean`, `Test/m10_native.sh` | under a bare `lake env lean`, the error in place of Lean aborting, with a mutation check |
+| `Test/Readme.lean`, `Test/readme_check.py`, `Test/Encoder.lean` | every Lean block of the README, verbatim and in order; `ENCODER.md`'s worked example and its answers |
+
 ### 9.2 Validation
 
 - **Differential tests** against `Reference`, with every N up to 5: plain forests 7,500 comparisons, forests with binders 7,500, forests with data constants 15,000, all with 0 mismatches. The data run includes 447 proofs that use a data node.
@@ -1037,6 +1138,12 @@ The tests of milestone 7 are in `Test/M7Lean.lean`, named R1 to R3 there; here t
   - **The Lean suite** with each stage's options on loses no proof, and finds none at a higher least N, with the bounds model check. The comparisons for 9c-2 and 9b-2 run at 800,000 and 3,200,000 heartbeats in both settings. A few suite calls exceed Lean's default limit with those options on, and each is proved at the same N with more heartbeats.
   - **Choices of selection,** checked on 600 random forests: the liberal rules never give a proof at a lower N than any middle version does.
 
+- **Milestone 10.**
+  - **Off-switches.** At every stage, the CNFs are byte-identical to milestone 9's; the tactic's DIMACS texts are identical interpreted and compiled, on 96 CNFs.
+  - **The stoppable encoder** runs at 1.042 and 1.045 times the plain one's time, pooled, with 100 identical DIMACS texts.
+  - **Mutation checks** fire for each new safeguard: the solver's `-t`, the encoder's stop checks, the import's clause check, the start without a fork, and the native-code check.
+  - **`run_all`** runs its Lean tests compiled since 10b (90 minutes, against 211 interpreted), and each stage's record is compared with the one before it.
+
 ### 9.3 Running the tests
 
 - `Test/run_all.sh`: the full suite, including every test above and the `countOnly` test.
@@ -1046,24 +1153,25 @@ The tests of milestone 7 are in `Test/M7Lean.lean`, named R1 to R3 there; here t
 - `python3 eval/report.py` regenerates `EVAL.md` from the evaluation's data files, which are kept on the archived `eval-m7` branch (tag `m7-data`).
 - `python3 eval/m8a/report.py`, and likewise for `m8b`, `m8c1`, `m8c2a` and `m8d`, regenerate milestone 8's reports from their data files, which are kept on tag `m8-data`.
 - `python3 eval/m9a2/report.py`, and likewise for each stage of milestone 9 (`m9a1` to `m9b2`, with `m9bm`), regenerate its report from its data files, which are kept on tag `m9-data`.
+- Milestone 10's reports under `eval/m10/` regenerate from their data files, which are kept on tag `m10-data`.
+- `Test/run_all_par.py` runs `run_all.sh`'s independent sections in parallel, and the timing-sensitive ones alone.
+- `.github/workflows/platforms.yml`, started by hand, is the platform check of 3.1.10.
 
 ### 9.4 Open directions
 
-1. **Shrink groundness and decomposition further.** After milestone 8's reductions they are still 97% of the CNF with many lemmas (7.5). The exact reductions that remain look small (7.5). A tighter universe-level domain, built from the level instances that matching can produce, is untried.
-2. **Milestone 10, the last of this project:**
-   - **a wrapper that searches over N,** so the user need not choose a bound. The evaluation harness's N loop is a prototype, and R1's s(root) gives a starting point;
-   - **`solve_by_sat!`,** which tries the defaults first and, if they fail, every useful constructive option;
-   - **the shorthand `(classical := true)`,** which turns on `byCases` and `byContra`;
-   - **a "Try this" suggestion,** offering the proof term and a pinned call;
-   - a final evaluation with the defaults, user documentation, and the owner's own testing.
+1. **Shrink groundness and decomposition further.** After milestone 8's reductions they are still 97% of the CNF with many lemmas (7.5), and the exact reductions that remain look small. A tighter universe-level domain, built from the level instances that matching can produce, is untried.
+2. **A lazy, incremental option,** a separate project built on this one. It would solve with most decomposition and groundness clauses left out, add the clauses the model violates, and repeat. It would be offered alongside the one-shot mode, not in its place. Milestone 10's long runs (9.8) show that solving, not building the CNF, is the bottleneck on long proofs.
 3. **A written correctness proof.** Section 6.11 is an argument, not a proof; a careful write-up, or a Lean formalisation of the encoding, would back the soundness and completeness claims.
 4. **Work set aside** (`LATER.md` in the claude.ai project):
-   - **native rewrite nodes,** route 3B of M9_DESIGN 6.8;
+   - **Windows,** for 1.0.1 (3.1.10);
+   - **native rewrite nodes,** route 3B of M9_DESIGN 6.8, and **a rewrite-only search** that answers with `rw [...]`;
+   - **computation and unfolding chosen by the solver:** reduction steps need no proof term, since the kernel checks them, so a step could cost no node; and definitions unfolded where the proof needs them;
+   - **constructor facts** generated for the types of the problem (injectivity and distinct constructors);
    - **a cheaper placement of `byContra`'s rules;**
    - **case-split candidates with clause variables;**
    - **induction on indexed families, types with function fields, and principles with richer motives;**
-   - **higher-order lemmas** such as `List.mem_map`.
-5. **A lazy, incremental option,** now a separate project built on this one. It would solve with most decomposition and groundness clauses left out, add the clauses the model violates, and repeat. It would be offered alongside the one-shot mode, not in its place.
+   - **higher-order lemmas** such as `List.mem_map`;
+   - **a limit on simultaneous calls,** and **tying the solver's life to Lean's server.**
 
 ### 9.5 Evaluation on real goals (milestone 7)
 
@@ -1175,11 +1283,48 @@ Milestone 10's documentation states this cost.
 **What the options cost on goals that do not need them.** Turning on `induction` loses 7 of 9a-5's proofs to the time limit, and `byCases` with `byContra` loses 18. None is a lost proof of the class: each run ended at a limit, at or before the earlier N. This is why those options are off by default.
 
 
-## 10. Changes from the original PDF draft
+### 9.8 Milestone 10: the final evaluation, the limits study and the owner's testing
 
-The idea of the draft survives: a bounded proof tree whose nodes apply hypotheses, with SAT variables for the assignment and the tree shape. The changes below fix the points where the draft was unsound or incomplete, or narrow the scope so a single CNF is possible.
+`M10_PLAN.md` pre-registers each measurement, and the reports are under `eval/m10/`. Milestone 10 ran on a third machine (Intel Core i5-10400, 31 GiB, no swap), compiled, one run at a time under a 24 GB cap. It solves about 2.83 times faster than 9a-5's machine, and 40 of 40 runs of 9a-5's `strict_B` gave the same answers there.
 
-| Original draft | Revised | Reason |
+**The final evaluation** (10c, `eval/m10/FINAL.md`). 300 goals per tier of milestone 7's main run, ranked by the SHA-256 of `"10001:<key>"`, with milestone 7's oracle H, N ≤ 10 and milestone 7's time limits. Wilson 95% intervals in brackets:
+
+| setting | Tier A | Tier B |
+| --- | --- | --- |
+| milestone 7, the same goals | 13 (4.3%) | 86 (28.7%) |
+| every option off | 13 (4.3%, 2.5–7.3%) | 87 (29.0%, 24.2–34.4%) |
+| the defaults | 28 (9.3%, 6.5–13.2%) | 124 (41.3%, 35.9–47.0%) |
+| `solve_by_sat!` | 29 (9.7%) | 125 (41.7%) |
+
+- With every option off, all 99 of milestone 7's proofs on the sample are found again at the same N, and one more (a memory crash in milestone 7).
+- The defaults gain 52 proofs and lose none, each common proof at the same N. 154 of the 405 certified "no proof ≤ 10" answers become timeouts.
+- `solve_by_sat!`'s second phase proves 2 of the 448 goals the defaults leave. It turns 93 "no proof" answers into timeouts, and 6 runs reach the 24 GB cap, 123 to 179 s into the call.
+- 98% of the defaults' proofs came within 30 s, and all within 60 s.
+- No stop rule fired: 0 SAT-to-UNSAT at the 2,764 N answered by both off and the defaults, and at the 2,415 answered by both the defaults and the second phase.
+
+**The limits study** (10c). 65 goals that had ended at a limit (15 benchmark goals and 50 of 9a-5's `strict_R`), at 300 s per solver call, 1,800 s per N loop and N ≤ 12. 15 were proved, one at N = 11, and 34 of the 61 that had ended at a limit in their stage were only impatience. Of the 15 proofs, 2 came within 30 s, 6 within 60 s, 8 within 120 s and 12 within 300 s. So the default time limit stays at 60 s: 120 s would add about 2 proofs among 65 hard goals, while every call that fails waits the whole limit.
+
+**The owner's testing** (10d, `eval/m10/TESTING.md`). Three rounds from the README alone, on the owner's own computer, with 11 findings, each triaged and decided:
+
+- **three bugs, fixed:** no `exact` suggestion when the proof uses an inaccessible hypothesis (finding 1); work that outlived a cancelled call (finding 2); the solver's start refused under `vm.overcommit_memory = 0` (finding 3);
+- **a confusing document, fixed:** what a long rewriting proof costs, and splitting it with `have` (finding 4);
+- **a wish, granted:** no empty list in the pinned call (finding 5); and three features the owner asked for during 10d (tagged constants, grouped options, and export and import);
+- **six limits of the class** (findings 6 to 11): a goal stated with a definition of one's own, goals true by computation, constructor facts (now in 2.4), chains of rewrites, arithmetic, and three theorems the owner could not prove, which became long tests.
+
+**Chains of rewrites** (M10_PLAN 7.6.5 and 7.8.2; `eval/m10/fix2/CHAINS.md`, `eval/m10/long/LONG.md`). The owner's goals, each the `succ` case of an induction or a whole theorem, one call each:
+
+- **about four rewrites:** proved at N = 9, in 2 to 3 minutes over the definitions alone, and in 8 to 42 minutes with the owner's 3 to 14 tagged constants in scope;
+- **about five rewrites:** three proved at N = 10 or 11, in 21 to 69 minutes, only by one call at `(nodes := k + 2)`, after the search had reached its one-hour limit at N = k. These proofs are not certified minimal;
+- **the rest,** among them a chain of eight rewrites: not proved in 4 hours;
+- **the long test `my_mul_left_cancel`:** each of its six steps is proved at N = 3 to 7 within 2 minutes, but its cases and the whole proof are not, at N = 9.
+
+Time, not memory, is the limit: the peak was 7.3 GiB, and the largest CNF 23.4 million clauses. **In every search that found a proof, answering "no proof" at N = k − 1 took longer than finding the proof at k.** Near N = 8, each extra node multiplies the time of a refutation by about 5 to 10. That is the main cost of minimality, and the README suggests one call with a generous `(nodes := N)` for long proofs.
+
+## 10. Changes from the first design
+
+The first design is the design note of November 2026 that started the project; `ENCODER.md` section 2 summarises it. Its idea survives: a bounded proof tree whose nodes apply hypotheses, with SAT variables for the assignment and the tree shape. The changes below fix the points where the draft was unsound or incomplete, or narrow the scope so a single CNF is possible.
+
+| First design | Revised | Reason |
 | --- | --- | --- |
 | `x(α, h)`: node α is assigned hypothesis `h` | `cl(α, c)` plus `gp(α, g)` | the goal a node solves is now explicit, so matching can be stated per node |
 | `y(α, β, k)` | unchanged |  |
@@ -1232,3 +1377,14 @@ The first version of this specification was written before any code. Implementat
 | 4.7.4 | Listed principles by a shape test; proof fields as case hypotheses, preprocessed; no instance binder as a candidate | milestone 9 (9c-2, 6.11): an `Ne` in an instance's proof field reached the forest unpreprocessed |
 | 4.7.5, 6.14 | Excluded-middle clauses local to the innermost scope, including case positions; the contradiction rule as a built-in clause of `g`; `sb` along its resume edge | milestone 9 (9b-2): fixes A and B of M9_PLAN 6.13 |
 | 3 | The defaults: `iffEq`, `rewrite` and `cases` on; `inductionProofFields` follows `induction`; every test sets its options explicitly | milestone 9 (M9_PLAN 6.14) |
+| 3, 3.1.1 to 3.1.7 | N search, a time limit, feedback, cancellation, the heartbeat message, `solve_by_sat!`, `classical` and "Try this" | milestone 10 (10a): the tactic usable by others |
+| 3.1.10 | The library is precompiled | milestone 10 (10a-2): in a user's file, the encoder ran interpreted, about 60 times slower |
+| 3.1.5 | Under a time limit, the encoding's heartbeats are not counted | milestone 10 (10a-2): the heartbeat limit stopped searches the time limit would have allowed |
+| 3.1.4 | The encoder stops on cancellation and at the deadline; constants' types are read with `getConstVal` | the owner's finding 2 (10d-fix): an abandoned encoding ran to its end |
+| 3.1.2 | CaDiCaL gets `-t`; its `c UNKNOWN` is the time limit | 10d-fix: a solver could outlive a crashed server |
+| 3.1.7 | The `exact` term is printed with exposed names and β-reduced, with fallbacks | the owner's finding 1 (10d-fix) |
+| 3, 3.1.8, 3.1.9 | The attribute, grouped options, and export and import; the list optional | the owner's ideas (10d-fix-2, M10_PLAN 7.6) |
+| 3.1.10 | The solver is started by `posix_spawnp` from a C file; `lakefile.lean` | the owner's finding 3 (10d-fix-3): a fork was refused under `vm.overcommit_memory = 0` |
+| 3.1.10 | The native-code check under a bare `lake env lean` | 10d-fix-4: Lean aborted at the call |
+| 2.4 | Constructor facts, and the ways round unfolding | the owner's findings 6 to 8 (10d-fix-4) |
+| 5.3 | An eigenvariable's slot is free; family 6.7 gives it its code | the wording said its label was constant (10e-1) |

@@ -1506,6 +1506,14 @@ def checks(d):
 
 
 def main():
+    need = ["final/results.jsonl", "full/results.jsonl", "full/header.json", "rerun/header.json"]
+    miss = [n for n in need if not os.path.isfile(os.path.join(E, n))]
+    if miss:
+        print("eval/report.py: data missing, nothing written (the data is on tag m7-data; see eval/README.md):",
+              file=sys.stderr)
+        for n in miss:
+            print(f"  missing: eval/{n}", file=sys.stderr)
+        sys.exit(1)
     d = Data()
     if sys.argv[1:] == ["samples"]:
         os.makedirs(os.path.join(E, "reviews"), exist_ok=True)

@@ -194,7 +194,7 @@ def instantiateClause (C : Compiled) (n : SkelNode) : DecodeM (Expr × Expr × A
       pure h
     | .falseElim => throwError "internal: False.elim has no head term"
     | .global c => do
-      let info ← getConstInfo c
+      let info ← getConstVal c
       let us ← info.levelParams.mapM fun _ => mkFreshLevelMVar
       for (v, u) in cinfo.levelVars.zip us.toArray do
         modify fun s => { s with slotLevels := s.slotLevels.push ((a, v), u) }
@@ -220,7 +220,7 @@ def instantiateClause (C : Compiled) (n : SkelNode) : DecodeM (Expr × Expr × A
   -- its own parameter names) before its parameters become level metavariables
   let (head, T₀) ← match cinfo.origin with
     | .global c => do
-      let info ← getConstInfo c
+      let info ← getConstVal c
       let .const _ us := head | throwError "internal: constant expected"
       pure (head, (← preprocess info.type).instantiateLevelParams info.levelParams us)
     | .rule k => do

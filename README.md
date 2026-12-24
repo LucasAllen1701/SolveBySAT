@@ -46,19 +46,22 @@ The design, the proof class and every measurement are in [`SPEC.md`](SPEC.md).
 You need **Lean 4.36.0** (the `lean-toolchain` of your project must be `leanprover/lean4:v4.36.0`). Nothing else: the
 tactic uses Lean core only (no Mathlib), and the SAT solver it calls is the CaDiCaL that ships with Lean's toolchain.
 
+**Platforms.** Version 1.0.0 is tested on Linux (x86-64 and arm64) and macOS (arm64). **Windows is not supported yet:**
+the package does not build there. A fix is planned for 1.0.1.
+
 Add the package to your `lakefile.toml`:
 
 ```toml
 [[require]]
 name = "SolveBySat"
 git = "https://github.com/LucasAllen1701/SolveBySAT.git"
-rev = "main"
+rev = "v1.0.0"
 ```
 
 or, in a `lakefile.lean`:
 
 ```
-require SolveBySat from git "https://github.com/LucasAllen1701/SolveBySAT.git" @ "main"
+require SolveBySat from git "https://github.com/LucasAllen1701/SolveBySAT.git" @ "v1.0.0"
 ```
 
 Then run `lake update SolveBySat` and `lake build`. The first build of the dependency takes a minute or two (it compiles

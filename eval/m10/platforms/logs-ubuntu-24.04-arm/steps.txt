@@ -1,0 +1,9 @@
+platform: ubuntu-24.04-arm (Linux ARM64)
+Linux runnervm0bzw9 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+rev: 69a88daeb48535b9a5c1adb6993320a7b590cc35
+1-elan: exit status 0, 0 s
+2-new: exit status 0, 11 s
+3-update: exit status 0, 3 s
+4-build: exit status 0, 1 s
+5-build-package: exit status 0, 90 s
+6-lean: exit status 0, 1 s

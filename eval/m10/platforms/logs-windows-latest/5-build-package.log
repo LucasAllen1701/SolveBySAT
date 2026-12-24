@@ -1,0 +1,46 @@
+✔ [2/43] Built SolveBySat/spawn.o (97ms)
+✔ [3/43] Built SolveBySat.CNF (1.1s)
+✔ [5/43] Built SolveBySat.Term (1.1s)
+✔ [7/43] Built SolveBySat.Term:c.o (546ms)
+✔ [8/43] Built SolveBySat.Term:dynlib (277ms)
+✔ [9/43] Built SolveBySat.CNF:c.o (1.1s)
+✔ [10/43] Built SolveBySat.CNF:dynlib (276ms)
+✔ [11/43] Built SolveBySat.Solver (1.2s)
+✔ [13/43] Built SolveBySat.Solver:c.o (980ms)
+✖ [14/43] Building SolveBySat.Solver:dynlib (321ms)
+trace: .> c:\Users\runneradmin\.elan\toolchains\leanprover--lean4---v4.36.0\bin\clang.exe -shared -o D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\lib\lean\SolveBySat_SolveBySat_Solver.dll @D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\lib\lean\SolveBySat_SolveBySat_Solver.dll.rsp
+info: stderr:
+ld.lld: error: undefined symbol: solve_by_sat_spawn_available
+>>> referenced by D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\ir\SolveBySat\Solver.c.o.export:(lp_SolveBySat_SolveBySat_spawnAvailable___boxed)
+>>> referenced by D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\ir\SolveBySat\Solver.c.o.export:(_init_lp_SolveBySat_SolveBySat_runSolverCore___closed__1)
+
+ld.lld: error: undefined symbol: solve_by_sat_spawn
+>>> referenced by D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\ir\SolveBySat\Solver.c.o.export:(lp_SolveBySat_SolveBySat_spawnRaw___boxed)
+>>> referenced by D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\ir\SolveBySat\Solver.c.o.export:(lp_SolveBySat_SolveBySat_startSpawn)
+
+ld.lld: error: undefined symbol: solve_by_sat_try_wait
+>>> referenced by D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\ir\SolveBySat\Solver.c.o.export:(lp_SolveBySat_SolveBySat_tryWaitRaw___boxed)
+>>> referenced by D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\ir\SolveBySat\Solver.c.o.export:(lp_SolveBySat_SolveBySat_tryWaitRaw___boxed)
+
+ld.lld: error: undefined symbol: solve_by_sat_kill
+>>> referenced by D:\a\_temp\check\probe\.lake\packages\SolveBySat\.lake\build\ir\SolveBySat\Solver.c.o.export:(lp_SolveBySat_SolveBySat_killRaw___boxed)
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+error: external command 'c:\Users\runneradmin\.elan\toolchains\leanprover--lean4---v4.36.0\bin\clang.exe' exited with code 1
+✔ [15/43] Built SolveBySat.Forest (5.2s)
+✔ [17/43] Built SolveBySat.Forest:c.o (5.8s)
+✔ [18/43] Built SolveBySat.Forest:dynlib (254ms)
+✔ [19/43] Built SolveBySat.Reference (21s)
+✔ [21/43] Built SolveBySat.Compile (21s)
+✔ [23/43] Built SolveBySat.Encode (21s)
+✔ [25/43] Built SolveBySat.Reference:c.o (1.1s)
+✔ [26/43] Built SolveBySat.Reference:dynlib (308ms)
+✔ [27/43] Built SolveBySat.Compile:c.o (11s)
+✔ [28/43] Built SolveBySat.Compile:dynlib (292ms)
+✔ [29/43] Built SolveBySat.Encode:c.o (25s)
+✔ [30/43] Built SolveBySat.Encode:dynlib (281ms)
+✔ [31/43] Built SolveBySat.Decode (3.8s)
+✔ [33/43] Built SolveBySat.Decode:c.o (3.8s)
+✔ [34/43] Built SolveBySat.Decode:dynlib (270ms)
+Some required targets logged failures:
+- SolveBySat.Solver:dynlib
+error: build failed

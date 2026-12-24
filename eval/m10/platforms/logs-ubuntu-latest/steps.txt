@@ -1,0 +1,9 @@
+platform: ubuntu-latest (Linux X64)
+Linux runnervmee2he 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux
+rev: 69a88daeb48535b9a5c1adb6993320a7b590cc35
+1-elan: exit status 0, 0 s
+2-new: exit status 0, 17 s
+3-update: exit status 0, 3 s
+4-build: exit status 0, 1 s
+5-build-package: exit status 0, 66 s
+6-lean: exit status 0, 1 s

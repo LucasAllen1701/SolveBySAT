@@ -166,6 +166,9 @@ lake lean Test/M10Native.lean; Test/m10_native.sh   # 10d-fix-4: the native-code
 python3 eval/m10/long/make_goals.py [--sorry]   # 10d-fix-4: the long runs' goal files and manifest.jsonl
 setsid nohup python3 eval/m10/long/run.py run > eval/m10/long/driver.log 2>&1 &   # 10d-fix-4: the long runs (about 47 h; run.py status)
 python3 eval/m10/long/report.py          # 10d-fix-4: eval/m10/long/LONG.md
+setsid nohup python3 Test/run_all_par.py eval/m10/LOG > /dev/null 2>&1 &   # 10e-1: run_all.sh's own sections, the independent ones in parallel (6 workers), the timing-sensitive ones alone; same LOG, and LOG.times (--list shows the parts)
+lake lean Test/Encoder.lean; lake lean eval/m10/encoder/Example.lean   # 10e-1: ENCODER.md's section 12, and the data behind it (in run_all.sh: the first)
+gh workflow run platforms.yml --ref m10 -f rev=COMMIT   # 10e-1: the platform check on GitHub (the file must also be on main)
 ```
 
 Since 10b (M10_PLAN 7.2, decision 2) `run_all.sh` and the Lean suites' scripts run every Lean test file compiled, as
@@ -249,7 +252,7 @@ laptop, 7.5 GiB, NVMe, cap 2.5 GB (NOTES.md, "7b: full run on the test machine")
 Intel Core i7-3930K, 15 GiB (31 GiB from 6 December 2026), 2 GiB of swap, a rotating disk, cap 10 GB (M9_PLAN 6.6, 6.7;
 NOTES.md, "9b-m", "The test machine's memory upgrade").
 
-## Status (24 December 2026, 10d-fix-4)
+## Status (24 December 2026, 10e-1)
 
 - **Milestone 7 (evaluation) is done** and merged into `main` (NOTES.md, "Milestone 7: summary" and "End
   of milestone 7: spec, archive tag and merge"; EVAL_PLAN §10.11). Bugs it found and fixed: two decoder bugs
@@ -476,6 +479,14 @@ NOTES.md, "9b-m", "The test machine's memory upgrade").
     the troubleshooting entry. `reserve.c` is `Test/c/m10_reserve.c`; the system-settings rule. CNFs unchanged. End record
     `eval/m10/run_all_10dfix4.log`. Long runs (`eval/m10/long/LONG.md`, 46.5 h, no stop): group L 8 of 14 proved, group C
     6 of 10 (C7 to C10, `solve_by_sat!`, no proof at N ≤ 8, time limit at N = 9).
+  - **10d is over** (M10_PLAN 7.9). **10e-1, the last checks, is done** (NOTES.md, "10e-1: the last checks"), waiting for
+    the owner; then 10e-2 merges and tags `v1.0.0`. The version is 1.0.0 (`lakefile.lean` and `packageVersion` in
+    `Tactic.lean`; `Test/M10Export.lean` checks that they agree). `ENCODER.md` (the owner's and Claude's guide to the
+    encoder; its corrections are made in the claude.ai project, not here): its section 12 is compiled by
+    `Test/Encoder.lean`, and what the encoder contradicts is listed in NOTES.md. Platform check
+    (`eval/m10/platforms/PLATFORMS.md`): Linux x86-64 and arm64 and macOS arm64 pass; **Windows does not build** (a
+    per-module DLL cannot leave `spawn.c`'s symbols undefined), not fixed for 1.0.0. End record
+    `eval/m10/run_all_10e1.log`.
 - Milestone 9 rules (for reference): M9_PLAN section 1 ("Rules carried over from milestone 8") and milestone 8's.
   SPEC.md is revised in the claude.ai project at the end of a milestone, not here.
 

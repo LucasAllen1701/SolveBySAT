@@ -1,0 +1,14 @@
+info: downloading https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst
+info: installing /home/runner/.elan/toolchains/leanprover--lean4---v4.36.0
+leanprover/lean4:v4.36.0
+name = "probe"
+version = "0.1.0"
+defaultTargets = ["Probe"]
+
+[[lean_lib]]
+name = "Probe"
+
+[[require]]
+name = "SolveBySat"
+git = "https://github.com/LucasAllen1701/SolveBySAT.git"
+rev = "69a88daeb48535b9a5c1adb6993320a7b590cc35"

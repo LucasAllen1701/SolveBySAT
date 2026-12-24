@@ -1,0 +1,4 @@
+platform: windows-latest (Windows X64)
+MINGW64_NT-10.0-26100 runnervm8z2it 3.6.12-d25c02bd.x86_64 2026-11-13 15:51 UTC x86_64 Msys
+rev: 69a88daeb48535b9a5c1adb6993320a7b590cc35
+1-elan: exit status 1, 3 s

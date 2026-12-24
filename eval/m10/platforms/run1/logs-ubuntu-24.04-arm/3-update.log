@@ -1,0 +1,5 @@
+info: probe: no previous manifest, creating one from scratch
+info: SolveBySat: materializing new dependency
+info: SolveBySat: fetching revision '69a88daeb48535b9a5c1adb6993320a7b590cc35' from https://github.com/LucasAllen1701/SolveBySAT.git
+info: SolveBySat: checking out revision '69a88daeb48535b9a5c1adb6993320a7b590cc35'
+info: toolchain not updated; already up-to-date

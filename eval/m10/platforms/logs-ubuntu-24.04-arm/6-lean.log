@@ -1,0 +1,47 @@
+Try these:
+  [apply] solve_by_sat [Nat.le_trans] (nodes := 5)
+  [apply] exact Nat.le_trans (Nat.le_trans h1 h2) h3
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 5 clauses
+  N = 1: 83 variables, 274 clauses, 0.00 s, no proof
+  N = 2: 216 variables, 984 clauses, 0.00 s, no proof
+  N = 3: 477 variables, 3.3k clauses, 0.00 s, no proof
+  N = 4: 780 variables, 6.9k clauses, 0.01 s, no proof
+  N = 5: 1.1k variables, 12.1k clauses, 0.01 s, proof with 5 nodes
+  the proof is minimal: no proof with fewer than 5 nodes exists in the class
+  total 0.05 s
+solve_by_sat: N = 1: 83 variables, 274 clauses, solving…
+solve_by_sat: N = 2: 216 variables, 984 clauses, solving…
+solve_by_sat: N = 3: 477 variables, 3.3k clauses, solving…
+solve_by_sat: N = 4: 780 variables, 6.9k clauses, solving…
+solve_by_sat: N = 5: 1.1k variables, 12.1k clauses, solving…
+Try these:
+  [apply] solve_by_sat (nodes := 3)
+  [apply] exact fun a a_1 a_2 => a_1 (a a_2)
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 4 clauses
+  N = 1: 34 variables, 56 clauses, 0.00 s, no proof
+  N = 2: 93 variables, 301 clauses, 0.00 s, no proof
+  N = 3: 183 variables, 883 clauses, 0.00 s, proof with 3 nodes
+  the proof is minimal: no proof with fewer than 3 nodes exists in the class
+  total 0.01 s
+solve_by_sat: N = 1: 34 variables, 56 clauses, solving…
+solve_by_sat: N = 2: 93 variables, 301 clauses, solving…
+solve_by_sat: N = 3: 183 variables, 883 clauses, solving…
+Try these:
+  [apply] solve_by_sat (nodes := 5)
+  [apply] exact fun a => Or.elim a (fun x => Or.inr x) fun x => Or.inl x
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 4 goal positions, 7 clauses
+  N = 1: 35 variables, 69 clauses, 0.00 s, no proof
+  N = 2: 92 variables, 537 clauses, 0.00 s, no proof
+  N = 3: 158 variables, 1.4k clauses, 0.00 s, no proof
+  N = 4: 263 variables, 3.3k clauses, 0.00 s, no proof
+  N = 5: 372 variables, 5.7k clauses, 0.01 s, proof with 5 nodes
+  the proof is minimal: no proof with fewer than 5 nodes exists in the class
+  total 0.04 s
+solve_by_sat: N = 1: 35 variables, 69 clauses, solving…
+solve_by_sat: N = 2: 92 variables, 537 clauses, solving…
+solve_by_sat: N = 3: 158 variables, 1.4k clauses, solving…
+solve_by_sat: N = 4: 263 variables, 3.3k clauses, solving…
+solve_by_sat: N = 5: 372 variables, 5.7k clauses, solving…

@@ -196,6 +196,9 @@ if readme_out=$(timeout 1800 lake env lean $SBS_PLUGIN Test/Readme.lean 2>&1); t
 else
   echo "$readme_out"; echo "Test/Readme.lean: FAIL"; status=1
 fi
+# Milestone 10, 10e-1 (M10_PLAN 7.9): ENCODER.md's worked example (its section 12), verbatim, with its answers and sizes
+echo "== Test/Encoder.lean"
+timeout 600 lake env lean $SBS_PLUGIN Test/Encoder.lean || status=1
 # Milestone 10, stage 10c (M10_PLAN 4.1, 7.3): the driver's 10c stop rules (exit 19) flag each hand-made stop, and nothing
 # else
 echo "== 10c stop rules"

@@ -514,9 +514,19 @@ at every N from 4 to 10.
 
 | | provable | not provable |
 | --- | --- | --- |
-| variables at N = 4 | measured | measured |
-| clauses at N = 4 | measured | measured |
-| clauses by family (1 to 8, 10, 11) | measured | measured |
+| variables at N = 4 | 999 | 1,083 |
+| clauses at N = 4 | 5,125 | 5,125 |
+| clauses by family (1 to 8, 10, 11) | 5,125 | 5,125 |
+| family 1 node assignment | 51 | 51 |
+| family 2 tree shape | 130 | 130 |
+| family 3 context (local hypotheses, ancestors) | 84 | 84 |
+| family 4 matching | 946 | 946 |
+| family 5 decomposition | 636 | 636 |
+| family 6 links (environment copies) | 1,960 | 1,960 |
+| family 7 eigenvariables, occurs check, scope | 183 | 183 |
+| family 8 groundness | 1,105 | 1,105 |
+| family 10 symmetry breaking | 18 | 18 |
+| family 11 node bounds | 12 | 12 |
 | answer and time | SAT at N = 4 | UNSAT at every N to 10 |
 
 ## 13. Where to read more

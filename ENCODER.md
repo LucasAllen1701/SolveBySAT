@@ -236,20 +236,21 @@ Every object carries a label, a bit vector of fixed width `W`, with these fields
 | `esc` | N | the nodes whose eigenvariables occur in the term |
 | `open` | 1, if needed | the term has a loose bound variable |
 
-Ground objects and eigenvariable slots have constant labels: each has its own `idx`, so two different constants or two
-different eigenvariables can never be equal. Rigid objects have their `sym` and `open` fixed and the rest free. Slots
-are free (except `open`, which is 0: a clause variable never takes an open value). **Two objects denote the same term
-exactly when their labels are equal.**
+Ground objects have constant labels, each with its own `idx`, so two different constants can never be equal. An
+eigenvariable's goal slot has free bits like any slot, but family 7 sets its label to a constant code of (node,
+variable) at the node that introduces it, so two different eigenvariables can never be equal either. Rigid objects have
+their `sym` and `open` fixed and the rest free. Other slots are free (except `open`, which is 0: a clause variable never
+takes an open value). **Two objects denote the same term exactly when their labels are equal.**
 
 Each label is allocated once and reused. Twice during the implementation, a missed cache gave an object fresh bits at
 each use, which silently disabled matching; a unit test now checks every kind of object.
 
 ## 7. The clause families
 
-The CNF is the conjunction of the families below (SPEC 6). The family names are those of `Encode.lean`
-(`setFamily`), which `verbose` and the export report. `X ⇒ L(o) = L(o′)` is bitwise equality under condition `X`. The
-clause builder folds constant bits: a constant bit against a free one is a unit under `X`, and two constant bits that
-differ give the single clause `¬X`.
+The CNF is the conjunction of the families below (SPEC 6). The family names are those of `Encode.lean` (`setFamily`),
+and section 12.6 counts the clauses of each. `X ⇒ L(o) = L(o′)` is bitwise equality under condition `X`. The clause
+builder folds constant bits: a constant bit against a free one is a unit under `X`, and two constant bits that differ
+give the single clause `¬X`.
 
 ### 7.1 The tree: families 1 and 2 (SPEC 6.1, 6.2)
 
@@ -405,8 +406,9 @@ it. So any SAT solver can be used.
 ## 12. A worked example
 
 This section follows the example of section 3.1 through the encoder. Both versions run with rewriting and case
-analysis off, so the forest has only what the statement gives. **The numbers marked "measured" are filled in by
-running the real encoder** (`verbose`, and the export's counts); everything else is derived by hand from SPEC 4 to 6.
+analysis off, so the forest has only what the statement gives. Everything below was derived by hand from SPEC 4 to 6,
+then checked against the encoder's own data; the numbers in 12.6 come from running it. The test suite compiles both
+examples (`Test/Encoder.lean`).
 
 ```lean
 -- provable: x = succ a, y = a, z = a
@@ -464,15 +466,20 @@ Every other `gp` and `cl` is a dead literal. The N search would start at 4, the 
 
 At node α, writing `o@α` for node α's copy:
 
-- clause slots `x@0` and `y@0` of `c_lem` at the root, and goal slots `x@α`, `y@α` at the children (each linked to the
-  root's by the parent link);
-- rigid objects `succ(a)@α` from `c_hp`'s head and `succ(z)@α` from `c_hs`'s head;
-- clause slots `z@α` of `c_hs`, and the slots of the inherited eigenvariables `a`, `b`, `P`, `R`, `S`, `G`. The
-  introducer link makes the latter equal to the root's goal slots, whose labels are the constants of (node 0, `a`),
-  (node 0, `b`), and so on.
+- clause slots `x@0` and `y@0` of `c_lem` at the root, and goal slots `x@α`, `y@α` at the children. The parent link
+  joins a child's slot to the root's only for the variables that occur at the child's position (frame pruning, section
+  8): `x` at `g1`, `y` at `g2`, both at `g3`. The other slots are unconstrained, and their labels mean nothing;
+- rigid objects `succ(a)@α` from `c_hp`'s head and `succ(z)@α` from `c_hs`'s head, at nodes 1 to 3: 6 in all;
+- clause slots `z@α` of `c_hs`, and the slots of the inherited eigenvariables that occur in the clause applied: `P` and
+  `a` for `c_hp`, `R` and `a` (`b` in the second version) for `c_hr`, `S` for `c_hs`, and `G` for `c_lem`. The
+  introducer link makes each equal to the root's goal slot, whose label is the constant code of (node 0, that variable).
 
-There are no ground objects (every subterm mentions an eigenvariable), and every type is the closed `Nat`. So typing is
-decided at compile time, and no type-template object is built.
+There are no ground objects (every subterm mentions an eigenvariable), and every type is closed: `Nat` for `a`, `b`,
+`x`, `y` and `z`, `Nat → Prop` for `P` and `R`, `Nat → Nat → Prop` for `S`, and `Prop` for `G`. So typing is decided at
+compile time, and no type-template object is built. The 6 rigid objects make 15 pairs with the same symbol. 3 of them
+are exclusive pairs (`succ(a)@α` and `succ(z)@α` at one node belong to clauses that cannot both be applied there), so 12
+pairs get decomposition clauses. Each clause variable has 8 groundness candidates: the 6 rigid objects, and the slots of
+`a` and `b` at node 0 (`P`, `R`, `S` and `G` have the wrong type).
 
 ### 12.4 The model, in the provable version
 
@@ -492,7 +499,8 @@ The labels follow:
 - **decomposition:** `succ(a)@1` and `succ(z)@3` are active, have the symbol `succ`, and now have equal labels (both
   equal `x`'s), so their children are equal: `L(z@3) = L(a@1) = L(a)`;
 - **all consistent:** `x` is `succ a`, and `y` and `z` are `a`;
-- **groundness:** `x@0` has the witness `succ(a)@1`; `y@0` and `z@3` have the eigenvariable slot of `a` at node 0.
+- **groundness:** `x@0`'s witness is one of the objects with its label, `succ(a)@1` or `succ(z)@3` (the solver chose
+  `succ(z)@3`); `y@0` and `z@3` have the eigenvariable slot of `a` at node 0.
 
 The decoder builds `lem (Nat.succ a) a hp hr (hs a)`, and the kernel accepts it. It is minimal, since s(g0) = 4.
 
@@ -510,24 +518,42 @@ first design passes here, as section 3.1 showed. The conflict is found through `
 The tactic says that no proof with at most 4 nodes exists in the class. Without `(nodes := 4)`, the search answers UNSAT
 at every N from 4 to 10.
 
-### 12.6 The sizes (measured)
+Leaving out one family at a time shows what the refutation needs. **Without decomposition (family 5), the second version
+becomes satisfiable:** nothing then carries the equal labels of the two `succ` objects down to `z`, and the encoder
+accepts the tree that the first design accepted. It also becomes satisfiable without the tree, context, matching, link
+or eigenvariable families (1 to 4, 6 and 7). It stays unsatisfiable without groundness, symmetry breaking or the node
+bounds (8, 10 and 11), which this refutation does not use.
+
+### 12.6 The sizes
+
+Measured on the milestone 10 machine (Intel Core i5-10400), at N = 4:
 
 | | provable | not provable |
 | --- | --- | --- |
-| variables at N = 4 | 999 | 1,083 |
-| clauses at N = 4 | 5,125 | 5,125 |
-| clauses by family (1 to 8, 10, 11) | 5,125 | 5,125 |
-| family 1 node assignment | 51 | 51 |
-| family 2 tree shape | 130 | 130 |
-| family 3 context (local hypotheses, ancestors) | 84 | 84 |
-| family 4 matching | 946 | 946 |
-| family 5 decomposition | 636 | 636 |
-| family 6 links (environment copies) | 1,960 | 1,960 |
-| family 7 eigenvariables, occurs check, scope | 183 | 183 |
-| family 8 groundness | 1,105 | 1,105 |
-| family 10 symmetry breaking | 18 | 18 |
-| family 11 node bounds | 12 | 12 |
-| answer and time | SAT at N = 4 | UNSAT at every N to 10 |
+| answer | SAT | UNSAT |
+| variables | 999 | 1,083 |
+| clauses | 5,125 | 5,125 |
+| time to encode, and to solve (the solver's start included) | 2 ms, 14 ms | 2 ms, 14 ms |
+
+The clauses by family, the same in both versions:
+
+| family | clauses |
+| --- | ---: |
+| 1 node assignment | 51 |
+| 2 tree shape | 130 |
+| 3 context (local hypotheses, ancestors) | 84 |
+| 4 matching | 946 |
+| 5 decomposition | 636 |
+| 6 links (environment copies) | 1,960 |
+| 7 eigenvariables, occurs check, scope | 183 |
+| 8 groundness | 1,105 |
+| 10 symmetry breaking | 18 |
+| 11 node bounds | 12 |
+| total | 5,125 |
+
+On a problem this small, links and matching are the largest families. On real problems, groundness and decomposition
+grow fastest and take over (section 8). With N, the clauses grow quickly, in both versions alike: 5,125 at N = 4, then
+11,064, 19,018, 31,233, 45,411, 65,809, and 87,798 at N = 10.
 
 ## 13. Where to read more
 

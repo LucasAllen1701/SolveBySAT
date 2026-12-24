@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a to 10c are complete (amendments 7.1 to 7.4). 10d, the owner's testing, is under way: 10d-fix to 10d-fix-3 are accepted (7.5 to 7.7), and 10d-fix-4 makes the third round's fixes and runs long tests (7.8); then 10e.** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: 10a to 10d are complete (amendments 7.1 to 7.9). 10e, the release, is under way: 10e-1 makes the last checks, then 10e-2 merges and tags `v1.0.0` (7.9).** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -676,3 +676,55 @@ A measurement, with no change to the tactic for it.
 - **The report** `eval/m10/long/LONG.md`, from the data files alone, regenerating byte-identically. It states the facts per goal, and sets L1, L2, L3 and L5 beside 7.6.5's W1 to W4.
 
 **10d-fix-4 is accepted when** Q1 to Q4 are recorded, every test passes, the README check passes, the full `run_all` (compiled) exits with status 0, and the long runs are complete with their report. Then the owner decides whether to test further or to go on to 10e.
+
+### 7.9 After 10d-fix-4: the end of 10d, and 10e (24 December 2026)
+
+**10d-fix-4 record.** NOTES.md ("10d-fix-4: the third round's fixes, and long runs") and `eval/m10/long/LONG.md` have the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given, and `eval/m10/owner/Test2.lean` has its md5;
+- the 24 goal files match 7.8.2: every line before the theorem as in `Test2.lean`, then `set_option maxHeartbeats 0`, the call in place of exactly the lines named, and the rest of the theorem as the owner wrote it;
+- `LONG.md` regenerates byte-identically; every outcome recomputes from `results.jsonl`; every answer before the end of a search is "no proof"; and the one-shot phase ran only after a time limit at N = k, at k + 2;
+- Q1 to Q4 hold (`eval/m10/fix4/checks.txt`), and the README's row "Constructor facts" and its three new tips match them;
+- under a bare `lake env lean`, Lean used to abort (exit status 134) at the first call; the call now ends with an error that says how to run the tactic compiled, and Lean keeps running (`Test/M10Native.lean`, `Test/m10_native.sh`, with a mutation check);
+- `reserve.c` is now `Test/c/m10_reserve.c`;
+- `run_all` exited with status 0, compiled (`eval/m10/run_all_10dfix4.log`, tree `ad5490c`); against 10d-fix-3's record, the only differences are the new tests and the README's block count (18 to 21).
+
+What the long runs found (46.5 hours, no stop, peak memory 7.3 GiB, the largest SAT problem 23.4 million clauses):
+
+| group | proved | how |
+| --- | --- | --- |
+| L (14 calls) | 8 | L1, L4, L5 and L6 at N = 9, and L14 at N = 7, by the search (8 to 42 min, minimal); L7 and L8 at N = 11, and L13 at N = 10, by the one shot (21 to 69 min, not certified minimal) |
+| C (10 calls) | 6 | C1 to C6, the steps of `my_mul_left_cancel`, at N = 3 to 7 (each under 2 min) |
+
+- L2, L3, L9, L10, L11 and L12 reached the time limit in both phases. C7 to C10 (`solve_by_sat!` on the cases and on the whole proof) reached it at N = 9 in both of their phases.
+- Time, not memory, is the limit. The owner's tags in scope make the calls slower than 7.6.5's: L1 took 544 s, against W1's 138 s.
+- **Most of a search's time goes into its last refutation** (Claude's observation). In all 8 proofs found by a search, the answer "no proof" at N = k − 1 took longer than finding the proof at k (L6: 1,865 s against 415 s). Near N = 8, each extra node multiplies a refutation's time by about 5 to 10. One call with `(nodes := N)` and a generous N skips the refutations, at the cost of minimality: it found three of the eight proofs.
+
+**Deviations, accepted** (the owner, 24 December 2026, as Claude recommended): those of NOTES.md. Among them: under a bare `lake env lean`, an error rather than a fall back to `IO.Process.spawn`; and three faults in the driver's records, which change no result.
+
+**Decisions** (the owner, 24 December 2026, as Claude recommended):
+
+1. **10d ends, and 10e begins.** The owner's aim is to release on 28 December 2026.
+2. **The README gains a tip:** for a long proof, one call with a generous `(nodes := N)` and a long `(timeout := …)` in place of the search, with the long runs' numbers.
+3. **A platform that fails 10e-1's check is not fixed for 1.0.0.** The README says that 1.0.0 is tested on Linux (x86-64), and names the platform as not yet supported; a fix waits for 1.0.1.
+4. **`TESTING.md`** moves to `eval/m10/TESTING.md` at the merge.
+5. **The unreachable "not certified minimal" summary line** stays as it is: no change to the code at the release, for no gain to users.
+6. **`ENCODER.md`,** written by Claude and read by the owner before the release, joins the repository. It must be enough on its own for a reader who wants to understand how the tactic builds its SAT problem. The owner's design note of November 2026 does not join the repository.
+
+**10e, in two stages.** This replaces section 6's list.
+
+- **10e-1, the last checks.**
+  1. The package's version becomes 1.0.0, in `lakefile.lean` and wherever the tactic writes it (the export's comments).
+  2. The README tip of decision 2, in prose, with no new Lean block.
+  3. **`ENCODER.md`'s worked example** (its section 12) is checked against the encoder: the forest, the node bounds, the model, the proof, and the second version's answers. Both examples are compiled in a test file in `run_all`, and the cells marked "measured" are filled in. A claim of the document that the encoder contradicts is reported for Claude to correct, and is not changed by Claude Code.
+  4. **The platform check:** a GitHub Actions workflow, started by hand, on macOS (arm64), Linux (arm64), Windows, and Linux (x86-64) as the control. On each, a fresh project on Lean 4.36.0 that requires the package from git at the pushed commit must build with nothing but elan, and prove the README's quick-start goals with `lake lean`. The logs are kept. A failure is reported with its cause, and not fixed (decision 3).
+  5. The full `run_all`, compiled.
+- **10e-2, the release.**
+  1. `SPEC.md`, revised for milestone 10 by Claude, and the final `ENCODER.md`, at the root.
+  2. The README's installation names `v1.0.0`, and states the platforms as 10e-1 found them.
+  3. `TESTING.md` moves (decision 4).
+  4. `m10` is tagged `m10-data` and true-merged into `main`, as for milestones 8 and 9; the bulk data stays on the tag.
+  5. `run_all` on the merged tree.
+  6. `main` is tagged `v1.0.0`, with release notes. A fresh project with `@ "v1.0.0"` builds and proves the quick-start goals.
+
+**10e-1 is accepted when** the version is 1.0.0, the README check passes, the worked example is checked and its numbers filled in, the platform check has run on all four platforms with its logs kept, and the full `run_all` (compiled) exits with status 0.

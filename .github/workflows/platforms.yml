@@ -1,0 +1,115 @@
+# 10e-1 step 5 (M10_PLAN 7.9): the platform check, started by hand:
+#   gh workflow run platforms.yml --ref m10 -f rev=COMMIT
+# On each platform, a fresh project on Lean 4.36.0 that requires the package from git at `rev` is built with nothing but
+# elan, and the README's quick-start goals (the blocks of "Quick start", taken verbatim from the README at `rev`) are
+# proved with `lake lean`. Each step's output and time are in the job's artifact. ubuntu-latest is the control.
+name: platforms
+run-name: platforms ${{ inputs.rev }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      rev:
+        description: The commit to test (a full hash that has been pushed)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-14, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      REV: ${{ inputs.rev }}
+    steps:
+      - name: Prepare the log
+        run: |
+          mkdir -p "$RUNNER_TEMP/check/logs"
+          cd "$RUNNER_TEMP/check"
+          # step NAME COMMAND…: run it, with its output in logs/NAME.log and its time and exit status in logs/steps.txt
+          cat > step.sh <<'EOF'
+          step() {
+            local name=$1 t0=$SECONDS rc; shift
+            set +e
+            "$@" 2>&1 | tee "$RUNNER_TEMP/check/logs/$name.log"
+            rc=${PIPESTATUS[0]}
+            set -e
+            echo "$name: exit status $rc, $((SECONDS - t0)) s" | tee -a "$RUNNER_TEMP/check/logs/steps.txt"
+            return $rc
+          }
+          EOF
+          { echo "platform: ${{ matrix.os }} ($RUNNER_OS $RUNNER_ARCH)"; uname -a; echo "rev: $REV"; } | tee logs/steps.txt
+
+      - name: Install elan (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          source "$RUNNER_TEMP/check/step.sh"
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh -o "$RUNNER_TEMP/check/elan-init.sh"
+          step 1-elan sh "$RUNNER_TEMP/check/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Install elan (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          source "$RUNNER_TEMP/check/step.sh"
+          curl -sSfL https://elan.lean-lang.org/elan-init.ps1 -o "$RUNNER_TEMP/check/elan-init.ps1"
+          step 1-elan powershell -ExecutionPolicy Bypass -File "$(cygpath -w "$RUNNER_TEMP/check/elan-init.ps1")" -NoPrompt 1 -DefaultToolchain none
+          cygpath -w "$USERPROFILE/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Make a fresh project
+        run: |
+          source "$RUNNER_TEMP/check/step.sh"
+          cd "$RUNNER_TEMP/check"
+          step 2-new lake +leanprover/lean4:v4.36.0 new probe lib
+          cd probe
+          printf '\n[[require]]\nname = "SolveBySat"\ngit = "https://github.com/%s.git"\nrev = "%s"\n' "$GITHUB_REPOSITORY" "$REV" >> lakefile.toml
+          { cat lean-toolchain lakefile.toml; } | tee -a ../logs/2-new.log
+
+      - name: lake update
+        run: |
+          source "$RUNNER_TEMP/check/step.sh"
+          cd "$RUNNER_TEMP/check/probe"
+          step 3-update lake update
+
+      - name: lake build
+        run: |
+          source "$RUNNER_TEMP/check/step.sh"
+          cd "$RUNNER_TEMP/check/probe"
+          # the package itself: the default target of a fresh library does not import it
+          step 4-build lake build
+          step 5-build-package lake build SolveBySat SolveBySat:shared
+
+      - name: The README's quick-start goals, with lake lean
+        run: |
+          source "$RUNNER_TEMP/check/step.sh"
+          cd "$RUNNER_TEMP/check/probe"
+          { echo 'import SolveBySat'; echo
+            tr -d '\r' < .lake/packages/SolveBySat/README.md | awk '
+              /^## /{q = ($0 == "## Quick start")}
+              q && /^```lean$/{on = 1; next}
+              on && /^```$/{on = 0; print ""; next}
+              on'
+          } > QuickStart.lean
+          cat QuickStart.lean | tee ../logs/QuickStart.lean
+          # three goals, or the extraction is wrong
+          test "$(grep -c '^example' QuickStart.lean)" = 3
+          step 6-lean lake lean QuickStart.lean
+          # an error fails the step already; three proofs found
+          test "$(grep -c 'the proof is minimal' ../logs/6-lean.log)" = 3
+
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.os }}
+          path: ${{ runner.temp }}/check/logs

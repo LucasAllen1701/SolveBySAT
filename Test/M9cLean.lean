@@ -28,6 +28,13 @@ pin_option solve_by_sat.inductionProofFields false
 pin_option solve_by_sat.inductionUsing ""
 pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
+-- The milestone 10 options (M10_PLAN 2; `Test/Pin.lean`): no time limit, no feedback and no suggestions, as the file
+-- was written.
+pin_option solve_by_sat.maxNodes 10
+pin_option solve_by_sat.timeout 0
+pin_option solve_by_sat.classical false
+pin_option solve_by_sat.feedback false
+pin_option solve_by_sat.suggest false
 
 #guard !(SolveBySat.CompileOptions.induction {})
 #guard !SolveBySat.solve_by_sat.induction.defValue
@@ -46,37 +53,37 @@ set_option maxHeartbeats 0
 
 -- 6.8's test by case analysis, kept as written: on `Nat` it runs through the induction rule (6.9, fix 2)
 theorem m9c_zero_or_succ : ∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1 := by
-  solve_by_sat [Eq.refl] (nodes := 6) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [Eq.refl] (nodes := 6)
 
 -- `∀ n, P n` with the default eliminator (`Nat.rec` with the cases `0` and `n + 1`)
 theorem m9c_nat_ind (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 4) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)
 
 -- a generalised induction hypothesis: the step uses it at `m + 1`, a later binder
 theorem m9c_gen (P : Nat → Nat → Prop) (h0 : ∀ m, P 0 m) (hs : ∀ k m, P k (m + 1) → P (k + 1) m) :
     ∀ n m, P n m := by
-  solve_by_sat [] (nodes := 4) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)
 
 -- with `rewrite`: the step needs a congruence on `· + 1`
 theorem m9c_zero_add : ∀ n : Nat, 0 + n = n := by
-  solve_by_sat [Nat.add_zero, Nat.add_assoc] (nodes := 7) (rewrite := true) (induction := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in solve_by_sat [Nat.add_zero, Nat.add_assoc] (nodes := 7)
 
 -- `List`
 theorem m9c_list (P : List Nat → Prop) (h0 : P []) (hs : ∀ a l, P l → P (a :: l)) : ∀ l, P l := by
-  solve_by_sat [] (nodes := 4) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)
 
 -- a user-defined type: two induction hypotheses in one case
 theorem m9c_tree (P : Tree → Prop) (hl : P .leaf) (hn : ∀ l r, P l → P r → P (.node l r)) : ∀ t, P t := by
-  solve_by_sat [] (nodes := 5) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 5)
 
 -- nested induction on two binders
 theorem m9c_nested (P : Nat → Nat → Prop) (h00 : P 0 0) (h0s : ∀ m, P 0 m → P 0 (m + 1))
     (hs : ∀ n m, P n m → P (n + 1) m) : ∀ n m, P n m := by
-  solve_by_sat [] (nodes := 7) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 7)
 
 -- 6.9: a type with no recursive field gets case analysis (`Bool.casesOn`)
 theorem m9c_bool (P : Bool → Prop) (h0 : P false) (h1 : P true) : ∀ b, P b := by
-  solve_by_sat [] (nodes := 3) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)
 
 -- the terms
 /--
@@ -97,85 +104,85 @@ fun P h0 h1 b => Bool.casesOn b h0 h1
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
-example : ∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1 := by solve_by_sat [Eq.refl] (nodes := 5) (induction := true)
+example : ∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1 := by set_option solve_by_sat.induction true in solve_by_sat [Eq.refl] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 3) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Nat → Prop) (h0 : ∀ m, P 0 m) (hs : ∀ k m, P k (m + 1) → P (k + 1) m) : ∀ n m, P n m := by
-  solve_by_sat [] (nodes := 3) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example : ∀ n : Nat, 0 + n = n := by
-  solve_by_sat [Nat.add_zero, Nat.add_assoc] (nodes := 6) (rewrite := true) (induction := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in solve_by_sat [Nat.add_zero, Nat.add_assoc] (nodes := 6)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (P : List Nat → Prop) (h0 : P []) (hs : ∀ a l, P l → P (a :: l)) : ∀ l, P l := by
-  solve_by_sat [] (nodes := 3) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (P : Tree → Prop) (hl : P .leaf) (hn : ∀ l r, P l → P r → P (.node l r)) : ∀ t, P t := by
-  solve_by_sat [] (nodes := 4) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Nat → Prop) (h00 : P 0 0) (h0s : ∀ m, P 0 m → P 0 (m + 1))
     (hs : ∀ n m, P n m → P (n + 1) m) : ∀ n m, P n m := by
-  solve_by_sat [] (nodes := 6) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 6)
 
 /-- error: solve_by_sat: no proof with at most 2 nodes exists in the class -/
 #guard_msgs in
 example (P : Bool → Prop) (h0 : P false) (h1 : P true) : ∀ b, P b := by
-  solve_by_sat [] (nodes := 2) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 2)
 
 /-! ### With `induction` off: no proof at the same N -/
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
-example : ∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1 := by solve_by_sat [Eq.refl] (nodes := 6) (induction := false)
+example : ∀ n : Nat, n = 0 ∨ ∃ k, n = k + 1 := by set_option solve_by_sat.induction false in solve_by_sat [Eq.refl] (nodes := 6)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 4) (induction := false)
+  set_option solve_by_sat.induction false in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Nat → Prop) (h0 : ∀ m, P 0 m) (hs : ∀ k m, P k (m + 1) → P (k + 1) m) : ∀ n m, P n m := by
-  solve_by_sat [] (nodes := 4) (induction := false)
+  set_option solve_by_sat.induction false in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 7 nodes exists in the class -/
 #guard_msgs in
 example : ∀ n : Nat, 0 + n = n := by
-  solve_by_sat [Nat.add_zero, Nat.add_assoc] (nodes := 7) (rewrite := true) (induction := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction false in solve_by_sat [Nat.add_zero, Nat.add_assoc] (nodes := 7)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (P : List Nat → Prop) (h0 : P []) (hs : ∀ a l, P l → P (a :: l)) : ∀ l, P l := by
-  solve_by_sat [] (nodes := 4) (induction := false)
+  set_option solve_by_sat.induction false in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (P : Tree → Prop) (hl : P .leaf) (hn : ∀ l r, P l → P r → P (.node l r)) : ∀ t, P t := by
-  solve_by_sat [] (nodes := 5) (induction := false)
+  set_option solve_by_sat.induction false in solve_by_sat [] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 7 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Nat → Prop) (h00 : P 0 0) (h0s : ∀ m, P 0 m → P 0 (m + 1))
     (hs : ∀ n m, P n m → P (n + 1) m) : ∀ n m, P n m := by
-  solve_by_sat [] (nodes := 7) (induction := false)
+  set_option solve_by_sat.induction false in solve_by_sat [] (nodes := 7)
 
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (P : Bool → Prop) (h0 : P false) (h1 : P true) : ∀ b, P b := by
-  solve_by_sat [] (nodes := 3) (induction := false)
+  set_option solve_by_sat.induction false in solve_by_sat [] (nodes := 3)
 
 /-! ### The default eliminator against the raw `Nat.rec` (M9_DESIGN 5.4)
 
@@ -186,7 +193,7 @@ With `solve_by_sat.inductionRaw` (testing only), the rule uses `Nat.rec`, whose 
 #guard_msgs in
 set_option solve_by_sat.inductionRaw true in
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ k, P k → P (k + 1)) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 6) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 6)
 
 /-! ### Escape: a field of a case child cannot reach a goal outside its subtree
 
@@ -196,7 +203,7 @@ chosen where `hc` is applied, outside the case child. -/
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (R : Prop) (hc : ∀ x : Nat, (∀ n : Nat, n = 0 ∨ n = x) → R) : R := by
-  solve_by_sat [Eq.refl] (nodes := 6) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [Eq.refl] (nodes := 6)
 
 /-! ### 6.9: a type the candidate test leaves out gets no rule, and `verbose` says why -/
 
@@ -210,7 +217,7 @@ error: solve_by_sat: no proof with at most 3 nodes exists in the class
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 example (P : Fin 2 → Prop) (h0 : P 0) (h1 : P 1) : ∀ x, P x := by
-  solve_by_sat [] (nodes := 3) (induction := true)
+  set_option solve_by_sat.induction true in solve_by_sat [] (nodes := 3)
 
 end induction9c
 

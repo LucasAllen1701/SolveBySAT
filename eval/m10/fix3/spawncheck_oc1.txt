@@ -1,0 +1,31 @@
+vm.overcommit_memory = 1 (MemTotal 32790420 kB, SwapTotal 0 kB, CommitLimit 16395208 kB); 2026-12-15 16:19:12; kernel 7.3.8-arch1-1
+$ m10_spawncheck 0 spawn  (exit status 0)
+  mode spawn: reserved [] GiB (never touched); VmSize:4479124 VmRSS:71016 VmData:4198044 kB
+    PHP(3): UNSAT
+    a satisfiable CNF: SAT, model [false, true, true]
+    started by #[posix_spawn, posix_spawn] (solver /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical)
+$ m10_spawncheck 0 fork  (exit status 0)
+  mode fork: reserved [] GiB (never touched); VmSize:4479124 VmRSS:70892 VmData:4198044 kB
+    PHP(3): UNSAT
+    a satisfiable CNF: SAT, model [false, true, true]
+    started by #[IO.Process.spawn, IO.Process.spawn] (solver /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical)
+$ m10_spawncheck 20,20 spawn  (exit status 0)
+  mode spawn: reserved [20, 20] GiB (never touched); VmSize:46422164 VmRSS:70820 VmData:46141084 kB
+    PHP(3): UNSAT
+    a satisfiable CNF: SAT, model [false, true, true]
+    started by #[posix_spawn, posix_spawn] (solver /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical)
+$ m10_spawncheck 20,20 fork  (exit status 0)
+  mode fork: reserved [20, 20] GiB (never touched); VmSize:46422164 VmRSS:70920 VmData:46141084 kB
+    PHP(3): UNSAT
+    a satisfiable CNF: SAT, model [false, true, true]
+    started by #[IO.Process.spawn, IO.Process.spawn] (solver /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical)
+$ m10_spawncheck 16,16,16 spawn  (exit status 0)
+  mode spawn: reserved [16, 16, 16] GiB (never touched); VmSize:54810772 VmRSS:71332 VmData:54529692 kB
+    PHP(3): UNSAT
+    a satisfiable CNF: SAT, model [false, true, true]
+    started by #[posix_spawn, posix_spawn] (solver /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical)
+$ m10_spawncheck 16,16,16 fork  (exit status 0)
+  mode fork: reserved [16, 16, 16] GiB (never touched); VmSize:54810772 VmRSS:70612 VmData:54529692 kB
+    PHP(3): UNSAT
+    a satisfiable CNF: SAT, model [false, true, true]
+    started by #[IO.Process.spawn, IO.Process.spawn] (solver /home/tom/.elan/toolchains/leanprover--lean4---v4.36.0/bin/cadical)

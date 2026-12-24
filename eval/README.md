@@ -1,6 +1,6 @@
 # eval/
 
-The evaluations of milestones 7, 8 and 9 produced about 71 MB, 33 MB and 99 MB of data: run folders, corpus and
+The evaluations of milestones 7, 8, 9 and 10 produced about 71 MB, 33 MB, 99 MB and 16 MB of data: run folders, corpus and
 annotation files, specs, sizes, models, scaling data and forest dumps. On `main` this folder keeps only the
 reports, the scripts that write them, and the fixtures that the acceptance tests read.
 
@@ -30,6 +30,17 @@ reports, the scripts that write them, and the fixtures that the acceptance tests
 | `m9end/run_all_pinned.log`, `m9end/run_all_end.log` | the defaults stage: `run_all` with the tests pinned before the change, and its end record |
 | the milestone 9 fixtures (below) | **test fixtures** |
 | `run_all_m9_merge.log` | the log of `Test/run_all.sh` on the merged tree (NOTES.md, "End of milestone 9") |
+| `m10/FINAL.md`, `m10/report.py` | 10c, the final evaluation and the limits study |
+| `m10/fix2/CHAINS.md`, `m10/fix2/chains_report.py` | 10d-fix-2, chains of rewrites |
+| `m10/long/LONG.md`, `m10/long/report.py` | 10d-fix-4, the long runs |
+| `m10/platforms/PLATFORMS.md` | 10e-1, the platform check (written by hand; its logs are on the tag) |
+| `m10/platforms/v1.0.0/` | the logs of the platform check of the release (NOTES.md, "After the tag") |
+| `m10/encoder/Example.lean`, `m10/encoder/example.txt` | 10e-1, the data behind `ENCODER.md`'s section 12 |
+| `m10/TESTING.md`, `m10/owner/` | 10d, the owner's findings and test files |
+| `m10/fix4/checks.txt` | 10d-fix-4, the checks Q1 to Q4 on the third round's findings |
+| `m10/fix2/forktest.txt`, `m10/fix3/spawncheck_oc0.txt`, `m10/fix3/spawncheck_oc1.txt` | when Linux refuses a fork, and the solver's start checked under `vm.overcommit_memory` 0 and 1 (cited by SPEC.md 3.1) |
+| `m10/run_all_10e1.log` | 10e-1's end record of `run_all`, the one the release record is compared with |
+| `run_all_m10_merge.log` | the release record: `Test/run_all.sh` on the merged tree (NOTES.md, "End of milestone 10") |
 
 **Fixtures.** `Test/m8c1_offswitch.sh`, which `Test/run_all.sh` runs, writes the 54 DIMACS encodings of
 `m8b/specs_named_dimacs.jsonl` (the 36 named cases at their milestone 7 N) and of the SPEC 7.3 examples with
@@ -49,7 +60,8 @@ Milestone 9's fixtures, read by the scripts that `Test/run_all.sh` runs (each is
 | `m9b/bench.jsonl`, `m9c/bench2.jsonl`, `m9c2/bench3.jsonl`, `m9b2/bench4.jsonl` | the manifests of the four benchmarks (`Test/MathBench*.lean`), kept with them |
 
 The driver's other self-tests (`Test/eval_driver.py …-selftest`) and the differentials build their inputs
-themselves. No other test reads a file under `eval/`.
+themselves. No other test reads a file under `eval/`; milestone 10's tests read none (`Test/Encoder.lean` reads
+`ENCODER.md`, `Test/M10Export.lean` writes its files under `.lake/`).
 
 ## Where the data is
 
@@ -59,6 +71,8 @@ themselves. No other test reads a file under `eval/`.
   milestone 8: spec, archive tag and merge", lists the paths removed from `main`, with their sizes.
 - **Milestone 9:** annotated tag `m9-data` (the head of branch `m9`, an archive). NOTES.md, "End of
   milestone 9: spec, archive tag and merge", lists the paths removed from `main`, with their sizes.
+- **Milestone 10:** annotated tag `m10-data` (the head of branch `m10`, an archive). NOTES.md, "End of
+  milestone 10: the release", lists the paths removed from `main`, with their sizes.
 
 The reports regenerate on their tag, not on `main`, because each `report.py` reads the data files.
 
@@ -93,19 +107,30 @@ python3 eval/m9b2/report.py               # EVAL9B2.md
 git diff --exit-code eval/                # each must equal the committed one
 ```
 
+```sh
+git worktree add ../m10-data m10-data     # milestone 10
+cd ../m10-data
+python3 eval/m10/report.py                # FINAL.md
+python3 eval/m10/fix2/chains_report.py    # fix2/CHAINS.md
+python3 eval/m10/long/report.py           # long/LONG.md
+python3 eval/m10/precompile/report.py     # precompile/MEASURE.md (on the tag only)
+git diff --exit-code eval/                # each must equal the committed one
+```
+
 `m9end/lean_suite/SUMMARY.txt` is not regenerated from stored data: `Test/m9end_lean.sh` reruns the measurement
 (about 1 h) and writes it with its logs; the two `run_all` logs are records.
 
-Remove a worktree with `git worktree remove ../m9-data` (or `../m8-data`, `../m7-data`) when you are done.
+Remove a worktree with `git worktree remove ../m9-data` (or `../m10-data`, `../m8-data`, `../m7-data`) when you are done.
 
-On `main`, where the data is absent, each milestone 8 `report.py` checks first that the data files it reads
-are present, and otherwise prints "the data for this report is on tag m8-data; see eval/README.md" and exits
+On `main`, where the data is absent, milestone 7's `report.py` and each milestone 8 `report.py` check first that the data files they read
+are present, and otherwise print that the data is on tag m7-data or m8-data ("see eval/README.md") and exit
 with code 1, writing nothing. (Before milestone 9, `m8c1/report.py` and `m8c2a/report.py` overwrote their
 reports with a "No data" stub; NOTES.md, "End of milestone 8".) Each milestone 9 `report.py` does the same:
 it lists the missing files, says the data is on tag m9-data, and exits with code 1, writing nothing;
-`Test/m9a1_check.py` fails reading `../m8-data` before it writes.
+`Test/m9a1_check.py` fails reading `../m8-data` before it writes. The three milestone 10 ones do the same, and name
+tag m10-data.
 
 The commands that made the data (`Test/eval_driver.py`, `Test/m8*_run.py`, `Test/m8*_full.sh`, `Test/m9*_run.py`,
-`Test/m9*_setup.py`, `Test/m9*_full.sh`, and the
-executables in `lakefile.toml`) are on `main` too, but their inputs (the specs, the corpus, `inputs/`) are
+`Test/m9*_setup.py`, `Test/m9*_full.sh`, `Test/m10c_run.py`, and the
+executables in `lakefile.lean`) are on `main` too, but their inputs (the specs, the corpus, `inputs/`) are
 only on the tags.

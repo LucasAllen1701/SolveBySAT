@@ -1,0 +1,296 @@
+
+======== provable: hr : R a ========
+root goal: ∀ (a b : Nat) (P R : Nat → Prop) (S : Nat → Nat → Prop) (G : Prop),
+  (∀ (x y : Nat), P x → R y → S x y → G) → P a.succ → R a → (∀ (z : Nat), S z.succ z) → G
+
+-- the forest: 4 goal positions, 4 clauses, 0 case positions, 0 rules
+g0: target app(?G#5); eigenvariables #[a#0, b#1, P#2, R#3, S#4, G#5]; local clauses #[c0:lem, c1:hp, c2:hr, c3:hs]; inherits #[]; data position: false
+g1: target app(?P#2, ?x#6); eigenvariables #[]; local clauses #[]; inherits #[G#5, P#2, R#3, S#4, a#0, b#1, x#6, y#7]; data position: false
+g2: target app(?R#3, ?y#7); eigenvariables #[]; local clauses #[]; inherits #[G#5, P#2, R#3, S#4, a#0, b#1, x#6, y#7]; data position: false
+g3: target app(?S#4, ?x#6, ?y#7); eigenvariables #[]; local clauses #[]; inherits #[G#5, P#2, R#3, S#4, a#0, b#1, x#6, y#7]; data position: false
+c0:lem: head app(?G#5); clause variables #[x#6, y#7]; premises #[g1, g2, g3]; local to (some g0); built-in: false; data positions 0; data clause: false
+c1:hp: head app(?P#2, c:Nat.succ(?a#0)); clause variables #[]; premises #[]; local to (some g0); built-in: false; data positions 0; data clause: false
+c2:hr: head app(?R#3, ?a#0); clause variables #[]; premises #[]; local to (some g0); built-in: false; data positions 0; data clause: false
+c3:hs: head app(?S#4, c:Nat.succ(?z#8), ?z#8); clause variables #[z#8]; premises #[]; local to (some g0); built-in: false; data positions 0; data clause: false
+variable types: #[a#0 : c:Nat, b#1 : c:Nat, P#2 : pi(c:Nat, sort(lvl:zero)), R#3 : pi(c:Nat, sort(lvl:zero)), S#4 : pi(c:Nat, pi(c:Nat, sort(lvl:zero))), G#5 : sort(lvl:zero), x#6 : c:Nat, y#7 : c:Nat, z#8 : c:Nat]
+
+-- the static match test (Forest.canMatch): clause ▷ goal positions
+c0:lem ▷ #[g0]
+c1:hp ▷ #[g1, g2]
+c2:hr ▷ #[g1, g2]
+c3:hs ▷ #[g3]
+
+-- the node bounds: d, s of positions; cd, cs of clauses
+g0: d = (some 0), s = (some 4)
+g1: d = (some 1), s = (some 1)
+g2: d = (some 1), s = (some 1)
+g3: d = (some 1), s = (some 1)
+c0:lem: cd = (some 0), cs = (some 4)
+c1:hp: cd = (some 1), cs = (some 1)
+c2:hr: cd = (some 1), cs = (some 1)
+c3:hs: cd = (some 1), cs = (some 1)
+live at N = 4:
+  node 0: gp #[g0]; cl #[c0:lem]
+  node 1: gp #[g1, g2, g3]; cl #[c1:hp, c2:hr, c3:hs]
+  node 2: gp #[g1, g2, g3]; cl #[c1:hp, c2:hr, c3:hs]
+  node 3: gp #[g1, g2, g3]; cl #[c1:hp, c2:hr, c3:hs]
+
+-- N = 4: 999 variables, 5125 clauses; SAT; encoding 2 ms, solving 14 ms (the solver's start included)
+  11 node bounds: 12
+  1 node assignment: 51
+  2 tree shape: 130
+  10 symmetry breaking: 18
+  3 context (local hypotheses, ancestors): 84
+  4 matching: 946
+  5 decomposition: 636
+  6 links (environment copies): 1960
+  7 eigenvariables, occurs check, scope: 183
+  8 groundness: 1105
+  sum: 5125
+label fields (bits): sym 2, idx 5, rank 3, esc 4, W = 14
+rigid objects 6, ground objects 0, type-template objects 0, typing clauses 0, decomposition pairs 12, exclusive pairs skipped 3; dead gp 6, dead cl 6
+objects with a label (each allocated once: true):
+  G#5@0 (clause slot)
+  G#5@0 (goal slot)
+  P#2@0 (clause slot)
+  P#2@0 (goal slot)
+  P#2@1 (clause slot)
+  P#2@1 (goal slot)
+  P#2@2 (clause slot)
+  P#2@2 (goal slot)
+  P#2@3 (clause slot)
+  P#2@3 (goal slot)
+  R#3@0 (clause slot)
+  R#3@0 (goal slot)
+  R#3@1 (clause slot)
+  R#3@1 (goal slot)
+  R#3@2 (clause slot)
+  R#3@2 (goal slot)
+  R#3@3 (clause slot)
+  R#3@3 (goal slot)
+  S#4@0 (clause slot)
+  S#4@0 (goal slot)
+  S#4@1 (clause slot)
+  S#4@1 (goal slot)
+  S#4@2 (clause slot)
+  S#4@2 (goal slot)
+  S#4@3 (clause slot)
+  S#4@3 (goal slot)
+  a#0@0 (goal slot)
+  a#0@1 (clause slot)
+  a#0@1 (goal slot)
+  a#0@2 (clause slot)
+  a#0@2 (goal slot)
+  a#0@3 (clause slot)
+  a#0@3 (goal slot)
+  b#1@0 (goal slot)
+  c:Nat.succ(?a#0)@1 (rigid, head of hp, c:Nat.succ/1)
+  c:Nat.succ(?a#0)@2 (rigid, head of hp, c:Nat.succ/1)
+  c:Nat.succ(?a#0)@3 (rigid, head of hp, c:Nat.succ/1)
+  c:Nat.succ(?z#8)@1 (rigid, head of hs, c:Nat.succ/1)
+  c:Nat.succ(?z#8)@2 (rigid, head of hs, c:Nat.succ/1)
+  c:Nat.succ(?z#8)@3 (rigid, head of hs, c:Nat.succ/1)
+  x#6@0 (clause slot)
+  x#6@1 (goal slot)
+  x#6@2 (goal slot)
+  x#6@3 (goal slot)
+  y#7@0 (clause slot)
+  y#7@1 (goal slot)
+  y#7@2 (goal slot)
+  y#7@3 (goal slot)
+  z#8@1 (clause slot)
+  z#8@2 (clause slot)
+  z#8@3 (clause slot)
+groundness candidates kept (6.8), at N = 4:
+  x#6@0 of c0:lem: 8
+  y#7@0 of c0:lem: 8
+  z#8@1 of c3:hs: 8
+  z#8@2 of c3:hs: 8
+  z#8@3 of c3:hs: 8
+
+-- the model: 4 nodes
+node 0: solves g0, applies c0:lem, parent edge none, introducer (some 0)
+node 1: solves g1, applies c1:hp, parent edge (some (y(0, 1, 0))), introducer (some 0)
+node 2: solves g2, applies c2:hr, parent edge (some (y(0, 2, 1))), introducer (some 0)
+node 3: solves g3, applies c3:hs, parent edge (some (y(0, 3, 2))), introducer (some 0)
+skeleton: fun a#0 b#1 P#2 R#3 S#4 G#5 lem hp hr hs => lem(hp, hr, hs)
+labels in the model (sym|idx|rank|esc) of active nodes' objects, grouped by equal label:
+  00|00001|000|1000: a#0@0 (goal slot), a#0@1 (clause slot), a#0@2 (clause slot), y#7@0 (clause slot), y#7@2 (goal slot), y#7@3 (goal slot), z#8@3 (clause slot)
+  00|00010|000|1000: a#0@3 (clause slot), b#1@0 (goal slot), y#7@1 (goal slot)
+  00|00011|000|1000: P#2@0 (clause slot), P#2@0 (goal slot), P#2@1 (clause slot), P#2@1 (goal slot), P#2@3 (goal slot), R#3@1 (clause slot)
+  00|00100|000|1000: P#2@2 (clause slot), R#3@0 (clause slot), R#3@0 (goal slot), R#3@1 (goal slot), R#3@2 (clause slot), R#3@2 (goal slot)
+  00|00101|000|1000: S#4@0 (clause slot), S#4@0 (goal slot), S#4@1 (goal slot), S#4@2 (goal slot), S#4@3 (clause slot), S#4@3 (goal slot)
+  00|00110|000|1000: G#5@0 (clause slot), G#5@0 (goal slot)
+  01|00010|000|1000: x#6@2 (goal slot)
+  01|11111|011|1000: c:Nat.succ(?a#0)@1 (rigid, head of hp, c:Nat.succ/1), c:Nat.succ(?z#8)@3 (rigid, head of hs, c:Nat.succ/1), x#6@0 (clause slot), x#6@1 (goal slot), x#6@3 (goal slot)
+  11|11111|111|1111: P#2@2 (goal slot), P#2@3 (clause slot), R#3@3 (clause slot), R#3@3 (goal slot), S#4@1 (clause slot), S#4@2 (clause slot), a#0@1 (goal slot), a#0@2 (goal slot), a#0@3 (goal slot)
+groundness witnesses true in the model, at used nodes:
+  x#6@0: #[c:Nat.succ(?z#8)@3 (rigid, head of hs, c:Nat.succ/1)]
+  y#7@0: #[a#0@0 (goal slot)]
+  z#8@3: #[a#0@0 (goal slot)]
+decoded term: fun a b P R S G lem hp hr hs => lem a.succ a hp hr (hs a)
+the kernel accepts it
+with another choice of clauses at the nodes: UNSAT
+
+-- the answer without one family:
+  without "11 node bounds": SAT
+  without "1 node assignment": SAT
+  without "2 tree shape": SAT
+  without "10 symmetry breaking": SAT
+  without "3 context (local hypotheses, ancestors)": SAT
+  without "4 matching": SAT
+  without "5 decomposition": SAT
+  without "6 links (environment copies)": SAT
+  without "7 eigenvariables, occurs check, scope": SAT
+  without "8 groundness": SAT
+
+-- the answer at every N from 1 to 10:
+  N = 1: early exit (s(root) = (some 4))
+  N = 2: early exit (s(root) = (some 4))
+  N = 3: early exit (s(root) = (some 4))
+  N = 4: 999 variables, 5125 clauses, SAT, encoding 2 ms, solving 14 ms
+  N = 5: 1692 variables, 11064 clauses, SAT, encoding 4 ms, solving 18 ms
+  N = 6: 2483 variables, 19018 clauses, SAT, encoding 7 ms, solving 22 ms
+  N = 7: 3635 variables, 31233 clauses, SAT, encoding 12 ms, solving 28 ms
+  N = 8: 4838 variables, 45411 clauses, SAT, encoding 17 ms, solving 36 ms
+  N = 9: 6494 variables, 65809 clauses, SAT, encoding 23 ms, solving 48 ms
+  N = 10: 8159 variables, 87798 clauses, SAT, encoding 31 ms, solving 62 ms
+
+======== not provable: hr : R b ========
+root goal: ∀ (a b : Nat) (P R : Nat → Prop) (S : Nat → Nat → Prop) (G : Prop),
+  (∀ (x y : Nat), P x → R y → S x y → G) → P a.succ → R b → (∀ (z : Nat), S z.succ z) → G
+
+-- the forest: 4 goal positions, 4 clauses, 0 case positions, 0 rules
+g0: target app(?G#5); eigenvariables #[a#0, b#1, P#2, R#3, S#4, G#5]; local clauses #[c0:lem, c1:hp, c2:hr, c3:hs]; inherits #[]; data position: false
+g1: target app(?P#2, ?x#6); eigenvariables #[]; local clauses #[]; inherits #[G#5, P#2, R#3, S#4, a#0, b#1, x#6, y#7]; data position: false
+g2: target app(?R#3, ?y#7); eigenvariables #[]; local clauses #[]; inherits #[G#5, P#2, R#3, S#4, a#0, b#1, x#6, y#7]; data position: false
+g3: target app(?S#4, ?x#6, ?y#7); eigenvariables #[]; local clauses #[]; inherits #[G#5, P#2, R#3, S#4, a#0, b#1, x#6, y#7]; data position: false
+c0:lem: head app(?G#5); clause variables #[x#6, y#7]; premises #[g1, g2, g3]; local to (some g0); built-in: false; data positions 0; data clause: false
+c1:hp: head app(?P#2, c:Nat.succ(?a#0)); clause variables #[]; premises #[]; local to (some g0); built-in: false; data positions 0; data clause: false
+c2:hr: head app(?R#3, ?b#1); clause variables #[]; premises #[]; local to (some g0); built-in: false; data positions 0; data clause: false
+c3:hs: head app(?S#4, c:Nat.succ(?z#8), ?z#8); clause variables #[z#8]; premises #[]; local to (some g0); built-in: false; data positions 0; data clause: false
+variable types: #[a#0 : c:Nat, b#1 : c:Nat, P#2 : pi(c:Nat, sort(lvl:zero)), R#3 : pi(c:Nat, sort(lvl:zero)), S#4 : pi(c:Nat, pi(c:Nat, sort(lvl:zero))), G#5 : sort(lvl:zero), x#6 : c:Nat, y#7 : c:Nat, z#8 : c:Nat]
+
+-- the static match test (Forest.canMatch): clause ▷ goal positions
+c0:lem ▷ #[g0]
+c1:hp ▷ #[g1, g2]
+c2:hr ▷ #[g1, g2]
+c3:hs ▷ #[g3]
+
+-- the node bounds: d, s of positions; cd, cs of clauses
+g0: d = (some 0), s = (some 4)
+g1: d = (some 1), s = (some 1)
+g2: d = (some 1), s = (some 1)
+g3: d = (some 1), s = (some 1)
+c0:lem: cd = (some 0), cs = (some 4)
+c1:hp: cd = (some 1), cs = (some 1)
+c2:hr: cd = (some 1), cs = (some 1)
+c3:hs: cd = (some 1), cs = (some 1)
+live at N = 4:
+  node 0: gp #[g0]; cl #[c0:lem]
+  node 1: gp #[g1, g2, g3]; cl #[c1:hp, c2:hr, c3:hs]
+  node 2: gp #[g1, g2, g3]; cl #[c1:hp, c2:hr, c3:hs]
+  node 3: gp #[g1, g2, g3]; cl #[c1:hp, c2:hr, c3:hs]
+
+-- N = 4: 1083 variables, 5125 clauses; UNSAT; encoding 2 ms, solving 14 ms (the solver's start included)
+  11 node bounds: 12
+  1 node assignment: 51
+  2 tree shape: 130
+  10 symmetry breaking: 18
+  3 context (local hypotheses, ancestors): 84
+  4 matching: 946
+  5 decomposition: 636
+  6 links (environment copies): 1960
+  7 eigenvariables, occurs check, scope: 183
+  8 groundness: 1105
+  sum: 5125
+label fields (bits): sym 2, idx 5, rank 3, esc 4, W = 14
+rigid objects 6, ground objects 0, type-template objects 0, typing clauses 0, decomposition pairs 12, exclusive pairs skipped 3; dead gp 6, dead cl 6
+objects with a label (each allocated once: true):
+  G#5@0 (clause slot)
+  G#5@0 (goal slot)
+  P#2@0 (clause slot)
+  P#2@0 (goal slot)
+  P#2@1 (clause slot)
+  P#2@1 (goal slot)
+  P#2@2 (clause slot)
+  P#2@2 (goal slot)
+  P#2@3 (clause slot)
+  P#2@3 (goal slot)
+  R#3@0 (clause slot)
+  R#3@0 (goal slot)
+  R#3@1 (clause slot)
+  R#3@1 (goal slot)
+  R#3@2 (clause slot)
+  R#3@2 (goal slot)
+  R#3@3 (clause slot)
+  R#3@3 (goal slot)
+  S#4@0 (clause slot)
+  S#4@0 (goal slot)
+  S#4@1 (clause slot)
+  S#4@1 (goal slot)
+  S#4@2 (clause slot)
+  S#4@2 (goal slot)
+  S#4@3 (clause slot)
+  S#4@3 (goal slot)
+  a#0@0 (goal slot)
+  a#0@1 (clause slot)
+  a#0@1 (goal slot)
+  a#0@2 (clause slot)
+  a#0@2 (goal slot)
+  a#0@3 (clause slot)
+  a#0@3 (goal slot)
+  b#1@0 (goal slot)
+  b#1@1 (clause slot)
+  b#1@1 (goal slot)
+  b#1@2 (clause slot)
+  b#1@2 (goal slot)
+  b#1@3 (clause slot)
+  b#1@3 (goal slot)
+  c:Nat.succ(?a#0)@1 (rigid, head of hp, c:Nat.succ/1)
+  c:Nat.succ(?a#0)@2 (rigid, head of hp, c:Nat.succ/1)
+  c:Nat.succ(?a#0)@3 (rigid, head of hp, c:Nat.succ/1)
+  c:Nat.succ(?z#8)@1 (rigid, head of hs, c:Nat.succ/1)
+  c:Nat.succ(?z#8)@2 (rigid, head of hs, c:Nat.succ/1)
+  c:Nat.succ(?z#8)@3 (rigid, head of hs, c:Nat.succ/1)
+  x#6@0 (clause slot)
+  x#6@1 (goal slot)
+  x#6@2 (goal slot)
+  x#6@3 (goal slot)
+  y#7@0 (clause slot)
+  y#7@1 (goal slot)
+  y#7@2 (goal slot)
+  y#7@3 (goal slot)
+  z#8@1 (clause slot)
+  z#8@2 (clause slot)
+  z#8@3 (clause slot)
+groundness candidates kept (6.8), at N = 4:
+  x#6@0 of c0:lem: 8
+  y#7@0 of c0:lem: 8
+  z#8@1 of c3:hs: 8
+  z#8@2 of c3:hs: 8
+  z#8@3 of c3:hs: 8
+
+-- the answer without one family:
+  without "11 node bounds": UNSAT
+  without "1 node assignment": SAT
+  without "2 tree shape": SAT
+  without "10 symmetry breaking": UNSAT
+  without "3 context (local hypotheses, ancestors)": SAT
+  without "4 matching": SAT
+  without "5 decomposition": SAT
+  without "6 links (environment copies)": SAT
+  without "7 eigenvariables, occurs check, scope": SAT
+  without "8 groundness": UNSAT
+
+-- the answer at every N from 1 to 10:
+  N = 1: early exit (s(root) = (some 4))
+  N = 2: early exit (s(root) = (some 4))
+  N = 3: early exit (s(root) = (some 4))
+  N = 4: 1083 variables, 5125 clauses, UNSAT, encoding 2 ms, solving 13 ms
+  N = 5: 1804 variables, 11064 clauses, UNSAT, encoding 5 ms, solving 17 ms
+  N = 6: 2619 variables, 19018 clauses, UNSAT, encoding 7 ms, solving 20 ms
+  N = 7: 3806 variables, 31233 clauses, UNSAT, encoding 12 ms, solving 26 ms
+  N = 8: 5038 variables, 45411 clauses, UNSAT, encoding 16 ms, solving 33 ms
+  N = 9: 6736 variables, 65809 clauses, UNSAT, encoding 24 ms, solving 44 ms
+  N = 10: 8435 variables, 87798 clauses, UNSAT, encoding 31 ms, solving 53 ms

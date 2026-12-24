@@ -37,6 +37,13 @@ pin_option solve_by_sat.inductionProofFields false
 pin_option solve_by_sat.inductionUsing ""
 pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
+-- The milestone 10 options (M10_PLAN 2; `Test/Pin.lean`): no time limit, no feedback and no suggestions, as the file
+-- was written.
+pin_option solve_by_sat.maxNodes 10
+pin_option solve_by_sat.timeout 0
+pin_option solve_by_sat.classical false
+pin_option solve_by_sat.feedback false
+pin_option solve_by_sat.suggest false
 
 #guard !(SolveBySat.CompileOptions.byCases {})
 #guard !(SolveBySat.CompileOptions.byContra {})
@@ -53,36 +60,36 @@ set_option maxHeartbeats 0
 /-! ### By contradiction -/
 
 theorem m9b2_dne (A : Prop) : ¬¬A → A := by
-  solve_by_sat [] (nodes := 4) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 4)
 
 theorem m9b2_contrapos (A B : Prop) : (¬B → ¬A) → A → B := by
-  solve_by_sat [] (nodes := 5) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 5)
 
 -- `a ≤ b` from `¬ b < a`: assume `¬ a ≤ b`, then `b < a` by `Nat.lt_of_not_le`
 theorem m9b2_order (a b : Nat) (h : ¬ b < a) : a ≤ b := by
-  solve_by_sat [Nat.lt_of_not_le] (nodes := 5) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_of_not_le] (nodes := 5)
 
 /-! ### By cases -/
 
 theorem m9b2_split (A B : Prop) : (A → B) → (¬A → B) → B := by
-  solve_by_sat [] (nodes := 6) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 6)
 
 -- a split on `x ≤ y`; its second case gives `y < x` by `Nat.lt_of_not_le`
 theorem m9b2_split_le (x y : Nat) (P : Prop) (h1 : x ≤ y → P) (h2 : y < x → P) : P := by
-  solve_by_sat [Nat.lt_of_not_le] (nodes := 7) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_of_not_le] (nodes := 7)
 
 -- a split on the equation `a = b`
 theorem m9b2_split_eq (a b : Nat) (P : Prop) (h1 : a = b → P) (h2 : a ≠ b → P) : P := by
-  solve_by_sat [] (nodes := 6) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 6)
 
 -- a split on `a = b` with rewriting: in the first case, `P a` is rewritten to `P b` by the case hypothesis
 theorem m9b2_split_rewrite (a b : Nat) (P : Nat → Prop) (ha : P a) (h : a ≠ b → P b) : P b := by
-  solve_by_sat [] (nodes := 8) (rewrite := true) (byCases := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 8)
 
 -- fix A: the split is on `Q x`, where `x` is the variable of the case hypothesis `Q x → C` of `∃ x, Q x → C`; its
 -- excluded-middle clause is local to that case position
 theorem m9b2_split_case (C : Prop) (Q : Nat → Prop) (h : ∃ x, (Q x → C)) (h2 : ∀ x, ¬ Q x → C) : C := by
-  solve_by_sat [] (nodes := 7) (cases := true) (byCases := true)
+  set_option solve_by_sat.cases true in set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 7)
 
 /-! ### A candidate with a level variable (found by `run_all` after step 6)
 
@@ -104,7 +111,7 @@ theorem lvlEx {α : Type u} (a : α) : ∃ x : α, (x = a → Goal9b2) := ⟨a, 
 -- split inside the case is, at no more nodes), so the test is at 8, where the solver's proof uses the case's split;
 -- `#print` pins it
 theorem m9b2_split_level (a : Nat) (h2 : ∀ x : Nat, x ≠ a → Goal9b2) : Goal9b2 := by
-  solve_by_sat [lvlEx] (nodes := 8) (cases := true) (byCases := true)
+  set_option solve_by_sat.cases true in set_option solve_by_sat.byCases true in solve_by_sat [lvlEx] (nodes := 8)
 
 /--
 info: theorem M9b2Lean.m9b2_split_level : ∀ (a : Nat), (∀ (x : Nat), x ≠ a → Goal9b2) → Goal9b2 :=
@@ -119,7 +126,7 @@ fun a h2 =>
 /-- error: solve_by_sat: no proof with at most 9 nodes exists in the class -/
 #guard_msgs in
 example (a : Nat) (h2 : ∀ x : Nat, x ≠ a → Goal9b2) : Goal9b2 := by
-  solve_by_sat [lvlEx] (nodes := 9) (cases := true)
+  set_option solve_by_sat.cases true in solve_by_sat [lvlEx] (nodes := 9)
 
 end levels
 
@@ -130,8 +137,7 @@ end levels
 #guard_msgs in
 set_option maxHeartbeats 0 in
 example {α} {a : α} {l : List α} (h : a ∈ l) : ∃ n : Nat, l[n]? = some a := by
-  solve_by_sat [List.getElem?_eq_getElem, List.getElem_of_mem] (nodes := 1) (iffEq := true) (rewrite := true)
-    (rewriteLiberal := true) (cases := true) (byCases := true)
+  set_option solve_by_sat.iffEq true in set_option solve_by_sat.rewrite true in set_option solve_by_sat.rewriteLiberal true in set_option solve_by_sat.cases true in set_option solve_by_sat.byCases true in solve_by_sat [List.getElem?_eq_getElem, List.getElem_of_mem] (nodes := 1)
 
 /-! ### An induction inside a contradiction (6.13) -/
 
@@ -139,7 +145,7 @@ example {α} {a : α} {l : List α} (h : a ∈ l) : ∃ n : Nat, l[n]? = some a 
 -- hypothesis; the premise `¬ P (k + 1)` of `hs` is proved by `¬tgt`, whose resumed premise `P (k + 1)` is the
 -- hypothesis of that premise
 theorem m9b2_ind_contra (P : Nat → Prop) (h0 : P 0) (hs : ∀ n, ¬ P (n + 1) → ¬ P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 7) (induction := true) (byContra := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 7)
 
 -- the terms
 /--
@@ -161,95 +167,95 @@ fun A B a a_1 => Or.elim (Classical.em B) (fun x => x) fun x => a_1 fun a_2 => x
 /-- error: solve_by_sat: no proof with at most 3 nodes exists in the class -/
 #guard_msgs in
 example (A : Prop) : ¬¬A → A := by
-  solve_by_sat [] (nodes := 3) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 3)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (A B : Prop) : (¬B → ¬A) → A → B := by
-  solve_by_sat [] (nodes := 4) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) (h : ¬ b < a) : a ≤ b := by
-  solve_by_sat [Nat.lt_of_not_le] (nodes := 4) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [Nat.lt_of_not_le] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (A B : Prop) : (A → B) → (¬A → B) → B := by
-  solve_by_sat [] (nodes := 5) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (x y : Nat) (P : Prop) (h1 : x ≤ y → P) (h2 : y < x → P) : P := by
-  solve_by_sat [Nat.lt_of_not_le] (nodes := 6) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [Nat.lt_of_not_le] (nodes := 6)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) (P : Prop) (h1 : a = b → P) (h2 : a ≠ b → P) : P := by
-  solve_by_sat [] (nodes := 5) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 7 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) (P : Nat → Prop) (ha : P a) (h : a ≠ b → P b) : P b := by
-  solve_by_sat [] (nodes := 7) (rewrite := true) (byCases := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 7)
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (C : Prop) (Q : Nat → Prop) (h : ∃ x, (Q x → C)) (h2 : ∀ x, ¬ Q x → C) : C := by
-  solve_by_sat [] (nodes := 6) (cases := true) (byCases := true)
+  set_option solve_by_sat.cases true in set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 6)
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ n, ¬ P (n + 1) → ¬ P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 6) (induction := true) (byContra := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 6)
 
 /-! ### Without the option each needs: no proof at the same N -/
 
 /-- error: solve_by_sat: no proof with at most 4 nodes exists in the class -/
 #guard_msgs in
 example (A : Prop) : ¬¬A → A := by
-  solve_by_sat [] (nodes := 4) (byContra := false)
+  set_option solve_by_sat.byContra false in solve_by_sat [] (nodes := 4)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (A B : Prop) : (¬B → ¬A) → A → B := by
-  solve_by_sat [] (nodes := 5) (byContra := false)
+  set_option solve_by_sat.byContra false in solve_by_sat [] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 5 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) (h : ¬ b < a) : a ≤ b := by
-  solve_by_sat [Nat.lt_of_not_le] (nodes := 5) (byContra := false)
+  set_option solve_by_sat.byContra false in solve_by_sat [Nat.lt_of_not_le] (nodes := 5)
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (A B : Prop) : (A → B) → (¬A → B) → B := by
-  solve_by_sat [] (nodes := 6) (byCases := false)
+  set_option solve_by_sat.byCases false in solve_by_sat [] (nodes := 6)
 
 /-- error: solve_by_sat: no proof with at most 7 nodes exists in the class -/
 #guard_msgs in
 example (x y : Nat) (P : Prop) (h1 : x ≤ y → P) (h2 : y < x → P) : P := by
-  solve_by_sat [Nat.lt_of_not_le] (nodes := 7) (byCases := false)
+  set_option solve_by_sat.byCases false in solve_by_sat [Nat.lt_of_not_le] (nodes := 7)
 
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) (P : Prop) (h1 : a = b → P) (h2 : a ≠ b → P) : P := by
-  solve_by_sat [] (nodes := 6) (byCases := false)
+  set_option solve_by_sat.byCases false in solve_by_sat [] (nodes := 6)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 example (a b : Nat) (P : Nat → Prop) (ha : P a) (h : a ≠ b → P b) : P b := by
-  solve_by_sat [] (nodes := 8) (rewrite := true) (byCases := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.byCases false in solve_by_sat [] (nodes := 8)
 
 -- fix A: with `cases` but without `byCases`
 /-- error: solve_by_sat: no proof with at most 7 nodes exists in the class -/
 #guard_msgs in
 example (C : Prop) (Q : Nat → Prop) (h : ∃ x, (Q x → C)) (h2 : ∀ x, ¬ Q x → C) : C := by
-  solve_by_sat [] (nodes := 7) (cases := true) (byCases := false)
+  set_option solve_by_sat.cases true in set_option solve_by_sat.byCases false in solve_by_sat [] (nodes := 7)
 
 /-- error: solve_by_sat: no proof with at most 7 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (h0 : P 0) (hs : ∀ n, ¬ P (n + 1) → ¬ P n) : ∀ n, P n := by
-  solve_by_sat [] (nodes := 7) (induction := true) (byContra := false)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.byContra false in solve_by_sat [] (nodes := 7)
 
 /-! ### Axioms (`Lean.collectAxioms`): classical only with the options -/
 
@@ -284,13 +290,13 @@ error: node 1: the head B✝ → False of em0.Or.elim.case1 does not unify with 
 #guard_msgs in
 set_option solve_by_sat.byContraMutant "em" in
 example (A B : Prop) : (A → B) → (¬A → B) → B := by
-  solve_by_sat [] (nodes := 6) (byCases := true)
+  set_option solve_by_sat.byCases true in solve_by_sat [] (nodes := 6)
 
 -- `link`: `P a` from `P c`: without the link, the resumed premise may be `P c`
 /-- error: solve_by_sat: no proof with at most 6 nodes exists in the class -/
 #guard_msgs in
 example (P : Nat → Prop) (a c : Nat) (hc : P c) : P a := by
-  solve_by_sat [] (nodes := 6) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 6)
 
 /--
 error: solve_by_sat: decoder failed on a satisfiable CNF (bug).
@@ -300,7 +306,7 @@ error: node 2: the head P✝ c✝ of hc does not unify with the target P✝ a✝
 #guard_msgs in
 set_option solve_by_sat.byContraMutant "link" in
 example (P : Nat → Prop) (a c : Nat) (hc : P c) : P a := by
-  solve_by_sat [] (nodes := 3) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 3)
 
 -- `scope`: `¬tgt` applied outside its position
 /--
@@ -311,7 +317,7 @@ error: the introducing node 0 of node 2 has no parent
 #guard_msgs in
 set_option solve_by_sat.byContraMutant "scope" in
 example (A : Prop) : ¬¬A → A := by
-  solve_by_sat [] (nodes := 4) (byContra := true)
+  set_option solve_by_sat.byContra true in solve_by_sat [] (nodes := 4)
 
 end tests9b2
 

@@ -6,7 +6,10 @@
 # is printed (a different CNF may give a different proof within the same N; not a failure).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-lake build SolveBySat Test.EvalNamed >/dev/null || exit 1
+# 10b (M10_PLAN 7.2, decision 2): the Lean test files run compiled, as users run the tactic: the package's shared
+# library as a plugin (a bare `lake env lean` runs the tactic interpreted)
+SBS_PLUGIN=--plugin=.lake/build/lib/libSolveBySat_SolveBySat.so
+lake build SolveBySat SolveBySat:shared Test.EvalNamed >/dev/null || exit 1
 files="Test/M2.lean Test/M3.lean Test/M4Lean.lean Test/M5Lean.lean Test/M7Lean.lean Test/M8Probe.lean Test/M8C1Lean.lean Test/M9Lean.lean"
 tmp=$(mktemp -d "$PWD/eval/.m8c1lean.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -14,7 +17,7 @@ status=0
 for s in off:false:false r1:true:false r1r2:true:true; do
   IFS=: read name b e <<< "$s"
   for f in $files; do
-    if lake env lean -Dsolve_by_sat.nodeBounds=$b -Dsolve_by_sat.exclusivePairs=$e \
+    if lake env lean $SBS_PLUGIN -Dsolve_by_sat.nodeBounds=$b -Dsolve_by_sat.exclusivePairs=$e \
         -Dsolve_by_sat.checkBounds=true "$f" > "$tmp/$name.$(basename $f).log" 2>&1; then
       echo "PASS $name $f"
     else

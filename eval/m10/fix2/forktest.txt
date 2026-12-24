@@ -1,0 +1,12 @@
+vm.overcommit_memory = 0 (MemTotal 32790420 kB, SwapTotal 0 kB)
+mappings [20] GiB: VmSize:20988952 VmData:20976284 kB -> fork ok (status 0)
+mappings [30] GiB: VmSize:31474712 VmData:31462044 kB -> fork ok (status 0)
+mappings [20, 20] GiB: VmSize:41960472 VmData:41947804 kB -> fork FAILED: [Errno 12] Cannot allocate memory
+mappings [16, 16, 16] GiB: VmSize:50349080 VmData:50336412 kB -> fork FAILED: [Errno 12] Cannot allocate memory
+mappings [31] GiB: VmSize:32523288 VmData:32510620 kB -> fork ok (status 0)
+vm.overcommit_memory = 1 (MemTotal 32790420 kB, SwapTotal 0 kB)
+mappings [20] GiB: VmSize:20988952 VmData:20976284 kB -> fork ok (status 0)
+mappings [30] GiB: VmSize:31474712 VmData:31462044 kB -> fork ok (status 0)
+mappings [20, 20] GiB: VmSize:41960472 VmData:41947804 kB -> fork ok (status 0)
+mappings [16, 16, 16] GiB: VmSize:50349080 VmData:50336412 kB -> fork ok (status 0)
+mappings [31] GiB: VmSize:32523288 VmData:32510620 kB -> fork ok (status 0)

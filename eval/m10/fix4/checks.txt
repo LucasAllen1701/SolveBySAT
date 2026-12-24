@@ -1,0 +1,342 @@
+10d-fix-4, step 2: the checks of M10_PLAN 7.8.1 (Q1 to Q4)
+
+Run on the milestone 10 machine (Intel Core i5-10400), 22 December 2026, on m10 at 435f921 (the library as at
+10d-fix-3), compiled: `lake lean eval/m10/fix4/QK.lean` from the repository's root, at the default limits (no
+set_option: maxNodes 10, timeout 60 s, maxHeartbeats 200000, every milestone 9 default). The files are
+eval/m10/fix4/Q1.lean to Q4.lean; their complete output (paths made relative) is QK.out, ending with lake's exit status.
+Lean elaborates a file's theorems in parallel, so in Q4 the five calls ran side by side: their times are with each
+other's load.
+
+RESULTS
+  Q1  holds: Claude's proof of my_mul_left_cancel (TESTING.md finding 11), in place of the sorry of a copy of
+      Test2.lean, compiles unchanged. No change was needed; group C uses it as written.
+  Q2  holds: `solve_by_sat only [myNat.succ.inj]` is accepted and proves `succ m = succ n → m = n` (N = 2, minimal).
+  Q3  holds: myPow.eq_1 and myPow.eq_2 are accepted when listed (Lean makes them on demand); `solve_by_sat only
+      [myPow.eq_1]` proves `myPow a zero = succ zero` (N = 1); myPow.eq_2 alone proves its own statement (N = 1).
+  Q4  holds: with `myLeq_iff : myLeq a b ↔ ∃ c, b = myAdd a c := Iff.rfl` listed, the owner's call
+      `solve_by_sat [mySuccAdd, myZeroAdd, myLeq_iff]` proves my_one_le_of_ne_zero's succ case without unfold
+      (N = 7, minimal, 16.7 s); with the two lemmas proved by `id` listed instead (myLeq_intro, myLeq_elim), N = 7,
+      minimal, 19.8 s; with the ↔ lemma tagged (attribute [local solve_by_sat]) 23.2 s, with the two tagged 17.5 s,
+      both N = 7, minimal. The owner's call without them (q4a, the baseline of finding 6) still fails: no proof with
+      at most 8 nodes, the time limit at N = 9 (this error is the file's exit status 1).
+
+====================================================================================================
+Q1: Claude's proof of my_mul_left_cancel in a copy of Test2.lean (line 249's sorry replaced)
+
+--- code (Q1.lean)
+-- lines 1 to 248: Test2.lean's, verbatim
+theorem my_mul_left_cancel (a b c : ℕ) (ha : a ≠ zero) (h : myMul a b = myMul a c) : b = c := by
+  induction b generalizing c with
+  | zero =>
+    cases c with
+    | zero => rfl
+    | succ d =>
+      have h' : myMul a (succ d) = zero := Eq.trans (Eq.symm h) (myMulZero a)
+      cases my_mul_eq_zero a (succ d) h' with
+      | inl h1 => exact False.elim (ha h1)
+      | inr h2 => exact False.elim (mySuccNeqZero d h2)
+  | succ n ih =>
+    cases c with
+    | zero =>
+      have h' : myMul a (succ n) = zero := Eq.trans h (myMulZero a)
+      cases my_mul_eq_zero a (succ n) h' with
+      | inl h1 => exact False.elim (ha h1)
+      | inr h2 => exact False.elim (mySuccNeqZero n h2)
+    | succ d =>
+      have h' : myMul a n = myMul a d :=
+        my_add_right_cancel (myMul a n) (myMul a d) a
+          (Eq.trans (Eq.symm (myMulSucc a n)) (Eq.trans h (myMulSucc a d)))
+      exact congrArg succ (ih d h')
+-- the rest: Test2.lean's lines 250 to 323, verbatim
+
+--- messages (Q1.out)
+Nat.add : Nat → Nat → Nat
+eval/m10/fix4/Q1.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+eval/m10/fix4/Q1.lean:33:0: warning: declaration uses `sorry`
+eval/m10/fix4/Q1.lean:279:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+exit 0
+
+====================================================================================================
+Q2: myNat.succ.inj listed
+
+--- code (Q2.lean)
+import SolveBySat
+
+-- Q2 (M10_PLAN 7.8.1): `myNat.succ.inj` is accepted when listed, over Test2.lean's `myNat`.
+inductive myNat where
+| zero : myNat
+| succ : myNat → myNat
+
+notation "ℕ" => myNat
+
+open myNat
+
+#check @myNat.succ.inj
+
+example (m n : ℕ) : succ m = succ n → m = n := by
+  solve_by_sat only [myNat.succ.inj]
+
+--- messages (Q2.out)
+@succ.inj : ∀ {a a_1 : ℕ}, a.succ = a_1.succ → a = a_1
+Try these:
+  [apply] solve_by_sat [myNat.succ.inj] (nodes := 2)
+  [apply] exact fun a => succ.inj a
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 8 goal positions, 7 clauses
+  N = 1: 107 variables, 319 clauses, 0.00 s, no proof
+  N = 2: 665 variables, 3.5k clauses, 0.00 s, proof with 2 nodes
+  the proof is minimal: no proof with fewer than 2 nodes exists in the class
+  total 0.01 s
+solve_by_sat: N = 1: 107 variables, 319 clauses, solving…
+solve_by_sat: N = 2: 665 variables, 3.5k clauses, solving…
+exit 0
+
+====================================================================================================
+Q3: myPow.eq_1 and myPow.eq_2 listed
+
+--- code (Q3.lean)
+import SolveBySat
+
+-- Q3 (M10_PLAN 7.8.1): `myPow.eq_1` and `myPow.eq_2` are accepted when listed, over Test2.lean's definitions.
+inductive myNat where
+| zero : myNat
+| succ : myNat → myNat
+
+notation "ℕ" => myNat
+
+open myNat
+
+def myAdd : ℕ → ℕ → ℕ
+| zero,   y => y
+| succ x, y => succ (myAdd x y)
+
+def myMul : ℕ → ℕ → ℕ
+| zero,   y => zero
+| succ x, y => myAdd (myMul x y) y
+
+def myPow : ℕ → ℕ → ℕ
+| y,   zero => succ zero
+| y, succ x => myMul (myPow y x) y
+
+-- the check itself
+example (a : ℕ) : myPow a zero = succ zero := by
+  solve_by_sat only [myPow.eq_1]
+
+-- the second equation, listed
+example (a b : ℕ) : myPow a (succ b) = myMul (myPow a b) a := by
+  solve_by_sat only [myPow.eq_2]
+
+-- both listed together
+example (a : ℕ) : myPow a zero = succ zero := by
+  solve_by_sat only [myPow.eq_1, myPow.eq_2]
+
+#check @myPow.eq_1
+#check @myPow.eq_2
+
+--- messages (Q3.out)
+eval/m10/fix4/Q3.lean:17:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+eval/m10/fix4/Q3.lean:21:2: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Try these:
+  [apply] solve_by_sat [myPow.eq_1] (nodes := 1)
+  [apply] exact myPow.eq_1 a
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 7 goal positions, 6 clauses
+  N = 1: 95 variables, 318 clauses, 0.00 s, proof with 1 nodes
+  total 0.00 s
+solve_by_sat: N = 1: 95 variables, 318 clauses, solving…
+Try these:
+  [apply] solve_by_sat [myPow.eq_2] (nodes := 1)
+  [apply] exact myPow.eq_2 a b
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 8 goal positions, 7 clauses
+  N = 1: 315 variables, 1.4k clauses, 0.00 s, proof with 1 nodes
+  total 0.00 s
+solve_by_sat: N = 1: 315 variables, 1.4k clauses, solving…
+Try these:
+  [apply] solve_by_sat [myPow.eq_1] (nodes := 1)
+  [apply] exact myPow.eq_1 a
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 9 goal positions, 9 clauses
+  N = 1: 229 variables, 1.0k clauses, 0.00 s, proof with 1 nodes
+  total 0.00 s
+solve_by_sat: N = 1: 229 variables, 1.0k clauses, solving…
+myPow.eq_1 : ∀ (x : ℕ), myPow x zero = zero.succ
+myPow.eq_2 : ∀ (x x_2 : ℕ), myPow x x_2.succ = myMul (myPow x x_2) x
+exit 0
+
+====================================================================================================
+Q4: lemmas about myLeq, listed and tagged, on my_one_le_of_ne_zero's succ case (Test2.lean lines 1 to 206 verbatim first)
+
+--- code (Q4.lean)
+-- lines 1 to 206: Test2.lean's, verbatim
+
+-- Q4 (M10_PLAN 7.8.1): the owner's call on `my_one_le_of_ne_zero`'s `succ` case, without `unfold`,
+-- with lemmas about `myLeq`. Lines 1 to 206 above are Test2.lean's, verbatim (the owner's tags in scope).
+
+theorem myLeq_iff (a b : ℕ) : myLeq a b ↔ ∃ c, b = myAdd a c := Iff.rfl
+theorem myLeq_intro (a b : ℕ) : (∃ c, b = myAdd a c) → myLeq a b := id
+theorem myLeq_elim (a b : ℕ) : myLeq a b → ∃ c, b = myAdd a c := id
+
+-- Q4a: the owner's call alone (as in TESTING.md finding 6: fails)
+theorem q4a (a : ℕ) (ha : a ≠ zero) : myLeq (succ zero) a := by
+  match a with
+  | zero   => exact False.elim (ha (Eq.refl zero))
+  | succ n => solve_by_sat [mySuccAdd, myZeroAdd]
+
+-- Q4b: the ↔ lemma listed
+theorem q4b (a : ℕ) (ha : a ≠ zero) : myLeq (succ zero) a := by
+  match a with
+  | zero   => exact False.elim (ha (Eq.refl zero))
+  | succ n => solve_by_sat [mySuccAdd, myZeroAdd, myLeq_iff]
+
+-- Q4c: the two lemmas proved by `id` listed
+theorem q4c (a : ℕ) (ha : a ≠ zero) : myLeq (succ zero) a := by
+  match a with
+  | zero   => exact False.elim (ha (Eq.refl zero))
+  | succ n => solve_by_sat [mySuccAdd, myZeroAdd, myLeq_intro, myLeq_elim]
+
+section
+attribute [local solve_by_sat] myLeq_iff
+-- Q4d: the ↔ lemma tagged
+theorem q4d (a : ℕ) (ha : a ≠ zero) : myLeq (succ zero) a := by
+  match a with
+  | zero   => exact False.elim (ha (Eq.refl zero))
+  | succ n => solve_by_sat [mySuccAdd, myZeroAdd]
+end
+
+section
+attribute [local solve_by_sat] myLeq_intro myLeq_elim
+-- Q4e: the two `id` lemmas tagged
+theorem q4e (a : ℕ) (ha : a ≠ zero) : myLeq (succ zero) a := by
+  match a with
+  | zero   => exact False.elim (ha (Eq.refl zero))
+  | succ n => solve_by_sat [mySuccAdd, myZeroAdd]
+end
+
+--- messages (Q4.out)
+Nat.add : Nat → Nat → Nat
+eval/m10/fix4/Q4.lean:18:10: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+eval/m10/fix4/Q4.lean:33:0: warning: declaration uses `sorry`
+eval/m10/fix4/Q4.lean:219:14: error: solve_by_sat: no proof with at most 8 nodes; stopped at N = 9 after 60.16 s
+The time limit of 60 s was reached: allow more time with `(timeout := s)` in the call or `set_option solve_by_sat.timeout s` (0: no limit).
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 22 goal positions, 22 clauses
+  N < 3: no proof (node bounds: every proof has at least 3 nodes)
+  N = 3: 5.3k variables, 56.5k clauses, 0.09 s, no proof
+  N = 4: 16.4k variables, 218k clauses, 0.34 s, no proof
+  N = 5: 36.2k variables, 540k clauses, 0.75 s, no proof
+  N = 6: 62.8k variables, 998k clauses, 3.93 s, no proof
+  N = 7: 101k variables, 1.6M clauses, 12.65 s, no proof
+  N = 8: 146k variables, 2.5M clauses, 40.22 s, no proof
+  N = 9: 202k variables, 3.5M clauses, 2.14 s, stopped by the time limit
+  tagged constants (@[solve_by_sat]): 7 in the call
+  total 60.16 s
+solve_by_sat: N = 3: 5.3k variables, 56.5k clauses, solving…
+solve_by_sat: N = 4: 16.4k variables, 218k clauses, solving…
+solve_by_sat: N = 5: 36.2k variables, 540k clauses, solving…
+solve_by_sat: N = 6: 62.8k variables, 998k clauses, solving…
+solve_by_sat: N = 7: 101k variables, 1.6M clauses, solving…
+solve_by_sat: N = 8: 146k variables, 2.5M clauses, solving…
+solve_by_sat: N = 9: 202k variables, 3.5M clauses, solving…
+Try these:
+  [apply] solve_by_sat only [mySuccAdd, myZeroAdd, myLeq_iff] (nodes := 7)
+  [apply] exact (myLeq_iff zero.succ n.succ).mpr (Exists.intro n (Eq.mpr (congrArg (fun y => n.succ = y) (mySuccAdd zero n)) (congrArg (fun y => y.succ) (Eq.symm (myZeroAdd n)))))
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 29 goal positions, 33 clauses
+  N < 3: no proof (node bounds: every proof has at least 3 nodes)
+  N = 3: 10.1k variables, 100k clauses, 0.10 s, no proof
+  N = 4: 30.9k variables, 366k clauses, 0.50 s, no proof
+  N = 5: 68.3k variables, 891k clauses, 1.27 s, no proof
+  N = 6: 119k variables, 1.6M clauses, 7.21 s, no proof
+  N = 7: 194k variables, 2.7M clauses, 7.63 s, proof with 7 nodes
+  the proof is minimal: no proof with fewer than 7 nodes exists in the class
+  tagged constants (@[solve_by_sat]): 7 in the call, 0 used by the proof
+  total 16.73 s
+solve_by_sat: N = 3: 10.1k variables, 100k clauses, solving…
+solve_by_sat: N = 4: 30.9k variables, 366k clauses, solving…
+solve_by_sat: N = 5: 68.3k variables, 891k clauses, solving…
+solve_by_sat: N = 6: 119k variables, 1.6M clauses, solving…
+solve_by_sat: N = 7: 194k variables, 2.7M clauses, solving…
+Try these:
+  [apply] solve_by_sat only [mySuccAdd, myZeroAdd, myLeq_intro] (nodes := 7)
+  [apply] exact myLeq_intro zero.succ n.succ (Exists.intro n (Eq.mpr (congrArg (fun y => n.succ = y) (mySuccAdd zero n)) (Eq.symm (congrArg (fun y => y.succ) (myZeroAdd n)))))
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 26 goal positions, 27 clauses
+  N < 3: no proof (node bounds: every proof has at least 3 nodes)
+  N = 3: 7.2k variables, 73.6k clauses, 0.09 s, no proof
+  N = 4: 22.7k variables, 281k clauses, 0.34 s, no proof
+  N = 5: 53.4k variables, 743k clauses, 1.11 s, no proof
+  N = 6: 94.4k variables, 1.3M clauses, 6.11 s, no proof
+  N = 7: 148k variables, 2.2M clauses, 12.09 s, proof with 7 nodes
+  the proof is minimal: no proof with fewer than 7 nodes exists in the class
+  tagged constants (@[solve_by_sat]): 7 in the call, 0 used by the proof
+  total 19.77 s
+solve_by_sat: N = 3: 7.2k variables, 73.6k clauses, solving…
+solve_by_sat: N = 4: 22.7k variables, 281k clauses, solving…
+solve_by_sat: N = 5: 53.4k variables, 743k clauses, solving…
+solve_by_sat: N = 6: 94.4k variables, 1.3M clauses, solving…
+solve_by_sat: N = 7: 148k variables, 2.2M clauses, solving…
+Try these:
+  [apply] solve_by_sat only [mySuccAdd, myZeroAdd, myLeq_iff] (nodes := 7)
+  [apply] exact (myLeq_iff zero.succ n.succ).mpr (Exists.intro n (Eq.mpr (congrArg (fun y => n.succ = y) (mySuccAdd zero n)) (Eq.symm (congrArg (fun y => y.succ) (myZeroAdd n)))))
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.01 s: 29 goal positions, 33 clauses
+  N < 3: no proof (node bounds: every proof has at least 3 nodes)
+  N = 3: 10.1k variables, 100k clauses, 0.10 s, no proof
+  N = 4: 30.9k variables, 366k clauses, 0.50 s, no proof
+  N = 5: 68.3k variables, 891k clauses, 1.22 s, no proof
+  N = 6: 119k variables, 1.6M clauses, 7.80 s, no proof
+  N = 7: 194k variables, 2.7M clauses, 13.52 s, proof with 7 nodes
+  the proof is minimal: no proof with fewer than 7 nodes exists in the class
+  tagged constants (@[solve_by_sat]): 8 in the call, 1 used by the proof
+  total 23.16 s
+solve_by_sat: N = 3: 10.1k variables, 100k clauses, solving…
+solve_by_sat: N = 4: 30.9k variables, 366k clauses, solving…
+solve_by_sat: N = 5: 68.3k variables, 891k clauses, solving…
+solve_by_sat: N = 6: 119k variables, 1.6M clauses, solving…
+solve_by_sat: N = 7: 194k variables, 2.7M clauses, solving…
+Try these:
+  [apply] solve_by_sat only [mySuccAdd, myZeroAdd, myLeq_intro] (nodes := 7)
+  [apply] exact myLeq_intro zero.succ n.succ (Exists.intro n (Eq.mpr (congrArg (fun y => n.succ = y) (mySuccAdd zero n)) (congrArg (fun y => y.succ) (Eq.symm (myZeroAdd n)))))
+solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
+  compiled in 0.00 s: 26 goal positions, 27 clauses
+  N < 3: no proof (node bounds: every proof has at least 3 nodes)
+  N = 3: 7.2k variables, 73.6k clauses, 0.09 s, no proof
+  N = 4: 22.7k variables, 281k clauses, 0.34 s, no proof
+  N = 5: 53.4k variables, 743k clauses, 1.18 s, no proof
+  N = 6: 94.4k variables, 1.3M clauses, 5.69 s, no proof
+  N = 7: 148k variables, 2.2M clauses, 10.13 s, proof with 7 nodes
+  the proof is minimal: no proof with fewer than 7 nodes exists in the class
+  tagged constants (@[solve_by_sat]): 9 in the call, 1 used by the proof
+  total 17.46 s
+solve_by_sat: N = 3: 7.2k variables, 73.6k clauses, solving…
+solve_by_sat: N = 4: 22.7k variables, 281k clauses, solving…
+solve_by_sat: N = 5: 53.4k variables, 743k clauses, solving…
+solve_by_sat: N = 6: 94.4k variables, 1.3M clauses, solving…
+solve_by_sat: N = 7: 148k variables, 2.2M clauses, solving…
+exit 1

@@ -36,6 +36,13 @@ pin_option solve_by_sat.inductionProofFields false
 pin_option solve_by_sat.inductionUsing ""
 pin_option solve_by_sat.byCases false
 pin_option solve_by_sat.byContra false
+-- The milestone 10 options (M10_PLAN 2; `Test/Pin.lean`): no time limit, no feedback and no suggestions, as the file
+-- was written.
+pin_option solve_by_sat.maxNodes 10
+pin_option solve_by_sat.timeout 0
+pin_option solve_by_sat.classical false
+pin_option solve_by_sat.feedback false
+pin_option solve_by_sat.suggest false
 
 namespace M9c2Fix
 
@@ -66,53 +73,53 @@ set_option maxHeartbeats 0
 
 theorem fix_field (P : Recip → Prop) (Q : Nat → Prop) (h1 : Q 1)
     (hp : ∀ v i c, ((v = 0 → False) → Q (v * i)) → P ⟨v, i, c⟩) : ∀ x, P x := by
-  solve_by_sat [] (nodes := 10) (rewrite := true) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 10)
 
 /-- error: solve_by_sat: no proof with at most 9 nodes exists in the class -/
 #guard_msgs in
 example (P : Recip → Prop) (Q : Nat → Prop) (h1 : Q 1)
     (hp : ∀ v i c, ((v = 0 → False) → Q (v * i)) → P ⟨v, i, c⟩) : ∀ x, P x := by
-  solve_by_sat [] (nodes := 9) (rewrite := true) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 9)
 
 -- without `rewrite`
 /-- error: solve_by_sat: no proof with at most 10 nodes exists in the class -/
 #guard_msgs in
 example (P : Recip → Prop) (Q : Nat → Prop) (h1 : Q 1)
     (hp : ∀ v i c, ((v = 0 → False) → Q (v * i)) → P ⟨v, i, c⟩) : ∀ x, P x := by
-  solve_by_sat [] (nodes := 10) (rewrite := false) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.rewrite false in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 10)
 
 -- without `inductionProofFields`
 /-- error: solve_by_sat: no proof with at most 10 nodes exists in the class -/
 #guard_msgs in
 example (P : Recip → Prop) (Q : Nat → Prop) (h1 : Q 1)
     (hp : ∀ v i c, ((v = 0 → False) → Q (v * i)) → P ⟨v, i, c⟩) : ∀ x, P x := by
-  solve_by_sat [] (nodes := 10) (rewrite := true) (induction := true) (inductionProofFields := false)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields false in solve_by_sat [] (nodes := 10)
 
 /-! ### A listed principle's premise with `≠`, and a rewrite with its equation -/
 
 theorem fix_listed (Q : Nat → Prop) (B : Nat → Nat → Prop) (h0 : Q 0) (hb : ∀ m, B m m)
     (hne : ∀ m, m + 1 = 0 → False) (hs : ∀ m, B (m + 1 - 1) m → Q (m + 1)) : ∀ n, Q n := by
-  solve_by_sat [] (nodes := 8) (rewrite := true) (induction := true) (inductionUsing := [recip_ind])
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "M9c2Fix.recip_ind" in solve_by_sat [] (nodes := 8)
 
 /-- error: solve_by_sat: no proof with at most 7 nodes exists in the class -/
 #guard_msgs in
 example (Q : Nat → Prop) (B : Nat → Nat → Prop) (h0 : Q 0) (hb : ∀ m, B m m)
     (hne : ∀ m, m + 1 = 0 → False) (hs : ∀ m, B (m + 1 - 1) m → Q (m + 1)) : ∀ n, Q n := by
-  solve_by_sat [] (nodes := 7) (rewrite := true) (induction := true) (inductionUsing := [recip_ind])
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "M9c2Fix.recip_ind" in solve_by_sat [] (nodes := 7)
 
 -- without `rewrite`
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 example (Q : Nat → Prop) (B : Nat → Nat → Prop) (h0 : Q 0) (hb : ∀ m, B m m)
     (hne : ∀ m, m + 1 = 0 → False) (hs : ∀ m, B (m + 1 - 1) m → Q (m + 1)) : ∀ n, Q n := by
-  solve_by_sat [] (nodes := 8) (rewrite := false) (induction := true) (inductionUsing := [recip_ind])
+  set_option solve_by_sat.rewrite false in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "M9c2Fix.recip_ind" in solve_by_sat [] (nodes := 8)
 
 -- without the listed principle
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 example (Q : Nat → Prop) (B : Nat → Nat → Prop) (h0 : Q 0) (hb : ∀ m, B m m)
     (hne : ∀ m, m + 1 = 0 → False) (hs : ∀ m, B (m + 1 - 1) m → Q (m + 1)) : ∀ n, Q n := by
-  solve_by_sat [] (nodes := 8) (rewrite := true) (induction := true) (inductionUsing := [])
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "" in solve_by_sat [] (nodes := 8)
 
 /-! ### The proofs found -/
 
@@ -157,14 +164,14 @@ error: solve_by_sat: internal: the compiled rule rw.Ne.subst.2@ground#3 is [c:Fa
 set_option solve_by_sat.inductionUsingMutant "noPreprocess" in
 example (P : Recip → Prop) (Q : Nat → Prop) (h1 : Q 1)
     (hp : ∀ v i c, ((v = 0 → False) → Q (v * i)) → P ⟨v, i, c⟩) : ∀ x, P x := by
-  solve_by_sat [] (nodes := 10) (rewrite := true) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 10)
 
 /-- error: solve_by_sat: no proof with at most 8 nodes exists in the class -/
 #guard_msgs in
 set_option solve_by_sat.inductionUsingMutant "noPreprocess" in
 example (Q : Nat → Prop) (B : Nat → Nat → Prop) (h0 : Q 0) (hb : ∀ m, B m m)
     (hne : ∀ m, m + 1 = 0 → False) (hs : ∀ m, B (m + 1 - 1) m → Q (m + 1)) : ∀ n, Q n := by
-  solve_by_sat [] (nodes := 8) (rewrite := true) (induction := true) (inductionUsing := [recip_ind])
+  set_option solve_by_sat.rewrite true in set_option solve_by_sat.induction true in set_option solve_by_sat.inductionUsing "M9c2Fix.recip_ind" in solve_by_sat [] (nodes := 8)
 
 /-! ### An instance binder gets no case analysis on its proof fields (6.11, decision 2), and `verbose` says why
 
@@ -181,7 +188,7 @@ info: solve_by_sat: N = 3, 1110 variables, 5191 clauses; proof with 1 nodes: fun
 #guard_msgs in
 set_option solve_by_sat.verbose true in
 example (α : Type) (P : α → Prop) (h : ∀ [Pointed α], P Pointed.pt) : ∀ [Pointed α], P Pointed.pt := by
-  solve_by_sat [] (nodes := 3) (induction := true) (inductionProofFields := true)
+  set_option solve_by_sat.induction true in set_option solve_by_sat.inductionProofFields true in solve_by_sat [] (nodes := 3)
 
 end fix
 

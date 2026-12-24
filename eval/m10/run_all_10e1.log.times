@@ -1,0 +1,75 @@
+25 s, status 0: for t in test_m0; do
+2155 s, status 0: for t in test_m1; do
+0 s, status 0: for t in test_m4; do
+1991 s, status 0: for t in test_m5; do
+50 s, status 0: for t in test_countonly; do
+17 s, status 0: for t in test_m8diag; do
+2 s, status 0: for f in Test/M2.lean; do
+2 s, status 0: for f in Test/M3.lean; do
+2 s, status 0: for f in Test/M4Lean.lean; do
+2 s, status 0: for f in Test/M5Lean.lean; do
+5 s, status 0: for f in Test/M7Lean.lean; do
+3 s, status 0: for f in Test/M8Probe.lean; do
+2 s, status 0: for f in Test/M8C1Lean.lean; do
+6 s, status 0: for f in Test/M9Lean.lean; do
+1755 s, status 0: for cfg in m8off; do
+1493 s, status 0: for cfg in r1; do
+1493 s, status 0: for cfg in r1r2; do
+0 s, status 0: echo "== exactness comparison"
+28 s, status 0: echo "== off-switch (milestone 8 flags and milestone 9 options off)"
+115 s, status 0: echo "== Lean suite, three settings"
+73 s, status 0: echo "== Lean suite, iffEq off and on"
+278 s, status 0: echo "== test_m9diff"
+296 s, status 0: echo "== Lean suite, rewrite off, on, and selection dropped"
+3 s, status 0: echo "== 9a-3 stop rules"
+25 s, status 0: echo "== 9a-4 off-switch (rewriteTrim off)"
+171 s, status 0: echo "== Lean suite, rewriteTrim off and on"
+3 s, status 0: echo "== 9a-4 stop rule"
+18 s, status 0: echo "== 9b off-switch (cases off)"
+493 s, status 0: echo "== test_m9bdiff"
+58 s, status 0: echo "== Lean suite, cases off and on"
+3 s, status 0: echo "== 9b stop rules"
+0 s, status 0: echo "== 9b-m stop rules"
+377 s, status 0: echo "== test_m9a5diff"
+18 s, status 0: echo "== 9a-5 off-switch (rewriteMiddle off)"
+9 s, status 0: echo "== Test/M9a5Lean.lean"
+0 s, status 0: echo "== 9a-5 stop rules"
+39 s, status 0: echo "== 9c off-switch (induction off)"
+564 s, status 0: echo "== test_m9cdiff"
+19 s, status 0: echo "== Test/M9cLean.lean"
+105 s, status 0: echo "== the Lean suite with induction off and on"
+0 s, status 0: echo "== 9c stop rules"
+43 s, status 0: echo "== 9c-2 off-switch (inductionUsing empty, inductionProofFields off)"
+518 s, status 0: echo "== test_m9c2diff"
+4 s, status 0: echo "== Test/M9c2Lean.lean"
+6 s, status 0: echo "== Test/M9c2Fix.lean (M9_PLAN 6.11: case hypotheses preprocessed, instances, the mutation noPreprocess)"
+212 s, status 0: echo "== the Lean suite with inductionProofFields and inductionUsing off and on"
+0 s, status 0: echo "== 9c-2 stop rules"
+122 s, status 0: echo "== 9b-2 off-switch (byCases, byContra off)"
+426 s, status 0: echo "== test_m9b2diff"
+3 s, status 0: echo "== Test/M9b2Lean.lean"
+310 s, status 0: echo "== the Lean suite with byCases and byContra off and on"
+0 s, status 0: echo "== 9b-2 stop rules"
+2 s, status 0: echo "== Test/M9Defaults.lean"
+1 s, status 0: for f in M10Search; do
+1 s, status 0: for f in M10Feedback; do
+71 s, status 0: for f in M10Heartbeats; do
+1 s, status 0: for f in M10Bang; do
+1 s, status 0: for f in M10Classical; do
+5 s, status 0: for f in M10TryThis; do
+10 s, status 0: for f in M10Timeout; do
+3 s, status 0: for f in M10Cancel; do
+6 s, status 0: for f in M10dFix; do
+56 s, status 0: for f in M10Stop; do
+1 s, status 0: echo "== Test/M10Unknown.lean (fake solver)"
+1 s, status 0: echo "== Test/M10Fix2.lean"
+1 s, status 0: echo "== Test/M10Fix2Solver.lean (a solver that cannot be started)"
+4 s, status 0: echo "== Test/M10Spawn.lean"
+1 s, status 0: echo "== Test/M10Native.lean"
+48 s, status 0: echo "== Test/m10_native.sh (a bare lake env lean)"
+1 s, status 0: for f in M10Groups; do
+1 s, status 0: for f in M10Attr; do
+1 s, status 0: for f in M10Export; do
+12 s, status 0: echo "== README.md (Test/readme_check.py, Test/Readme.lean)"
+1 s, status 0: echo "== Test/Encoder.lean"
+0 s, status 0: echo "== 10c stop rules"

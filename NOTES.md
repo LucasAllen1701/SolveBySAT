@@ -8588,3 +8588,124 @@ proof (N, minimal or not, the pinned call, the `exact` term and its check). Run 
 Regression: `run_all` (compiled) exit status 0, end record `eval/m10/run_all_10dfix4.log` (tree `ad5490c`), the same as
 10d-fix-3's apart from the new tests and the README's 21 blocks; every off-switch script byte-identical; CNFs, the class
 of proofs and every default unchanged.
+
+### 10e-1: the last checks (24 December 2026)
+
+The prompt `PROMPT_m10e1.md`; M10_PLAN 7.9. `M10_PLAN.md` was `622ebf96…` and `ENCODER.md` `4b0f1ad3…` before the start
+(`m10` at `74ee725`).
+
+#### Step 1: the plan
+
+7.9 appended and the status line replaced: `M10_PLAN.md` is `10a23257…`, as given. CLAUDE.md's md5 line updated.
+
+#### Step 2: version 1.0.0
+
+The version is stated in two places, both now 1.0.0: `lakefile.lean` (`version := v!"1.0.0"`) and `packageVersion`
+(`SolveBySat/Tactic.lean`), which the export's `c version` line and the import's error message print. They stay two:
+Lake's `v!` takes a string literal, and the library cannot read the lakefile of the package it is built from. The check
+that they agree existed already (`Test/M10Export.lean`, section 6). Three expected outputs of `Test/M10Export.lean` (the
+header, two import errors) changed from 0.1.0 to 1.0.0, for this reason only. No other place states the package's
+version: `README.md` (Exporting) says that the file has "the version", with no number; the docstrings of the export and
+the import say "the package's version"; NOTES.md's older sections (10d-fix-2, 10d-fix-3) name 0.1.0 as history and stay;
+`ENCODER.md` says "for `solve_by_sat` 1.0.0". The README's Installation names `rev = "main"` until 10e-2.
+
+#### Step 3: the README tip
+
+After "Count the nodes, …": **For a long proof, try one call with a generous `(nodes := N)`**, six lines, no Lean block.
+The numbers are `LONG.md`'s: L1, L4, L5, L6 (N = 9, 8.2 to 41.8 min); L13, L8, L7 (N = 10, 11, 11; 21.5, 34.5 and
+68.7 min); L12's one shot (23.4 million clauses, 7.3 GiB). `Test/Readme.lean`'s comments with the README's line numbers
+are shifted by 6 after the tip. `readme_check.py`: 21 blocks, 5 with their messages, 0 failures.
+
+#### Step 4: `ENCODER.md`'s worked example
+
+- **`Test/Encoder.lean`** (in `run_all.sh`): section 12's two examples, verbatim (checked against `ENCODER.md` itself),
+  and each without `(nodes := 4)`. First: a proof with 4 nodes; without N, at N = 4, minimal (`N < 4` excluded by the
+  node bounds). Second: "no proof with at most 4 nodes exists in the class"; without N, no proof at N = 4, 5, …, 10. The
+  messages are guarded, times normalised.
+- **`eval/m10/encoder/Example.lean`**, output `example.txt` (about 2 s): the forest, the match pairs, the node bounds,
+  the objects, the model, the decoded term, the sizes, and the answer without each family.
+- **12.1, 12.2, 12.4's table, 12.5 and the "N from 4 to 10" claim hold as written.** 4 positions, 4 clauses, no built-in
+  rule, no data position; `lem ▷ g0`, `hp, hr ▷ g1, g2`, `hs ▷ g3`; d = 0, 1, 1, 1; s = 4, 1, 1, 1; cs(lem) = 4; the live
+  literals are exactly 12.2's. The model is 12.4's table, and no other choice of clauses at the nodes has a model
+  (blocking it gives UNSAT). The labels are equal as 12.4 says, `a` and `b` differ in `idx` (`00001`, `00010`), and the
+  decoded term is `lem a.succ a hp hr (hs a)`, accepted by the kernel. In the second version, leaving out family 5
+  (decomposition) makes the CNF satisfiable, as does leaving out matching or the links: the conflict needs them, as 12.5
+  says.
+- **Sizes at N = 4:** 999 and 1,083 variables, 5,125 clauses in both, the same count in every family. Encoding 2 to 3 ms,
+  solving 13 to 19 ms, the solver's start included. 12.6 is filled in, with a row per family (the names are
+  `setFamily`'s); nothing else in `ENCODER.md` changed.
+- **Section 7's family numbers and section 13's names** all exist in the code (`decompose`, `compileTerm`, `compileAtom`,
+  `Rules`; `Vars`, `Obj`, `Layout`, `lab`, `encodeT`, `NodeBounds.compute`, `gpLive`, `clLive`; `eqUnderT`, `ltUnderT`,
+  `amoLadderT`), and the SPEC sections named in 13 exist with those subjects.
+
+#### ENCODER.md: claims to correct
+
+Not changed here; for Claude. "Evidence" is `eval/m10/encoder/example.txt` unless a file is named.
+
+1. **Section 7, introduction:** "The family names are those of `Encode.lean` (`setFamily`), which `verbose` and the export
+   report." Neither reports them. `CNF.familyCounts` is used only by test and evaluation executables; `verbose` prints
+   the N, the variables, the total of the clauses and the proof (`Tactic.lean`, `solveCore`, `logVerboseCompiled`), and
+   the export's header has `c variables V clauses C` (`evalSolveBySatExport`). For the same reason, 12's introduction
+   ("filled in by running the real encoder (`verbose`, and the export's counts)") is wrong for the counts per family:
+   they come from `eval/m10/encoder/Example.lean`.
+2. **12.3, first bullet:** "goal slots `x@α`, `y@α` at the children (each linked to the root's by the parent link)". With
+   frame pruning (section 8), a child is linked only to the variables that occur at its position or below: `x` at `g1`,
+   `y` at `g2`, both at `g3`. In the model, `y@1` and `x@2` are not linked, and their labels are arbitrary (`y@1` has
+   `b`'s, `x@2` one of its own).
+3. **12.3, third bullet:** "the slots of the inherited eigenvariables `a`, `b`, `P`, `R`, `S`, `G`. The introducer link
+   makes the latter equal to the root's goal slots". Again only those that occur in the clause applied: `P`, `a` for
+   `c_hp`; `R` and `a` (`b` in the second version) for `c_hr`; `S` for `c_hs`; `G` for `c_lem`, at the root. In the first
+   version `b` has no clause slot with a label at all, and `G` has none at nodes 1 to 3. In the model, `P@2` (clause slot)
+   has `R`'s label, because node 2 applies `c_hr`.
+4. **12.3, last paragraph:** "every type is the closed `Nat`". The types of `a`, `b`, `x`, `y`, `z` are; `P`, `R` have
+   `Nat → Prop`, `S` has `Nat → Nat → Prop` and `G` has `Prop`. All are closed, so the conclusion holds (0 type-template
+   objects, 0 typing clauses).
+5. **12.4, "groundness":** "`x@0` has the witness `succ(a)@1`". In the solver's model the true witness is `succ(z)@3`. The
+   two have the same label, so a model may have either one, or both; `y@0` and `z@3` have `a`'s slot at node 0, as written.
+6. **6.3:** "Ground objects and eigenvariable slots have constant labels". Ground objects do. An eigenvariable's goal slot
+   is allocated free bits, like any slot (`Encode.lab`), and family 7 equates it with the constant code of (node,
+   variable) under `gp(α, g)` (with 9b's `¬rs(α)`). The effect is the one described; 7.4's text says it correctly. SPEC
+   5.3's table has the same wording.
+7. **12.6, last row** ("answer and time") has answers and no times. It had no "measured" to replace, so it is unchanged.
+   The times are above.
+
+#### Step 5: the platform check (`eval/m10/platforms/PLATFORMS.md`)
+
+`.github/workflows/platforms.yml`, `workflow_dispatch` with the input `rev`; tested commit `69a88da`. **Linux x86-64 (the
+control), Linux arm64 and macOS arm64 pass:** the package builds with elan's toolchain in 66 to 104 s, and `lake lean`
+proves the README's three quick-start goals. **Windows fails** at `lake build` of the package: Lake links one DLL per
+module (`precompileModules`), `SolveBySat.Solver`'s leaves `spawn.c`'s four functions undefined (`spawn.o` is linked only
+into the whole library), and a Windows DLL may not have undefined symbols. Not fixed, no Lean or C code changed (7.9,
+decision 3). Two faults of the workflow showed in a first run (`run1/`) and were corrected (Deviations).
+
+#### Step 6: the check
+
+- **Off-switch scripts** (in `run_all`): every one byte-identical (54 of 54; 20 of 20 for 9a-4, 9b, 9a-5, 9c, 9c-2; 40 of
+  40 for 9b-2).
+- **`run_all`**, compiled, detached: **exit status 0**, 42 min (11:28:52 to 12:11:11), tree `69a88da`; end record
+  `eval/m10/run_all_10e1.log`, each part's time and status in `run_all_10e1.log.times`.
+- **Against 10d-fix-4's record** (`Test/m10_logcmp.py`): 11 lines more, all the new section `Test/Encoder.lean` (its
+  heading and its ten feedback lines, one per N solved, on the standard error stream). Nothing else.
+
+#### Deviations
+
+- **Step 5: one commit on `main`** (`367a2fb`), with only `.github/workflows/platforms.yml`. GitHub starts a
+  `workflow_dispatch` workflow only if its file is on the default branch (it answered 404). The owner chose this on
+  24 December 2026. The runs used `--ref m10`, so `m10`'s version of the file. That version was corrected afterwards, and
+  `main`'s was not: **in 10e-2 the merge will report a conflict in this file (added on both sides); take `m10`'s.**
+- **Step 5: `macos-15` in place of `macos-14`** (also arm64): GitHub no longer runs `macos-14`. And the Windows
+  installer's `-NoPrompt` was passed as a string, which it refuses. Both were faults of the workflow; all four platforms
+  ran again.
+- **Step 5: the package is built by name** (`lake build SolveBySat SolveBySat:shared`) after `lake build`: a fresh library
+  does not import the package yet, so `lake build` alone does not build it.
+- **Step 6: `run_all`'s sections ran in parallel**, through the new `Test/run_all_par.py` in place of
+  `Test/m10_runall.sh`. It reads `run_all.sh` itself and runs every section, the independent ones six at a time; the
+  sections whose result may depend on the machine's load (milestone 10's Lean tests, the README, the drivers' stop
+  rules) run alone afterwards. The log is in `run_all.sh`'s order. The off-switch scripts were not run a second time on
+  their own.
+- **Step 4: `Test/Encoder.lean`** also checks that its two examples are `ENCODER.md`'s, verbatim: a change to section
+  12's block must be made in both.
+
+Regression: `run_all` (compiled) exit status 0, end record `eval/m10/run_all_10e1.log` (tree `69a88da`), the same as
+10d-fix-4's apart from the new `Test/Encoder.lean`; every off-switch script byte-identical; CNFs, the class of proofs and
+every default unchanged.

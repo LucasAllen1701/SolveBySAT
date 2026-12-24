@@ -2,7 +2,7 @@
 
 Lucas Allen · 9 December 2026
 
-**Status: 10a to 10d are complete (amendments 7.1 to 7.9). 10e, the release, is under way: 10e-1 makes the last checks, then 10e-2 merges and tags `v1.0.0` (7.9).** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
+**Status: milestone 10 is complete (amendments 7.1 to 7.10), and with it the project. Its data is archived on tag `m10-data`, the code and reports are merged into `main`, and `main` is tagged `v1.0.0` (7.10).** Milestone 10 is the last milestone of the project (M9_PLAN 6.11, 6.14, 6.15). It makes `solve_by_sat` usable by others, measures it as they will run it, lets the owner test it, and ships version 1.0.0. The scope was set by the owner on 4, 7 and 9 December 2026. Work set aside is in `LATER.md` in the claude.ai project. The specification is `SPEC.md`, revised for milestone 9.
 
 ## 1. Aims, stages and rules
 
@@ -728,3 +728,42 @@ What the long runs found (46.5 hours, no stop, peak memory 7.3 GiB, the largest 
   6. `main` is tagged `v1.0.0`, with release notes. A fresh project with `@ "v1.0.0"` builds and proves the quick-start goals.
 
 **10e-1 is accepted when** the version is 1.0.0, the README check passes, the worked example is checked and its numbers filled in, the platform check has run on all four platforms with its logs kept, and the full `run_all` (compiled) exits with status 0.
+
+### 7.10 After 10e-1: the release (24 December 2026)
+
+**10e-1 record.** NOTES.md ("10e-1: the last checks") has the details. The stage was checked independently:
+
+- M10_PLAN.md on `m10` has the md5 given;
+- the version is 1.0.0 in `lakefile.lean` and in `packageVersion`, which `Test/M10Export.lean` checks agree;
+- the README tip on one call with a generous `(nodes := N)` reads as 7.9 decided, and `Test/readme_check.py` passes;
+- `Test/Encoder.lean` compiles `ENCODER.md`'s two examples verbatim, guards their messages, and checks that they are the document's; `eval/m10/encoder/example.txt` confirms the forest, the node bounds, the model and the second version's answers, and the clauses per family sum to the total (5,125 at N = 4);
+- `run_all` exited with status 0, compiled (`eval/m10/run_all_10e1.log`, tree `69a88da`); against 10d-fix-4's record, the only difference is the new `Test/Encoder.lean` section.
+
+What it found:
+
+- **Platforms** (`eval/m10/platforms/PLATFORMS.md`): a fresh project that requires the package from git builds with nothing but elan and proves the README's quick-start goals on Linux x86-64, Linux arm64 and macOS arm64. **On Windows the package does not build:** with `precompileModules`, Lake links one DLL per module, and the one for `SolveBySat.Solver` lacks the four functions of `spawn.c`, which a Windows DLL may not leave undefined.
+- **`ENCODER.md`:** seven statements that the encoder contradicted, listed in NOTES.md, all valid. Claude corrected them and added what the encoder's data showed: frame pruning in the example, its counts of objects and candidates, and that without decomposition the second version becomes satisfiable, as it would under the first design.
+
+**Deviations, accepted** (the owner, 24 December 2026, as Claude recommended):
+
+- the workflow file was first pushed to `main` (`367a2fb`), because GitHub starts a workflow by hand only if its file is on the default branch; `m10`'s copy was corrected afterwards, so the merge takes `m10`'s;
+- `macos-15` in place of `macos-14`, which GitHub no longer runs (both arm64);
+- `run_all` ran its independent sections in parallel (`Test/run_all_par.py`). The release record on the merged tree uses the standard `Test/run_all.sh`.
+
+**Decisions** (the owner, 24 December 2026):
+
+1. **10e-1 is accepted.**
+2. **Windows is not supported in 1.0.0** (7.9, decision 3). The README says so; a fix is planned for 1.0.1 (`LATER.md` section 8).
+3. **`ENCODER.md` is final** (md5 `381b9fe47304e7599ef49e1874c86993`). The owner read it and accepts it.
+4. **`SPEC.md` is revised for milestone 10** by Claude (md5 `c2c88bf3f70e5ab86f84aa933ddc1dcf`), and the owner accepts it. It adds section 3.1 (the tactic around the encoder, with the native code, the start of the solver and the platforms) and section 9.8 (milestone 10's evaluations), and updates sections 1 to 3, 5.3, 8, 9.1 to 9.4, 10 and 11.
+
+**The end of milestone 10, and of the project.**
+
+- **On `m10`:** the README's installation names `v1.0.0` and states the platforms; `TESTING.md` moves to `eval/m10/TESTING.md`; CLAUDE.md is updated. The head of `m10` is tagged `m10-data`, and `m10` takes no more commits.
+- **The merge.** `m10-data` is merged into `main` by a true merge, as for milestones 8 and 9, so that every commit that NOTES.md and the reports cite stays reachable. The kept files are:
+  - outside `eval/`, everything;
+  - in `eval/m10/`: the reports and the `report.py` files that write them (`FINAL.md`, `fix2/CHAINS.md`, `long/LONG.md`); `platforms/PLATFORMS.md`; `encoder/`; `owner/`; `TESTING.md`; `fix4/checks.txt`; the files SPEC.md cites (`fix2/forktest.txt`, `fix3/spawncheck_oc0.txt` and `spawncheck_oc1.txt`); `run_all_10e1.log`; and the fixtures that `Test/run_all.sh` reads.
+
+  Every other file under `eval/m10/` stays only on `m10-data`, where each report regenerates.
+- **The release record:** the standard `Test/run_all.sh` on the merged tree, with its exit status.
+- **The release:** `main` is tagged `v1.0.0`, annotated, with the release notes, and a GitHub release is made from the tag. A fresh project that requires `@ "v1.0.0"` builds and proves the quick-start goals on the milestone 10 machine, and the platform workflow runs at `v1.0.0`; the results are recorded after the tag.

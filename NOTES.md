@@ -8784,3 +8784,27 @@ every default unchanged.
 Regression: `Test/run_all.sh` on the merged tree, exit status 0 (`eval/run_all_m10_merge.log`), the same results as
 10e-1's end record; every off-switch script byte-identical; `SolveBySat/`, the CNFs, the class of proofs and every default
 unchanged.
+
+### After the tag (24 December 2026)
+
+- **The merge and the tag.** Pull request 5, merged with a merge commit, `9707881` (parents `367a2fb` and `92a332c`, the
+  merge of `m10-data`). `main` contains every commit of `m10-data`; `eval/m10/` held only the 17 kept files; the three md5
+  sums are those above; the README names `v1.0.0`. `v1.0.0` (annotated, the release notes as its message) is on `9707881`;
+  the GitHub release is https://github.com/LucasAllen1701/SolveBySAT/releases/tag/v1.0.0. This subsection and the logs
+  below are committed to `main` after the tag.
+- **Fresh projects** on the milestone 10 machine, outside the repository, on Lean 4.36.0 (the toolchain already
+  installed), each lake command under `env -i` with only `HOME` and `PATH`; the requirement and the three quick-start
+  goals taken from the README at `v1.0.0`:
+
+| project | `lake update SolveBySat` | first `lake build` (the package and the goals) | package on disk | `lake lean` | editor |
+| --- | ---: | ---: | ---: | --- | --- |
+| `lakefile.lean`, `@ "v1.0.0"` | 7.1 s | 76.1 s | 106 MB (build 98 MB) | 3 of 3 goals, 1.0 s | 3 of 3 goals, 1.0 s |
+| `lakefile.toml`, `rev = "v1.0.0"` | 5.8 s | 76.1 s | 106 MB (build 98 MB) | 3 of 3 goals, 1.1 s | 3 of 3 goals, 1.0 s |
+
+  "Editor" is `lake serve` driven by `eval/m10/probe/lsp_probe.py` (from `m10-data`), the time from opening the file to
+  its last diagnostics. Both checked out `9707881`.
+- **The platform workflow at `v1.0.0`**
+  ([run 51520968789](https://github.com/LucasAllen1701/SolveBySAT/actions/runs/51520968789); logs in
+  `eval/m10/platforms/v1.0.0/`): **Linux x86-64, Linux arm64 and macOS arm64 pass**, 3 of 3 goals each, the package built
+  in 50, 53 and 116 s. **Windows fails as in 10e-1** and as the README says: the same link error, `spawn.c`'s four symbols
+  undefined, at the build of the package (72 s).

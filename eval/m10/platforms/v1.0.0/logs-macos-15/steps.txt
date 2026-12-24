@@ -1,0 +1,9 @@
+platform: macos-15 (macOS ARM64)
+Darwin sjc22-bt143-fb76c5bf-08af-418f-971d-b198095bf072-4AEE704E478A.local 24.6.0 Darwin Kernel Version 24.6.0: Sun Oct 11 23:44:11 PDT 2026; root:xnu-11417.140.69.713.47~2/RELEASE_ARM64_VMAPPLE arm64
+rev: v1.0.0
+1-elan: exit status 0, 1 s
+2-new: exit status 0, 23 s
+3-update: exit status 0, 14 s
+4-build: exit status 0, 1 s
+5-build-package: exit status 0, 116 s
+6-lean: exit status 0, 3 s

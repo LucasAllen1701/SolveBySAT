@@ -81,7 +81,7 @@ theorem le_imported (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w)
 -- the header
 /--
 info: c solve_by_sat_export: the SAT problem of one call (M10_PLAN 7.6.3)
-c version 0.1.0
+c version 1.0.0
 c N 5
 c options iffEq=true rewrite=true eqTrans=true rewriteTrim=true rewriteMiddle=false rewriteLiberal=false cases=true induction=false byCases=false byContra=false nodeBounds=true exclusivePairs=true refinements=true inductionProofFields=false rewriteSymbols= inductionUsing=
 c lemmas Nat.le_trans
@@ -127,7 +127,7 @@ def breakOne (cnf sol out : String) : IO Nat := do
 #eval show IO Unit from do discard <| breakOne ".lake/m10fix2/le.cnf" ".lake/m10fix2/le.sol" ".lake/m10fix2/le_bad.sol"
 
 /--
-error: solve_by_sat_import: the assignment in .lake/m10fix2/le_bad.sol does not satisfy the SAT problem built from this call: clause 1 of 12103 is not satisfied. What could differ from the export: the lemmas, the tags in scope, N, the options, the package's version (this one is 0.1.0).
+error: solve_by_sat_import: the assignment in .lake/m10fix2/le_bad.sol does not satisfy the SAT problem built from this call: clause 1 of 12103 is not satisfied. What could differ from the export: the lemmas, the tags in scope, N, the options, the package's version (this one is 1.0.0).
 -/
 #guard_msgs in
 example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by
@@ -151,7 +151,7 @@ example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w :
 /-! ### 4. Another N; UNSATISFIABLE; a bare list -/
 
 /--
-error: solve_by_sat_import: the assignment in .lake/m10fix2/le.sol does not satisfy the SAT problem built from this call: it gives variable 781, and the problem has 780 variables. What could differ from the export: the lemmas, the tags in scope, N, the options, the package's version (this one is 0.1.0).
+error: solve_by_sat_import: the assignment in .lake/m10fix2/le.sol does not satisfy the SAT problem built from this call: it gives variable 781, and the problem has 780 variables. What could differ from the export: the lemmas, the tags in scope, N, the options, the package's version (this one is 1.0.0).
 -/
 #guard_msgs in
 example (x y z w : Nat) (h1 : x ≤ y) (h2 : y ≤ z) (h3 : z ≤ w) : x ≤ w := by

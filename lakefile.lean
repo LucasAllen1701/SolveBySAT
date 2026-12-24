@@ -7,7 +7,7 @@ The package's configuration. Until 10d-fix-3 it was `lakefile.toml`; M10_PLAN 7.
 Lean configuration (`lakefile.toml` has no build code). Every other setting is the TOML file's, as it was.
 -/
 package SolveBySat where
-  version := v!"0.1.0"
+  version := v!"1.0.0"
 
 /-- `SolveBySat/c/spawn.c`, compiled by the Lean toolchain's own `clang` with its flags (`buildLeanO`: the include
 directory with `lean/lean.h`, `-fPIC`; no system C headers), so that a user needs nothing beyond elan. -/

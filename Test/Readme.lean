@@ -193,7 +193,7 @@ example (x y n : MyNat) (ih : add x (add y n) = add (add x y) n) :
 
 end MyNat
 
--- README.md:494, Tips: your own definitions (10d-fix-4, check Q4)
+-- README.md:500, Tips: your own definitions (10d-fix-4, check Q4)
 def MyNat.le (a b : MyNat) : Prop := ∃ c, b = MyNat.add a c
 
 theorem MyNat.le_iff (a b : MyNat) : a.le b ↔ ∃ c, b = MyNat.add a c := Iff.rfl
@@ -201,28 +201,28 @@ theorem MyNat.le_iff (a b : MyNat) : a.le b ↔ ∃ c, b = MyNat.add a c := Iff.
 example (n : MyNat) : n.le (MyNat.add n (MyNat.succ MyNat.zero)) := by
   solve_by_sat [MyNat.le_iff]
 
--- README.md:506, Tips: constructor facts (10d-fix-4, check Q2)
+-- README.md:512, Tips: constructor facts (10d-fix-4, check Q2)
 example (m n : MyNat) (h : MyNat.succ m = MyNat.succ n) : m = n := by
   solve_by_sat [MyNat.succ.inj]
 
--- README.md:514, Tips: a definition's equations (10d-fix-4, check Q3)
+-- README.md:520, Tips: a definition's equations (10d-fix-4, check Q3)
 example (x y : MyNat) : MyNat.add (MyNat.succ x) y = MyNat.succ (MyNat.add x y) := by
   solve_by_sat [MyNat.add.eq_2]
 
--- README.md:522
+-- README.md:528
 example (p q : Prop) (h1 : p → q) (h2 : ¬p → q) : q := by
   have h := Classical.em p
   cases h with
   | inl hp => solve_by_sat
   | inr hnp => solve_by_sat
 
--- README.md:532
+-- README.md:538
 example (A B : Prop) (h : ¬B → ¬A) (a : A) : B := by
   apply Classical.byContradiction
   intro hnb
   solve_by_sat
 
--- README.md:552
+-- README.md:558
 /--
 error: solve_by_sat: no proof with at most 10 nodes exists in the class
 solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
@@ -244,7 +244,7 @@ solve_by_sat: summary (N search up to maxNodes = 10, time limit 60 s):
 example : 2 + 2 = 4 := by
   solve_by_sat
 
--- README.md:597
+-- README.md:603
 /--
 error: solve_by_sat: Nat is a type former (its result type is a Sort), neither a proof nor a data constant
 -/

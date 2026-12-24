@@ -1645,7 +1645,7 @@ syntax (name := solveBySatBang) "solve_by_sat!" solveBySatArgs : tactic
 
 /-- The package's version, written in an exported problem (the `version` of `lakefile.lean`; `Test/M10Export.lean`
 checks that they agree). -/
-def packageVersion : String := "0.1.0"
+def packageVersion : String := "1.0.0"
 
 register_option solve_by_sat.importMutant : String := {
   defValue := ""

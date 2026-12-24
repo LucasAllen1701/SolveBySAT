@@ -480,6 +480,12 @@ answer is about 7 bytes per variable.
     N = 8: 186k variables, 2.1M clauses, 32.76 s, stopped by the time limit
   ```
 
+- **For a long proof, try one call with a generous `(nodes := N)`** and a long `(timeout := …)`: it can succeed where the
+  search does not. The search spends most of its time showing that no smaller proof exists, and near N = 8 each extra
+  node multiplies that time by about 5 to 10. On the project's machine, the search found proofs of about four rewrites
+  at N = 9 in 8 to 42 minutes; three proofs of about five rewrites were found only by one call at N = 10 or 11, in 21 to
+  69 minutes. The cost: the proof is not certified minimal, and the SAT problem is larger (up to 23 million clauses and
+  7.3 GiB there). Replace the call by its "Try this" `exact` term once it succeeds.
 - **Replace the call by its `exact` term** once it has found a proof (or by the pinned call that "Try this" offers, when
   no `exact` term is offered): every elaboration of the file runs the search again, and an edit above the call restarts
   it. With the `exact` term, nothing is searched; with the pinned call, the next elaboration is a single solve.

@@ -18,7 +18,7 @@ It summarises every evaluation (sections 7.4 to 7.6, and 9.5 to 9.8). Section 11
 
 `README.md` is the user guide, and `ENCODER.md` explains the encoder for a reader who has not seen it.
 
-Work set aside is recorded in `LATER.md` in the claude.ai project.
+Work set aside is recorded in `LATER.md`.
 
 ## 1. Overview and contract
 
@@ -1162,7 +1162,7 @@ The tests of milestone 7 are in `Test/M7Lean.lean`, named R1 to R3 there; here t
 1. **Shrink groundness and decomposition further.** After milestone 8's reductions they are still 97% of the CNF with many lemmas (7.5), and the exact reductions that remain look small. A tighter universe-level domain, built from the level instances that matching can produce, is untried.
 2. **A lazy, incremental option,** a separate project built on this one. It would solve with most decomposition and groundness clauses left out, add the clauses the model violates, and repeat. It would be offered alongside the one-shot mode, not in its place. Milestone 10's long runs (9.8) show that solving, not building the CNF, is the bottleneck on long proofs.
 3. **A written correctness proof.** Section 6.11 is an argument, not a proof; a careful write-up, or a Lean formalisation of the encoding, would back the soundness and completeness claims.
-4. **Work set aside** (`LATER.md` in the claude.ai project):
+4. **Work set aside** (`LATER.md`):
    - **Windows,** for 1.0.1 (3.1.10);
    - **native rewrite nodes,** route 3B of M9_DESIGN 6.8, and **a rewrite-only search** that answers with `rw [...]`;
    - **computation and unfolding chosen by the solver:** reduction steps need no proof term, since the kernel checks them, so a step could cost no node; and definitions unfolded where the proof needs them;

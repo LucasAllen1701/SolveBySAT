@@ -8808,3 +8808,21 @@ unchanged.
   `eval/m10/platforms/v1.0.0/`): **Linux x86-64, Linux arm64 and macOS arm64 pass**, 3 of 3 goals each, the package built
   in 50, 53 and 116 s. **Windows fails as in 10e-1** and as the README says: the same link error, `spawn.c`'s four symbols
   undefined, at the build of the package (72 s).
+
+## After the release: an AI-maintained project (28 December 2026)
+
+The owner decided that `solve_by_sat` is an AI-maintained project, and asked Claude (in the claude.ai project) to put
+the handoff and the list of work set aside in the repository:
+
+- **`HANDOFF.md`** (new): for the next agent or person; the state at 1.0.0, how the work was done, the standing rules,
+  lessons, the environment, and what next. Written from the claude.ai project's handoff note, which holds the full
+  history up to the release.
+- **`LATER.md`** (new): the claude.ai project's copy, updated after the release: repository paths, a suggested order,
+  and the checks of 10d-fix-4 that settle two of its notes.
+- **`README.md`:** a link to `ENCODER.md`, and a paragraph saying that the project is AI-maintained and that agents
+  start with `HANDOFF.md`. Prose only; `Test/readme_check.py` passes.
+- **`CLAUDE.md`:** start with `HANDOFF.md`; the repository is now the authority for every document.
+- **`SPEC.md`:** its two references to "`LATER.md` in the claude.ai project" now point to the repository's `LATER.md`.
+  Its md5 is no longer `c2c88bf3…` (M10_PLAN 7.10); nothing else changed.
+
+No code changed, so `run_all` was not rerun. Regression: unchanged from the release record (`eval/run_all_m10_merge.log`).

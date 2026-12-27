@@ -11,7 +11,12 @@ unfold definitions, and does not do arithmetic. It does no higher-order unificat
 is best on short, structural proofs from a handful of lemmas, where finding the right order of `apply` steps is the
 hard part.
 
-The design, the proof class and every measurement are in [`SPEC.md`](SPEC.md).
+How the SAT problem is built is explained in [`ENCODER.md`](ENCODER.md); the design, the proof class and every
+measurement are in [`SPEC.md`](SPEC.md).
+
+**An AI-maintained project.** `solve_by_sat` was designed, built, tested and documented by AI agents (Claude) under the
+direction of its owner, Lucas Allen, and it is maintained the same way. AI agents working on this repository: start
+with [`HANDOFF.md`](HANDOFF.md).
 
 **Contents:** [Before you use it](#before-you-use-it) · [Installation](#installation) · [Quick start](#quick-start) ·
 [How a call runs](#how-a-call-runs) · [The options](#the-options) · [Tagging lemmas](#tagging-lemmas) ·

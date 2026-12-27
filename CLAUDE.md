@@ -1,11 +1,14 @@
 # SolveBySAT: notes for Claude Code
 
 A Lean 4 tactic, `solve_by_sat`, that searches for small backward-chaining proofs by reduction to SAT.
-**The project is complete: released as 1.0.0 (tag `v1.0.0`), with milestones 0 to 10 done** (M10_PLAN 7.10). Work set
-aside is in `LATER.md` in the claude.ai project; its section 8 plans the Windows fix for 1.0.1.
+**The project is complete: released as 1.0.0 (tag `v1.0.0`), with milestones 0 to 10 done** (M10_PLAN 7.10). **Start with
+`HANDOFF.md`:** the state, how the work is done, the standing rules and what comes next. Work set aside is in
+`LATER.md`; its section 8 plans the Windows fix for 1.0.1.
 
 | file | what it is |
 | --- | --- |
+| `HANDOFF.md` | read first: the state of the project, how its work is done, its rules and lessons |
+| `LATER.md` | the work set aside, why, and the suggested order |
 | `README.md` | the user guide |
 | `ENCODER.md` | how the SAT problem is built |
 | `SPEC.md` | the specification, as built, with every evaluation |
@@ -13,8 +16,9 @@ aside is in `LATER.md` in the claude.ai project; its section 8 plans the Windows
 | `EVAL_PLAN.md`, `M8_PLAN.md`, `M9_PLAN.md`, `M9_DESIGN.md`, `M10_PLAN.md` | the milestones' plans, all closed |
 | `EVAL.md` | milestone 7's report |
 
-`SPEC.md`, `ENCODER.md`, `M9_DESIGN.md` and `M10_PLAN.md` (md5 `24314ed2…`, amendment 7.10) are identical to the
-claude.ai project's copies: revised there, never edited here. The Python prototype in `reference/` is the authority for
+Since 28 December 2026 the repository is the authority for every document (`HANDOFF.md`, `LATER.md`, `SPEC.md`,
+`ENCODER.md`, the plans): revise them here, with the owner's decision recorded in `NOTES.md`. The owner's claude.ai
+project keeps the history up to the release. The Python prototype in `reference/` is the authority for
 SPEC §5 and §6.1–6.8 where they disagree.
 
 ## Rules that still apply
